@@ -102,6 +102,10 @@
     [[130, 16], [140, 18], [128, 40], [142, 42], [135, 36]].forEach(function (q) { P('jm_jaba', q[0], q[1]); });
     P('jm_puesto', 134, 11.6, 0, { decor: true }); P('jm_puesto', 140, 11.6, 2, { decor: true }); P('jm_letreroFeria', 135, 9.6, 2, { decor: true });
     [[82, 48.6], [96, 48.6], [104, 48.6], [118, 48.6], [126, 48.6]].forEach(function (q, i) { P('jm_ficus', q[0], q[1], i % 2, { decor: true }); });
+    // tirables (tirables.js): bicis en el portón y el patio, carretillas y carritos en la feria, y unos cuantos en la plaza de la jefa
+    [[38.5, 52.8, 0], [50, 52.8, 1], [60.5, 47, 2], [63, 47, 0], [65.5, 47, 1], [75, 30, 2], [138, 22, 0]].forEach(function (q) { P('jm_bici', q[0], q[1], q[2]); });
+    [[88, 46], [104, 30], [118, 20], [130, 28], [140, 32]].forEach(function (q) { P('jm_carretilla', q[0], q[1]); });
+    [[84, 31.6], [100, 38], [112, 39], [133, 44]].forEach(function (q) { P('jm_carrito', q[0], q[1]); });
     LABELS = [['JR. ESTADOS UNIDOS', 24, 52.2], ['AV. HORACIO URTEAGA', 71.6, 2, 1], ['CAMPO DE MARTE', 90, 6.4]];
   } else {
     /* ====================== SUBNIVEL 2: Residencial San Felipe → Av. Gregorio Escobedo → Clínica San Felipe ====================== */
@@ -152,6 +156,11 @@
     [[118, 45], [128, 50], [140, 38], [146, 45], [122, 56], [138, 58]].forEach(function (q) { P('jm_cono', q[0], q[1]); });
     P('jm_camilla', 134, 55); P('jm_camilla', 144, 34);
     P('jm_letreroFeria', 103, 31, 3, { decor: true }); P('jm_letreroFeria', 8, 31.6, 4, { decor: true });
+    // tirables: bicis al pie de las torres, carritos junto a los bloques, sillas de ruedas y camillas en la clínica
+    [[8, 22.5, 0], [11, 22.5, 1], [36, 22.6, 2], [68.5, 23.4, 0], [99.5, 53.5, 1], [109, 40, 2]].forEach(function (q) { P('jm_bici', q[0], q[1], q[2]); });
+    [[45, 27.4], [60, 46.8], [75, 46.8]].forEach(function (q) { P('jm_carrito', q[0], q[1]); });
+    [[134, 28.4], [122, 44], [148, 58]].forEach(function (q) { P('jm_sillaRuedas', q[0], q[1]); });
+    P('jm_carrito', 128, 36);
     LABELS = [['AV. GREGORIO ESCOBEDO', 105.6, 2, 1], ['AQUÍ CORRÍAN LOS CABALLOS - HIPÓDROMO DE SAN FELIPE (1938-1960)', 36.5, 50, 0, 1]];
   }
   (function () { var q = SUB === 1 ? rect(2, 1, 8, 4) : rect(150, 64, 156, 67); fill(q.c0, q.r0, q.c1, q.r1, 'v'); })();   // el corral (ver CORRAL)

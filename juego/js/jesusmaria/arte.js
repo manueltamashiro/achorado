@@ -155,6 +155,27 @@
     O(g, 2, 2, w - 4, 12, '#2f7a3f'); R(g, 3, 3, w - 6, 1, '#4f9a5f'); sign(g, txt, w / 2, 5, '#ffe9a0');
     return anchor(c, w >> 1, h - 1, 0, 0);
   }
+  // bicicleta estacionada (de costado, con su pata) y carrito de compras: se agarran y se tiran (tirables.js)
+  function bici(v) {
+    var w = 30, h = 20, c = mk(w, h), g = c.getContext('2d'), col = ['#c4202c', '#2a62d0', '#1fa05a'][v % 3];
+    [[7, 13], [23, 13]].forEach(function (q) { g.strokeStyle = K; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], 5.5, 0, 6.283); g.stroke(); g.strokeStyle = '#4a4a52'; g.lineWidth = 1; g.beginPath(); g.arc(q[0], q[1], 5.5, 0, 6.283); g.stroke(); R(g, q[0], q[1], 1, 1, '#8a8a92'); });
+    g.strokeStyle = K; g.lineWidth = 3; g.beginPath(); g.moveTo(7, 13); g.lineTo(13, 7); g.lineTo(21, 7); g.lineTo(23, 13); g.moveTo(13, 7); g.lineTo(15, 13); g.lineTo(7, 13); g.moveTo(15, 13); g.lineTo(21, 7); g.stroke();
+    g.strokeStyle = col; g.lineWidth = 1; g.beginPath(); g.moveTo(7, 13); g.lineTo(13, 7); g.lineTo(21, 7); g.lineTo(23, 13); g.moveTo(13, 7); g.lineTo(15, 13); g.lineTo(7, 13); g.moveTo(15, 13); g.lineTo(21, 7); g.stroke();
+    O(g, 10, 4, 5, 2, '#2a2a2e'); R(g, 12, 6, 1, 2, '#8a8a92');                          // asiento
+    R(g, 20, 3, 1, 5, K); O(g, 19, 2, 5, 1, '#8a8a92');                                   // timón
+    R(g, 14, 14, 1, 5, '#6a6a72');                                                          // pata
+    return anchor(c, 15, 19, 22, 5);
+  }
+  function carrito() {
+    var w = 24, h = 22, c = mk(w, h), g = c.getContext('2d');
+    R(g, 3, 3, 18, 11, K); R(g, 4, 4, 16, 9, '#c8ccd4');
+    for (var x = 5; x < 20; x += 3) R(g, x, 4, 1, 9, '#8a8f98'); for (var y = 6; y < 13; y += 3) R(g, 4, y, 16, 1, '#8a8f98');
+    R(g, 4, 4, 16, 1, '#e8ecf0'); R(g, 1, 2, 4, 2, K); R(g, 1, 2, 3, 1, '#c8202c');        // manija roja
+    R(g, 5, 14, 15, 2, K); R(g, 6, 14, 13, 1, '#8a8f98');
+    [[6, 18], [18, 18]].forEach(function (q) { O(g, q[0] - 1, q[1], 3, 3, '#2a2a2e'); });
+    R(g, 7, 15, 1, 3, '#6a6a72'); R(g, 18, 15, 1, 3, '#6a6a72');
+    return anchor(c, 12, 21, 16, 5);
+  }
   function cruz() { var c = mk(12, 18), g = c.getContext('2d'); O(g, 5, 1, 2, 16, '#f3efe2'); O(g, 2, 5, 8, 2, '#f3efe2'); return anchor(c, 6, 17, 0, 0); }
   function portonCol() {
     var w = 84, h = 40, c = mk(w, h), g = c.getContext('2d');
@@ -407,7 +428,7 @@
     P.jm_jaba = [jaba()]; P.jm_carretilla = [carretilla()]; P.jm_banca = [banca()]; P.jm_ficus = [ficus(0), ficus(1)]; P.jm_molle = [molle()];
     P.jm_poste = [poste()]; P.jm_arco = [arco()]; P.jm_pupitre = [pupitre(0), pupitre(1)]; P.jm_pizarra = [pizarra()]; P.jm_tacho = [tacho()];
     P.jm_concha = [concha()]; P.jm_ambulancia = [ambulancia()]; P.jm_camilla = [camilla()]; P.jm_sillaRuedas = [silla()]; P.jm_cono = [cono()];
-    P.jm_banderola = [banderola(0), banderola(2), banderola(4)]; P.jm_cruz = [cruz()]; P.jm_portonCol = [portonCol()];
+    P.jm_banderola = [banderola(0), banderola(2), banderola(4)]; P.jm_cruz = [cruz()]; P.jm_bici = [bici(0), bici(1), bici(2)]; P.jm_carrito = [carrito()]; P.jm_portonCol = [portonCol()];
     P.jm_letreroFeria = [letreroFeria(brand('feria')), letreroFeria('CACHINA · PULGAS'), letreroFeria(brand('mercado')), letreroFeria('AV. GREGORIO ESCOBEDO'), letreroFeria(brand('sanFelipe'))];
     LA.jm_casa = lotCasa; LA.jm_colegio = lotColegio; LA.jm_capilla = lotCapilla; LA.jm_torre = lotTorre; LA.jm_bloque = lotBloque; LA.jm_clinica = lotClinica; LA.jm_tiendas = lotTiendas;
     Object.keys(ICONS).forEach(function (id) { if (!IT[id] || IT[id]._jm) IT[id] = icon(ICONS[id]); });

@@ -35,6 +35,7 @@ La clínica sale **bien parada** (sus médicos trabajaban contra la plaga); nada
 | `js/jesusmaria/zombis.js` | Zombies nuevos y su aparición |
 | `js/jesusmaria/vecinos.js` | Sobrevivientes con datos reales, menú, diario, tiendas y comidas nuevas |
 | `js/jesusmaria/jefe.js` | Los dos jefes (un motor, dos fichas) |
+| `js/jesusmaria/tirables.js` | Bicis, carretillas, carritos, sillas de ruedas, camillas y pupitres que se agarran con E y se tiran con F |
 
 **Ediciones fuera de la carpeta** (mínimas): `viaje.js` (páginas y nombres), `partida.js` (PAGEOF y punto de control), `saltos.js` (PROBAR NIVEL),
 `cima.js` (distrito `jesus-maria` con 2 niveles; Barranco abre Jesús María; San Felipe abre Chorrillos), `barranco/nivel.js`
@@ -78,6 +79,22 @@ Puntos de control: inicio · torres · avenida · jefe.
 
 Menú **CUÉNTAME DE JESÚS MARÍA / COMPRAR / CHAU**; +5 XP por dato; diario `jm-dato-<id>-<n>`; regalito al oír todos los de un vecino.
 Comidas nuevas: `mandarina` (+15), `jugoSurtido` (+25 y aliento), `papaRellena` (+30), `suero` (+40 y aliento). Las jabas rotas sueltan mandarinas.
+
+### 4.1 Cosas que se agarran y se tiran (`tirables.js`)
+Mismo mecanismo que la tele y los cargables de Miraflores: **E** agarra el objeto del mapa (va sobre la cabeza, Alexander camina más lento
+y no corre), **mantener F** carga el tiro (arco punteado, círculo de caída y barra de carga), **soltar F** lo tira hacia el mouse
+(táctil: hacia donde mira). Al caer: daño en área a los zombies y al jefe; tres o más de un golpe = «¡CHUZA!».
+
+| Objeto | Dónde | Daño zombie / jefe | Radio | Tiros | Extra |
+|---|---|---|---|---|---|
+| Bicicleta | portón y patio del colegio, Urteaga, plaza de la jefa; al pie de las torres, avenida | 2.5 / 4 | 22 | 2 | queda chatarra |
+| Carretilla | feria (y 2 en la plaza de la jefa) | 3 / 5 | 24 | 2 | al 1.er golpe se le caen 2 mandarinas |
+| Carrito de compras | feria, bloques de la residencial, patio de emergencia | 2 / 4 | 20 | 3 | rueda 60 px al caer |
+| Silla de ruedas | clínica y patio de emergencia | 2 / 4 | 20 | 3 | rueda 50 px |
+| Camilla | clínica y patio de emergencia | 3.5 / 6 | 30 | 1 | pesada (65 % de velocidad) |
+| Pupitre | aulas del colegio | 2 / 3 | 18 | 1 | se parte en tablas |
+
+Debug: `ACH.debug.jm.tirar(id)` pone uno a los pies de Alexander; `ACH.debug.jm.tirables()` cuenta los del mapa y los sueltos.
 
 ## 5. Jefes (`jefe.js`)
 - **Doña Caserita, la Reina de la Feria** (vida 34): abanico de 5 frutas, embestida con la carretilla (si choca con la reja queda
