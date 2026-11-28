@@ -25,9 +25,6 @@
   };
   for (var tk in TYPES) if (!ZT[tk]) ZT[tk] = TYPES[tk];
   var XP = { jm_profesor: 12, jm_casera: 10, jm_cargador: 14, jm_vecino: 8, jm_jockey: 12, jm_enfermero: 14, jm_paciente: 15 };
-  // [cuerpo, banda de la cabeza]
-  var SKIN_COL = { jm_profesor: ['#5a4a3a', '#d8d0c0'], jm_casera: ['#4fa0d8', '#1c1a22'], jm_cargador: ['#8a6a3a', '#c8402c'], jm_vecino: ['#d88aa8', '#f2d480'],
-    jm_jockey: ['#f2c81c', '#c4202c'], jm_enfermero: ['#e8f0f2', '#8ac8e8'], jm_paciente: ['#a8c8d8', '#e8e8e0'] };
 
   function T() { return (ACH.world && ACH.world.T) || 16; }
   function rand(a, b) { return a + Math.random() * (b - a); }
@@ -46,31 +43,48 @@
     for (var k in Z) if (/^camina_/.test(k) && Z[k] && Z[k].move) return Z[k];
     return null;
   }
-  function paint(src, bg, fg, dead, kind) {
+  /* Cada tipo usa un caminante dibujado a mano con la ropa que le queda (zvarList de zombis-v013.js) y, si hace falta, se le cambia
+     SOLO el color de la ropa conservando la luz y la sombra (recoloreo por luminancia, horneado UNA vez con getImageData al cargar).
+     Antes se pintaba un rectángulo plano encima: ropa sin sombra que tapaba la cara («nubes»). */
+  var LOOK = {
+    jm_enfermero: { base: 'camina_alto_enfermera' },                                   // uniforme de enfermería tal cual
+    jm_paciente: { base: 'camina_alto_enfermera', sel: 'claro', col: [150, 196, 214] },  // la misma ropa, celeste de bata de hospital
+    jm_profesor: { base: 'camina_altoFlaco_terno' },                                    // terno de profesor
+    jm_vecino: { base: 'camina_normalJoroba_floreada' },                                // bata floreada de vecina
+    jm_cargador: { base: 'camina_bajoAncho_overol' },                                   // overol de cargador
+    jm_casera: { base: 'camina_normalAncho_cocinero', sel: 'claro', col: [84, 156, 214] },   // mandil celeste de casera
+    jm_jockey: { base: 'camina_normal_buzo', sel: 'azul', col: [242, 196, 28] }         // chaqueta de jinete amarilla
+  };
+  function selOf(kind) {
+    if (kind === 'claro') return function (r, g, b) { var mx = Math.max(r, g, b), mn = Math.min(r, g, b); return mn > 110 && mx - mn < 46; };
+    return function (r, g, b) { return b > r + 18 && b > g + 4; };
+  }
+  function recolor(src, sel, col) {
     if (!src || !src.width) return src;
-    var c = mkc(src.width, src.height), g = c.getContext('2d'), w = src.width, h = src.height; g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0);
-    g.globalCompositeOperation = 'source-atop';
-    if (dead) { g.fillStyle = bg; g.fillRect(Math.floor(w * 0.3), Math.floor(h * 0.25), Math.ceil(w * 0.35), Math.ceil(h * 0.5)); }
-    else {
-      g.fillStyle = bg; g.fillRect(Math.floor(w * 0.28), Math.floor(h * 0.36), Math.ceil(w * 0.44), Math.ceil(h * (kind === 'bata' ? 0.6 : 0.34)));
-      g.fillStyle = fg; g.fillRect(Math.floor(w * 0.3), Math.floor(h * 0.08), Math.ceil(w * 0.4), 2);
-      if (kind === 'cruz') { g.fillStyle = '#c8202c'; g.fillRect(Math.floor(w * 0.48), Math.floor(h * 0.42), 2, 5); g.fillRect(Math.floor(w * 0.48) - 2, Math.floor(h * 0.42) + 2, 6, 1); }
-      if (kind === 'saco') { g.fillStyle = '#c8b080'; g.fillRect(Math.floor(w * 0.2), Math.floor(h * 0.18), Math.ceil(w * 0.6), 6); }
-      if (kind === 'cuadros') { g.fillStyle = '#2a70a8'; for (var y = Math.floor(h * 0.4); y < h * 0.7; y += 3) g.fillRect(Math.floor(w * 0.3), y, Math.ceil(w * 0.4), 1); }
-    }
-    g.globalCompositeOperation = 'source-over';
-    c.ax = src.ax; c.ay = src.ay; c.prov = true;
+    var w = src.width, h = src.height, c = mkc(w, h), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0);
+    try {
+      var im = g.getImageData(0, 0, w, h), d = im.data, n = 0;
+      for (var i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 8) continue;
+        var r = d[i], gg = d[i + 1], b = d[i + 2]; if (!sel(r, gg, b)) continue;
+        var L = (0.3 * r + 0.59 * gg + 0.11 * b) / 255, k = 0.25 + 0.95 * L;   // la sombra de la tela se conserva
+        d[i] = Math.min(255, Math.round(col[0] * k)); d[i + 1] = Math.min(255, Math.round(col[1] * k)); d[i + 2] = Math.min(255, Math.round(col[2] * k)); n++;
+      }
+      g.putImageData(im, 0, 0);
+    } catch (e) { /* lienzo sin lectura: queda la ropa original */ }
+    c.ax = src.ax; c.ay = src.ay;
     return c;
   }
-  var KIND = { jm_enfermero: 'cruz', jm_cargador: 'saco', jm_casera: 'cuadros', jm_paciente: 'bata', jm_profesor: null, jm_vecino: null, jm_jockey: null };
   function mapF(o, fn) { if (Array.isArray(o)) return o.map(fn); return o && o.width ? fn(o) : o; }
   function ensureSkins() {
     var Z = zv(); if (!Z) return;
-    var base = baseSkin(); if (!base) return;
-    Object.keys(SKIN_COL).forEach(function (k) {
+    var fallback = baseSkin();
+    Object.keys(LOOK).forEach(function (k) {
       if (hasSkin(k)) return;
-      var C = SKIN_COL[k];
-      Z[k] = { move: mapF(base.move, function (f) { return paint(f, C[0], C[1], false, KIND[k]); }), hurt: base.hurt, dead: mapF(base.dead, function (f) { return paint(f, C[0], C[1], true); }), prov: true };
+      var L = LOOK[k], B = (Z[L.base] && Z[L.base].move) ? Z[L.base] : fallback; if (!B) return;
+      if (!L.sel) { Z[k] = { move: B.move, hurt: B.hurt, dead: B.dead }; return; }
+      var f = selOf(L.sel);
+      Z[k] = { move: mapF(B.move, function (q) { return recolor(q, f, L.col); }), hurt: B.hurt, dead: mapF(B.dead, function (q) { return recolor(q, f, L.col); }) };
     });
   }
 
