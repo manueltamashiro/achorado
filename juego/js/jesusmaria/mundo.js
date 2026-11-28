@@ -72,7 +72,7 @@
     // lotes del colegio
     lot('PAB_A', 21, 69, 7, 15, 'jm_colegio', { name: brand('sanAntonio'), brand: 'sanAntonio', face: 7, escudo: true });
     lot('PAB_B', 21, 30, 16, 40, 'jm_colegio', { name: 'PRIMARIA', face: 6 });
-    lot('CAPILLA', 58, 69, 16, 27, 'jm_capilla', { name: 'SAN ANTONIO', face: 9 });
+    lot('CAPILLA', 58, 69, 16, 27, 'jm_iglesia', { name: 'PARROQUIA SAN ANTONIO DE PADUA', face: 12 });   // la parroquia real (Wakeham, 1967): ver arte-ciudad.js
     // manzanas: al oeste del colegio, al sur del jirón
     casas(1, 19, 44, 51, 5, 8, 'jm_tiendas'); casas(1, 148, 58, 62, 6, 10, 'jm_tiendas');
     // más ciudad: la manzana al norte del colegio, al norte de la feria (mira al Campo de Marte) y al oeste del colegio
@@ -100,7 +100,7 @@
     for (var bx = 32; bx <= 56; bx += 6) { P('jm_banca', bx, 39.2); }
     [[33, 43], [37, 47], [52, 43], [56, 47], [35, 18.2], [54, 18.2]].forEach(function (q, i) { P('jm_ficus', q[0], q[1], i % 2); });
     [[60, 36], [62, 38], [64, 36], [66, 38], [60, 41], [64, 41]].forEach(function (q, i) { P('jm_pupitre', q[0], q[1], i % 2); });
-    P('jm_pizarra', 63, 33.6); P('jm_tacho', 31.5, 49); P('jm_tacho', 68.5, 49); P('jm_cruz', 63.5, 28.6, 0, { decor: true });
+    P('jm_pizarra', 63, 33.6); P('jm_tacho', 31.5, 49); P('jm_tacho', 68.5, 49);
     // el jirón: combis y autos abandonados, postes
     P('combiE', 18, 55.2, 0, { raw: true }); P('car', 62, 55.6, 1, { raw: true }); P('car', 100, 56.2, 0, { raw: true }); P('combiE', 133, 53.8, 2, { raw: true });
     for (var sx = 8; sx < 148; sx += 12) P('jm_faroCalle', sx + 0.5, 52.7);
@@ -108,7 +108,7 @@
     for (var uy = 4; uy < 50; uy += 10) P('jm_faroCalle', 71.4, uy + 0.6);
     // el colegio: el asta con la bandera, maceteros, flores, faroles y arbolitos
     P('jm_bandera', 40.5, 46.8); P('jm_maceta', 40, 17.7, 0); P('jm_maceta', 50, 17.7, 1); P('jm_maceta', 36.5, 17.7, 1);
-    P('jm_flores', 59, 29, 0, { decor: true }); P('jm_flores', 68, 29, 2, { decor: true }); P('jm_flores', 34.5, 50.2, 1, { decor: true }); P('jm_flores', 54.5, 50.2, 1, { decor: true });
+    P('jm_estatua', 59.5, 29.2); P('jm_flores', 61.5, 29, 0, { decor: true }); P('jm_flores', 68, 29, 2, { decor: true }); P('jm_flores', 34.5, 50.2, 1, { decor: true }); P('jm_flores', 54.5, 50.2, 1, { decor: true });
     P('jm_farol', 31.6, 46.8); P('jm_farol', 57.4, 46.8); P('jm_farol', 33, 18.4); P('jm_farol', 57, 18.4);
     P('jm_arbolito', 24, 46, 0); P('jm_arbolito', 28, 49.4, 1);
     // Av. Horacio Urteaga

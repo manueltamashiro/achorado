@@ -11,6 +11,18 @@ Búsqueda hecha el 2026-11-28.
 | Dirección: **Jr. Estados Unidos 569**, Jesús María (15072) | Micole |
 | San Antonio de Padua: nació en **Lisboa** hacia **1195**, murió en **Padua** en **1231**; fiesta el **13 de junio**; canonizado en **1232**; se le pide por las **cosas perdidas** | Conocimiento general, ampliamente documentado (hagiografía estándar) |
 
+### La Parroquia San Antonio de Padua (la iglesia)
+| Dato | Fuente |
+|---|---|
+| Parroquia franciscana en **Av. San Felipe 571** (esquina con Huiracocha), Jesús María | Parroquia (sanfranciscosolano.com.pe); inventario «Arquitectura contemporánea de Lima» |
+| Diseñada por el arquitecto **Roberto Wakeham** (1920–1986); inaugurada el **30 de noviembre de 1967** (otras fuentes: primera piedra 1967, terminada 1968) | Blog de la parroquia; CAMMP (U. de Lima); perucatolico.com |
+| **Vitrales de Adolfo Winternitz** (vidrio-cemento y vidrio emplomado, 1967–68), entre ellos el **Magnificat en ocho cuerpos**; **escultura de Anna Maccagno** | Repositorio PUCP; CAMMP |
+| Volumen «de plasticidad lecorbusiana y brutalista con un fuerte simbolismo expresivo», concreto armado | Inventario «Arquitectura contemporánea de Lima» |
+| La capilla de la parroquia es de 1952 | Blog de la parroquia |
+
+**Silueta:** ninguna fuente la describe. El juego la interpreta con esos rasgos (concreto expuesto, techo inclinado que sube al altar, vidrios de
+colores incrustados, el vitral alto de ocho cuerpos, campanario esbelto, escultura en el atrio). Si la dueña manda una foto, se ajusta.
+
 **No se encontró** la fecha de fundación del colegio ni su historia: no se inventa. Si la dueña la consigue, entra como dato de Fray Timoteo.
 
 ## 2. La feria (Campo de Marte)
@@ -56,6 +68,12 @@ mezcla productores y cachina; es una feria **del juego** sobre la explanada real
 | **2023**: sede nueva en **La Molina**, con **95 médicos y 25 especialidades** | Infomercado (2023-07-05) |
 
 ## Enlaces
+- http://iglesiadesanantoniodepadua.blogspot.com/
+- http://arquitecturacontemporanealima.blogspot.com/2012/01/180.html
+- https://cammp.ulima.edu.pe/autores/wakeham-roberto/
+- https://repositorio.pucp.edu.pe/index/handle/123456789/111766?show=full
+- https://perucatolico.com/historia-de-la-arquitectura-de-la-parroquia-san-antonio-de-padua/
+- https://sanfranciscosolano.com.pe/2021/10/01/parroquia-san-antonio-de-padua-jesus-maria/
 - https://www.micole.net/pe/lima/jesus-maria/colegio-san-antonio-de-padua
 - https://andina.pe/ingles/noticia-feria-de-chacra-a-olla-arranca-manana-diversos-productos-naturales-y-deliciosos-781818.aspx
 - https://cdn.www.gob.pe/uploads/document/file/1045037/LISTA-MERCADOS-MINAGRI-_14_al_18_de_julio.pdf

@@ -80,7 +80,7 @@ kioskos en el jirón; cebras; faroles, palmeras, flores y bancas alrededor de la
 ## 4. Sobrevivientes y datos (todos de la investigación)
 | Subnivel | Quién | Dónde | Datos | Tienda |
 |---|---|---|---|---|
-| 1 | **Fray Timoteo** | capilla del colegio | 6 (colegio, San Antonio, creación del distrito) | — |
+| 1 | **Fray Timoteo** | frente a la parroquia | 7 (colegio, San Antonio, creación del distrito, la parroquia de Wakeham) | — |
 | 1 | **Doña Etelvina**, casera | feria, frutas | 6 (ferias del Campo de Marte, papa, frutas nativas) | mandarina 1, jugo surtido 3, papa rellena 3, choclo con queso 3 |
 | 1 | **Don Pancho**, cachinero | feria, cachina | 6 (Campo de Marte, hipódromo de Santa Beatriz, límites, ley) | cuerdas 2, curitas 2, piedras 1, botella 1, gaseosa 2 |
 | 2 | **Don Aurelio** | junto a la pista ovalada | 6 (Hipódromo de San Felipe) | — |
