@@ -107,11 +107,11 @@
       [[110, 20], [116, 28], [108, 38], [119, 46], [113, 13]].forEach(function (q, i) { add(i % 2 ? 'jm_cargador' : 'jm_casera', q[0], q[1]); });
       add('caminante', 105, 32); add('caminante', 92, 12.5); add('caminante', 121, 30);
     } else {
-      // la residencial: vecinos de las torres
-      [[10, 24], [16, 36.4], [26, 31], [33, 25], [40, 34.6], [43.5, 31], [60, 24], [66, 36.4], [72, 31], [80, 24], [88, 36.4], [94, 31], [100, 24]].forEach(function (q) { add('jm_vecino', q[0], q[1]); });
-      [[8, 48], [14, 56], [60, 48], [76, 50], [88, 60], [100, 46], [70, 64], [40, 64]].forEach(function (q) { add('caminante', q[0], q[1]); });
+      // la residencial: vecinos por el bulevar, el Ágora y los jardines; caminantes entre los bloques
+      [[8, 34.2], [16, 34.2], [24, 40], [30, 25], [38, 30], [46, 36.8], [58, 28], [66, 40], [74, 25], [80, 40], [92, 34.2], [100, 34.2], [45, 47.5]].forEach(function (q) { add('jm_vecino', q[0], q[1]); });
+      [[22, 15], [52, 15], [84, 15], [22, 50], [52, 52], [84, 50], [60, 61.6], [40, 61.6]].forEach(function (q) { add('caminante', q[0], q[1]); });
       // jinetes por la pista del viejo hipódromo
-      add('jm_jockey', 36.5, 42.2); add('jm_jockey', 25.5, 50); add('jm_jockey', 47.5, 50);
+      add('jm_jockey', 11.5, 49.6); add('jm_jockey', 4.6, 54.5); add('jm_jockey', 18.4, 54.5);
       // la avenida y la clínica
       add('caminante', 108, 20); add('caminante', 107.5, 42); add('jm_paciente', 109, 30);
       add('jm_enfermero', 116, 27.6); add('jm_paciente', 121.5, 27.4); add('jm_enfermero', 138, 27.4); add('jm_paciente', 150, 27.6); add('jm_vecino', 154, 27.2);

@@ -180,7 +180,7 @@
   function portonCol() {
     var w = 84, h = 40, c = mk(w, h), g = c.getContext('2d');
     O(g, 1, 4, 10, 35, '#c8b48a'); O(g, w - 11, 4, 10, 35, '#c8b48a'); O(g, 1, 1, w - 2, 7, '#6b4a2f'); R(g, 2, 2, w - 4, 1, '#8a6a48');
-    sign(g, 'PORTÓN', w / 2, 2, '#f3e6c0');
+    sign(g, 'SAN ANTONIO DE PADUA', w / 2, 2, '#f3e6c0');
     var o = anchor(c, w >> 1, h - 1, 0, 0); o.tall = true; return o;
   }
 
