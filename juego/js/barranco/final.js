@@ -1359,8 +1359,9 @@
       J('Iban para el Morro Solar, muchacho. Allá arriba, en Chorrillos.'),
       { quien: 'alexander', cara: 'triste', texto: 'Mi abuela lo quería un montón, maestro. Gracias por la última jarana.' },
       J('Anda, y cántales a todos. Que esta ciudad no se muera callada.'),
-      { quien: 'alexander', cara: 'serio', texto: 'Chorrillos…' },
-      { quien: 'alexander', cara: 'risa', texto: '¡Allá voy!' }
+      { quien: 'alexander', cara: 'serio', texto: 'Chorrillos… Pero esas neveras… Jaranón, ¿no decían algo?' },
+      J('«Jesús María», decían. En letras grandes, muchacho.'),
+      { quien: 'alexander', cara: 'risa', texto: 'Entonces primero a Jesús María, a ver de dónde salieron. ¡Allá voy!' }
     ];
   }
 

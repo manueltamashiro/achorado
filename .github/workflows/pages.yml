@@ -29,6 +29,7 @@ jobs:
           sh build-miraflores.sh
           sh build-costaverde.sh
           sh build-barranco.sh
+          sh build-jesusmaria.sh
           sh build-cima.sh
           ls -la dist
 

@@ -1,0 +1,414 @@
+/* ACHORADO — js/jesusmaria/mundo.js: los mapas de Jesús María (JESUSMARIA.md §2). Reemplaza a js/engine/world.js en jesusmaria.html
+   y sanfelipe.html; publica ACH.world con la MISMA forma que js/barranco/mundo.js (mismas claves), id 'jesusmaria' | 'sanfelipe', más:
+     places{}       px de mundo (lugares con nombre: inicio, vecinos, jefe…)
+     tramoAt(x, y)  sub 1: 'calle' | 'colegio' | 'patio' | 'feria' | 'mercado'  ·  sub 2: 'torres' | 'jardines' | 'avenida' | 'clinica' | 'emergencia'
+     checkpoints[]  sub 1: inicio · patio · feria · jefe  ·  sub 2: inicio · torres · avenida · jefe
+     arena          {x0, y0, x1, y1, gate:{x0, y0, x1, y1}} px: donde pelea el jefe (jefe.js cierra la reja con un dynSolid)
+   Orden REAL compactado e inventado entre hitos: los lugares existen, las distancias y el trazado de las calles son del juego.
+   Chars: R manzana/techos · L lote · V vereda · g pista · y raya horizontal · Y raya vertical · W muro del colegio · q portón · P patio ·
+          D losa deportiva · E explanada de la feria · p pasto · v sendero · h pista de tierra (el viejo hipódromo) · k piso de la clínica ·
+          e estacionamiento · X reja (sólida, baja) · j jardinera (sólida, baja) */
+(function () {
+  'use strict';
+  var ACH = window.ACH = window.ACH || {};
+  var JM = ACH.jm = ACH.jm || {};
+  JM.systems = JM.systems || [];
+  if (!JM.register) JM.register = function (s) { if (JM.systems.indexOf(s) < 0) JM.systems.push(s); return s; };
+  var SUB = (+window.ACH_JM_SUB === 2) ? 2 : 1, ID = SUB === 2 ? 'sanfelipe' : 'jesusmaria';
+
+  var T = 16, COLS = SUB === 1 ? 150 : 160, ROWS = SUB === 1 ? 64 : 70;
+  var SOLID = { R: 1, L: 1, W: 1, X: 1, j: 1 };
+  var LOW = { X: 1, j: 1 };
+  var grid = [], lotAt = [], r, c;
+  for (r = 0; r < ROWS; r++) { var row = [], lr = []; for (c = 0; c < COLS; c++) { row.push('R'); lr.push(-1); } grid.push(row); lotAt.push(lr); }
+  function fill(c0, r0, c1, r1, ch) { for (var rr = Math.max(0, r0); rr <= Math.min(ROWS - 1, r1); rr++) for (var cc = Math.max(0, c0); cc <= Math.min(COLS - 1, c1); cc++) grid[rr][cc] = ch; }
+  function inR(cc, rr, q) { return cc >= q.c0 && cc <= q.c1 && rr >= q.r0 && rr <= q.r1; }
+  function rect(c0, r0, c1, r1) { return { c0: c0, r0: r0, c1: c1, r1: r1 }; }
+
+  /* ---------------- Lotes ---------------- */
+  var LOTS = [];
+  function lot(id, c0, c1, r0, r1, arch, o) {
+    var f = { id: id, side: 'N', c0: c0, c1: c1, r0: r0, r1: r1, arch: arch, floors: 2, color: 'crema', name: '', corner: '', jm: true };
+    for (var k in (o || {})) f[k] = o[k];
+    LOTS.push(f); return f;
+  }
+  function brand(id) { return JM.brandName ? JM.brandName(id) : id; }
+  var N = 0;
+  function casas(c0, c1, r0, r1, wMin, wMax, arch) { var x = c0; while (x <= c1) { var w = Math.min(c1 - x + 1, wMin + (hs(x, r0) % (wMax - wMin + 1))); if (c1 - (x + w - 1) < wMin) w = c1 - x + 1; N++; lot('C' + N, x, x + w - 1, r0, r1, (N % 3 === 0 && arch) ? arch : 'jm_casa', { face: Math.min(5, r1 - r0 + 1) }); x += w; } }
+  function hs(a, b) { var h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return (h ^ (h >>> 16)) >>> 0; }
+
+  var PLACES = {}, CHECKPOINTS = [], VENDOR_SPOTS = {}, ARENA = null, REG = {}, PROPS = [], LABELS = [];
+  function px(cc, rr) { return { x: Math.round(cc * T), y: Math.round(rr * T) }; }
+  function P(k, cc, rr, v, extra) { var o = { k: k, c: cc, r: rr, v: v || 0 }; for (var q in (extra || {})) o[q] = extra[q]; PROPS.push(o); return o; }
+
+  if (SUB === 1) {
+    /* ====================== SUBNIVEL 1: Jr. Estados Unidos → Colegio San Antonio de Padua → feria (Campo de Marte) ====================== */
+    REG.calle = rect(1, 52, 148, 57); REG.colegio = rect(20, 6, 70, 51); REG.urteaga = rect(71, 0, 77, 57); REG.feria = rect(78, 6, 147, 51);
+    REG.arena = rect(124, 7, 146, 50); REG.cancha = rect(34, 19, 56, 37);
+    fill(1, 52, 148, 52, 'V'); fill(1, 53, 148, 56, 'g'); fill(1, 54, 148, 54, 'y'); fill(1, 57, 148, 57, 'V');
+    // colegio: muro perimetral, patio, portón al Jr. Estados Unidos y puerta del fondo a la Av. Horacio Urteaga
+    fill(20, 6, 70, 51, 'W'); fill(21, 7, 69, 50, 'P'); fill(41, 51, 47, 51, 'q'); fill(70, 29, 70, 34, 'q');
+    fill(34, 19, 56, 37, 'D'); fill(31, 41, 38, 48, 'p'); fill(50, 41, 57, 48, 'p');
+    // Av. Horacio Urteaga y la explanada de la feria
+    fill(71, 0, 71, 57, 'V'); fill(72, 0, 76, 57, 'g'); fill(74, 0, 74, 51, 'Y'); fill(77, 0, 77, 57, 'V');
+    fill(78, 6, 147, 51, 'E'); fill(78, 6, 79, 51, 'p'); fill(78, 6, 147, 7, 'p'); fill(78, 50, 147, 51, 'p');
+    fill(78, 28, 79, 31, 'E'); fill(80, 50, 147, 51, 'p'); fill(86, 50, 90, 51, 'E');
+    // la plaza de la Reina de la Feria: reja con una sola entrada (la cierra el jefe)
+    fill(123, 7, 123, 50, 'X'); fill(123, 26, 123, 30, 'E'); fill(147, 6, 147, 51, 'X');
+    // lotes del colegio
+    lot('PAB_A', 21, 69, 7, 15, 'jm_colegio', { name: brand('sanAntonio'), brand: 'sanAntonio', face: 7, escudo: true });
+    lot('PAB_B', 21, 30, 16, 40, 'jm_colegio', { name: 'PRIMARIA', face: 6 });
+    lot('CAPILLA', 58, 69, 16, 27, 'jm_capilla', { name: 'SAN ANTONIO', face: 9 });
+    // manzanas: al oeste del colegio, al sur del jirón
+    casas(1, 19, 44, 51, 5, 8, 'jm_tiendas'); casas(1, 148, 58, 62, 6, 10, 'jm_tiendas');
+    // lugares
+    var S1 = px(5, 55);
+    PLACES = {
+      inicio: S1, porton: px(44, 53.2), patio: px(45, 44), cancha: px(45, 28), fray: px(63.5, 30), capilla: px(63.5, 29), puertaFondo: px(72.5, 31.5),
+      urteaga: px(74.5, 40), feria: px(84, 30), etelvina: px(94, 22), concha: px(100, 12.8), losa: px(45, 28.5), cachina: px(110, 30), pancho: px(114.5, 29),
+      arenaPuerta: px(120, 28.5), jefe: px(135, 28.5), jefeAt: px(139, 26)
+    };
+    CHECKPOINTS = [
+      { id: 'inicio', x: S1.x, y: S1.y, label: 'el Jr. Estados Unidos' },
+      { id: 'patio', x: PLACES.patio.x, y: PLACES.patio.y, label: 'el patio del colegio' },
+      { id: 'feria', x: PLACES.feria.x, y: PLACES.feria.y, label: 'la entrada de la feria' },
+      { id: 'jefe', x: PLACES.arenaPuerta.x, y: PLACES.arenaPuerta.y, label: 'la plaza de la feria' }
+    ];
+    VENDOR_SPOTS = { fray: PLACES.fray, etelvina: PLACES.etelvina, pancho: PLACES.pancho };
+    ARENA = { x0: 124 * T, y0: 8 * T, x1: 147 * T, y1: 50 * T, gate: { x0: 123 * T, y0: 26 * T, x1: 124 * T, y1: 31 * T } };
+    // props: el colegio
+    P('jm_portonCol', 44.5, 51.9); P('jm_arco', 35.5, 28.6, 0, { decor: true }); P('jm_arco', 55.5, 28.6, 0, { decor: true });
+    for (var bx = 32; bx <= 56; bx += 6) { P('jm_banca', bx, 39.2); }
+    [[33, 43], [37, 47], [52, 43], [56, 47], [35, 18.2], [54, 18.2]].forEach(function (q, i) { P('jm_ficus', q[0], q[1], i % 2); });
+    [[60, 36], [62, 38], [64, 36], [66, 38], [60, 41], [64, 41]].forEach(function (q, i) { P('jm_pupitre', q[0], q[1], i % 2); });
+    P('jm_pizarra', 63, 33.6); P('jm_tacho', 31.5, 49); P('jm_tacho', 68.5, 49); P('jm_cruz', 63.5, 28.6, 0, { decor: true });
+    // el jirón: combis y autos abandonados, postes
+    P('combiE', 18, 55.2, 0, { raw: true }); P('car', 62, 55.6, 1, { raw: true }); P('car', 100, 56.2, 0, { raw: true }); P('combiE', 133, 53.8, 2, { raw: true });
+    for (var sx = 8; sx < 148; sx += 12) P('jm_poste', sx + 0.5, 52.6);
+    // Av. Horacio Urteaga
+    P('car', 74.5, 14, 2, { raw: true }); P('jm_cono', 73, 47); P('jm_cono', 75.5, 47.5);
+    // la feria: puestos en filas, sección de frutas y verduras al oeste, cachina en el medio
+    P('jm_letreroFeria', 86, 30, 0, { decor: true }); P('jm_concha', 100, 11.6);
+    var KIND = { frutas: 0, verduras: 1, papas: 2, cachina: 3, ropa: 4, jugueria: 5 };
+    [16, 24, 34, 42].forEach(function (rr, ri) {
+      for (var cx = 84; cx <= 102; cx += 4.5) P('jm_puesto', cx, rr, [KIND.frutas, KIND.verduras, KIND.papas, KIND.jugueria][(ri + Math.round(cx)) % 4]);
+      for (cx = 108; cx <= 120; cx += 4.5) P('jm_puesto', cx, rr, [KIND.cachina, KIND.ropa][(ri + Math.round(cx)) % 2]);
+    });
+    P('jm_letreroFeria', 110, 46.4, 1, { decor: true });
+    [[90, 19], [97, 27.4], [86, 37], [101, 45], [111, 20], [117, 38], [106, 27]].forEach(function (q) { P('jm_jaba', q[0], q[1]); });
+    P('jm_carretilla', 92, 30.4); P('jm_carretilla', 115, 46);
+    for (var fx = 80; fx < 147; fx += 9) { P('jm_banderola', fx + 4, 9.6, fx % 3, { decor: true }); }
+    // la plaza del jefe: puestos volteados como cobertura (rompibles)
+    [[130, 16], [140, 18], [128, 40], [142, 42], [135, 36]].forEach(function (q) { P('jm_jaba', q[0], q[1]); });
+    P('jm_puesto', 134, 11.6, 0, { decor: true }); P('jm_puesto', 140, 11.6, 2, { decor: true }); P('jm_letreroFeria', 135, 9.6, 2, { decor: true });
+    [[82, 48.6], [96, 48.6], [104, 48.6], [118, 48.6], [126, 48.6]].forEach(function (q, i) { P('jm_ficus', q[0], q[1], i % 2, { decor: true }); });
+    LABELS = [['JR. ESTADOS UNIDOS', 24, 52.2], ['AV. HORACIO URTEAGA', 71.6, 2, 1], ['CAMPO DE MARTE', 90, 6.4]];
+  } else {
+    /* ====================== SUBNIVEL 2: Residencial San Felipe → Av. Gregorio Escobedo → Clínica San Felipe ====================== */
+    REG.residencial = rect(1, 1, 104, 68); REG.escobedo = rect(105, 0, 111, 69); REG.plaza = rect(112, 25, 158, 29); REG.arena = rect(113, 31, 157, 60);
+    fill(1, 1, 104, 68, 'p');
+    fill(1, 34, 104, 35, 'v'); fill(20, 2, 21, 67, 'v'); fill(52, 2, 53, 67, 'v'); fill(84, 2, 85, 67, 'v'); fill(1, 62, 104, 63, 'v');
+    // el viejo hipódromo de San Felipe: una pista ovalada de tierra en el jardín (recuerdo)
+    var OV = { cx: 36.5, cy: 50, rx: 12, ry: 8.5 };
+    for (r = 38; r < 62; r++) for (c = 22; c < 52; c++) { var dx = (c + 0.5 - OV.cx) / OV.rx, dy = (r + 0.5 - OV.cy) / OV.ry, d = dx * dx + dy * dy; if (d < 1 && d > 0.62) grid[r][c] = 'h'; }
+    // jardineras bajas entre las torres
+    [[10, 28, 16, 29], [40, 28, 46, 29], [70, 28, 78, 29], [90, 54, 98, 55]].forEach(function (q) { fill(q[0], q[1], q[2], q[3], 'j'); });
+    // torres y bloques
+    lot('TORRE1', 6, 13, 6, 20, 'jm_torre', { name: 'TORRE 1', floors: 15 });
+    lot('TORRE2', 30, 37, 6, 20, 'jm_torre', { name: 'TORRE 2', floors: 15 });
+    lot('TORRE3', 62, 69, 6, 20, 'jm_torre', { name: 'TORRE 3', floors: 15 });
+    lot('TORRE4', 90, 97, 38, 52, 'jm_torre', { name: 'TORRE 4', floors: 15 });
+    lot('BLQ1', 40, 50, 22, 26, 'jm_bloque', { face: 5 }); lot('BLQ2', 56, 66, 40, 45, 'jm_bloque', { face: 6 }); lot('BLQ3', 56, 66, 50, 55, 'jm_bloque', { face: 6 });
+    lot('BLQ4', 2, 12, 40, 45, 'jm_bloque', { face: 6 }); lot('BLQ5', 70, 80, 40, 45, 'jm_bloque', { face: 6 }); lot('BLQ6', 88, 99, 10, 15, 'jm_bloque', { face: 6, name: '' });
+    // Av. Gregorio Escobedo
+    fill(105, 0, 105, 69, 'V'); fill(106, 0, 110, 69, 'g'); fill(108, 0, 108, 69, 'Y'); fill(111, 0, 111, 69, 'V');
+    fill(104, 33, 104, 36, 'V'); fill(104, 25, 104, 30, 'v');
+    // la clínica: el edificio, la explanada del hall, la reja y el patio de emergencia
+    lot('CLINICA', 113, 157, 3, 24, 'jm_clinica', { name: brand('clinica'), brand: 'clinica', face: 13 });
+    fill(112, 25, 158, 29, 'k'); fill(112, 30, 158, 30, 'X'); fill(128, 30, 132, 30, 'k'); fill(112, 30, 112, 61, 'X');
+    fill(113, 31, 157, 60, 'e'); fill(158, 25, 158, 61, 'X'); fill(112, 61, 158, 61, 'X');
+    var S2 = px(3, 34.8);
+    PLACES = {
+      inicio: S2, hipodromo: px(36.5, 50), aurelio: px(24, 37.2), torre2: px(33.5, 22), gladys: px(65.5, 22.4), torres: px(52.5, 35.5), jardin: px(80, 35),
+      torre4: px(93.5, 53.4), avenida: px(108, 34.5), plaza: px(118, 27.5), marisol: px(121, 27.6), hall: px(140, 27.4),
+      arenaPuerta: px(130, 28.2), jefe: px(135, 40), jefeAt: px(135, 46)
+    };
+    CHECKPOINTS = [
+      { id: 'inicio', x: S2.x, y: S2.y, label: 'la Residencial San Felipe' },
+      { id: 'torres', x: PLACES.torres.x, y: PLACES.torres.y, label: 'entre las torres' },
+      { id: 'avenida', x: PLACES.avenida.x, y: PLACES.avenida.y, label: 'la Av. Gregorio Escobedo' },
+      { id: 'jefe', x: PLACES.arenaPuerta.x, y: PLACES.arenaPuerta.y, label: 'la puerta de emergencia' }
+    ];
+    VENDOR_SPOTS = { aurelio: PLACES.aurelio, gladys: PLACES.gladys, marisol: PLACES.marisol };
+    ARENA = { x0: 113 * T, y0: 31 * T, x1: 158 * T, y1: 61 * T, gate: { x0: 128 * T, y0: 30 * T, x1: 133 * T, y1: 31 * T } };
+    // props: árboles del jardín (molles y ficus), bancas, postes
+    [[4, 26], [16, 24], [26, 27], [46, 31], [58, 26], [74, 24], [80, 30], [96, 26], [6, 56], [16, 58], [58, 62], [76, 58], [100, 62], [28, 66], [46, 66], [88, 66]].forEach(function (q, i) { P(i % 3 ? 'jm_molle' : 'jm_ficus', q[0], q[1], i % 2); });
+    [[10, 36.6], [30, 33], [44, 36.6], [62, 33], [74, 36.6], [96, 33]].forEach(function (q) { P('jm_banca', q[0], q[1]); });
+    for (var pp = 6; pp < 104; pp += 14) P('jm_poste', pp + 0.5, 33.6);
+    P('jm_tacho', 22.8, 30); P('jm_tacho', 54.8, 44); P('jm_tacho', 86.8, 20);
+    P('car', 108, 12, 1, { raw: true }); P('car', 107.5, 50, 0, { raw: true }); P('combiE', 108.5, 64, 1, { raw: true });
+    // la clínica
+    P('jm_ambulancia', 120, 37); P('jm_ambulancia', 150, 52); P('jm_camilla', 125, 27.9); P('jm_sillaRuedas', 146, 27.9);
+    [[118, 45], [128, 50], [140, 38], [146, 45], [122, 56], [138, 58]].forEach(function (q) { P('jm_cono', q[0], q[1]); });
+    P('jm_camilla', 134, 55); P('jm_camilla', 144, 34);
+    P('jm_letreroFeria', 103, 31, 3, { decor: true }); P('jm_letreroFeria', 8, 31.6, 4, { decor: true });
+    LABELS = [['AV. GREGORIO ESCOBEDO', 105.6, 2, 1], ['AQUÍ CORRÍAN LOS CABALLOS - HIPÓDROMO DE SAN FELIPE (1938-1960)', 36.5, 50, 0, 1]];
+  }
+  (function () { var q = SUB === 1 ? rect(2, 1, 8, 4) : rect(150, 64, 156, 67); fill(q.c0, q.r0, q.c1, q.r1, 'v'); })();   // el corral (ver CORRAL)
+  // marca lotes en la grilla
+  for (var li = 0; li < LOTS.length; li++) { var L0 = LOTS[li]; for (r = L0.r0; r <= L0.r1; r++) for (c = L0.c0; c <= L0.c1; c++) { grid[r][c] = 'L'; lotAt[r][c] = li; } }
+  (function () {   // semilla, cara visible y vecinos (como world.js)
+    function seedOf(id) { var h = 2166136261; for (var i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) % 10000; }
+    for (var i = 0; i < LOTS.length; i++) {
+      var f = LOTS[i]; f.seed = seedOf(f.id); f.face = Math.min(f.face || (f.r1 - f.r0 + 1), f.r1 - f.r0 + 1); f.nbW = -1; f.nbE = -1; f.damage = 0; f.roof = []; f.front = [];
+      for (var j = 0; j < LOTS.length; j++) { var g = LOTS[j]; if (g === f || g.r1 !== f.r1) continue; if (g.c1 === f.c0 - 1) f.nbW = g.floors; if (g.c0 === f.c1 + 1) f.nbE = g.floors; }
+    }
+  })();
+  var MAP = grid.map(function (rw) { return rw.join(''); });
+  var START_HOME = { x: CHECKPOINTS[0].x, y: CHECKPOINTS[0].y }, START = { x: START_HOME.x, y: START_HOME.y };
+  // corral sellado (como Barranco): aquí viven el heladero y los perritos de Costa Verde, que no salen al mapa
+  var CQ = SUB === 1 ? rect(2, 1, 8, 4) : rect(150, 64, 156, 67);
+  var CORRAL = { x0: (CQ.c0 + 0.5) * T, y0: (CQ.r0 + 0.5) * T, x1: (CQ.c1 + 0.5) * T, y1: (CQ.r1 + 0.5) * T };
+  var HELADERO_PATH = [[[CORRAL.x0 + 8, CORRAL.y0 + 20], [CORRAL.x1 - 8, CORRAL.y0 + 20]]];
+  var DOG_ZONES = [{ id: 'corral', x0: CORRAL.x0 + 8, y0: CORRAL.y0 + 8, x1: CORRAL.x1 - 8, y1: CORRAL.y1 - 8 }];
+  if (!PLACES.losa) PLACES.losa = { x: Math.round((CORRAL.x0 + CORRAL.x1) / 2), y: Math.round((CORRAL.y0 + CORRAL.y1) / 2) };
+
+  /* ---------------- Suelo ---------------- */
+  function nVar(name) { var o = ACH.sprites && ACH.sprites.tiles && ACH.sprites.tiles[name]; return Array.isArray(o) ? Math.max(1, o.length) : 1; }
+  function V(name, h) { return ['jm_' + name, h % nVar('jm_' + name)]; }
+  function groundTile(cc, rr, h) {
+    switch (grid[rr][cc]) {
+      case 'V': return V('vereda', h);
+      case 'g': return V('pista', h);
+      case 'y': return ['jm_raya', cc % 2 ? 1 : 0];
+      case 'Y': return ['jm_rayaV', rr % 2 ? 1 : 0];
+      case 'W': return V('muro', h);
+      case 'q': case 'P': return V('patio', h);
+      case 'D': return V('losa', h);
+      case 'E': return V('explanada', h);
+      case 'p': return V('pasto', h >>> 3);
+      case 'v': return V('sendero', h);
+      case 'h': return V('tierra', h);
+      case 'k': return V('pisoClinica', cc + rr);
+      case 'e': return ['jm_estacion', (cc % 4 === 0 && rr > 32 && rr < 58 && (rr % 8) < 5) ? 0 : 2];
+      case 'X': return V('reja', h);
+      case 'j': return V('jardinera', h);
+      default: return V('techo', h);
+    }
+  }
+  function label(g, txt, x, y, vert, big) {
+    if (!JM.label) return;
+    var w = Math.min(420, (JM.measure ? JM.measure(txt) : txt.length * 4) + 10), c2 = JM.mk(w, 9); JM.label(c2.getContext('2d'), txt, w, 9, '#f3efe2', 0);
+    if (vert) { g.save(); g.translate(x, y); g.rotate(Math.PI / 2); g.drawImage(c2, 0, 0); g.restore(); }
+    else g.drawImage(c2, Math.round(x - (big ? w / 2 : 0)), Math.round(y));
+  }
+  function bakeExtra(g) {
+    if (REG.cancha) {   // líneas de la losa deportiva y su círculo central
+      var q = REG.cancha, x0 = q.c0 * T + 6, y0 = q.r0 * T + 6, x1 = (q.c1 + 1) * T - 6, y1 = (q.r1 + 1) * T - 6;
+      g.strokeStyle = '#e8efe8'; g.lineWidth = 2; g.strokeRect(x0, y0, x1 - x0, y1 - y0);
+      g.beginPath(); g.moveTo((x0 + x1) / 2, y0); g.lineTo((x0 + x1) / 2, y1); g.stroke();
+      g.beginPath(); g.arc((x0 + x1) / 2, (y0 + y1) / 2, 28, 0, 6.283); g.stroke();
+      g.strokeRect(x0, (y0 + y1) / 2 - 40, 34, 80); g.strokeRect(x1 - 34, (y0 + y1) / 2 - 40, 34, 80);
+    }
+    if (ARENA && SUB === 2) {   // la H del patio de emergencia
+      var hx = 136 * T, hy = 46 * T; g.strokeStyle = '#e3c44f'; g.lineWidth = 3; g.beginPath(); g.arc(hx, hy, 40, 0, 6.283); g.stroke();
+      g.fillStyle = '#e3c44f'; g.fillRect(hx - 16, hy - 20, 6, 40); g.fillRect(hx + 10, hy - 20, 6, 40); g.fillRect(hx - 10, hy - 3, 20, 6);
+    }
+    LABELS.forEach(function (L) { label(g, L[0], L[1] * T, L[2] * T, !!L[3], !!L[4]); });
+  }
+
+  /* ---------------- Props ---------------- */
+  var props = [], poles = { N: [], S: [] }, looseDecor = [], dynSolids = [], decals = [], decor = [];
+  var BREAK = {
+    jm_jaba: { cls: 'junk', hp: 1, h: 12, loot: null, mat: 'wood', hitSfx: 'prop.hit.wood', breakSfx: 'prop.break.cart', noise: 50, fruta: true },
+    jm_tacho: { cls: 'trash', hp: 2, h: 14 },
+    jm_cono: { cls: 'junk', hp: 1, h: 10, loot: null, mat: 'wood', hitSfx: 'prop.hit.wood', breakSfx: 'prop.break.cart', noise: 30 },
+    jm_pupitre: { cls: 'junk', hp: 2, h: 14, loot: null, mat: 'wood', hitSfx: 'prop.hit.wood', breakSfx: 'prop.break.cart', noise: 50 }
+  };
+  function ensureBreakables() {
+    var I = ACH.inter; if (!I || !I.KINDS) return;
+    for (var k in BREAK) if (!I.KINDS[k]) I.KINDS[k] = BREAK[k];
+    if (!ensureBreakables.hooked) {
+      ensureBreakables.hooked = true;
+      (ACH.propHooks = Array.isArray(ACH.propHooks) ? ACH.propHooks : []).push(function (G, pr, info) {
+        if (!pr || !pr.jm || !info || !info.broke || !BREAK[pr.k] || pr._jmLoot) return false;
+        pr._jmLoot = true;
+        var defs = ACH.inv && ACH.inv.defs, items;
+        if (BREAK[pr.k].fruta && defs && defs.mandarina && Math.random() < 0.6) items = [{ id: 'mandarina', n: 1 }];
+        else items = [{ id: 'sencillo', n: 1 + Math.floor(Math.random() * 2) }];
+        try { if (ACH.inv && ACH.inv.drop) ACH.inv.drop(pr.x, pr.y + 4, items, true); } catch (e) { /* nada */ }
+        return false;
+      });
+    }
+  }
+  var buildMs = 0;
+  function buildProps() {
+    var t0 = (window.performance || Date).now();
+    try { if (JM.art && JM.art.ensure) JM.art.ensure(); } catch (e) { console.warn('[ACHORADO jm] arte', e); }
+    ensureBreakables();
+    props.length = 0;
+    for (var n = 0; n < PROPS.length; n++) {
+      var p = PROPS[n], k = p.k, v = p.v || 0;
+      var spr = ACH.gfx.prop(k, v, p.dir || 'E', null);
+      var x = Math.round(p.c * T), y = Math.round(p.r * T);
+      var fw = p.decor ? 0 : (typeof spr.fw === 'number' ? spr.fw : 0), fh = p.decor ? 0 : (typeof spr.fh === 'number' ? spr.fh : 0);
+      var bp = { k: k, v: v, dir: p.dir || 'E', x: x, y: y, fw: fw, fh: fh, tall: !!spr.tall, tree: /ficus|molle/.test(k),
+        x0: x - fw / 2, x1: x + fw / 2, y0: y - fh, y1: y, cob: false, fade: 1, fb: null, lift: 0, sortDy: 0, jm: true };
+      if (spr.top) bp.top = { x: x + spr.top.x, y: y + spr.top.y };
+      props.push(bp);
+    }
+    buildMs = Math.round((window.performance || Date).now() - t0);
+  }
+
+  /* ---------------- Colisión ---------------- */
+  function tileAt(cc, rr) { if (cc < 0 || rr < 0 || cc >= COLS || rr >= ROWS) return null; return grid[rr][cc]; }
+  function isSolidTile(cc, rr) { var ch = tileAt(cc, rr); return ch === null || !!SOLID[ch]; }
+  var routeMode = false;
+  function circleRect(x, y, rad, x0, y0, x1, y1) { var cx = x < x0 ? x0 : (x > x1 ? x1 : x), cy = y < y0 ? y0 : (y > y1 ? y1 : y), dx = x - cx, dy = y - cy; return dx * dx + dy * dy < rad * rad; }
+  function collideCircle(x, y, rad) {
+    var c0 = Math.floor((x - rad) / T), c1 = Math.floor((x + rad) / T), r0 = Math.floor((y - rad) / T), r1 = Math.floor((y + rad) / T), n, p;
+    for (var rr = r0; rr <= r1; rr++) for (var cc = c0; cc <= c1; cc++) if (isSolidTile(cc, rr) && circleRect(x, y, rad, cc * T, rr * T, cc * T + T, rr * T + T)) return true;
+    for (n = 0; n < props.length; n++) { p = props[n]; if (p.fw > 0 && p.fh > 0 && circleRect(x, y, rad, p.x0, p.y0, p.x1, p.y1)) return true; }
+    for (n = 0; n < dynSolids.length; n++) { p = dynSolids[n]; if (p && !p.off && !(routeMode && p.jmGate) && circleRect(x, y, rad, p.x0, p.y0, p.x1, p.y1)) return true; }
+    return false;
+  }
+  function moveCircle(ent, dx, dy, rad) {
+    var hit = false;
+    if (dx !== 0) { if (!collideCircle(ent.x + dx, ent.y, rad)) ent.x += dx; else hit = true; }
+    if (dy !== 0) { if (!collideCircle(ent.x, ent.y + dy, rad)) ent.y += dy; else hit = true; }
+    return hit;
+  }
+  function pointBlocked(x, y) {
+    if (isSolidTile(Math.floor(x / T), Math.floor(y / T))) return true;
+    for (var n = 0; n < props.length; n++) { var p = props[n]; if (p.fw > 0 && x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1) return true; }
+    return false;
+  }
+  function propAt(x, y) { for (var n = 0; n < props.length; n++) { var p = props[n]; if (p.fw > 0 && x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1) return p; } return null; }
+  function los(x0, y0, x1, y1) {
+    var dx = x1 - x0, dy = y1 - y0, d = Math.sqrt(dx * dx + dy * dy), n = Math.ceil(d / 6);
+    for (var k = 1; k < n; k++) {
+      var t = k / n, qx = x0 + dx * t, qy = y0 + dy * t, ch = tileAt(Math.floor(qx / T), Math.floor(qy / T));
+      if (LOW[ch]) continue;
+      if (pointBlocked(qx, qy)) return false;
+    }
+    return true;
+  }
+  function inExitZone() { return false; }
+  function inExit() { if (ACH.world && ACH.world._forceExit) { ACH.world._forceExit = false; return true; } return false; }
+  function inArena(x, y) { return !!ARENA && x >= ARENA.x0 && x < ARENA.x1 && y >= ARENA.y0 && y < ARENA.y1; }
+  function tramoAt(x, y) {
+    var cc = Math.floor(x / T), rr = Math.floor(y / T);
+    if (SUB === 1) {
+      if (inR(cc, rr, REG.arena)) return 'mercado';
+      if (inR(cc, rr, REG.feria) || inR(cc, rr, REG.urteaga) && rr < 50 && cc > 71) return cc >= 78 ? 'feria' : 'colegio';
+      if (inR(cc, rr, REG.colegio)) return rr >= 41 ? 'colegio' : 'patio';
+      return 'calle';
+    }
+    if (inR(cc, rr, REG.arena)) return 'emergencia';
+    if (cc >= 112) return 'clinica';
+    if (cc >= 104) return 'avenida';
+    return cc >= 50 ? 'jardines' : 'torres';
+  }
+  function zona(x, y) { return tramoAt(x, y); }
+  function progress(p) { return Math.max(0, Math.min(1, p.x / ((SUB === 1 ? 124 : 128) * T))); }
+  function respawnOk(ch) { return ch === 'V' || ch === 'g' || ch === 'y' || ch === 'Y' || ch === 'P' || ch === 'E' || ch === 'p' || ch === 'v' || ch === 'k' || ch === 'h'; }
+  function isStairs() { return false; }
+
+  /* ---------------- Debug: ruta y spawns ---------------- */
+  function bfs(a, b, R) {
+    routeMode = true;
+    try {
+      var S = 4, gw = Math.ceil(COLS * T / S), gh = Math.ceil(ROWS * T / S);
+      var prev = new Int32Array(gw * gh).fill(-1), q = new Int32Array(gw * gh), free = new Int8Array(gw * gh), seen = new Uint8Array(gw * gh);
+      var ok = function (ix, iy) { var id = iy * gw + ix, v = free[id]; if (v) return v === 1; var bl = collideCircle(ix * S + S / 2, iy * S + S / 2, R); free[id] = bl ? 2 : 1; return !bl; };
+      var sx = Math.floor(a.x / S), sy = Math.floor(a.y / S), gx = Math.floor(b.x / S), gy = Math.floor(b.y / S), head = 0, tail = 0, goal = -1;
+      if (!ok(sx, sy)) return { ok: false, steps: 0, why: 'inicio bloqueado' };
+      seen[sy * gw + sx] = 1; q[tail++] = sy * gw + sx;
+      var nb = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      while (head < tail) {
+        var id = q[head++], ix = id % gw, iy = (id - ix) / gw;
+        if (Math.abs(ix - gx) <= 2 && Math.abs(iy - gy) <= 2) { goal = id; break; }
+        for (var k = 0; k < 4; k++) {
+          var nx = ix + nb[k][0], ny = iy + nb[k][1];
+          if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
+          var nid = ny * gw + nx; if (seen[nid] || !ok(nx, ny)) continue;
+          seen[nid] = 1; prev[nid] = id; q[tail++] = nid;
+        }
+      }
+      if (goal < 0) return { ok: false, steps: 0, explored: tail };
+      var steps = 0, via = {}, order = [];
+      for (var cur = goal; prev[cur] >= 0; cur = prev[cur]) { steps++; var tr = tramoAt((cur % gw) * S, Math.floor(cur / gw) * S); if (!via[tr]) { via[tr] = 1; order.unshift(tr); } }
+      return { ok: true, steps: steps, px: steps * S, pasaPor: order };
+    } finally { routeMode = false; }
+  }
+  function routeCheck(Rarg) {
+    var R = Rarg || (ACH.ent && ACH.ent.CFG.radius) || 5, out = { ok: true, tramos: [] }, prevPl = START_HOME;
+    var order = SUB === 1 ? ['patio', 'fray', 'puertaFondo', 'feria', 'etelvina', 'pancho', 'arenaPuerta', 'jefe'] : ['aurelio', 'gladys', 'torre4', 'avenida', 'marisol', 'arenaPuerta', 'jefe'];
+    order.forEach(function (k) { var r1 = bfs(prevPl, PLACES[k], R); out.tramos.push({ a: k, ok: r1.ok, px: r1.px }); if (!r1.ok) out.ok = false; prevPl = PLACES[k]; });
+    return out;
+  }
+  function spawnCheck() {
+    var out = [], ZR = (ACH.ent && ACH.ent.CFG.zRadius) || 5;
+    function chk(what, x, y, rad) { if (collideCircle(x, y, rad)) out.push({ what: what, x: Math.round(x), y: Math.round(y) }); }
+    chk('inicio', START_HOME.x, START_HOME.y, 5);
+    CHECKPOINTS.forEach(function (c2) { chk('punto de control ' + c2.id, c2.x, c2.y, 5); });
+    for (var pl in PLACES) chk('lugar ' + pl, PLACES[pl].x, PLACES[pl].y, 5);
+    (JM.zSpawns ? JM.zSpawns() : []).forEach(function (s, n) { chk('zombie ' + s.type + '#' + n, s.x, s.y, ZR); });
+    props.forEach(function (p, n) {
+      if (!(p.fw > 0)) return;
+      var c0 = Math.floor(p.x0 / T), c1 = Math.floor((p.x1 - 0.01) / T), r0 = Math.floor(p.y0 / T), r1 = Math.floor((p.y1 - 0.01) / T);
+      for (var rr = r0; rr <= r1; rr++) for (var cc = c0; cc <= c1; cc++) if (isSolidTile(cc, rr)) { out.push({ what: 'prop ' + p.k + '#' + n + ' pisa sólido', x: p.x, y: p.y }); return; }
+    });
+    return out;
+  }
+  function effFace(f, res) { if (res && typeof res.face === 'number') return res.face; return Math.min(Math.max(3, f.face || 3), f.r1 - f.r0 + 1); }
+  function bloodPerScreen() { return { total: 0, maxPerScreen: 0 }; }
+
+  ACH.world = {
+    T: T, COLS: COLS, ROWS: ROWS, W: COLS * T, H: ROWS * T, ROW: null, JIRONES: [], PASAJES: [],
+    MAP: MAP, grid: grid, lotAt: lotAt, LOTS: LOTS, FOOT: {}, spawns: [], props: props,
+    start: START, lights: [],
+    over: {}, decals: decals, decor: decor, poles: poles, dogSpawns: [], birdSpawns: function () { return SUB === 1 ? [{ x: 45 * T, y: 46 * T, z: 0, pole: false }, { x: 95 * T, y: 30 * T, z: 0, pole: false }] : [{ x: 36 * T, y: 50 * T, z: 0, pole: false }, { x: 80 * T, y: 36 * T, z: 0, pole: false }]; },
+    tileAt: tileAt, isSolidTile: isSolidTile, buildProps: buildProps, groundTile: groundTile,
+    collideCircle: collideCircle, moveCircle: moveCircle, los: los, inExit: inExit,
+    routeCheck: routeCheck, spawnCheck: spawnCheck, SOCIAL: null, lotsBaked: [], cables: [], effFace: effFace,
+    bloodPerScreen: bloodPerScreen, propAt: propAt, catSpawns: SUB === 1 ? [{ x: 64 * T, y: 31 * T, mode: 'sleep' }, { x: 104 * T, y: 26 * T, mode: 'lick' }] : [{ x: 26 * T, y: 36.6 * T, mode: 'sit' }],
+    FOOD_CARTS: {}, foodCarts: [], hiddenLoot: SUB === 1 ? [{ id: 'gaseosa', x: 61 * T, y: 39 * T, p: 1 }, { id: 'curitas', x: 33 * T, y: 49 * T, p: 0.8 }] : [{ id: 'curitas', x: 58 * T, y: 47 * T, p: 1 }, { id: 'gaseosa', x: 96 * T, y: 36 * T, p: 0.8 }],
+    looseDecor: looseDecor,
+    level: ID, D: function () { return 0; }, water: [], inWater: function () { return null; }, dynSolids: dynSolids, places: PLACES, doors: {},
+    vendors: [], checkpoint: CHECKPOINTS[1], startHome: START_HOME, pizza: null, inExitZone: inExitZone, rotonda: null, mercado: null,
+    buildMs: function () { return buildMs; },
+    cfgNoche: { atTime: 1e9, triggerX: null, kicker: SUB === 1 ? 'JESÚS MARÍA' : 'SAN FELIPE · 7:00 P.M.' },
+    terr: [], stairs: [], checkpoints: CHECKPOINTS, heladeroPath: HELADERO_PATH, dogZones: DOG_ZONES, vista: null, quebrada: null, larco: null,
+    tramos: [], vendorSpots: VENDOR_SPOTS, goals: [], ballSpots: [], shops: [], rooms: [], roomAt: function () { return null; },
+    tramoAt: tramoAt, terraceAt: function () { return null; }, isStairs: isStairs, inLarco: function () { return false; }, respawnOk: respawnOk, progress: progress,
+    bakeExtra: bakeExtra, camUp: 0,
+    id: ID, sub: SUB, zona: zona, arena: ARENA, inArena: inArena, regions: REG, fixLayer: function () { }, layerAt: function () { return 'abajo'; }
+  };
+
+  /* ---------------- Sistema: puntos de control (solo suben) ---------------- */
+  function cpUpgrade(G, id) {
+    var i = -1; for (var k = 0; k < CHECKPOINTS.length; k++) if (CHECKPOINTS[k].id === id) i = k;
+    if (!(i > (G.jmCp | 0))) return;
+    G.jmCp = i; START.x = CHECKPOINTS[i].x; START.y = CHECKPOINTS[i].y;
+    JM.toast && JM.toast('Punto de control: ' + CHECKPOINTS[i].label);
+    JM.sfx && JM.sfx('checkpoint', { x: G.player.x, y: G.player.y });
+  }
+  JM.register({
+    name: 'mundo',
+    reset: function (G) { G.jmCp = 0; START.x = START_HOME.x; START.y = START_HOME.y; if (G && G.player) { G.player.x = START.x; G.player.y = START.y; } },
+    update: function (G) {
+      var p = G.player; if (!p) return;
+      var tc = Math.floor(p.x / T), tr = Math.floor(p.y / T), t = tramoAt(p.x, p.y);
+      if (SUB === 1) {
+        if (t === 'patio') cpUpgrade(G, 'patio');
+        if (tc >= 78) cpUpgrade(G, 'feria');
+        if (tc >= 118 && tc < 123) cpUpgrade(G, 'jefe');
+      } else {
+        if (tc >= 50) cpUpgrade(G, 'torres');
+        if (tc >= 105) cpUpgrade(G, 'avenida');
+        if (t === 'clinica' && tc >= 124) cpUpgrade(G, 'jefe');
+      }
+    }
+  });
+})();

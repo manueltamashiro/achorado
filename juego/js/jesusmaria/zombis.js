@@ -1,0 +1,270 @@
+/* ACHORADO — js/jesusmaria/zombis.js: los zombies de Jesús María (JESUSMARIA.md §3). Mismo patrón que js/barranco/zombis.js.
+   Tipos nuevos en ACH.ent.ZT con su comportamiento en ACH.zbeh[tipo]. Skins: un caminante teñido (horneado una vez) por tipo.
+     subnivel 1 · escolar (los de siempre, en grupos de 3, en el patio) · jm_profesor (tira tizas a distancia) ·
+                  jm_casera (tira tomates; «¡casero, casero!») · jm_cargador (con su saco: embiste en línea recta tras un aviso)
+     subnivel 2 · jm_vecino (bata y ruleros) · jm_jockey (rápido, por la pista del viejo hipódromo) ·
+                  jm_enfermero (cura +0.5 de vida a los zombies cercanos cada 2 s: tumbarlo primero) · jm_paciente (lento y duro, con su suero)
+   API: ACH.jm.zSpawns() · ACH.jm.zombis = { TYPES, shoot(...), state(), spawn(type, x, y) } */
+(function () {
+  'use strict';
+  var ACH = window.ACH = window.ACH || {};
+  var JM = ACH.jm = ACH.jm || {}; JM.systems = JM.systems || [];
+  if (!JM.register) JM.register = function (s) { if (JM.systems.indexOf(s) < 0) JM.systems.push(s); return s; };
+  var ENT = ACH.ent, ZT = ENT && ENT.ZT;
+  var SUB = (+window.ACH_JM_SUB === 2) ? 2 : 1;
+  if (!ZT) { console.warn('[ACHORADO jm] zombis.js: falta ACH.ent'); return; }
+
+  var TYPES = {
+    jm_profesor: { hp: 3, speed: 22, anim: 5.5, sight: 120, dmg: 8, blind: false, lunge: false },
+    jm_casera: { hp: 2.5, speed: 26, anim: 6.5, sight: 110, dmg: 8, blind: false, lunge: false },
+    jm_cargador: { hp: 4, speed: 24, anim: 6, sight: 120, dmg: 14, blind: false, lunge: false },
+    jm_vecino: { hp: 2, speed: 30, anim: 7, sight: 90, dmg: 10, blind: false, lunge: true },
+    jm_jockey: { hp: 1.5, speed: 62, anim: 11, sight: 130, dmg: 7, blind: false, lunge: false },
+    jm_enfermero: { hp: 2.5, speed: 26, anim: 6.5, sight: 100, dmg: 8, blind: false, lunge: false },
+    jm_paciente: { hp: 5, speed: 17, anim: 4.5, sight: 80, dmg: 13, blind: false, lunge: false }
+  };
+  for (var tk in TYPES) if (!ZT[tk]) ZT[tk] = TYPES[tk];
+  var XP = { jm_profesor: 12, jm_casera: 10, jm_cargador: 14, jm_vecino: 8, jm_jockey: 12, jm_enfermero: 14, jm_paciente: 15 };
+  // [cuerpo, banda de la cabeza]
+  var SKIN_COL = { jm_profesor: ['#5a4a3a', '#d8d0c0'], jm_casera: ['#4fa0d8', '#1c1a22'], jm_cargador: ['#8a6a3a', '#c8402c'], jm_vecino: ['#d88aa8', '#f2d480'],
+    jm_jockey: ['#f2c81c', '#c4202c'], jm_enfermero: ['#e8f0f2', '#8ac8e8'], jm_paciente: ['#a8c8d8', '#e8e8e0'] };
+
+  function T() { return (ACH.world && ACH.world.T) || 16; }
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function dist(ax, ay, bx, by) { var dx = bx - ax, dy = by - ay; return Math.sqrt(dx * dx + dy * dy); }
+  function sfx(n, d) { if (JM.sfx) JM.sfx(n, d); }
+  function say(z, txt) { if (JM.say) JM.say(txt, { who: 'zombie', x: z.x, y: z.y }, txt); }
+  function mkc(w, h) { return JM.mk ? JM.mk(w, h) : (function () { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; })(); }
+
+  /* ---------------- Skins (caminante teñido) ---------------- */
+  function zv() { var S = ACH.sprites; return S && (S.zvar = S.zvar || {}); }
+  function hasSkin(k) { var Z = zv(), s = null; try { s = Z && Z[k]; } catch (e) { s = null; } return !!(s && (s.move || s.walk)); }
+  function baseSkin() {
+    var S = ACH.sprites, L = S && S.zvarList, Z = S && S.zvar, i;
+    if (!Z) return null;
+    if (Array.isArray(L)) for (i = 0; i < L.length; i++) if (L[i].loco === 'camina' && Z[L[i].skin] && Z[L[i].skin].move) return Z[L[i].skin];
+    for (var k in Z) if (/^camina_/.test(k) && Z[k] && Z[k].move) return Z[k];
+    return null;
+  }
+  function paint(src, bg, fg, dead, kind) {
+    if (!src || !src.width) return src;
+    var c = mkc(src.width, src.height), g = c.getContext('2d'), w = src.width, h = src.height; g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0);
+    g.globalCompositeOperation = 'source-atop';
+    if (dead) { g.fillStyle = bg; g.fillRect(Math.floor(w * 0.3), Math.floor(h * 0.25), Math.ceil(w * 0.35), Math.ceil(h * 0.5)); }
+    else {
+      g.fillStyle = bg; g.fillRect(Math.floor(w * 0.28), Math.floor(h * 0.36), Math.ceil(w * 0.44), Math.ceil(h * (kind === 'bata' ? 0.6 : 0.34)));
+      g.fillStyle = fg; g.fillRect(Math.floor(w * 0.3), Math.floor(h * 0.08), Math.ceil(w * 0.4), 2);
+      if (kind === 'cruz') { g.fillStyle = '#c8202c'; g.fillRect(Math.floor(w * 0.48), Math.floor(h * 0.42), 2, 5); g.fillRect(Math.floor(w * 0.48) - 2, Math.floor(h * 0.42) + 2, 6, 1); }
+      if (kind === 'saco') { g.fillStyle = '#c8b080'; g.fillRect(Math.floor(w * 0.2), Math.floor(h * 0.18), Math.ceil(w * 0.6), 6); }
+      if (kind === 'cuadros') { g.fillStyle = '#2a70a8'; for (var y = Math.floor(h * 0.4); y < h * 0.7; y += 3) g.fillRect(Math.floor(w * 0.3), y, Math.ceil(w * 0.4), 1); }
+    }
+    g.globalCompositeOperation = 'source-over';
+    c.ax = src.ax; c.ay = src.ay; c.prov = true;
+    return c;
+  }
+  var KIND = { jm_enfermero: 'cruz', jm_cargador: 'saco', jm_casera: 'cuadros', jm_paciente: 'bata', jm_profesor: null, jm_vecino: null, jm_jockey: null };
+  function mapF(o, fn) { if (Array.isArray(o)) return o.map(fn); return o && o.width ? fn(o) : o; }
+  function ensureSkins() {
+    var Z = zv(); if (!Z) return;
+    var base = baseSkin(); if (!base) return;
+    Object.keys(SKIN_COL).forEach(function (k) {
+      if (hasSkin(k)) return;
+      var C = SKIN_COL[k];
+      Z[k] = { move: mapF(base.move, function (f) { return paint(f, C[0], C[1], false, KIND[k]); }), hurt: base.hurt, dead: mapF(base.dead, function (f) { return paint(f, C[0], C[1], true); }), prov: true };
+    });
+  }
+
+  /* ---------------- Aparición ---------------- */
+  var SP = [];
+  function buildSpawns() {
+    SP.length = 0;
+    function add(type, c, r) { SP.push({ type: type, x: Math.round(c * T()), y: Math.round(r * T()) }); }
+    function grupo(type, c, r) { add(type, c - 0.8, r); add(type, c + 0.8, r); add(type, c, r + 1); }
+    if (SUB === 1) {
+      // Jr. Estados Unidos
+      [[14, 53.6], [26, 56], [36, 54.2], [55, 55.6], [80, 53.8], [96, 55.2], [112, 54], [126, 56], [140, 54.4]].forEach(function (q) { add('caminante', q[0], q[1]); });
+      // el colegio: escolares en grupos, profesores
+      grupo('escolar', 40, 45); grupo('escolar', 48, 24); grupo('escolar', 38, 33); grupo('escolar', 54, 31); grupo('escolar', 62, 46);
+      add('jm_profesor', 45, 30); add('jm_profesor', 64, 40); add('jm_profesor', 34, 46.5); add('caminante', 66, 30.5); add('caminante', 25, 46);
+      // Av. Horacio Urteaga
+      add('caminante', 74, 22); add('caminante', 73.5, 38); add('jm_cargador', 75, 10);
+      // la feria
+      [[86, 20], [95, 28], [88, 38], [99, 46], [83, 44], [101, 20]].forEach(function (q, i) { add(i % 2 ? 'jm_casera' : 'caminante', q[0], q[1]); });
+      [[110, 20], [116, 28], [108, 38], [119, 46], [113, 13]].forEach(function (q, i) { add(i % 2 ? 'jm_cargador' : 'jm_casera', q[0], q[1]); });
+      add('caminante', 105, 32); add('caminante', 92, 12.5); add('caminante', 121, 30);
+    } else {
+      // la residencial: vecinos de las torres
+      [[10, 24], [16, 36.4], [26, 31], [33, 25], [40, 34.6], [43.5, 31], [60, 24], [66, 36.4], [72, 31], [80, 24], [88, 36.4], [94, 31], [100, 24]].forEach(function (q) { add('jm_vecino', q[0], q[1]); });
+      [[8, 48], [14, 56], [60, 48], [76, 50], [88, 60], [100, 46], [70, 64], [40, 64]].forEach(function (q) { add('caminante', q[0], q[1]); });
+      // jinetes por la pista del viejo hipódromo
+      add('jm_jockey', 36.5, 42.2); add('jm_jockey', 25.5, 50); add('jm_jockey', 47.5, 50);
+      // la avenida y la clínica
+      add('caminante', 108, 20); add('caminante', 107.5, 42); add('jm_paciente', 109, 30);
+      add('jm_enfermero', 116, 27.6); add('jm_paciente', 121.5, 27.4); add('jm_enfermero', 138, 27.4); add('jm_paciente', 150, 27.6); add('jm_vecino', 154, 27.2);
+    }
+  }
+  var NIGHT_SP = SUB === 2 ? [[108, 26, 'jm_paciente'], [109, 46, 'jm_vecino'], [118, 28, 'jm_enfermero'], [100, 34.6, 'jm_vecino'], [96, 50, 'caminante']] : [];
+  JM.zSpawns = function () { if (!SP.length && ACH.world) buildSpawns(); return SP.slice(); };
+
+  function mk(type, x, y) {
+    var z = ENT.makeZombie(type, x, y, { loco: 'camina' });
+    if (ACH.zvar && ACH.zvar.setLoco && z.loco !== 'camina') { try { ACH.zvar.setLoco(z, 'camina', Math.random); } catch (e) { /* nada */ } }
+    z.loco = z.loco || 'camina'; z.shield = false; z.low = false; z.punch3 = false;
+    z.hp = ZT[type] ? ZT[type].hp : z.hp; z.hpMax = z.hp;
+    z.jm = true; z.homeX = x; z.homeY = y;
+    if (TYPES[type] && hasSkin(type)) z.skin = type;
+    z.flip = Math.random() < 0.5;
+    return z;
+  }
+  function place(G, type, x, y) {
+    var W = ACH.world, R = ENT.CFG.zRadius || 5;
+    if (W.collideCircle(x, y, R)) return null;
+    var z = mk(type, x, y); G.zombies.push(z); return z;
+  }
+  function spawnAll(G) { ensureSkins(); buildSpawns(); SP.forEach(function (s) { place(G, s.type, s.x, s.y); }); }
+
+  /* ---------------- Proyectiles de los zombies (tizas, tomates) ---------------- */
+  var shots = [], splats = [], heals = [];
+  function shoot(kind, x, y, tx, ty, speed, dmg) {
+    var a = Math.atan2(ty - y, tx - x);
+    shots.push({ kind: kind, x: x, y: y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, t: 0, life: 1.4, dmg: dmg });
+  }
+  function hurt(G, dmg, from) {
+    var p = G.player, o = { push: { x: p.x - from.x, y: p.y - from.y, f: 18 } };
+    if (ENT.hurtPlayer) return ENT.hurtPlayer(G, dmg, o);
+    p.hp = Math.max(0, p.hp - dmg); return true;
+  }
+  function updateShots(G, dt) {
+    var p = G.player, W = ACH.world, i;
+    for (i = shots.length - 1; i >= 0; i--) {
+      var s = shots[i]; s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt;
+      var gone = s.t > s.life || W.isSolidTile(Math.floor(s.x / T()), Math.floor(s.y / T()));
+      if (!gone && p.hp > 0 && dist(s.x, s.y, p.x, p.y - 8) < 8) { hurt(G, s.dmg, s); gone = true; sfx(s.kind === 'tomate' ? 'jm.tomate' : 'jm.tiza', { x: s.x, y: s.y }); }
+      if (gone) { if (s.kind === 'tomate') splats.push({ x: s.x, y: s.y, t: 0 }); shots.splice(i, 1); }
+    }
+    for (i = splats.length - 1; i >= 0; i--) { splats[i].t += dt; if (splats[i].t > 6) splats.splice(i, 1); }
+    for (i = heals.length - 1; i >= 0; i--) { heals[i].t += dt; if (heals[i].t > 0.8) heals.splice(i, 1); }
+    // pisar tomate: resbala un poquito
+    p.jmSplat = false;
+    for (i = 0; i < splats.length; i++) if (dist(splats[i].x, splats[i].y, p.x, p.y) < 9) p.jmSplat = true;
+  }
+
+  /* ---------------- Comportamientos (ACH.zbeh) ---------------- */
+  var ZB = ACH.zbeh = ACH.zbeh || {};
+  function sees(G, z, range) { var p = G.player, W = ACH.world; return p.hp > 0 && dist(z.x, z.y, p.x, p.y) < range && (!W.los || W.los(z.x, z.y - 8, p.x, p.y - 8)); }
+  function thrower(kind, range, cdMin, cdMax, speed, dmg, line) {
+    return {
+      init: function (G, z) { z.jmCD = rand(1, 3); },
+      update: function (G, z, dt) {
+        if (z.jmCD > 0) z.jmCD -= dt;
+        if (z.jmWind > 0) {
+          z.jmWind -= dt; z.moving = false; z.flip = G.player.x < z.x;
+          if (z.jmWind <= 0) { shoot(kind, z.x, z.y - 18, G.player.x, G.player.y - 8, speed, dmg); sfx('jm.lanza', { x: z.x, y: z.y }); z.jmCD = rand(cdMin, cdMax); }
+          return true;
+        }
+        var d = dist(z.x, z.y, G.player.x, G.player.y);
+        if (z.jmCD <= 0 && d < range && d > 28 && (z.state === 'perseguir' || z.state === 'atacar') && sees(G, z, range)) {
+          z.jmWind = 0.45; if (Math.random() < 0.4) say(z, line[Math.floor(Math.random() * line.length)]);
+          return true;
+        }
+        return false;
+      }
+    };
+  }
+  ZB.jm_profesor = thrower('tiza', 130, 2.4, 3.6, 150, 6, ['¡Silencio en el salón!', '¡A la pizarra!', '¡Saque una hoja!']);
+  ZB.jm_casera = thrower('tomate', 110, 2.8, 4.2, 120, 7, ['¡Casero, casero!', '¡Llévate, llévate!', '¡A sol el kilo!']);
+  ZB.jm_cargador = {
+    init: function (G, z) { z.jmCD = rand(2, 4); },
+    update: function (G, z, dt) {
+      var p = G.player;
+      if (z.jmCD > 0) z.jmCD -= dt;
+      if (z.jmWind > 0) { z.jmWind -= dt; z.moving = false; z.flip = p.x < z.x; if (z.jmWind <= 0) { z.jmDash = 0.65; var a = Math.atan2(p.y - z.y, p.x - z.x); z.jmDx = Math.cos(a); z.jmDy = Math.sin(a); say(z, '¡Abran paso, abran paso!'); } return true; }
+      if (z.jmDash > 0) {
+        z.jmDash -= dt; z.moving = true;
+        var hit = ACH.world.moveCircle(z, z.jmDx * 120 * dt, z.jmDy * 120 * dt, ENT.CFG.zRadius || 5);
+        if (p.hp > 0 && dist(z.x, z.y, p.x, p.y) < 14 && !z.jmHit) { z.jmHit = true; hurt(G, ZT.jm_cargador.dmg, z); }
+        if (hit || z.jmDash <= 0) { z.jmDash = 0; z.jmHit = false; z.jmCD = rand(3, 4.5); if (hit) { z.state = 'golpeado'; z.stunT = 0.9; sfx('jm.choque', { x: z.x, y: z.y }); } }
+        return true;
+      }
+      var d = dist(z.x, z.y, p.x, p.y);
+      if (z.jmCD <= 0 && d < 110 && d > 30 && (z.state === 'perseguir' || z.state === 'atacar') && sees(G, z, 110)) { z.jmWind = 0.55; return true; }
+      return false;
+    }
+  };
+  ZB.jm_enfermero = {
+    init: function (G, z) { z.jmCD = rand(1, 2); },
+    update: function (G, z, dt) {
+      z.jmCD -= dt; if (z.jmCD > 0) return false;
+      z.jmCD = 2;
+      var Z = G.zombies, n = 0;
+      for (var i = 0; i < Z.length; i++) {
+        var o = Z[i]; if (o === z || o.state === 'muerto' || !(o.hpMax > 0) || o.hp >= o.hpMax) continue;
+        if (Math.abs(o.x - z.x) > 64 || Math.abs(o.y - z.y) > 64 || dist(o.x, o.y, z.x, z.y) > 64) continue;
+        o.hp = Math.min(o.hpMax, o.hp + 0.5); heals.push({ x: o.x, y: o.y - 26, t: 0 }); n++;
+      }
+      if (n) { sfx('jm.cura', { x: z.x, y: z.y }); if (Math.random() < 0.3) say(z, '¡Su suerito, su suerito!'); }
+      return false;
+    }
+  };
+
+  /* ---------------- XP extra, noche ---------------- */
+  function updateZombies(G) {
+    var Z = G.zombies;
+    for (var i = 0; i < Z.length; i++) {
+      var z = Z[i];
+      if (z.state === 'muerto' && !z._jmXp) { z._jmXp = true; var xp = XP[z.type]; if (xp && xp > 8 && ACH.hab && ACH.hab.addXP) { try { ACH.hab.addXP(xp - 8, true); } catch (e) { /* nada */ } } }
+      if (z.type === 'jm_paciente' && z.state !== 'muerto') { z.kbx *= 0.5; z.kby *= 0.5; }   // pesado: casi no lo mueve el golpe
+    }
+  }
+  var nightDone = false;
+  function nightSpawns(G) {
+    if (nightDone || !NIGHT_SP.length) return;
+    var N = ACH.noche; if (!(N && N.isNight && N.isNight())) return;
+    nightDone = true;
+    var cam = G.cam, V = (ACH.render && ACH.render.VIEW) || { w: 480, h: 270 };
+    NIGHT_SP.forEach(function (q) { var x = q[0] * T(), y = q[1] * T(); if (x > cam.x - 20 && x < cam.x + V.w + 20 && y > cam.y - 20 && y < cam.y + V.h + 40) return; place(G, q[2], x, y); });
+  }
+  function respawnPick(p) {   // por delante de Alexander, nunca dentro de la arena del jefe
+    var W = ACH.world, c0 = Math.floor(p.x / W.T), c, r;
+    for (var k = 0; k < 6; k++) { c = Math.max(2, Math.min(W.COLS - 3, c0 + Math.floor(rand(-10, 34)))); r = Math.floor(rand(3, W.ROWS - 3)); if (!(W.inArena && W.inArena(c * W.T + 8, r * W.T + 8))) break; }
+    return { c: c, r: r };
+  }
+
+  /* ---------------- Dibujo ---------------- */
+  function vis(G, x, y) { var c = G.cam, V = (ACH.render && ACH.render.VIEW) || { w: 480, h: 270 }; return x > c.x - 30 && x < c.x + V.w + 30 && y > c.y - 30 && y < c.y + V.h + 40; }
+  function drawShot(g, s, cx, cy) {
+    var x = Math.round(s.x - cx), y = Math.round(s.y - cy);
+    if (s.kind === 'tiza') { g.fillStyle = '#1c1a22'; g.fillRect(x - 3, y - 1, 6, 3); g.fillStyle = '#f3f3ea'; g.fillRect(x - 2, y, 4, 1); }
+    else { g.fillStyle = '#1c1a22'; g.fillRect(x - 3, y - 3, 6, 6); g.fillStyle = '#d8302c'; g.fillRect(x - 2, y - 2, 4, 4); g.fillStyle = '#3e8a3a'; g.fillRect(x - 1, y - 3, 2, 1); }
+  }
+  JM.zombis = {
+    TYPES: TYPES, shoot: shoot,
+    spawn: function (type, x, y) { var G = ACH.G; return G ? place(G, type, x, y) : null; },
+    state: function () { var G = ACH.G, o = {}; (G ? G.zombies : []).forEach(function (z) { if (z.state !== 'muerto') o[z.type] = (o[z.type] || 0) + 1; }); return { alive: o, shots: shots.length, splats: splats.length }; }
+  };
+  JM.register({
+    name: 'zombis',
+    reset: function (G) {
+      shots.length = 0; splats.length = 0; heals.length = 0; nightDone = false;
+      if (ENT.CFG) { ENT.CFG.respawnBelow = 14; ENT.CFG.cobradorChance = 0; }
+      if (ACH.world) ACH.world.respawnPick = respawnPick;
+      spawnAll(G);
+    },
+    onRespawn: function () { shots.length = 0; },
+    update: function (G, dt) { updateShots(G, dt); updateZombies(G); nightSpawns(G); },
+    speedMul: function (G) { return G.player && G.player.jmSplat ? 0.8 : 1; },
+    drawables: function (G, out) {
+      splats.forEach(function (s) {
+        if (!vis(G, s.x, s.y)) return;
+        out.push({ y: -1e5 + s.y, x: s.x, draw: function (g, cx, cy) { g.globalAlpha = Math.max(0, 1 - s.t / 6); g.fillStyle = '#b8282a'; g.fillRect(Math.round(s.x - cx) - 4, Math.round(s.y - cy) - 2, 8, 4); g.fillRect(Math.round(s.x - cx) - 2, Math.round(s.y - cy) - 3, 4, 6); g.globalAlpha = 1; } });
+      });
+    },
+    drawTop: function (g, G, cx, cy) {
+      var i;
+      for (i = 0; i < shots.length; i++) if (vis(G, shots[i].x, shots[i].y)) drawShot(g, shots[i], cx, cy);
+      g.fillStyle = '#4ae07a';
+      for (i = 0; i < heals.length; i++) { var h = heals[i], x = Math.round(h.x - cx), y = Math.round(h.y - cy - h.t * 12); g.globalAlpha = 1 - h.t / 0.8; g.fillRect(x - 1, y - 3, 2, 6); g.fillRect(x - 3, y - 1, 6, 2); }
+      g.globalAlpha = 1;
+    }
+  });
+})();

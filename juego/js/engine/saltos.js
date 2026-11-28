@@ -18,7 +18,9 @@
     { id: 'main', label: 'CALLAO', sub: 'La Gambetta' },
     { id: 'miraflores', label: 'MIRAFLORES', sub: 'Parque Kennedy' },
     { id: 'costaverde', label: 'COSTA VERDE', sub: 'Malecón' },
-    { id: 'barranco', label: 'BARRANCO', sub: null }
+    { id: 'barranco', label: 'BARRANCO', sub: null },
+    { id: 'jesusmaria', label: 'JESÚS MARÍA', sub: 'Colegio y feria' },
+    { id: 'sanfelipe', label: 'JESÚS MARÍA', sub: 'San Felipe' }
   ];
   var over = null, rows = [], sel = 0, from = null, busy = false;
 

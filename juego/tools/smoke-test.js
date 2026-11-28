@@ -7,7 +7,7 @@ const path = require('path');
 const { chromium } = require('playwright');
 
 const root = path.join(__dirname, '..', 'dist');
-const pages = ['index.html', 'miraflores.html', 'costaverde.html', 'barranco.html', 'cima.html',
+const pages = ['index.html', 'miraflores.html', 'costaverde.html', 'barranco.html', 'jesusmaria.html', 'sanfelipe.html', 'cima.html',
   'index.html?lang=en', 'index.html?lang=ja'];   // v0.16: idioma.js (IDIOMAS.md)
 
 const server = http.createServer((req, res) => {
@@ -31,6 +31,14 @@ server.listen(0, async () => {
     if (p === 'barranco.html') {
       for (const place of ['bajadaPie', 'bajoPuente', 'puenteMedio', 'penaPuerta']) {
         await page.evaluate(pl => { try { ACH.debug.br.tp(pl); } catch (e) { /* no debug API */ } }, place);
+        await page.waitForTimeout(400);
+      }
+    }
+    // Jesús María: walk the route (the bosses' and survivors' drawing code only runs on screen)
+    if (p === 'jesusmaria.html' || p === 'sanfelipe.html') {
+      const places = p === 'jesusmaria.html' ? ['patio', 'fray', 'feria', 'etelvina', 'pancho', 'jefe'] : ['aurelio', 'hipodromo', 'gladys', 'avenida', 'marisol', 'jefe'];
+      for (const place of places) {
+        await page.evaluate(pl => { try { ACH.debug.jm.tp(pl); } catch (e) { /* no debug API */ } }, place);
         await page.waitForTimeout(400);
       }
     }
