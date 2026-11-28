@@ -100,7 +100,7 @@ Ids de arma propios (`tir_bici`, `tir_carretilla`, `tir_carrito`, `tir_sillaRued
 **Los otros niveles** (Gambetta, Cerro, Miraflores, Costa Verde, Barranco) cargan el mismo archivo, que reparte 9–12 tirables por la ruta
 (junto a donde arrancan los zombies, los lugares y los puntos de control), en sitios con aire alrededor, lejos del inicio, sin agua ni el
 Puente de los Suspiros. Mezcla por nivel en `MEZCLA`: Gambetta bicis/carretillas/carritos · Cerro carretillas y bicis · Miraflores y Costa Verde
-bicis y carritos · Barranco bicis y carretillas. Sillas de ruedas, camillas y pupitres solo existen en Jesús María (su arte es de `arte.js`).
+bicis y carritos · Barranco carritos y carretillas (sus bicis y motos sueltas las pone `js/barranco/refuerzos.js` con las armas de siempre). Sillas de ruedas, camillas y pupitres solo existen en Jesús María (su arte es de `arte.js`).
 Contra el jefe pegan por `ACH.nivel.onProjectile` donde la página tiene nivel (no en la Gambetta ni en el Cerro).
 
 Debug: `ACH.debug.tirar(id)` pone uno a los pies de Alexander; `ACH.debug.tirables()` cuenta los del mapa (y cuántos repartió) y los sueltos.

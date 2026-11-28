@@ -33,7 +33,7 @@
     cerro: { tir_carretilla: 6, tir_bici: 3 },
     miraflores: { tir_bici: 6, tir_carrito: 4, tir_carretilla: 2 },
     costaverde: { tir_bici: 6, tir_carrito: 3, tir_carretilla: 2 },
-    barranco: { tir_bici: 5, tir_carretilla: 4, tir_carrito: 2 }
+    barranco: { tir_carrito: 4, tir_carretilla: 3 }   // Barranco ya trae bicis y motos sueltas de armas.js (js/barranco/refuerzos.js): aquí solo carritos y carretillas
   };
   var K = { chargeT: 0.8, chargeMin: 0.2, lob: 150, z0: 22, high: 12, fric: 2.2, bossZ: 34, zombieZ: 16, zombieR: 13, sep: 150, startSep: 110, room: 16 };
   var COLS = { metal: ['#b8bcc4', '#8a8f98', '#3a3a40'], fruta: ['#f08a1c', '#e8c22a', '#c8202c', '#7ab04a'], madera: ['#8a4b1d', '#b9783a', '#e0a050'] };
