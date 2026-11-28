@@ -32,6 +32,10 @@
     return;
   }
   root.classList.add('ui14');
+  // UI pixelada (css/pixel-ui.css, PIXEL-UI.md): <html class="px"> viene en el HTML; ?px=0 la quita y vuelve la UI suave v0.14.
+  // Con la UI pixelada los íconos de canvas se ven con píxeles duros: el escalador Scale2x + suavizado (sección 5) arranca apagado.
+  var PX = !/[?&]px=0\b/.test(location.search || '');
+  if (!PX) root.classList.remove('px');
 
   function now() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
   function body() { return doc.body; }
@@ -146,7 +150,7 @@
   }
 
   /* ---------------- 5. íconos suaves: Scale2x en CPU ---------------- */
-  var SM = { on: true, max: 160, reg: [], map: (typeof Map === 'function' ? new Map() : null), S: null, sg: null, A: null, Bb: null, cap: 0,
+  var SM = { on: !PX, max: 160, reg: [], map: (typeof Map === 'function' ? new Map() : null), S: null, sg: null, A: null, Bb: null, cap: 0,
     frame: 0, ms: 0, msMax: 0, nProc: 0, nDraw: 0, nTrack: 0, portMs: 0 };
   var SKIP = ':not(#world):not(#worldfx):not(.bz-cv):not(.cm-cv):not(.ui-sm):not(.pfx-att):not([id^="pfx"]):not([data-nosmooth])';   // .pfx-att / #worldfx = lente WebGL del Agente A: nunca se tocan
   function ensureBufs(n) {   // n = píxeles máximos de salida (4 bytes c/u); dos búferes de ping-pong
