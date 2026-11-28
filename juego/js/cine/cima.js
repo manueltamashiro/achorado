@@ -20,13 +20,14 @@
   var DESC = {
     miraflores: 'Distrito pituco. Dicen que ahí está la cura.',
     barranco: 'Casonas, bohemios y un puente con leyenda.',
-    chorrillos: 'Allá abajo, el Morro Solar vigila a todos.'
+    chorrillos: 'Allá abajo, el Morro Solar vigila a todos.',
+    'jesus-maria': 'Un colegio, una feria y las torres de San Felipe.'
   };
   var ADJ = { miraflores: [10, 9] };   // ajuste de la etiqueta HTML del mapa por id (px lógicos), para no tapar los íconos que dibuja el arte
-  var NIVELES = { miraflores: ['miraflores', 'costaverde'], barranco: ['barranco'] };   // v0.10: distritos con nivel jugable (los demás desbloqueados dicen «Próximamente»); v0.12: lista de niveles (onChoose(id) con cada uno)
+  var NIVELES = { miraflores: ['miraflores', 'costaverde'], barranco: ['barranco'], 'jesus-maria': ['jesusmaria', 'sanfelipe'] };   // JESUSMARIA.md: dos subniveles   // v0.10: distritos con nivel jugable (los demás desbloqueados dicen «Próximamente»); v0.12: lista de niveles (onChoose(id) con cada uno)
   // v0.12: distrito con varios niveles: el siguiente de ORDEN se abre recién al ganar el último (Miraflores → Costa Verde → Barranco y Chorrillos)
-  var ULTIMO = { miraflores: 'costaverde', barranco: 'barranco' }, TRAS = { costaverde: ['barranco'], barranco: ['chorrillos'] };   // BARRANCO.md §7.3: Costa Verde abre Barranco; Chorrillos se abre recién al ganar Barranco
-  var LVLABEL = { miraflores: 'PARQUE KENNEDY', costaverde: 'COSTA VERDE' };
+  var ULTIMO = { miraflores: 'costaverde', barranco: 'barranco', 'jesus-maria': 'sanfelipe' }, TRAS = { costaverde: ['barranco'], barranco: ['jesus-maria'], sanfelipe: ['chorrillos'] };   // JESUSMARIA.md: Barranco abre Jesús María; San Felipe abre Chorrillos   // BARRANCO.md §7.3: Costa Verde abre Barranco; Chorrillos se abre recién al ganar Barranco
+  var LVLABEL = { miraflores: 'PARQUE KENNEDY', costaverde: 'COSTA VERDE', jesusmaria: 'COLEGIO Y FERIA', sanfelipe: 'SAN FELIPE' };
   var SEEN_KEY = 'achorado.cima.vista';   // v0.10: la primera vez la cinemática no se puede saltar
   var seenMem = false;
   function seen() { if (seenMem) return true; try { return window.localStorage.getItem(SEEN_KEY) === '1'; } catch (e) { return false; } }
@@ -80,7 +81,8 @@
     var p = vprog(), ch = false;
     function add(a, id) { if (validId(id) && a.indexOf(id) < 0) { a.push(id); ch = true; } }
     if (p.miraflores || p.costaverde) { add(m.visited, 'miraflores'); add(m.unlocked, 'miraflores'); }
-    if (p.barranco) { add(m.visited, 'barranco'); add(m.unlocked, 'barranco'); }   // BARRANCO.md: ganar Barranco lo marca visitado
+    if (p.barranco) { add(m.visited, 'barranco'); add(m.unlocked, 'barranco'); }
+    if (p.jesusmaria || p.sanfelipe) { add(m.visited, 'jesus-maria'); add(m.unlocked, 'jesus-maria'); }   // JESUSMARIA.md   // BARRANCO.md: ganar Barranco lo marca visitado
     for (var lv in TRAS) if (p[lv]) TRAS[lv].forEach(function (id) { add(m.unlocked, id); });
     return ch;
   }
@@ -663,13 +665,22 @@
       return true;
     } catch (e) { warn('viaje a Barranco', e); return false; }
   }
+  function goPage(id) {
+    try {
+      var V = ACH.viaje, g = ACH.game;
+      if (!V || typeof V.go !== 'function' || !V.PAGES || !V.PAGES[id]) return false;
+      var k = g && typeof g.carryState === 'function' ? g.carryState() : null;
+      return V.go(id, k, { from: here() || 'mapa' }) !== false;
+    } catch (e) { warn('viaje a ' + id, e); return false; }
+  }
   // Escoger un nivel: el de donde ya estás no hace nada («Ya estás aquí, causa.»); onChoose(id) === false deja el mapa abierto.
   function pick(id) {
     if (!L || L.mode !== 'card') return;
     if (here() && here() === id) { L.cardP.textContent = 'Ya estás aquí, causa.'; tunc(); return; }
     var cb = L.opts.onChoose;
     L.mode = 'chosen'; L.dim.classList.remove('on');
-    if (id === 'barranco' && goBarranco()) return;   // BARRANCO.md §7.3: Barranco es otra página (game.js no la conoce: se viaja desde aquí)
+    if (id === 'barranco' && goBarranco()) return;
+    if ((id === 'jesusmaria' || id === 'sanfelipe') && goPage(id)) return;   // JESUSMARIA.md: cada subnivel es su página   // BARRANCO.md §7.3: Barranco es otra página (game.js no la conoce: se viaja desde aquí)
     var r; if (typeof cb === 'function') { try { r = cb(id); } catch (e) { warn('onChoose lanzó un error', e); } }
     if (r === false && L && L.mode === 'chosen') L.mode = 'map';
   }

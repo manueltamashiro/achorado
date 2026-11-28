@@ -312,7 +312,8 @@
     H.showWin._br = true;
   }
   function canTravel() { return !!(ACH.viaje && typeof ACH.viaje.go === 'function' && ACH.viaje.PAGES && ACH.viaje.PAGES.main); }
-  function winGoText() { return canTravel() ? 'ENTER — VOLVER AL MAPA' : ACH.nivel.win.go; }
+  function toJM() { var V = ACH.viaje; return !!(V && V.PAGES && V.PAGES.jesusmaria); }   // JESUSMARIA.md: después de Barranco viene Jesús María
+  function winGoText() { return canTravel() ? (toJM() ? 'ENTER — RUMBO A JESÚS MARÍA' : 'ENTER — VOLVER AL MAPA') : ACH.nivel.win.go; }
   var traveling = false;
   function winTravel() {
     var G = ACH.G; if (traveling || !G || G.state !== 'won') return false;
@@ -321,10 +322,11 @@
     var carry = null; try { carry = ACH.game && ACH.game.carryState ? ACH.game.carryState() : null; } catch (e) { carry = null; }
     if (!carry && G.player) carry = { hp: G.player.hp, fans: G.fans, deaths: G.deaths };
     try { if (ACH.viaje.setDone) ACH.viaje.setDone('barranco'); } catch (e2) { /* nada */ }
-    try { if (ACH.partida && ACH.partida.save) ACH.partida.save(G, { force: true, level: 'mapa', page: 'main', fresh: true, carry: carry }); } catch (e5) { /* nada */ }
+    var jm = toJM();
+    try { if (ACH.partida && ACH.partida.save) ACH.partida.save(G, jm ? { force: true, level: 'jesusmaria', page: 'jesusmaria', fresh: true, carry: carry } : { force: true, level: 'mapa', page: 'main', fresh: true, carry: carry }); } catch (e5) { /* nada */ }
     M.sfx('ui.ok');
     var ok = false;
-    try { M.freeze(true); safe(ACH.input, 'reset'); ok = ACH.viaje.go('main', carry, { mapa: true, from: 'barranco' }) !== false; } catch (e3) { ok = false; }
+    try { M.freeze(true); safe(ACH.input, 'reset'); ok = (jm ? ACH.viaje.go('jesusmaria', carry, { from: 'barranco' }) : ACH.viaje.go('main', carry, { mapa: true, from: 'barranco' })) !== false; } catch (e3) { ok = false; }
     if (!ok) { traveling = false; try { M.freeze(false); G.state = 'won'; ACH.hud.setState('won'); } catch (e4) { /* nada */ } return false; }
     return true;
   }

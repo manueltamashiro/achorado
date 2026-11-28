@@ -1,0 +1,129 @@
+# ACHORADO — Jesús María (contrato y estado)
+
+## 0. Lo que pidió la dueña (2026-11-28)
+- **Cuándo:** un nivel nuevo **después de Barranco**.
+- **Dos subniveles:**
+  1. el **Colegio San Antonio de Padua** y la **feria / mercado de Jesús María** (productores y cachina);
+  2. los **condominios de San Felipe** (las torres) y la **Clínica San Felipe**.
+
+**Investigación:** `../diseno/investigacion-jesusmaria.md` (cada dato con su fuente). **Ningún dato presentado como real es inventado.**
+Lo que no se encontró (fecha de fundación del colegio y de la clínica, un mercado de pulgas fijo en Jesús María) no se dice.
+
+**Historia (ficción del juego):** en Barranco, Don Jaranón recuerda que las neveras de los de bata blanca decían «JESÚS MARÍA».
+Alexander se desvía antes de ir al Morro Solar: la casera de la feria los vio salir de la Clínica San Felipe; en la clínica, la
+enfermera cuenta que eran médicos voluntarios que se llevaron muestras; el jefe de guardia (ya zombie) dice que hay un laboratorio
+en el Morro Solar. **Chorrillos** se abre al terminar Jesús María. Las pistas del diario son `cura-10`, `cura-11`, `cura-12`.
+La clínica sale **bien parada** (sus médicos trabajaban contra la plaga); nada de chistes con temas sensibles reales.
+
+## 1. Arquitectura
+- **Dos páginas**, como Miraflores (Kennedy + Costa Verde): `jesusmaria.html` (subnivel 1) y `sanfelipe.html` (subnivel 2).
+  Cada una pone `window.ACH_JM_SUB = 1 | 2` en un `<script>` en línea antes de `js/jesusmaria/nivel.js`.
+- `sh build-jesusmaria.sh` → `dist/jesusmaria.html` y `dist/sanfelipe.html` (mismo `awk` de los otros builds).
+- Scripts: la lista de `barranco.html` con estos cambios: `js/jesusmaria/nivel.js` primero; `js/jesusmaria/arte.js` después del arte;
+  `js/audio/musica.js` (la chicha de siempre) en lugar de `criolla.js`; `js/jesusmaria/mundo.js` en lugar del mundo de Barranco;
+  al final `js/jesusmaria/zombis.js`, `vecinos.js`, `jefe.js`. Se quedan `js/barranco/objetos.js` (cajón y botellas que Alexander
+  trae en la mochila), `arte-personajes.js`, `sfx-br.js`, `voces-br.js` y lo de Miraflores/Costa Verde, como en Barranco.
+- `ACH.jm` es el mismo objeto que `ACH.br`, `ACH.cv` y `ACH.mira` (así corren `objetos.js`, `juguetes.js`, `inflables.js`).
+  Da un reloj de compás interno (`beat`, `onTime`) para el cajón y la melodía 6.
+- Ids de nivel: `jesusmaria` y `sanfelipe` (`ACH.nivel.id`, `ACH.viaje.PAGES`, `partida.js` PAGEOF). Banderas: `jesusmaria.*`, `sanfelipe.*`.
+
+| Archivo | Qué hace |
+|---|---|
+| `js/jesusmaria/nivel.js` | `ACH.nivel`, `ACH.jm`, título/intro, hora (sub 1 mañana; sub 2 tarde → noche en la clínica), objetivo, cartel y viaje, debug |
+| `js/jesusmaria/mundo.js` | Los dos mapas (`ACH.world`, misma forma que Barranco), lugares, puntos de control, arena del jefe, corral sellado |
+| `js/jesusmaria/arte.js` | Tiles, props, lotes (colegio, capilla, torres, bloques, clínica, casas y tiendas), sobrevivientes, jefes, íconos |
+| `js/jesusmaria/zombis.js` | Zombies nuevos y su aparición |
+| `js/jesusmaria/vecinos.js` | Sobrevivientes con datos reales, menú, diario, tiendas y comidas nuevas |
+| `js/jesusmaria/jefe.js` | Los dos jefes (un motor, dos fichas) |
+| `js/engine/tirables.js` | (motor, todas las páginas) Bicis, carretillas, carritos, sillas de ruedas, camillas y pupitres que se agarran con E y se tiran con F |
+
+**Ediciones fuera de la carpeta** (mínimas): `viaje.js` (páginas y nombres), `partida.js` (PAGEOF y punto de control), `saltos.js` (PROBAR NIVEL),
+`cima.js` (distrito `jesus-maria` con 2 niveles; Barranco abre Jesús María; San Felipe abre Chorrillos), `barranco/nivel.js`
+(al ganar: ENTER va directo a `jesusmaria.html`, como Costa Verde → Barranco), `barranco/final.js` (2 líneas: las neveras decían «Jesús María»),
+`tools/smoke-test.js` y `.github/workflows/pages.yml`.
+
+## 2. Los mapas (orden real compactado; trazado de calles del juego)
+### Subnivel 1 — 150 × 64 tiles
+Jr. Estados Unidos (inicio, oeste) → **portón del colegio** → patio con losa deportiva, pabellones, la **capilla** (Fray Timoteo) →
+puerta del fondo → **Av. Horacio Urteaga** → la **feria en la explanada del Campo de Marte** (frutas y verduras al oeste, Concha Acústica
+al norte, cachina en el medio) → reja con una sola entrada → **plaza de la Reina de la Feria** (jefa).
+Puntos de control: inicio · patio · feria · jefe.
+
+### Subnivel 2 — 160 × 70 tiles
+Jardines de la **Residencial San Felipe** con **4 torres de 15 pisos** y bloques bajos, y una **pista ovalada de tierra** con su placa
+«Aquí corrían los caballos — Hipódromo de San Felipe (1938-1960)» → **Av. Gregorio Escobedo** → la **Clínica San Felipe** (hall y
+explanada) → reja → **patio de emergencia** con helipuerto (jefe). Se hace de noche al llegar a la clínica.
+Puntos de control: inicio · torres · avenida · jefe.
+
+## 3. Zombies
+| Tipo | Dónde | Comportamiento |
+|---|---|---|
+| `escolar` (de siempre) | patio del colegio | grupos de 3, rápidos |
+| `jm_profesor` | colegio | tira **tizas** a distancia (aviso 0.45 s) |
+| `jm_casera` | feria | tira **tomates**; el tomate deja una mancha que frena (×0.8) |
+| `jm_cargador` | feria, Urteaga | con su saco: aviso y **embestida** en línea; si choca, queda aturdido |
+| `jm_vecino` | residencial | bata y ruleros; rápido de cerca |
+| `jm_jockey` | la pista del viejo hipódromo | muy rápido, poca vida |
+| `jm_enfermero` | clínica | **cura** +0.5 de vida a los zombies cercanos cada 2 s (tumbarlo primero) |
+| `jm_paciente` | clínica, avenida | lento, duro (vida 5), casi no lo empuja el golpe |
+
+## 4. Sobrevivientes y datos (todos de la investigación)
+| Subnivel | Quién | Dónde | Datos | Tienda |
+|---|---|---|---|---|
+| 1 | **Fray Timoteo** | capilla del colegio | 6 (colegio, San Antonio, creación del distrito) | — |
+| 1 | **Doña Etelvina**, casera | feria, frutas | 6 (ferias del Campo de Marte, papa, frutas nativas) | mandarina 1, jugo surtido 3, papa rellena 3, choclo con queso 3 |
+| 1 | **Don Pancho**, cachinero | feria, cachina | 6 (Campo de Marte, hipódromo de Santa Beatriz, límites, ley) | cuerdas 2, curitas 2, piedras 1, botella 1, gaseosa 2 |
+| 2 | **Don Aurelio** | junto a la pista ovalada | 6 (Hipódromo de San Felipe) | — |
+| 2 | **Doña Gladys**, portera | Torre 3 | 6 (Residencial San Felipe) | papa rellena 3, pan con chicharrón 3, gaseosa 2, mandarina 1 |
+| 2 | **Enfermera Marisol** | hall de la clínica | 4 (la clínica) | suero 4, curitas 2, agua 1, emoliente 2 |
+
+Menú **CUÉNTAME DE JESÚS MARÍA / COMPRAR / CHAU**; +5 XP por dato; diario `jm-dato-<id>-<n>`; regalito al oír todos los de un vecino.
+Comidas nuevas: `mandarina` (+15), `jugoSurtido` (+25 y aliento), `papaRellena` (+30), `suero` (+40 y aliento). Las jabas rotas sueltan mandarinas.
+
+### 4.1 Cosas que se agarran y se tiran (`js/engine/tirables.js`, en todos los niveles)
+Mismo mecanismo que la tele y los cargables de Miraflores: **E** agarra el objeto del mapa (va sobre la cabeza, Alexander camina más lento
+y no corre), **mantener F** carga el tiro (arco punteado, círculo de caída y barra de carga), **soltar F** lo tira hacia el mouse
+(táctil: hacia donde mira). Al caer: daño en área a los zombies y al jefe; tres o más de un golpe = «¡CHUZA!».
+
+| Objeto | Dónde | Daño zombie / jefe | Radio | Tiros | Extra |
+|---|---|---|---|---|---|
+| Bicicleta | portón y patio del colegio, Urteaga, plaza de la jefa; al pie de las torres, avenida | 2.5 / 4 | 22 | 2 | queda chatarra |
+| Carretilla | feria (y 2 en la plaza de la jefa) | 3 / 5 | 24 | 2 | al 1.er golpe se le caen 2 mandarinas |
+| Carrito de compras | feria, bloques de la residencial, patio de emergencia | 2 / 4 | 20 | 3 | rueda 60 px al caer |
+| Silla de ruedas | clínica y patio de emergencia | 2 / 4 | 20 | 3 | rueda 50 px |
+| Camilla | clínica y patio de emergencia | 3.5 / 6 | 30 | 1 | pesada (65 % de velocidad) |
+| Pupitre | aulas del colegio | 2 / 3 | 18 | 1 | se parte en tablas |
+
+Ids de arma propios (`tir_bici`, `tir_carretilla`, `tir_carrito`, `tir_sillaRuedas`, `tir_camilla`, `tir_pupitre`): **no** reemplazan los
+`bici`, `carretilla` y `silla` que ya trae `armas.js` (los que se empujan y se patean).
+
+**Los otros niveles** (Gambetta, Cerro, Miraflores, Costa Verde, Barranco) cargan el mismo archivo, que reparte 9–12 tirables por la ruta
+(junto a donde arrancan los zombies, los lugares y los puntos de control), en sitios con aire alrededor, lejos del inicio, sin agua ni el
+Puente de los Suspiros. Mezcla por nivel en `MEZCLA`: Gambetta bicis/carretillas/carritos · Cerro carretillas y bicis · Miraflores y Costa Verde
+bicis y carritos · Barranco carritos y carretillas (sus bicis y motos sueltas las pone `js/barranco/refuerzos.js` con las armas de siempre). Sillas de ruedas, camillas y pupitres solo existen en Jesús María (su arte es de `arte.js`).
+Contra el jefe pegan por `ACH.nivel.onProjectile` donde la página tiene nivel (no en la Gambetta ni en el Cerro).
+
+Debug: `ACH.debug.tirar(id)` pone uno a los pies de Alexander; `ACH.debug.tirables()` cuenta los del mapa (y cuántos repartió) y los sueltos.
+
+## 5. Jefes (`jefe.js`)
+- **Doña Caserita, la Reina de la Feria** (vida 34): abanico de 5 frutas, embestida con la carretilla (si choca con la reja queda
+  **mareada**: daño ×1.5), golpe de balanza (onda), llama caseras y cargadores al 66 % y al 33 %. Al vencerla: pista `cura-10`.
+- **El Dr. Guardia, jefe de guardia** (vida 40): 3 jeringas, embestida con camilla, **anestesia** (onda que ralentiza ×0.6),
+  llama pacientes y un enfermero al 66 % y al 33 %. Al vencerlo: pista `cura-12`, se abre Chorrillos en el mapa.
+- Todo ataque se avisa antes en el piso. La reja de la arena se cierra al entrar; si Alexander muere, el jefe vuelve a vida completa y la reja se abre.
+
+## 6. Debug
+`ACH.debug.jm.{tp(lugar), skip('jefe'|'final'), god(), give(id, n), hora(t), routeCheck(), spawnCheck(), state()}`,
+`ACH.debug.jm.vecinos.{tp, talk, shop, state}`, `ACH.debug.jm.jefe.{start, win, hp(n), state}`, y `?jm=jefe` / `?jm=<lugar>` en la URL.
+
+## 7. Estado (2026-11-28) y lo que falta
+**Hecho:** las dos páginas, los dos mapas, arte provisorio-final propio (todo horneado), 7 zombies nuevos, 6 sobrevivientes con 34 datos
+reales, 4 tiendas, 4 comidas, 2 jefes, cartel, viaje Barranco → Jesús María → San Felipe → mapa (Chorrillos abierto), PROBAR NIVEL,
+`routeCheck` y `spawnCheck` limpios en los dos, prueba de humo sin errores.
+
+**Pendiente (siguientes pasadas):**
+- **Música propia** (hoy suena la chicha de `musica.js`); sonidos propios (`jm.tiza`, `jm.tomate`, `jm.cura`, `boss.*` hoy son silencio o genéricos).
+- **Cinemáticas** de llegada y de final (hoy: diálogo con retrato); retratos de los sobrevivientes y de los jefes.
+- Pulido de arte: poses propias de los zombies (hoy son caminantes teñidos), animación de los jefes, versión de noche de los letreros.
+- Balance de los jefes con un bot (como el de Jaranón) y prueba en táctil.
+- Traducciones (en/ja) de los textos nuevos (IDIOMAS.md).
