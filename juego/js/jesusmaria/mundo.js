@@ -17,7 +17,7 @@
   var SUB = (+window.ACH_JM_SUB === 2) ? 2 : 1, ID = SUB === 2 ? 'sanfelipe' : 'jesusmaria';
 
   var T = 16, COLS = SUB === 1 ? 150 : 160, ROWS = SUB === 1 ? 64 : 70;
-  var SOLID = { R: 1, L: 1, W: 1, X: 1, j: 1 };
+  var SOLID = { R: 1, L: 1, W: 1, X: 1, j: 1, U: 1 };
   var LOW = { X: 1, j: 1 };
   var grid = [], lotAt = [], r, c;
   for (r = 0; r < ROWS; r++) { var row = [], lr = []; for (c = 0; c < COLS; c++) { row.push('R'); lr.push(-1); } grid.push(row); lotAt.push(lr); }
@@ -51,7 +51,7 @@
   }
   function hs(a, b) { var h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return (h ^ (h >>> 16)) >>> 0; }
 
-  var PLACES = {}, CHECKPOINTS = [], VENDOR_SPOTS = {}, ARENA = null, REG = {}, PROPS = [], LABELS = [], ZEBRAS = [], PASARELAS = [];
+  var MERCADO = null, PLACES = {}, CHECKPOINTS = [], VENDOR_SPOTS = {}, ARENA = null, REG = {}, PROPS = [], LABELS = [], ZEBRAS = [], PASARELAS = [];
   function px(cc, rr) { return { x: Math.round(cc * T), y: Math.round(rr * T) }; }
   function P(k, cc, rr, v, extra) { var o = { k: k, c: cc, r: rr, v: v || 0 }; for (var q in (extra || {})) o[q] = extra[q]; PROPS.push(o); return o; }
 
@@ -65,10 +65,22 @@
     fill(34, 19, 56, 37, 'D'); fill(31, 41, 38, 48, 'p'); fill(50, 41, 57, 48, 'p');
     // Av. Horacio Urteaga y la explanada de la feria
     fill(71, 0, 71, 57, 'V'); fill(72, 0, 76, 57, 'g'); fill(74, 0, 74, 51, 'Y'); fill(77, 0, 77, 57, 'V');
-    fill(78, 6, 147, 51, 'E'); fill(78, 6, 79, 51, 'p'); fill(78, 6, 147, 7, 'p'); fill(78, 50, 147, 51, 'p');
-    fill(78, 28, 79, 31, 'E'); fill(80, 50, 147, 51, 'p'); fill(86, 50, 90, 51, 'E');
+    fill(78, 6, 147, 51, 'E'); fill(124, 6, 147, 7, 'p'); fill(124, 50, 147, 51, 'p');
+    // Jr. República Dominicana al norte del mercado (el Mercado San José está entre Arnaldo Márquez, República Dominicana y Horacio Urteaga)
+    fill(78, 6, 122, 6, 'V'); fill(78, 7, 122, 8, 'g'); fill(78, 9, 122, 9, 'V');
+    fill(78, 50, 122, 51, 'V');
+    // EL MERCADO SAN JOSÉ: un edificio techado; adentro, puestos fijos en filas con pasadizos angostos, una galería de tienditas
+    // al norte, la zona de jugos y menú, y un pasadizo principal más ancho. Puertas al oeste (Urteaga), al este (patio de carga) y al sur.
+    fill(80, 10, 118, 49, 'U'); fill(81, 11, 117, 48, 'M');
+    fill(80, 28, 80, 30, 'M'); fill(118, 28, 118, 30, 'M'); fill(98, 49, 100, 49, 'M');
+    MERCADO = { c0: 80, r0: 10, c1: 118, r1: 49 };
+    var SECC = [['frutas', 'frutas', 'verduras', 'verduras', 'papas'], ['verduras', 'frutas', 'carnes', 'pollos', 'abarrotes'], ['abarrotes', 'flores', 'pescado', 'carnes', 'frutas'], ['cachina', 'ropa', 'plasticos', 'abarrotes', 'verduras']];
+    [[81, 88], [91, 97], [101, 107], [110, 117]].forEach(function (cq, ci) {
+      [[16, 18], [21, 23], [31, 33], [36, 38], [41, 43]].forEach(function (rq, ri) { N++; lot('PU' + N, cq[0], cq[1], rq[0], rq[1], 'jm_puestos', { face: 2, kind: SECC[ci][ri] }); });
+    });
+    for (var gx = 81; gx <= 117;) { var gw = Math.min(118 - gx, 4 + (hs(gx, 11) % 2)); if (117 - (gx + gw - 1) < 3) gw = 118 - gx; N++; lot('GA' + N, gx, gx + gw - 1, 11, 13, 'jm_galeria', { face: 2 }); gx += gw; }
     // la plaza de la Reina de la Feria: reja con una sola entrada (la cierra el jefe)
-    fill(123, 7, 123, 50, 'X'); fill(123, 26, 123, 30, 'E'); fill(147, 6, 147, 51, 'X');
+    fill(123, 6, 123, 51, 'X'); fill(123, 26, 123, 30, 'E'); fill(147, 6, 147, 51, 'X');
     // lotes del colegio
     lot('PAB_A', 21, 69, 7, 15, 'jm_colegio', { name: brand('sanAntonio'), brand: 'sanAntonio', face: 7, escudo: true });
     lot('PAB_B', 21, 30, 16, 40, 'jm_colegio', { name: 'PRIMARIA', face: 6 });
@@ -84,13 +96,13 @@
     var S1 = px(5, 55);
     PLACES = {
       inicio: S1, porton: px(44, 53.2), patio: px(45, 44), cancha: px(45, 28), fray: px(63.5, 30), capilla: px(63.5, 29), puertaFondo: px(72.5, 31.5),
-      urteaga: px(74.5, 40), feria: px(84, 30), etelvina: px(94, 22), concha: px(100, 12.8), losa: px(45, 28.5), cachina: px(110, 30), pancho: px(114.5, 29),
-      arenaPuerta: px(120, 28.5), jefe: px(135, 28.5), jefeAt: px(139, 26)
+      urteaga: px(74.5, 40), feria: px(84, 29), etelvina: px(93, 19.6), losa: px(45, 28.5), cachina: px(106, 14.6), pancho: px(104, 14.6), comida: px(99, 25.5), pasadizo: px(99, 39.6),
+      arenaPuerta: px(120.5, 29), jefe: px(135, 28.5), jefeAt: px(139, 26)
     };
     CHECKPOINTS = [
       { id: 'inicio', x: S1.x, y: S1.y, label: 'el Jr. Estados Unidos' },
       { id: 'patio', x: PLACES.patio.x, y: PLACES.patio.y, label: 'el patio del colegio' },
-      { id: 'feria', x: PLACES.feria.x, y: PLACES.feria.y, label: 'la entrada de la feria' },
+      { id: 'feria', x: PLACES.feria.x, y: PLACES.feria.y, label: 'la entrada del Mercado San José' },
       { id: 'jefe', x: PLACES.arenaPuerta.x, y: PLACES.arenaPuerta.y, label: 'la plaza de la feria' }
     ];
     VENDOR_SPOTS = { fray: PLACES.fray, etelvina: PLACES.etelvina, pancho: PLACES.pancho };
@@ -113,31 +125,23 @@
     P('jm_arbolito', 24, 46, 0); P('jm_arbolito', 28, 49.4, 1);
     // Av. Horacio Urteaga
     P('car', 74.5, 14, 2, { raw: true }); P('jm_cono', 73, 47); P('jm_cono', 75.5, 47.5);
-    // la feria: puestos en filas, sección de frutas y verduras al oeste, cachina en el medio
-    P('jm_letreroFeria', 86, 30, 0, { decor: true }); P('jm_concha', 100, 11.6);
-    var KIND = { frutas: 0, verduras: 1, papas: 2, cachina: 3, ropa: 4, jugueria: 5 };
-    [16, 24, 34, 42].forEach(function (rr, ri) {
-      for (var cx = 84; cx <= 102; cx += 4.5) P('jm_puesto', cx, rr, [KIND.frutas, KIND.verduras, KIND.papas, KIND.jugueria][(ri + Math.round(cx)) % 4]);
-      for (cx = 108; cx <= 120; cx += 4.5) P('jm_puesto', cx, rr, [KIND.cachina, KIND.ropa][(ri + Math.round(cx)) % 2]);
-    });
-    P('jm_letreroFeria', 110, 46.4, 1, { decor: true });
-    [[90, 19], [97, 27.4], [86, 37], [101, 45], [111, 20], [117, 38], [106, 27]].forEach(function (q) { P('jm_jaba', q[0], q[1]); });
-    P('jm_carretilla', 92, 30.4); P('jm_carretilla', 115, 46);
-    for (var fx = 80; fx < 147; fx += 9) { P('jm_banderola', fx + 4, 9.6, fx % 3, { decor: true }); }
+    // EL MERCADO SAN JOSÉ por dentro: la zona de jugos y menú, jabas en los rincones, la carga al fondo
+    P('jm_letreroFeria', 78.6, 27.2, 2, { decor: true });   // el letrero sobre la puerta de Urteaga
+    [[84, 27.4, 5], [93.5, 27.4, 5], [104.5, 27.4, 5], [113.5, 27.4, 5]].forEach(function (q) { P('jm_puesto', q[0], q[1], q[2]); });
+    [[82, 46], [95, 47.2], [106, 46], [114, 47.2], [89.5, 25], [108.5, 44.6]].forEach(function (q) { P('jm_jaba', q[0], q[1]); });
+    // el patio de carga (entre el mercado y la plaza de la jefa)
+    [[120.5, 12], [121, 20], [120, 38], [121, 46]].forEach(function (q) { P('jm_jaba', q[0], q[1]); });
     // la plaza del jefe: puestos volteados como cobertura (rompibles)
     [[130, 16], [140, 18], [128, 40], [142, 42], [135, 36]].forEach(function (q) { P('jm_jaba', q[0], q[1]); });
-    P('jm_puesto', 134, 11.6, 0, { decor: true }); P('jm_puesto', 140, 11.6, 2, { decor: true }); P('jm_letreroFeria', 135, 9.6, 2, { decor: true });
-    [[82, 48.6], [96, 48.6], [104, 48.6], [118, 48.6], [126, 48.6]].forEach(function (q, i) { P('jm_ficus', q[0], q[1], i % 2, { decor: true }); });
-    // el Campo de Marte alrededor de la feria: faroles, palmeras en la entrada, flores, bancas y arbolitos
-    for (var nx2 = 82; nx2 < 122; nx2 += 8) P('jm_farol', nx2 + 0.5, 7.7);
-    for (nx2 = 84; nx2 < 122; nx2 += 10) { P('jm_banca2', nx2, 50.9, nx2 % 2); P('jm_farol', nx2 + 4, 50.9); }
-    P('jm_palmera', 79, 27.4); P('jm_palmera', 79, 33.6); P('jm_flores', 80.5, 25, 0, { decor: true }); P('jm_flores', 80.5, 35.4, 2, { decor: true });
-    P('jm_maceta', 92, 21.4, 1); P('jm_arbolito', 87, 7.6, 0); P('jm_arbolito', 113, 7.6, 1);
-    // tirables (tirables.js): bicis en el portón y el patio, carretillas y carritos en la feria, y unos cuantos en la plaza de la jefa
+    P('jm_puesto', 134, 11.6, 0, { decor: true }); P('jm_puesto', 140, 11.6, 2, { decor: true });
+    // afuera: postes en República Dominicana, la vereda del jirón
+    for (var nx2 = 82; nx2 < 122; nx2 += 10) P('jm_faroCalle', nx2 + 0.5, 6.7);
+    P('jm_palmera', 79, 26.6); P('jm_palmera', 79, 33.4); P('jm_tacho', 79, 36);
+    // tirables (tirables.js): bicis en el portón y el patio, carretillas en el pasadizo principal y el patio de carga, carritos en la zona de comida
     [[38.5, 52.8, 0], [50, 52.8, 1], [60.5, 47, 2], [63, 47, 0], [65.5, 47, 1], [75, 30, 2], [138, 22, 0]].forEach(function (q) { P('jm_bici', q[0], q[1], q[2]); });
-    [[88, 46], [104, 30], [118, 20], [130, 28], [140, 32]].forEach(function (q) { P('jm_carretilla', q[0], q[1]); });
-    [[84, 31.6], [100, 38], [112, 39], [133, 44]].forEach(function (q) { P('jm_carrito', q[0], q[1]); });
-    LABELS = [['JR. ESTADOS UNIDOS', 24, 52.2], ['AV. HORACIO URTEAGA', 71.6, 2, 1], ['CAMPO DE MARTE', 90, 6.4]];
+    [[88, 29.9], [110, 29.9], [120.5, 16], [130, 28], [140, 32]].forEach(function (q) { P('jm_carretilla', q[0], q[1]); });
+    [[96.5, 25.3], [101.5, 25.3], [120.5, 42], [133, 44]].forEach(function (q) { P('jm_carrito', q[0], q[1]); });
+    LABELS = [['JR. ESTADOS UNIDOS', 24, 52.2], ['AV. HORACIO URTEAGA', 71.6, 2, 1], ['JR. REPÚBLICA DOMINICANA', 84, 7.4]];
   } else {
     /* ====================== SUBNIVEL 2: Residencial San Felipe → Av. Gregorio Escobedo → Clínica San Felipe ====================== */
     REG.residencial = rect(1, 1, 104, 68); REG.escobedo = rect(105, 0, 111, 69); REG.plaza = rect(112, 25, 158, 29); REG.arena = rect(113, 31, 157, 60);
@@ -261,6 +265,8 @@
       case 'k': return V('pisoClinica', cc + rr);
       case 'e': return ['jm_estacion', (cc % 4 === 0 && rr > 32 && rr < 58 && (rr % 8) < 5) ? 0 : 2];
       case 'X': return V('reja', h);
+      case 'U': return V('muroMercado', h);
+      case 'M': return V('pisoMercado', h);
       case 'j': return V('jardinera', h);
       default: return V('techo', h);
     }
@@ -386,7 +392,7 @@
   }
   function zona(x, y) { return tramoAt(x, y); }
   function progress(p) { return Math.max(0, Math.min(1, p.x / ((SUB === 1 ? 124 : 128) * T))); }
-  function respawnOk(ch) { return ch === 'V' || ch === 'g' || ch === 'y' || ch === 'Y' || ch === 'P' || ch === 'E' || ch === 'p' || ch === 'v' || ch === 'k' || ch === 'h' || ch === 'a' || ch === 'b'; }
+  function respawnOk(ch) { return ch === 'V' || ch === 'g' || ch === 'y' || ch === 'Y' || ch === 'P' || ch === 'E' || ch === 'p' || ch === 'v' || ch === 'k' || ch === 'h' || ch === 'a' || ch === 'b' || ch === 'M'; }
   function isStairs() { return false; }
 
   /* ---------------- Debug: ruta y spawns ---------------- */
@@ -477,6 +483,22 @@
     function g2(g, cv, x, y) { g.fillStyle = 'rgba(20,16,30,.18)'; g.fillRect(x + 6, y + 58, cv.width - 6, 10); g.drawImage(cv, x, y); }   // tablero y su sombra en el piso
   });
   if (ACH.lienzo && typeof ACH.lienzo.onRebake === 'function') { try { ACH.lienzo.onRebake(function () { PAS_CV.length = 0; }); } catch (e) { /* nada */ } }
+
+  /* ---------------- El techo del Mercado San José (capa alta): se ve desde afuera y se aparta al entrar ---------------- */
+  var TECHO = { cv: null, a: 1 };
+  if (MERCADO) ACH.drawHooks.air.push(function (ctx, G, cx, cy) {
+    if (!ACH.world || ACH.world.id !== ID) return;
+    var x0 = MERCADO.c0 * T, y0 = MERCADO.r0 * T, w = (MERCADO.c1 - MERCADO.c0 + 1) * T, h = (MERCADO.r1 - MERCADO.r0 + 1) * T, p = G.player;
+    var inside = !!(p && p.x > x0 && p.x < x0 + w && p.y > y0 && p.y < y0 + h + 4);
+    var want = inside ? 0 : 1; TECHO.a += (want - TECHO.a) * 0.15; if (Math.abs(want - TECHO.a) < 0.02) TECHO.a = want;
+    if (TECHO.a <= 0.01) return;
+    var Vw = (ACH.render && ACH.render.VIEW) || { w: 480, h: 270 };
+    if (x0 - cx > Vw.w || x0 + w - cx < 0 || y0 - cy > Vw.h || y0 + h - cy < 0) return;
+    if (!TECHO.cv && JM.techoMercado) TECHO.cv = JM.techoMercado(w, h - 6, JM.brandName ? JM.brandName('mercado') : 'MERCADO SAN JOSÉ');
+    if (!TECHO.cv) return;
+    ctx.globalAlpha = TECHO.a; ctx.drawImage(TECHO.cv, Math.round(x0 - cx), Math.round(y0 - 10 - cy)); ctx.globalAlpha = 1;
+  });
+  if (ACH.lienzo && typeof ACH.lienzo.onRebake === 'function') { try { ACH.lienzo.onRebake(function () { TECHO.cv = null; }); } catch (e) { /* nada */ } }
 
   /* ---------------- Sistema: puntos de control (solo suben) ---------------- */
   function cpUpgrade(G, id) {

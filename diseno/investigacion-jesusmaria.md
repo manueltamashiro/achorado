@@ -33,6 +33,17 @@ colores incrustados, el vitral alto de ocho cuerpos, campanario esbelto, escultu
 | Más de **3 000 variedades de papa** en el Perú; **Día Nacional de la Papa: 30 de mayo** | Conocimiento general (Minagri / CIP) |
 | Lúcuma, chirimoya y aguaymanto: frutas nativas de los Andes | Conocimiento general |
 
+### El Mercado San José (el mercado del juego)
+| Dato | Fuente |
+|---|---|
+| Entre **Arnaldo Márquez, República Dominicana y Horacio Urteaga**; uno de los más emblemáticos y tradicionales del distrito; puestos coloridos con gran variedad | ciudaris.com, «Mercados de Jesús María» |
+| Fundado en **1943** junto a la Iglesia y Plaza San José (ciudaris) / el **23 de julio de 1945** como **Mercado N.° 9** (página del mercado en Facebook) | ciudaris.com; facebook.com/mercadosanjosedejesusmaria |
+| La **Asociación de Mercaderes del Mercado San José** gestiona y alquila los puestos a **196 socios** | mercadosanjose.net |
+| Otros mercados del distrito: **Moderno Mercado Jesús María** (Jr. Huiracocha, desde 1966) y **Nueva Aurora** (Gral. Canterac, 2013) | deperu.com; grupolar.pe |
+
+El juego lo dibuja como un mercado limeño típico: edificio techado (calamina), puestos fijos numerados en filas con pasadizos angostos,
+un pasadizo principal, galería de tienditas, zona de jugos y menú y patio de carga. La distribución interior exacta no está documentada.
+
 **Ojo:** no se encontró un «mercado de pulgas» fijo en Jesús María (la Retro Feria-Mercado de Pulgas es de Barranco). La feria del juego
 mezcla productores y cachina; es una feria **del juego** sobre la explanada real. Los datos solo hablan de las ferias que sí existieron.
 
@@ -68,6 +79,10 @@ mezcla productores y cachina; es una feria **del juego** sobre la explanada real
 | **2023**: sede nueva en **La Molina**, con **95 médicos y 25 especialidades** | Infomercado (2023-07-05) |
 
 ## Enlaces
+- https://www.ciudaris.com/blog/mercados-jesus-maria/
+- https://www.facebook.com/mercadosanjosedejesusmaria/
+- https://www.mercadosanjose.net/el-mercado
+- https://www.deperu.com/mercados/mercado-moderno-de-jesus-maria_jesus-maria_1430.html
 - http://iglesiadesanantoniodepadua.blogspot.com/
 - http://arquitecturacontemporanealima.blogspot.com/2012/01/180.html
 - https://cammp.ulima.edu.pe/autores/wakeham-roberto/
