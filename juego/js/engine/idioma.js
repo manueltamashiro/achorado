@@ -129,7 +129,9 @@
     if (cur === 'ja') loadJaFonts();
     if (document.body) { walk(document.body); if (obs) obs.takeRecords(); startObs(); }
   }
-  function later() { if (pend) return; pend = true; (window.queueMicrotask || function (f) { setTimeout(f, 0); })(refresh); }
+  // La primera pasada espera a DOMContentLoaded: los demás scripts (hud.js, tactil.js) retocan el HTML buscando el texto en español.
+  function ready() { return document.readyState !== 'loading'; }
+  function later() { if (pend || !ready()) return; pend = true; (window.queueMicrotask || function (f) { setTimeout(f, 0); })(refresh); }
 
   function set(id) {
     if (!valid(id)) return cur;
@@ -187,7 +189,7 @@
     dict: function (id) { return DICT[id || cur]; }, cjk: cjk, lines: lines, JA_MIN: JA_MIN };
   ACH.t = t;
 
-  if (document.body) refresh(); else document.addEventListener('DOMContentLoaded', refresh);
+  if (ready()) refresh(); else { var h = document.documentElement; if (h) h.lang = cur; document.addEventListener('DOMContentLoaded', refresh); }
 
   /* ---------------- Debug (QA) ---------------- */
   ACH.debug = ACH.debug || {};

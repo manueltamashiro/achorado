@@ -161,6 +161,7 @@
     'Se te cayó la bolsa donde caíste. Ve por ella.': '倒れた場所にバッグを落とした。取りに行け。',
 
     /* ---- Diario ---- */
+    'OBJETIVO': '目標',
     'AHORA:': 'いま：',
     'EL GRAN CONCIERTO': '大コンサート',
     '{n} de 4 piezas': 'パーツ {n}/4',

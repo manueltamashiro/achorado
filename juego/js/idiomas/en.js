@@ -157,6 +157,7 @@
     'Se te cayó la bolsa donde caíste. Ve por ella.': 'You dropped your bag where you fell. Go get it.',
 
     /* ---- Diario ---- */
+    'OBJETIVO': 'GOAL',
     'AHORA:': 'NOW:',
     'EL GRAN CONCIERTO': 'THE GREAT CONCERT',
     '{n} de 4 piezas': '{n} of 4 pieces',
