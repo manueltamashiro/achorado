@@ -157,6 +157,7 @@
     'Se te cayó la bolsa donde caíste. Ve por ella.': 'You dropped your bag where you fell. Go get it.',
 
     /* ---- Diario ---- */
+    'OBJETIVO': 'GOAL',
     'AHORA:': 'NOW:',
     'EL GRAN CONCIERTO': 'THE GREAT CONCERT',
     '{n} de 4 piezas': '{n} of 4 pieces',
@@ -235,6 +236,14 @@
     'Tu partida queda guardada. Desde el título: CONTINUAR.': 'Your game is saved. From the title: CONTINUE.',
     'SÍ, SALIR': 'YES, QUIT',
     'No se puede salir desde aquí.': 'You can\'t quit from here.',
+
+    /* ---- Plantillas con número (ACH.t en el código) ---- */
+    '¡DONG!': 'DONG!',
+    '{n} enjambre disperso': '{n} swarm scattered',
+    '{n} enjambres dispersos': '{n} swarms scattered',
+    '{n} zombi aturdido': '{n} zombie stunned',
+    '{n} zombis aturdidos': '{n} zombies stunned',
+    'la campana se enfría 60 s': 'the bell cools down for 60 s',
 
     /* ---- Muerte y victoria ---- */
     '¡TE COMIERON, CAUSA!': 'THEY ATE YOU, PAL!',

@@ -283,9 +283,9 @@
     rosa_br: { name: 'DOÑA ROSA', titulo: 'ANTICUCHOS DOÑA ROSA', nivel: 'barranco', frase: 'Caserito, anticucho bien jugosito, picarón con su miel.',
       stock: [{ id: 'anticucho', precio: 3 }, { id: 'picarones', precio: 3 }, { id: 'chicha', precio: 2 }] },
     lucho: { name: 'LUCHO', titulo: 'LA BARRA DE LUCHO', nivel: 'barranco', frase: '¿Qué te sirvo, compadre? Aquí la barra nunca cierra.',
-      stock: [{ id: 'botella', precio: 1 }, { id: 'packBotellas', precio: 3 }, { id: 'botellaDorada', precio: 5 }, { id: 'cajon', precio: 8 }, { id: 'gaseosa', precio: 2 }, { id: 'cuerdas', precio: 2 }] },
+      stock: [{ id: 'botella', precio: 1 }, { id: 'packBotellas', precio: 3 }, { id: 'botellaDorada', precio: 5 }, { id: 'cajon', precio: 8 }, { id: 'megafono', precio: 6 }, { id: 'gaseosa', precio: 2 }, { id: 'cuerdas', precio: 2 }] },
     celedonio: { name: 'DON CELEDONIO', titulo: 'EL ZAGUÁN DE DON CELEDONIO', nivel: 'barranco', frase: 'Cuerdas y cajón, compadre: lo que necesita un criollo.',
-      stock: [{ id: 'cuerdas', precio: 2 }, { id: 'cajon', precio: 7 }, { id: 'emoliente', precio: 2 }] }
+      stock: [{ id: 'cuerdas', precio: 2 }, { id: 'cajon', precio: 7 }, { id: 'megafono', precio: 5 }, { id: 'emoliente', precio: 2 }] }
   };
   function registerVendors() {
     var VD = ACH.VENDEDORES_DATA = ACH.VENDEDORES_DATA || {};

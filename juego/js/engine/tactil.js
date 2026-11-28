@@ -473,6 +473,7 @@
       groundFog: 0, depthFog: 0, ambRipples: 0, ambDrips: 0 }
   };
   var qual = { level: 2, auto: true, base: null, acc: 0, n: 0, drops: [] };
+  var FPS_SLOW_MS = 30;   // v0.16: intervalo medio entre cuadros dibujados (ms) desde el que la calidad baja aunque la CPU vaya holgada
   function setQuality(lv) {
     var F = ACH.ent && ACH.ent.CFG && ACH.ent.CFG.fx; if (!F) return;
     lv = Math.max(0, Math.min(2, lv | 0));
@@ -494,6 +495,10 @@
     qual.acc += dt; qual.n++; qual.sum = (qual.sum || 0) + ms;
     if (qual.acc >= 3) {
       var avg = qual.sum / qual.n, top = 2;
+      // v0.16: el costo medido es solo CPU; si el cuadro real llega tarde (menos de ~33 fps sostenidos: GPU o navegador saturados)
+      // también cuenta como caro, aunque la CPU diga que va bien
+      var interval = qual.acc * 1000 / qual.n;
+      if (interval > FPS_SLOW_MS && avg <= PF.P.costHiTouch) avg = PF.P.costHiTouch + 0.5;
       var r = qual.n >= 20 ? PF.judge('tactil', avg, qual.acc * 1000, {
         hi: PF.P.costHiTouch,
         drop: function () { if (qual.level <= 0) return false; setQuality(qual.level - 1); return true; },

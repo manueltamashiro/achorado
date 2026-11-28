@@ -339,3 +339,17 @@ Todo bajo `ACH.sprites.br`. Cada sprite con `ax`/`ay`; cada prop con `ax`/`ay`/`
 5. Don Celedonio enseña el Landó del Contrapunto; funciona en Barranco y en las otras páginas, y el árbol muestra 6 melodías.
 6. Funcionan el cajón y las botellas; se puede ganar a Don Jaranón (con y sin contrapuntos); se ve la cinemática final y el mapa abre Chorrillos («Próximamente»).
 7. `index.html`, `miraflores.html` y `costaverde.html` siguen funcionando (salvo el cambio pedido del aterrizaje).
+
+---
+
+## v0.17 — Refuerzos (pedido del dueño, 2026-11-28)
+Archivo nuevo **`js/barranco/refuerzos.js`** (se carga después de `final.js`), más dos ediciones chicas:
+- **Armas sueltas como en Callao:** 12 bicis, motos, skates y carretillas por el recorrido (playa, pie de la Bajada, Ermita, cima, Municipalidad,
+  parque, Av. Grau, calles bohemias, zaguán de Don Celedonio) con `ACH.armas.spawnLoose`. E agarra bici/moto y F/ESPACIO la lanza; skate en la mano;
+  la carretilla se patea. `ACH.armas.K.looseMax` sube a 22 en esta página.
+- **Perritos aliados:** `mundo.js` ya no los encierra en el corral: `dogZones` = playa, Ermita, parque y calles bohemias (el heladero sigue en el corral).
+  `juguetes.js` hace el resto (E = patadita → compañero 20 s que muerde; contra Don Jaranón usa `hitBy('dog')`).
+- **Megáfono (`megafono`):** 3 en el suelo (Ermita, Parque Municipal, calles bohemias) y en la tienda de Lucho (S/ 6) y Don Celedonio (S/ 5) (`objetos.js`).
+  USAR = llegan **los criollos** (guitarrista, cajonero y cantora) alrededor de Alexander y tocan **en su sitio 12 s**: notas que buscan a los muertos a
+  ≤ 76 px (1,5 de daño) y una onda de coro cada 1,6 s (1 de daño en el mismo radio). Al jefe, 0,35 por nota. Suena el festejo `chase` encima
+  (si no hay otro tema pedido). Un grupo a la vez. Debug: `ACH.debug.br.ref.mega(n)`, `.band()`, `.loose()`.

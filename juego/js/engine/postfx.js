@@ -400,7 +400,9 @@
   if (mq) { var fv = mq[1].toLowerCase(); forced = fv === '0' || fv === 'clasico' || fv === 'off' ? 'clasico' : fv === 'medio' ? 'medio' : fv === 'alto' || fv === '1' ? 'alto' : null; }
   function saved() { try { var v = window.localStorage.getItem(KEY); return ORDER.indexOf(v) >= 0 ? v : null; } catch (e) { return null; } }
   function coarse() { try { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } }
-  var cur = forced || saved() || (coarse() ? 'medio' : 'alto');
+  // v0.16: en teléfono la lente arranca APAGADA (CLÁSICO). Su costo es de GPU (xBR + bloom a la resolución de pantalla) y el monitor de
+  // calidad solo mide tiempo de CPU, así que nunca la bajaba: en teléfonos el juego iba lento. Se puede prender en OPCIONES.
+  var cur = forced || saved() || (coarse() ? 'clasico' : 'alto');
   var auto = !forced && !saved();   // auto‑bajada solo si el jugador no eligió (y nunca se guarda)
   var drops = [], main = null, attached = [], failReason = '', finishMode = /[?&]fxdebug=1/.test(qs);
   var mon = { last: 0, acc: 0, n: 0, sum: 0, cost: 0, frame: 0, good: 0, stack: [], raiseAt: 0, raiseWait: 0, settle: 0 }, raises = [];

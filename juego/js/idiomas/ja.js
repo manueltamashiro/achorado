@@ -161,6 +161,7 @@
     'Se te cayó la bolsa donde caíste. Ve por ella.': '倒れた場所にバッグを落とした。取りに行け。',
 
     /* ---- Diario ---- */
+    'OBJETIVO': '目標',
     'AHORA:': 'いま：',
     'EL GRAN CONCIERTO': '大コンサート',
     '{n} de 4 piezas': 'パーツ {n}/4',
@@ -239,6 +240,14 @@
     'Tu partida queda guardada. Desde el título: CONTINUAR.': 'セーブ済み。タイトルの「つづきから」で再開できる。',
     'SÍ, SALIR': 'はい、戻る',
     'No se puede salir desde aquí.': 'ここからは戻れない。',
+
+    /* ---- Plantillas con número (ACH.t en el código) ---- */
+    '¡DONG!': 'ゴーン！',
+    '{n} enjambre disperso': '群れを{n}つ蹴散らした',
+    '{n} enjambres dispersos': '群れを{n}つ蹴散らした',
+    '{n} zombi aturdido': 'ゾンビ{n}体をスタン',
+    '{n} zombis aturdidos': 'ゾンビ{n}体をスタン',
+    'la campana se enfría 60 s': '鐘のクールダウン60秒',
 
     /* ---- Muerte y victoria ---- */
     '¡TE COMIERON, CAUSA!': '食われちまったな、相棒！',

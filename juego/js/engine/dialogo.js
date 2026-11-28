@@ -17,7 +17,8 @@
   var INIT = { alexander: 'AX', titina: 'TI' };
   var TITINA_CARAS = { habla: 1, feliz: 1, sorpresa: 1, molesta: 1 };
   var REST = { risa: 2, sorpresa: 1, cansado: 1, asco: 1 };   // la boca de cada cara cuando no habla (si retratos.js no trae la suya)
-  var VOW = /[aeiouáéíóúü]/i, LET = /[a-zñáéíóúü0-9]/i;
+  var VOW = /[aeiouáéíóúü\u3040-\u30ff]/i, LET = /[a-zñáéíóúü0-9\u3040-\u30ff\u4e00-\u9fff]/i;   // v0.16: kana = sílaba con vocal (boca abierta); kanji = boca media
+  function tr(s) { return ACH.t ? ACH.t(s) : s; }   // v0.16: idioma.js (la clave es el texto en español)
 
   var D = null;      // DOM
   var S = null;      // diálogo vivo
@@ -29,20 +30,20 @@
 
   function norm(l) {
     if (l == null) return null;
-    if (typeof l === 'string') return { quien: 'alexander', cara: 'habla', texto: l };
+    if (typeof l === 'string') return { quien: 'alexander', cara: 'habla', texto: tr(l) };
     var q = l.quien === undefined ? 'alexander' : l.quien;
     var c = l.cara || 'habla';
     if (q === 'titina' && !TITINA_CARAS[c]) c = 'habla';
-    return { quien: q, cara: c, texto: String(l.texto == null ? '' : l.texto), nombre: l.nombre || null };
+    return { quien: q, cara: c, texto: tr(String(l.texto == null ? '' : l.texto)), nombre: l.nombre ? tr(l.nombre) : null };
   }
 
   // v0.13: nombre de quien habla: línea {nombre}, los de siempre, ACH.retratos.NOMBRES (si un agente los pone) o el id en mayúsculas
   function nameOf(L) {
     if (!L || !L.quien) return '';
     if (L.nombre) return String(L.nombre).toUpperCase();
-    if (NAME[L.quien]) return NAME[L.quien];
+    if (NAME[L.quien]) return tr(NAME[L.quien]);
     var R = ACH.retratos, n = R && R.NOMBRES && R.NOMBRES[L.quien];
-    return n ? String(n).toUpperCase() : String(L.quien).replace(/[_-]/g, ' ').toUpperCase();
+    return n ? String(tr(n)).toUpperCase() : String(L.quien).replace(/[_-]/g, ' ').toUpperCase();
   }
   /* v0.13 (G5): diálogos con id ya vistos → saltables (ESC o SALTAR). La primera vez, línea por línea sin «saltar todo» (regla del dueño). */
   var SEEN_KEY = 'achorado.dialogos.v1', seenMem = null;
@@ -61,8 +62,8 @@
     root.innerHTML =
       '<div class="dlgx-row">' +
       '<div class="dlgx-por"><div class="dlgx-frame"><canvas width="96" height="96"></canvas></div><div class="dlgx-name"></div></div>' +
-      '<div class="chicha dlg dlgx-box"><p class="dlgx-txt" aria-hidden="true"><span class="dlgx-a"></span><span class="dlgx-b"></span></p>' +
-      '<p class="dlgx-sr" aria-live="polite"></p><i class="dlgx-next" aria-hidden="true">▼</i>' +
+      '<div class="chicha dlg dlgx-box"><p class="dlgx-txt" aria-hidden="true" translate="no"><span class="dlgx-a"></span><span class="dlgx-b"></span></p>' +
+      '<p class="dlgx-sr" aria-live="polite" translate="no"></p><i class="dlgx-next" aria-hidden="true">▼</i>' +
       '<button type="button" tabindex="-1" class="dlgx-skip" data-ui="" aria-label="Saltar el diálogo">SALTAR ⏭</button></div>' +
       '</div>';
     parent.appendChild(root);
@@ -143,9 +144,9 @@
   function pauseAfter(txt, i) {   // pausa (s) después de la letra i
     var c = txt.charAt(i), nx = txt.charAt(i + 1);
     if (c === '…') return 0.3;
-    if (c === '.') return nx === '.' ? 0.09 : 0.28;
-    if (c === '!' || c === '?') return nx === '!' || nx === '?' ? 0.05 : 0.26;
-    if (c === ',' || c === ';' || c === ':') return 0.13;
+    if (c === '.' || c === '。') return nx === '.' ? 0.09 : 0.28;
+    if (c === '!' || c === '?' || c === '！' || c === '？') return nx === '!' || nx === '?' || nx === '！' || nx === '？' ? 0.05 : 0.26;
+    if (c === ',' || c === ';' || c === ':' || c === '、') return 0.13;
     return 0;
   }
 

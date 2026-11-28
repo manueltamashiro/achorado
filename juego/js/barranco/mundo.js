@@ -11,7 +11,7 @@
      pena           {c0, r0, c1, r1, x0, y0, x1, y1, escenario:{…}, pista:{…}, puerta:{…}} (tiles y px): arena del jefe (B1b)
      bajada         {pts:[[c, r]…], half, wall} polilínea de la Bajada de Baños (tiles)
      vendorSpots    {tomas, rosa, lucia, lucho, celedonio} px: dónde van los vendedores/sobrevivientes (B1c)
-     heladeroPath / dogZones: un corral sellado lejos (los de Costa Verde no salen al mapa: §1)
+     heladeroPath: un corral sellado lejos (el heladero de Costa Verde no sale al mapa: §1) · dogZones: playa, Ermita, parque, bohemia (v0.17)
    Arte (BARRANCO.md §10): tiles 'br_<nombre>' en ACH.sprites.tiles desde ACH.sprites.br.lugar.tiles / casona.tiles (o provisorios);
    props 'br_<k>' desde lugar[k] / lugar.props[k] / casona[k] / casona.props[k]; lotes br_casona1..6, br_fachada (casona.fachada(brand, w)),
    br_iglesia, br_biblioteca. Mar y Morro: lugar.mar.draw / lugar.morro.draw por cuadro (drawHooks.ground), recortados a la banda del mar.
@@ -190,7 +190,10 @@
   var VENDOR_SPOTS = { tomas: PLACES.tomas, rosa: PLACES.rosa, lucia: PLACES.mirador, lucho: PLACES.lucho, celedonio: PLACES.celedonio };
   var CORRAL_PX = { x0: (CORRAL.c0 + 0.5) * T, y0: (CORRAL.r0 + 0.5) * T, x1: (CORRAL.c1 + 0.5) * T, y1: (CORRAL.r1 + 0.5) * T };
   var HELADERO_PATH = [[[CORRAL_PX.x0 + 8, CORRAL_PX.y0 + 20], [CORRAL_PX.x1 - 8, CORRAL_PX.y0 + 20]]];
-  var DOG_ZONES = [{ id: 'corral', x0: CORRAL_PX.x0 + 8, y0: CORRAL_PX.y0 + 8, x1: CORRAL_PX.x1 - 8, y1: CORRAL_PX.y1 - 8 }];
+  // v0.17: los perritos salen al mapa (como en Callao y Costa Verde): E = patadita → compañero 20 s (juguetes.js). Lejos del puente y de la peña.
+  var DOG_ZONES = [
+    { id: 'playa', x0: 240, y0: 1190, x1: 420, y1: 1320 }, { id: 'ermita', x0: 780, y0: 720, x1: 860, y1: 780 },
+    { id: 'parque', x0: 1880, y0: 830, x1: 2030, y1: 910 }, { id: 'bohemia', x0: 2560, y0: 340, x1: 2680, y1: 400 }];
   var DECKPX = { c0: DECK.c0, c1: DECK.c1, r0: DECK.r0, r1: DECK.r1, x0: DECK.c0 * T, y0: DECK.r0 * T, x1: (DECK.c1 + 1) * T, y1: (DECK.r1 + 1) * T };
   var OZPX = { x0: OZ.c0 * T, y0: OZ.r0 * T, x1: (OZ.c1 + 1) * T, y1: (OZ.r1 + 1) * T };
   function rpx(q) { return { c0: q.c0, r0: q.r0, c1: q.c1, r1: q.r1, x0: q.c0 * T, y0: q.r0 * T, x1: (q.c1 + 1) * T, y1: (q.r1 + 1) * T }; }

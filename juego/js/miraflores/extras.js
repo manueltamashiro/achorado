@@ -121,7 +121,9 @@
       z.state = 'golpeado'; z.stunT = Math.max(z.stunT || 0, BELL.stunZ); z.lungeT = 0; n.zs++;
     }
     if (ACH.fx && typeof ACH.fx.shake === 'function') { try { ACH.fx.shake(1.2, 0.3); } catch (e2) { /* nada */ } }
-    toast('¡DONG! ' + (n.swarms ? n.swarms + ' enjambre' + (n.swarms > 1 ? 's' : '') + ' disperso' + (n.swarms > 1 ? 's' : '') + ' · ' : '') + n.zs + ' zombi' + (n.zs === 1 ? '' : 's') + ' aturdido' + (n.zs === 1 ? '' : 's') + ' · la campana se enfría 60 s');
+    var T = ACH.t || function (t, v) { return t.replace('{n}', v.n); };   // v0.16: frases enteras por idioma (idioma.js), no plurales pegados
+    toast(T('¡DONG!') + ' ' + (n.swarms ? T(n.swarms > 1 ? '{n} enjambres dispersos' : '{n} enjambre disperso', { n: n.swarms }) + ' · ' : '') +
+      T(n.zs === 1 ? '{n} zombi aturdido' : '{n} zombis aturdidos', { n: n.zs }) + ' · ' + T('la campana se enfría 60 s'));
     tutoDone('mira.campana');
     return n;
   }
