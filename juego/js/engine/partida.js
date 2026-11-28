@@ -125,13 +125,13 @@
   }
   function ago(ts) {
     var m = Math.max(0, Math.round((Date.now() - ts) / 60000));
-    if (m < 1) return T('recién');
-    if (m < 60) return T('hace {n} min', { n: m });
-    var h = Math.round(m / 60); if (h < 24) return T('hace {n} h', { n: h });
-    var d = Math.round(h / 24); return T(d === 1 ? 'hace {n} día' : 'hace {n} días', { n: d });
+    if (m < 1) return tx('recién');
+    if (m < 60) return tx('hace {n} min', { n: m });
+    var h = Math.round(m / 60); if (h < 24) return tx('hace {n} h', { n: h });
+    var d = Math.round(h / 24); return tx(d === 1 ? 'hace {n} día' : 'hace {n} días', { n: d });
   }
-  function T(s, v) { return ACH.t ? ACH.t(s, v) : String(s).replace(/\{(\w+)\}/g, function (x, k) { return v && v[k] != null ? v[k] : x; }); }   // v0.16: idioma.js
-  function info() { var r = load(); if (!r) return null; var n = T(NAMES[r.level] || r.level), a = ago(r.ts); return { name: n, ago: a, label: n + ' · ' + a, level: r.level, page: r.page }; }
+  function tx(s, v) { return ACH.t ? ACH.t(s, v) : String(s).replace(/\{(\w+)\}/g, function (x, k) { return v && v[k] != null ? v[k] : x; }); }   // v0.16: idioma.js
+  function info() { var r = load(); if (!r) return null; var n = tx(NAMES[r.level] || r.level), a = ago(r.ts); return { name: n, ago: a, label: n + ' · ' + a, level: r.level, page: r.page }; }
 
   // Autoguardado cada 30 s de juego (game.js lo llama en 'playing')
   function tick(G, dt) { autoT += dt || 0; if (autoT >= AUTO_EVERY) { autoT = 0; save(G); } }
