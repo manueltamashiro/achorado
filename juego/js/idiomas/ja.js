@@ -240,6 +240,14 @@
     'SÍ, SALIR': 'はい、戻る',
     'No se puede salir desde aquí.': 'ここからは戻れない。',
 
+    /* ---- Plantillas con número (ACH.t en el código) ---- */
+    '¡DONG!': 'ゴーン！',
+    '{n} enjambre disperso': '群れを{n}つ蹴散らした',
+    '{n} enjambres dispersos': '群れを{n}つ蹴散らした',
+    '{n} zombi aturdido': 'ゾンビ{n}体をスタン',
+    '{n} zombis aturdidos': 'ゾンビ{n}体をスタン',
+    'la campana se enfría 60 s': '鐘のクールダウン60秒',
+
     /* ---- Muerte y victoria ---- */
     '¡TE COMIERON, CAUSA!': '食われちまったな、相棒！',
     'LLEGASTE AL CERRO': '丘にたどり着いた',

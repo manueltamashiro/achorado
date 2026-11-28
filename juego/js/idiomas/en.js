@@ -236,6 +236,14 @@
     'SÍ, SALIR': 'YES, QUIT',
     'No se puede salir desde aquí.': 'You can\'t quit from here.',
 
+    /* ---- Plantillas con número (ACH.t en el código) ---- */
+    '¡DONG!': 'DONG!',
+    '{n} enjambre disperso': '{n} swarm scattered',
+    '{n} enjambres dispersos': '{n} swarms scattered',
+    '{n} zombi aturdido': '{n} zombie stunned',
+    '{n} zombis aturdidos': '{n} zombies stunned',
+    'la campana se enfría 60 s': 'the bell cools down for 60 s',
+
     /* ---- Muerte y victoria ---- */
     '¡TE COMIERON, CAUSA!': 'THEY ATE YOU, PAL!',
     'LLEGASTE AL CERRO': 'YOU MADE IT TO THE HILL',

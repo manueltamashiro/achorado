@@ -1042,21 +1042,24 @@
     P0[key] = c; return c;
   }
   function bubbleSpr(s) {   // globo blanco con colita, partido en dos líneas si es largo
-    var P0 = ph().bub; if (P0[s]) return P0[s];
+    var P0 = ph().bub, lk = (ACH.i18n ? ACH.i18n.get() : '') + '|'; s = String(s); if (P0[lk + s]) return P0[lk + s];
+    var I18 = ACH.i18n, src = s; if (I18) s = I18.t(s);   // v0.16: idioma.js — se traduce la frase entera antes de partirla
+    var ja = !!(I18 && I18.cjk(s)), LH = ja ? 10 : 8;     // japonés: sin espacios, se parte por letras y la letra va más grande
     var words = s.split(' '), lines = [''], maxC = 26;
-    for (var i = 0; i < words.length; i++) { var L = lines[lines.length - 1]; if ((L + ' ' + words[i]).trim().length > maxC && L) lines.push(words[i]); else lines[lines.length - 1] = (L + ' ' + words[i]).trim(); }
-    var tw = 0, hasPx = ACH.px && fn(ACH.px, 'text') && fn(ACH.px, 'measure');
-    for (var j = 0; j < lines.length; j++) { var mw = 5 * lines[j].length; if (hasPx) { try { mw = ACH.px.measure(lines[j], 'a5') || mw; } catch (e) { /* nada */ } } tw = Math.max(tw, mw); }
-    var w = tw + 10, h = lines.length * 8 + 8, c = mk(w + 2, h + 6), g = c.getContext('2d');
+    if (I18) lines = I18.lines(s, maxC);
+    else for (var i = 0; i < words.length; i++) { var L = lines[lines.length - 1]; if ((L + ' ' + words[i]).trim().length > maxC && L) lines.push(words[i]); else lines[lines.length - 1] = (L + ' ' + words[i]).trim(); }
+    var tw = 0, hasPx = !ja && ACH.px && fn(ACH.px, 'text') && fn(ACH.px, 'measure');
+    for (var j = 0; j < lines.length; j++) { var mw = (ja ? I18.JA_MIN + 1 : 5) * lines[j].length; if (hasPx) { try { mw = ACH.px.measure(lines[j], 'a5') || mw; } catch (e) { /* nada */ } } tw = Math.max(tw, mw); }
+    var w = tw + 10, h = lines.length * LH + 8, c = mk(w + 2, h + 6), g = c.getContext('2d');
     g.fillStyle = '#131015'; g.fillRect(0, 0, w + 2, h + 2); g.fillStyle = '#fffbe8'; g.fillRect(1, 1, w, h);
     g.fillStyle = '#131015'; g.fillRect(Math.round(w / 2) - 2, h + 1, 6, 2); g.fillRect(Math.round(w / 2) - 1, h + 3, 4, 2); g.fillRect(Math.round(w / 2), h + 5, 2, 1);
     g.fillStyle = '#fffbe8'; g.fillRect(Math.round(w / 2) - 1, h, 4, 2); g.fillRect(Math.round(w / 2), h + 2, 2, 2);
     for (var k = 0; k < lines.length; k++) {
       if (hasPx) { try { ACH.px.text(g, lines[k], Math.round((w + 2) / 2), 5 + k * 8, { font: 'a5', ink: '#131015', align: 'c' }); continue; } catch (e) { /* sigue */ } }
-      g.fillStyle = '#131015'; g.font = '6px monospace'; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText(lines[k], Math.round((w + 2) / 2), 4 + k * 8);
+      g.fillStyle = '#131015'; g.font = '6px monospace'; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText(lines[k], Math.round((w + 2) / 2), 4 + k * LH);
     }
     c.ax = Math.round((w + 2) / 2); c.ay = h + 6;
-    P0[s] = c; return c;
+    P0[lk + src] = c; return c;
   }
   var PHC = null;
   function ph() {

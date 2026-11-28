@@ -29,17 +29,38 @@ El español peruano/chalaco sigue siendo el idioma del juego: los otros dos son 
 API: `ACH.i18n = { LANGS, get(), set(id), cycle(d), nombre(id?), t(s, vars), tr(s), add(id, dict), on(fn), refresh(), has(s), dict(id?) }`, `ACH.t = ACH.i18n.t`.
 Debug: `ACH.debug.idioma('ja')`.
 
-## Qué está traducido (v0.16, primera pasada)
-Toda la «carcasa» del juego: título y su menú (continuar, partida nueva, dificultad, confirmación), franja y fila de controles,
-HUD, mochila (rótulos fijos), pausa (menú, volumen, diario: encabezados, controles, opciones, teclas, salir), dificultad (nombres,
-descripciones, avisos del cuarto), muerte, victoria (títulos y estadísticas de los 4 niveles) y los textos táctiles.
+## Qué está traducido
+**Primera pasada (carcasa, `en.js` / `ja.js`)**: título y su menú, franja y fila de controles, HUD, mochila (rótulos fijos), pausa
+(menú, volumen, diario, controles, opciones, teclas, salir), dificultad, muerte, victoria y los textos táctiles.
 
-## Qué falta (siguientes pasadas)
-Todo el **contenido**: diálogos (`dialogo.js` y los de cada nivel), nombres y descripciones de objetos (`inventario.js`, `catalogo.js`),
-tienda, recetario, árbol de melodías, tutorial (`tutorial.js`), objetivos y entradas del diario (`objetivo.js`), avisos al tumbar
-zombis, cinemáticas, letreros y textos dibujados en canvas (esos no pasan por el DOM: necesitan `ACH.t` en el código).
-Para traducir más: agregar las frases en español exactas a `en.js` y `ja.js`. Si un texto se arma con variables, envolverlo con
-`ACH.t('... {n} ...', {n})` en su `.js` y poner esa plantilla como clave.
+**Segunda pasada (contenido, `en-contenido.js` / `ja-contenido.js`)**: ~2 300 frases sacadas del código con el parser de
+TypeScript (todas las cadenas con prosa de `js/`, menos `sprites/` y `arte-*`): diálogos con retrato, globos de voz, avisos,
+objetos y tienda, árbol de melodías, recetario, diario y objetivos, tutorial, jefes, cinemáticas, sobrevivientes y vecinos.
+`en.js` / `ja.js` mandan si una clave se repite.
+
+Por dónde pasa cada cosa:
+- **Diálogos con retrato** (`dialogo.js`): `norm()` traduce `texto` y `nombre` con `ACH.t` antes de la máquina de escribir
+  (la caja lleva `translate="no"` para que el observador no toque el texto a medio escribir). La boca y las pausas entienden kana,
+  kanji y `。、！？`.
+- **Globos de voz, toasts, HUD, menús**: DOM → el observador de `idioma.js`.
+- **Texto en canvas** (`fillText` / `strokeText` / `measureText`): `idioma.js` los envuelve; si el texto entero está en el
+  diccionario se dibuja traducido. Japonés con letra de menos de 8 px sube a 8 px solo en esa llamada.
+- **Globos de jefes** (Don Jaranón, el chef): `bubbleSpr` traduce la frase entera y la parte con `ACH.i18n.lines` (por letras en
+  japonés).
+
+## Qué se queda en español (a propósito)
+- **Letreros de la calle y nombres de locales** (horneados con la letra pixelada de `base.js` en `sprites/`, `arte-*` y
+  `M.label` de cada nivel): son parte de Lima, como en una película subtitulada. La letra pixelada tampoco tiene kanji.
+- **La voz** (`speechSynthesis` de `voces.js`) sigue diciendo el español; el globo de texto sale traducido.
+
+## Qué falta
+- Frases que el código arma pegando trozos (`'Te quedan ' + n + ' ...'`): el diccionario no las encuentra enteras. Se arreglan
+  una por una pasando a `ACH.t('Te quedan {n} ...', {n})` y poniendo esa plantilla como clave (ejemplo: la campana de
+  `miraflores/extras.js`).
+- Revisión del japonés por alguien nativo.
+
+Para traducir más: agregar las frases en español exactas a `en-contenido.js` / `ja-contenido.js` (o `en.js` / `ja.js` si son
+de menú).
 
 Notas de tono: «causa» → *pal* en inglés; en japonés, 相棒 o la terminación 〜ぜ. Nombres de lugares y personajes no se traducen
 (en japonés van en katakana cuando se leen como texto corrido). `ACHORADO` (título y dificultad) no se traduce.

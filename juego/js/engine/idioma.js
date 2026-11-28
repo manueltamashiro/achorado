@@ -150,9 +150,41 @@
     if (id === cur) later();
   }
 
+  /* ---------------- Texto en canvas (fillText / strokeText / measureText) ----------------
+     Los globos de jefes, textos flotantes y carteles de juego dibujados con fillText se traducen si el texto entero está en el diccionario.
+     Los letreros de la calle (horneados con la letra pixelada de base.js) NO pasan por aquí y se quedan en español: son parte de Lima.
+     Japonés en canvas: con letra de 5–7 px un kanji no se lee → se sube a JA_MIN px solo para esa llamada (medir y dibujar igual). */
+  var CJK = /[　-ヿ㐀-鿿＀-￯]/, JA_MIN = 8;
+  function cjk(s) { return typeof s === 'string' && CJK.test(s); }
+  // lines('texto largo', 26) → ['texto', 'largo'] por palabras; si es japonés (sin espacios), por letras (~la mitad: son el doble de anchas)
+  function lines(s, maxC) {
+    s = String(s); maxC = maxC || 26;
+    var out = [''];
+    if (cjk(s)) { var n = Math.max(4, Math.floor(maxC / 2)); for (var i = 0; i < s.length; i += n) out[out.length - 1] !== '' ? out.push(s.slice(i, i + n)) : (out[0] = s.slice(i, i + n)); return out; }
+    s.split(' ').forEach(function (w) { var L = out[out.length - 1]; if ((L + ' ' + w).trim().length > maxC && L) out.push(w); else out[out.length - 1] = (L + ' ' + w).trim(); });
+    return out;
+  }
+  (function wrapCanvas() {
+    [window.CanvasRenderingContext2D, window.OffscreenCanvasRenderingContext2D].forEach(function (C) {
+      var P = C && C.prototype; if (!P || P.__i18n) return; P.__i18n = true;
+      ['fillText', 'strokeText', 'measureText'].forEach(function (m) {
+        var orig = P[m]; if (typeof orig !== 'function') return;
+        P[m] = function (text) {
+          if (cur === 'es' || typeof text !== 'string') return orig.apply(this, arguments);
+          var r = look(text), s = r == null ? text : r;
+          if (s === text && !CJK.test(s)) return orig.apply(this, arguments);
+          var a = Array.prototype.slice.call(arguments); a[0] = s;
+          var f0 = null, px = CJK.test(s) && /(\d+(?:\.\d+)?)px/.exec(this.font || '');
+          if (px && +px[1] < JA_MIN) { f0 = this.font; this.font = f0.replace(px[0], JA_MIN + 'px') + ', "M PLUS Rounded 1c", "Hiragino Sans", "Noto Sans JP", sans-serif'; }
+          try { return orig.apply(this, a); } finally { if (f0 !== null) this.font = f0; }
+        };
+      });
+    });
+  })();
+
   ACH.i18n = { LANGS: LANGS, KEY: KEY, get: function () { return cur; }, set: set, cycle: cycle, nombre: nombre, t: t, tr: tr, add: add,
     on: function (f) { if (typeof f === 'function') fns.push(f); }, refresh: refresh, has: function (s) { return look(s) != null; },
-    dict: function (id) { return DICT[id || cur]; } };
+    dict: function (id) { return DICT[id || cur]; }, cjk: cjk, lines: lines, JA_MIN: JA_MIN };
   ACH.t = t;
 
   if (document.body) refresh(); else document.addEventListener('DOMContentLoaded', refresh);
