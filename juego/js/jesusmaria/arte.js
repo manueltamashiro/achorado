@@ -180,7 +180,7 @@
   function portonCol() {
     var w = 84, h = 40, c = mk(w, h), g = c.getContext('2d');
     O(g, 1, 4, 10, 35, '#c8b48a'); O(g, w - 11, 4, 10, 35, '#c8b48a'); O(g, 1, 1, w - 2, 7, '#6b4a2f'); R(g, 2, 2, w - 4, 1, '#8a6a48');
-    sign(g, 'PORTÓN', w / 2, 2, '#f3e6c0');
+    sign(g, 'SAN ANTONIO DE PADUA', w / 2, 2, '#f3e6c0');
     var o = anchor(c, w >> 1, h - 1, 0, 0); o.tall = true; return o;
   }
 
@@ -314,7 +314,7 @@
     R(g, 1, h - 20, w - 2, 19, '#c8d0d4');
     O(g, 20, h - 18, 60, 17, '#5a9ac0'); for (x = 22; x < 80; x += 10) R(g, x, h - 18, 1, 17, '#2a5a7a');
     O(g, w - 96, h - 19, 76, 18, '#c8202c'); sign(g, 'EMERGENCIA', w - 58, h - 14, '#ffffff');
-    lights.push({ x: w - 58, y: h - 10, w: 70, h: 14, kind: 'local', col: '#ffd0d0' }, { x: 50, y: h - 10, w: 56, h: 14, kind: 'local', col: '#d8f0ff' });
+    // sin luces 'local' en la planta baja: de noche el motor llena ese rectángulo de brillo y borraba el letrero EMERGENCIA y el hall (se veían cajas blancas)
     return { canvas: c, lights: lights, face: face };
   }
   var TIENDA_TXT = ['BODEGA', 'POLLERÍA', 'LIBRERÍA', 'BAZAR', 'FARMACIA', 'CEVICHERÍA', 'PANADERÍA', 'FOTOCOPIAS'];

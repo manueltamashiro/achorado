@@ -50,10 +50,20 @@ al norte, cachina en el medio) → reja con una sola entrada → **plaza de la R
 Puntos de control: inicio · patio · feria · jefe.
 
 ### Subnivel 2 — 160 × 70 tiles
-Jardines de la **Residencial San Felipe** con **4 torres de 15 pisos** y bloques bajos, y una **pista ovalada de tierra** con su placa
-«Aquí corrían los caballos — Hipódromo de San Felipe (1938-1960)» → **Av. Gregorio Escobedo** → la **Clínica San Felipe** (hall y
-explanada) → reja → **patio de emergencia** con helipuerto (jefe). Se hace de noche al llegar a la clínica.
+**Residencial San Felipe** (rehecha el 2026-11-28 según ArchDaily «Architecture Classics» y la revista Limaq): **4 torres de ~14 pisos en H**
+(dos alas y un núcleo retirado con la escalera vidriada; «fachada libre» de ventanas corridas; planta libre sobre columnas), puestas
+simétricamente alrededor de la plaza central **El Ágora** (losas con borde y cruz de ladrillo, palmeras, maceteros, bancas, faroles), con
+**pasarelas elevadas** a lo largo del Ágora que unen las torres de cada lado (se pasa por debajo; capa alta). Al oeste y al este, **bloques de
+4 pisos con dúplex** (corredor cada dos pisos y escalera al costado); al norte y al sur, **casas en fila de 2 pisos** con jardincito. Bulevar con
+faroles, bancas y arbolitos; jardines con ficus, molles, flores y setos; **parque infantil** (columpios, tobogán); la **pista ovalada del viejo
+hipódromo** al suroeste, con su rótulo. Luego la **Av. Gregorio Escobedo** (postes de alumbrado, cebras) → la **Clínica San Felipe** → el patio
+de emergencia (jefe). Se hace de noche al llegar a la clínica.
 Puntos de control: inicio · torres · avenida · jefe.
+
+**Arte de la segunda pasada:** `js/jesusmaria/arte-ciudad.js` (torre en H, dúplex, casas en fila, casas limeñas con balcones/rejas/toldos/tanques,
+faroles, postes, bancas, setos, maceteros, flores, palmeras, juegos, kiosko, asta con la bandera, pasto con flores, losas del Ágora, sardineles).
+En el subnivel 1 se llenaron de edificios las manzanas al norte del colegio, al norte de la feria y al oeste del colegio; postes de alumbrado y
+kioskos en el jirón; cebras; faroles, palmeras, flores y bancas alrededor de la feria; asta, maceteros y faroles en el patio del colegio.
 
 ## 3. Zombies
 | Tipo | Dónde | Comportamiento |
