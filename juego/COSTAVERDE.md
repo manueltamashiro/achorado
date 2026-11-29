@@ -525,3 +525,13 @@ Todo bajo `ACH.sprites.cv`. Cada sprite lleva `ax`/`ay`; cada prop lleva `ax`/`a
 - **Alexander:**
   - `alexHeld[id][bird|nobird] = { walk: {dir: [4]}, swing: {dir: [3]} }` para `barraFosfo_<color>` y `helado`. Mismo formato que `ACH.sprites.alexInflable` de Miraflores.
   - `alexKick[bird|nobird][dir][2]`: la patadita a la pelota y a los perros.
+
+---
+
+## Despedida del Maestro Wantán (2026-11-29)
+Al vencer al chef, en lugar de la línea suelta «Ese pedido salió crudo, maestro», `chef.js` llama a `ACH.despedida.play('wantan', { onEnd })`
+(`js/cine/despedida.js`): montaje de ~13,6 s en la terraza del chifa al atardecer (el chef cae y se sienta entre sus canastas; Alexander entra;
+contraplano de retratos; la vista desde el filo hacia el sur, a Barranco y el Morro) y luego el diálogo: los de bata blanca se llevaron hielo
+rumbo a Barranco, y por tierra no se baja: hay que tirarse en el parapente del borde. En la salida Alexander camina hacia el parapente;
+al terminar queda junto al borde, con la baranda abierta, listo para la E. El chef tiene retrato propio (`wantan`, con gorro de cocinero).
+Clave `achorado.cine.costaverde.v1`. Sin `despedida.js`, el diálogo corto de antes.

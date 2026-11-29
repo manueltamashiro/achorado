@@ -133,7 +133,14 @@ reales, 4 tiendas, 4 comidas, 2 jefes, cartel, viaje Barranco → Jesús María 
 
 **Pendiente (siguientes pasadas):**
 - **Música propia** (hoy suena la chicha de `musica.js`); sonidos propios (`jm.tiza`, `jm.tomate`, `jm.cura`, `boss.*` hoy son silencio o genéricos).
-- **Cinemáticas** de llegada y de final (hoy: diálogo con retrato); retratos de los sobrevivientes y de los jefes.
+- **Cinemática** de llegada (hoy: diálogo con retrato); retratos de los sobrevivientes y de la jefa del subnivel 1.
+  (La de final de San Felipe ya está: `js/cine/despedida.js`, ficha `guardia`; ver §8.)
 - Pulido de arte: poses propias de los zombies (hoy son caminantes teñidos), animación de los jefes, versión de noche de los letreros.
 - Balance de los jefes con un bot (como el de Jaranón) y prueba en táctil.
 - Traducciones (en/ja) de los textos nuevos (IDIOMAS.md).
+
+## 8. Despedida del Dr. Guardia (2026-11-29)
+Al vencer al Dr. Guardia (subnivel 2), `jefe.js` llama a `ACH.despedida.play('guardia', { lines: FICHA.fin, onEnd })` en lugar de `JM.talk`
+(sin `despedida.js`, el diálogo de siempre). Montaje de ~13,6 s: el patio de emergencia de noche, el doctor se sienta en una camilla y
+Alexander entra · contraplano con los dos retratos · la vista al Morro Solar con su cruz y la luz verde de la cura · el diálogo `fin` sobre
+el plano general · salida (el doctor descansa, Alexander se va). El doctor tiene retrato propio (`drguardia`). Clave `achorado.cine.sanfelipe.v1`.

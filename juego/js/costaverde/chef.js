@@ -671,7 +671,20 @@
     if (!J.deadDlg && J.deadT >= 2.2 && wok && wok.done) {
       J.deadDlg = true;
       freeze(true);
-      playDlg(DLG_DEAD, function () { freeze(false); openEdge(); });
+      // 2026-11-29: despedida con el Maestro Wantán (js/cine/despedida.js): sentado entre sus woks, manda a Alexander al parapente del borde
+      var DS = ACH.despedida, shown = false;
+      if (DS && fn(DS, 'play')) { try { shown = DS.play('wantan', { onEnd: function () { nearEdgeSpot(); freeze(false); openEdge(); } }) !== false; } catch (eD) { warnOnce(eD); } }
+      if (!shown) playDlg(DLG_DEAD, function () { freeze(false); openEdge(); });
+    }
+  }
+
+  // al terminar la despedida, Alexander queda cerca del borde (en la cinemática camina hacia el parapente)
+  function nearEdgeSpot() {
+    var G = ACH.G, p = G && G.player, g = geo(), b = g && g.borde; if (!p || !b || !g.box) return;
+    var cx = (g.box.x0 + g.box.x1) / 2, cy = (g.box.y0 + g.box.y1) / 2, dx = cx - b.x, dy = cy - b.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+    for (var k = 0.6; k <= 2.4; k += 0.3) {
+      var x = b.x + dx / d * K.edgeR * k, y = b.y + dy / d * K.edgeR * k;
+      if (!collide(x, y, 6)) { p.x = x; p.y = y; p.dir = 'down'; return; }
     }
   }
 

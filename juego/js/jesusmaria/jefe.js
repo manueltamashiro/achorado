@@ -252,6 +252,9 @@
         try { if (ACH.objetivo && ACH.objetivo.diario) ACH.objetivo.diario(FICHA.cura[0], FICHA.cura[1], FICHA.cura[2]); } catch (e3) { /* nada */ }
         setTimeout(function () { if (JM.finish) JM.finish({ jefe: FICHA.id }); }, 1200);
       };
+      // 2026-11-29: en San Felipe (último nivel de Jesús María) la despedida es una cinemática corta (js/cine/despedida.js) con el mismo diálogo
+      var DS = SUB === 2 && ACH.despedida;
+      if (DS && typeof DS.play === 'function') { try { if (DS.play('guardia', { lines: FICHA.fin, onEnd: end }) !== false) return; } catch (eD) { console.warn('[ACHORADO jm] despedida', eD); } }
       if (JM.talk) JM.talk(FICHA.fin, end, { id: 'jm.fin.' + FICHA.id }); else end();
     }, 900);
   }
