@@ -187,6 +187,7 @@
     G.titina = ACH.ent.makeTitina();
     G.noises.length = 0;
     ACH.ent.spawnInitial(G);
+    tryCall(ACH.dif, 'armCull');   // v0.16 PAPAYA: el próximo paso de zombis quita la mitad de la población común
     if (ACH.social) ACH.social.reset(G);                          // F7: orquesta zombie, cantante y siluetas
     ACH.ent.makeNPCs(G);
     if (ACH.inter && ACH.inter.reset) ACH.inter.reset(G);       // v0.6: props sanos, gatos en su sitio, sin piedras en vuelo

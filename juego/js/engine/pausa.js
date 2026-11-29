@@ -94,7 +94,7 @@
   /* ---------------- v0.13: selector DIFICULTAD ◀ ACHORADO ▶ (panel lateral, con ACH.dif; respaldo ACH.difUI de partida.js) ---------------- */
   var difEl = null;
   function DU() { return ACH.difUI || null; }
-  function difModes() { var m = ACH.dif && ACH.dif.MODOS; if (m && m.length) return m; var u = DU(); return u ? u.modos() : ['tranqui', 'achorado', 'bravazo']; }
+  function difModes() { var m = ACH.dif && ACH.dif.MODOS; if (m && m.length) return m; var u = DU(); return u ? u.modos() : ['papaya', 'tranqui', 'achorado', 'bravazo']; }
   function difCur() { var m = call(ACH.dif, 'get'); if (difModes().indexOf(m) < 0) { var u = DU(); m = u ? u.get() : 'achorado'; } return difModes().indexOf(m) >= 0 ? m : 'achorado'; }
   function difName(m) { return call(ACH.dif, 'nombre', m) || (DU() ? DU().nombre(m) : String(m).toUpperCase()); }
   function difDesc(m) { return call(ACH.dif, 'desc', m) || (DU() ? DU().desc(m) : ''); }

@@ -146,6 +146,7 @@
   // v0.13 (A2): dificultad. Sin dificultad.js todo queda como antes.
   function difCall(fn, a) { var D = ACH.dif; if (D && typeof D[fn] === 'function') { try { return D[fn](a); } catch (e) { hookWarn('dif.' + fn, e); } } return undefined; }
   function difMul() { var m = +difCall('dmgMul'); return m > 0 && isFinite(m) ? m : 1; }
+  function isBossZ(z) { return !!(z && (z.boss || z.jefe || z.dronBoss || z.presi)); }
   function difHp(z) {   // +vida de Bravazo, una sola vez y en el primer paso (otros módulos fijan z.hp justo después de makeZombie)
     if (z.difHp) return; z.difHp = 1;
     var b = +difCall('zHpBonus', z); if (b > 0 && isFinite(b) && z.hp > 0) { z.hp += b; if (z.hpMax) z.hpMax += b; }
@@ -314,6 +315,7 @@
     var hdmg = (opts && opts.dmg !== undefined) ? opts.dmg : CFG.atkDmg;
     if (hdmg < 0.5 && z.punch3 && z.hpMax) hdmg = Math.max(hdmg, z.hpMax / 3 + 0.001);   // QA v0.8: el puñete mata skate/bici/moto/cuatro en 3
     if (zr === 'parry') hdmg *= 2;
+    var dz = +difCall(isBossZ(z) ? 'bossDmgMul' : 'zDmgMul'); if (dz > 0 && dz !== 1 && isFinite(dz)) hdmg *= dz;   // v0.16 PAPAYA
     z.hp -= hdmg; z.lungeT = 0;
     // empuje: velocidad inicial fuerte que decae rápido (la distancia total es atkKnock; el cadáver solo se desliza killKnock)
     var dead = z.hp <= 0, k = CFG.knockDecay, dd = dead ? CFG.killKnock : ((opts && opts.knock !== undefined) ? opts.knock : CFG.atkKnock);
@@ -793,11 +795,12 @@
   // Cada 12 s, si hay menos de 26 vivos: un caminante en vereda o callejón, lejos y fuera de cámara.
   function updateRespawn(G, dt) {
     G.respawnT += dt;
-    if (G.respawnT < CFG.respawnEvery) return;
+    var pm = +difCall('popMul'); if (!(pm > 0 && pm <= 1)) pm = 1;   // v0.16 PAPAYA: reaparecen menos y más despacio
+    if (G.respawnT < CFG.respawnEvery / pm) return;
     G.respawnT = 0;
     var alive = 0;
     for (var i = 0; i < G.zombies.length; i++) if (G.zombies[i].state !== 'muerto') alive++;
-    if (alive >= CFG.respawnBelow) return;
+    if (alive >= Math.round(CFG.respawnBelow * pm)) return;
     var W = ACH.world, p = G.player, cam = G.cam, V = ACH.render.VIEW;
     for (var tries = 0; tries < 60; tries++) {
       var c = Math.floor(Math.random() * W.COLS), r = 3 + Math.floor(Math.random() * (W.ROWS - 3));
@@ -831,6 +834,7 @@
   }
 
   function updateZombies(G, dt) {
+    difCall('cullStart', G);   // v0.16 PAPAYA: la primera vez tras cargar un nivel, la mitad de la población común se va
     for (var i = 0; i < G.zombies.length; i++) { curZ = G.zombies[i]; try { updateZombie(G, curZ, dt); } finally { curZ = null; } }
     if (ACH.zvar) { inZvar = true; try { ACH.zvar.update(G, dt); } finally { inZvar = false; } }   // v0.11: el muletazo pasa aquí (zvarSrc)
     groan(G, dt);

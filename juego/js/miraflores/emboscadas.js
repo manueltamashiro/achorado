@@ -79,6 +79,7 @@
   }
   function hasSkin(k) { var Z = ACH.sprites && ACH.sprites.zvar; var s = null; try { s = Z && Z[k]; } catch (e) { s = null; } return !!(s && (s.move || s.walk)); }
 
+  function popMul() { try { var D = ACH.dif, m = D && typeof D.popMul === 'function' ? +D.popMul() : 1; return m > 0 && m <= 1 ? m : 1; } catch (e) { return 1; } }
   /* ---------------- Crear zombis ---------------- */
   function mk(type, x, y) {
     var z = ENT.makeZombie(type, x, y, { loco: 'camina' });
@@ -202,7 +203,7 @@
     var n = alertAround(G, z.x, z.y, K.whistleR, z);
     if (!z.refuerzo) {   // la primera vez llegan dos caminantes más
       z.refuerzo = true;
-      var got = refuerzo(G, 2);
+      var got = refuerzo(G, popMul() < 1 ? 1 : 2);   // v0.16 PAPAYA: un refuerzo en vez de dos
       if (got) toast('¡El sereno pitó y vienen más! Calla ese silbato');
     } else if (n) popText('¡VIENEN!', z.x, z.y - 30, '#ff5a2e');
   }
@@ -262,7 +263,8 @@
     if (done[e.id]) return 0;
     done[e.id] = true; fired++;
     var p = G.player, n = 0;
-    e.units.forEach(function (u, i) {
+    var pm = popMul(), units = pm < 1 && e.units.length > 1 ? e.units.slice(0, Math.max(1, Math.ceil(e.units.length * pm))) : e.units;   // v0.16 PAPAYA: grupos más chicos
+    units.forEach(function (u, i) {
       var f = e.from[Math.min(i, e.from.length - 1)], x = f[0] * T + (i >= e.from.length ? (i % 2 ? 12 : -12) : 0), y = f[1] * T;
       var s = freeSpot(x, y); if (!s) return;
       var z = null;
