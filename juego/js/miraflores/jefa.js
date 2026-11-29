@@ -530,6 +530,7 @@
     if (J.dead || !(dmg > 0)) return 0;
     if (J.stunT > 0) { dmg *= J.stunMul; if (J.stunMul >= 2 && Math.random() < 0.5) addText('¡x2!', J.x + rand(-8, 8), J.y - 30, '#ffe500'); }   // v0.13 (D2): aturdida
     else if (J.frying) dmg *= K.fryMul;
+    dmg *= (function () { var D = window.ACH && ACH.dif, m = D && typeof D.bossDmgMul === 'function' ? +D.bossDmgMul() : 1; return m > 0 && isFinite(m) ? m : 1; })();   // v0.16 PAPAYA: golpes ×2 al jefe
     J.hp = Math.max(0, J.hp - dmg); J.hurtT = 0.2; J.hits = (J.hits || 0) + 1;
     if (!J.firstHit) { J.firstHit = true; toast(TXT.firstHitToast); }
     sfx('boss.hurt', { x: J.x, y: J.y, hp: J.hp });

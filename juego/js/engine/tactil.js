@@ -14,7 +14,6 @@
   try { COARSE = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) { /* nada */ }
   var HAS_TOUCH = (navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window;
 
-  var STICK_R = 56, DEAD = 0.14, RUN_AT = 0.85;          // joystick: radio (px de pantalla), zona muerta, correr pasando el 85 %
   var SL_CANCEL = 30, SL_DRAG = 120, SL_RMIN = 60, SL_RMAX = 280, SL_SPIN_PX = 70;   // resortera: radio de cancelar, arrastre para 60–280 px, efecto
   var KEY_VIB = 'achorado.vibra';
 
@@ -109,7 +108,7 @@
     var tc = document.createElement('div');
     tc.id = 'tc'; tc.setAttribute('data-ui', '');
     tc.innerHTML =
-      '<div id="tcStick"><i></i><b>¡CORRE!</b></div>' +
+      '<div id="tcStick"><i></i><u></u><em></em><b>¡CORRE!</b></div>' +
       '<div class="tctop">' +
         '<button type="button" tabindex="-1" id="tcBag" data-tc="bag" aria-label="Mochila">MOCHILA</button>' +
         '<button type="button" tabindex="-1" id="tcRec" data-tc="rec" aria-label="Recetario">RECETAS</button>' +   // v0.13 (G5): directo al recetario
@@ -138,9 +137,12 @@
       var vb = document.createElement('button');
       vb.type = 'button'; vb.tabIndex = -1; vb.id = 'tcVib'; vb.className = 'tcvib'; vb.setAttribute('data-tc', 'vib');
       pz.insertBefore(vb, pz.querySelector('.go'));
+      var sb = document.createElement('button');   // v0.17: tamaño del joystick
+      sb.type = 'button'; sb.tabIndex = -1; sb.id = 'tcStk'; sb.className = 'tcvib'; sb.setAttribute('data-tc', 'stk');
+      pz.insertBefore(sb, pz.querySelector('.go'));
     }
-    ['tc', 'tcStick', 'tcBag', 'tcRec', 'tcCasa', 'tcPause', 'tcMute', 'tcFull', 'tcGuit', 'tcCtx', 'tcTit', 'tcTitN', 'tcSling', 'tcSlingN', 'tcSlingL', 'tcSlingIc', 'tcAim', 'tcRotate', 'tcVib', 'tcMel', 'tcMelN', 'tcMelFan', 'tcArbol'].forEach(function (k) { el[k] = $(k); });
-    syncVib();
+    ['tc', 'tcStick', 'tcBag', 'tcRec', 'tcCasa', 'tcPause', 'tcMute', 'tcFull', 'tcGuit', 'tcCtx', 'tcTit', 'tcTitN', 'tcSling', 'tcSlingN', 'tcSlingL', 'tcSlingIc', 'tcAim', 'tcRotate', 'tcVib', 'tcMel', 'tcMelN', 'tcMelFan', 'tcArbol', 'tcStk'].forEach(function (k) { el[k] = $(k); });
+    syncVib(); syncStk(); stickSizeCss(); placeGhost();
     // mochila: segundo toque sobre la casilla elegida = usar
     var grid = $('invGrid');
     if (grid) {
@@ -193,8 +195,8 @@
       if ((s === 'playing' || s === 'intro' || s === 'dead') && ACH.game && ACH.game.autoPause) ACH.game.autoPause();
     }
   }
-  window.addEventListener('resize', function () { if (T.on) { refit(); checkRotate(); } });
-  window.addEventListener('orientationchange', function () { setTimeout(function () { if (T.on) { refit(); checkRotate(); } }, 250); });
+  window.addEventListener('resize', function () { if (T.on) { refit(); checkRotate(); placeGhost(); } });
+  window.addEventListener('orientationchange', function () { setTimeout(function () { if (T.on) { refit(); checkRotate(); placeGhost(); } }, 250); });
 
   /* ---------------- Primer toque: audio, voz, pantalla completa ---------------- */
   function firstGesture(noFs) {
@@ -252,29 +254,78 @@
   }
 
   /* ---------------- Joystick flotante (mitad izquierda) ---------------- */
+  // v0.17: como en los juegos de acción para teléfono:
+  //  · analógico: poco recorrido = camina despacio (STK_MIN de la velocidad), a fondo dentro del aro = camina normal;
+  //  · zona muerta radial reescalada (la salida arranca en 0, sin salto) y leve imán a las 8 direcciones (calles rectas);
+  //  · correr NO es «casi a fondo»: hay que empujar PASANDO el aro (RUN_OUT·R) y quedarse RUN_DWELL ms; se deja de correr
+  //    al volver bajo RUN_IN·R (histéresis: no titila). Vibra un toque al empezar a correr;
+  //  · la base sigue al pulgar si se pasa de LEASH·R; en reposo queda una base tenue abajo a la izquierda: tocarla usa
+  //    su centro (joystick fijo), tocar en otra parte de la mitad izquierda lo pone ahí (flotante);
+  //  · una flecha en el borde del aro, fuera del pulgar, dice hacia dónde va. Tamaño en la pausa (KEY_STK).
+  var STK_SIZES = { s: 50, m: 62, l: 76 }, STK_NAME = { s: 'CHICO', m: 'NORMAL', l: 'GRANDE' }, KEY_STK = 'achorado.joystick';
+  var stkSize = 'm';
+  try { var sv = window.localStorage.getItem(KEY_STK); if (STK_SIZES[sv]) stkSize = sv; } catch (e) { /* nada */ }
+  function R0() { return STK_SIZES[stkSize] || 62; }
+  var DEAD_IN = 0.12, FULL_AT = 0.9, STK_MIN = 0.32, STK_EXP = 1.35, SNAP_DEG = 9, RUN_OUT = 1.12, RUN_IN = 0.92, RUN_DWELL = 90, LEASH = 1.45;
+  T.stickCfg = function () { return { R: R0(), dead: DEAD_IN, full: FULL_AT, min: STK_MIN, exp: STK_EXP, snap: SNAP_DEG, runOut: RUN_OUT, runIn: RUN_IN, dwell: RUN_DWELL, leash: LEASH }; };
+  function ghostPos() { var sf = safe(), R = R0(); return { x: sf.l + 28 + R * RUN_OUT, y: window.innerHeight - sf.b - 28 - R * RUN_OUT }; }
+  function stickSizeCss() { if (el.tcStick) el.tcStick.style.setProperty('--R', R0() + 'px'); }
+  function placeGhost() {
+    if (!el.tcStick || stick) return;
+    var gp = ghostPos(); el.tcStick.style.left = gp.x + 'px'; el.tcStick.style.top = gp.y + 'px';
+    var knob = el.tcStick.firstChild; if (knob) knob.style.transform = '';
+  }
+  // magnitud del pulgar (0..1+, en radios) → factor de velocidad al caminar (0 o STK_MIN..1)
+  function stickCurve(m) {
+    if (m <= DEAD_IN) return 0;
+    var t = Math.min(1, (m - DEAD_IN) / (FULL_AT - DEAD_IN));
+    return STK_MIN + (1 - STK_MIN) * Math.pow(t, STK_EXP);
+  }
+  T.stickCurve = stickCurve;
+  function snapAngle(a) {   // imán leve a las 8 direcciones
+    var step = Math.PI / 4, n = Math.round(a / step) * step, sn = SNAP_DEG * Math.PI / 180;
+    return Math.abs(a - n) < sn ? n : a;
+  }
   function startStick(e) {
-    var r = STICK_R, x = Math.max(r + 4, Math.min(window.innerWidth - r - 4, e.clientX)), y = Math.max(r + 4, Math.min(window.innerHeight - r - 4, e.clientY));
-    stick = { id: e.pointerId, ox: x, oy: y, run: false };
+    var R = R0(), gp = ghostPos(), gx = e.clientX - gp.x, gy = e.clientY - gp.y, x, y;
+    if (gx * gx + gy * gy <= (R * 0.85) * (R * 0.85)) { x = gp.x; y = gp.y; }   // sobre la base en reposo: joystick fijo
+    else { x = Math.max(R + 4, Math.min(window.innerWidth - R - 4, e.clientX)); y = Math.max(R + 4, Math.min(window.innerHeight - R - 4, e.clientY)); }
+    stick = { id: e.pointerId, ox: x, oy: y, run: false, outAt: 0, x: e.clientX, y: e.clientY };
     ptrs[e.pointerId] = { kind: 'stick' };
-    if (el.tcStick) { el.tcStick.style.left = x + 'px'; el.tcStick.style.top = y + 'px'; el.tcStick.classList.add('on'); }
+    if (el.tcStick) { stickSizeCss(); el.tcStick.style.left = x + 'px'; el.tcStick.style.top = y + 'px'; el.tcStick.classList.add('on'); }
     moveStick(e);
+  }
+  function setRun(run) {
+    var s = stick; if (!s || run === s.run) return;
+    s.run = run;
+    if (run) { I().press('Shift'); vibrate(8); } else I().release('Shift');
+    if (el.tcStick) el.tcStick.classList.toggle('run', run);
+  }
+  function runCheck(now) {   // también desde el bucle: el pulgar quieto fuera del aro igual empieza a correr
+    var s = stick; if (!s) return;
+    if (s.d >= R0() * RUN_OUT) { if (!s.outAt) s.outAt = now; if (!s.run && now - s.outAt >= RUN_DWELL) setRun(true); }
+    else { s.outAt = 0; if (s.run && s.d < R0() * RUN_IN) setRun(false); }
   }
   function moveStick(e) {
     var s = stick; if (!s) return;
-    var dx = e.clientX - s.ox, dy = e.clientY - s.oy, d = Math.sqrt(dx * dx + dy * dy), R = STICK_R;
-    if (d > R * 1.35) {   // la base sigue al pulgar cuando se pasa de largo
-      var k = (d - R * 1.35) / d; s.ox += dx * k; s.oy += dy * k;
+    var R = R0(), dx = e.clientX - s.ox, dy = e.clientY - s.oy, d = Math.sqrt(dx * dx + dy * dy);
+    if (d > R * LEASH) {   // la base sigue al pulgar cuando se pasa de largo
+      var k = (d - R * LEASH) / d; s.ox += dx * k; s.oy += dy * k;
       dx = e.clientX - s.ox; dy = e.clientY - s.oy; d = Math.sqrt(dx * dx + dy * dy);
       if (el.tcStick) { el.tcStick.style.left = s.ox + 'px'; el.tcStick.style.top = s.oy + 'px'; }
     }
-    var mag = Math.min(1, d / R), ax = 0, ay = 0;
-    if (mag > DEAD && d > 0) { ax = dx / d * mag; ay = dy / d * mag; }
+    s.d = d;
+    var f = stickCurve(d / R), ax = 0, ay = 0, ang = 0;
+    if (f > 0) { ang = snapAngle(Math.atan2(dy, dx)); ax = Math.cos(ang) * f; ay = Math.sin(ang) * f; if (Math.abs(ax) < 1e-6) ax = 0; if (Math.abs(ay) < 1e-6) ay = 0; }
     I().setVAxis(ax, ay);
-    var run = mag >= RUN_AT;
-    if (run !== s.run) { s.run = run; if (run) I().press('Shift'); else I().release('Shift'); if (el.tcStick) el.tcStick.classList.toggle('run', run); }
+    runCheck(performance.now());
     var kd = Math.min(d, R), kx = d ? dx / d * kd : 0, ky = d ? dy / d * kd : 0;
     var knob = el.tcStick && el.tcStick.firstChild;
     if (knob) knob.style.transform = 'translate(' + kx.toFixed(1) + 'px,' + ky.toFixed(1) + 'px)';
+    if (el.tcStick) {
+      el.tcStick.classList.toggle('dir', f > 0);
+      if (f > 0) el.tcStick.style.setProperty('--a', ang.toFixed(3) + 'rad');
+    }
   }
   function endStick() {
     if (!stick) return;
@@ -282,8 +333,14 @@
     if (stick.run) I().release('Shift');
     stick = null;
     I().setVAxis(0, 0);
-    if (el.tcStick) el.tcStick.classList.remove('on', 'run');
+    if (el.tcStick) { el.tcStick.classList.remove('on', 'run', 'dir'); placeGhost(); }
   }
+  function cycleStickSize() {
+    stkSize = stkSize === 's' ? 'm' : stkSize === 'm' ? 'l' : 's';
+    try { window.localStorage.setItem(KEY_STK, stkSize); } catch (e) { /* nada */ }
+    syncStk(); stickSizeCss(); placeGhost();
+  }
+  function syncStk() { if (el.tcStk) el.tcStk.textContent = 'JOYSTICK: ' + STK_NAME[stkSize]; }
 
   /* ---------------- Resortera: apuntar arrastrando desde el botón ---------------- */
   // Logical px por px de pantalla (el canvas puede estar escalado de forma fraccionaria)
@@ -388,6 +445,7 @@
         break;
       case 'mute': if (ACH.audio && ACH.audio.mute) ACH.audio.mute(!ACH.audio.muted()); break;
       case 'full': ptrs[id] = { kind: 'full' }; break;   // en el toque, solo pointerup cuenta como gesto para pedir pantalla completa
+      case 'stk': cycleStickSize(); break;   // v0.17
       case 'vib': vibOn = !vibOn; try { window.localStorage.setItem(KEY_VIB, vibOn ? '1' : '0'); } catch (x) { /* nada */ } syncVib(); if (vibOn) { vibAt = 0; vibrate(30); } break;
     }
   }
@@ -548,6 +606,7 @@
       if (el.tcGuit) { var gl = guitLabel(); if (el.tcGuit.getAttribute('data-lbl') !== gl) { el.tcGuit.setAttribute('data-lbl', gl); el.tcGuit.innerHTML = GUIT_LBL[gl]; } }
       if (!play && !pro && (stick || sling)) releaseMoves();
       if (sling) aimSling(false);
+      if (stick) runCheck(now);   // v0.17
       if (g && g.player && el.tcTit) {
         var ts = !g.player.bird ? 'volando' : g.qT > 0 ? 'activa' : g.qCD > 0 ? 'cd' : 'lista';
         if (el.tcTit.getAttribute('data-t') !== ts) el.tcTit.setAttribute('data-t', ts);
@@ -568,7 +627,7 @@
   /* ---------------- Debug ---------------- */
   ACH.debug = ACH.debug || {};
   ACH.debug.touch = function (on) {
-    if (on === undefined) return { on: T.on, forced: T.forced, coarse: COARSE, stick: stick ? { x: I().vaxis().x, y: I().vaxis().y, run: stick.run } : null, sling: !!sling, vib: vibOn };
+    if (on === undefined) return { on: T.on, forced: T.forced, coarse: COARSE, stick: stick ? { x: I().vaxis().x, y: I().vaxis().y, run: stick.run, ox: stick.ox, oy: stick.oy } : null, size: stkSize, ghost: ghostPos(), sling: !!sling, vib: vibOn };
     if (on) enable(true); else disable();
     return T.on;
   };

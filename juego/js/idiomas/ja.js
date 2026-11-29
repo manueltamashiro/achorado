@@ -140,6 +140,9 @@
     'DIFICULTAD': '難易度',
     'Dificultad anterior': '前の難易度',
     'Dificultad siguiente': '次の難易度',
+    'PAPAYA': 'らくらく',
+    'Está papaya: menos zombis, pegan la mitad, caen más rápido, los jefes aguantan la mitad, la cama siempre cura y al morir no pierdes nada.':
+      'らくらく：ゾンビは少なめ、攻撃は半分、倒れやすい、ボスの体力は実質半分、ベッドでいつでも回復、死んでも何も失わない。',
     'TRANQUI': 'のんびり',
     'ACHORADO': 'ACHORADO',
     'BRAVAZO': 'ガチ',
