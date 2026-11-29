@@ -8,8 +8,11 @@ Estado: **PLAN** (2026-11-29). Nada de código todavía. Investigación: `../dis
 - **Dos subniveles:**
   1. la **Iglesia Santa María Magdalena** → la **Antigua Taberna Queirolo** (se entra; tema de bodega, vino y **pisco**; platos peruanos:
      lomo saltado, ají de gallina, cau cau, chicha, tacu tacu, ceviche…). Jefe: **un borracho gigante**.
-  2. el **colegio Hermann Buse de la Guerra** → el **parque del Ejército** → un **mercado de cachina** de **pasadizos angostos**, con
-     juguerías y mucha gente. Jefe: **un general enorme con sus secuaces**.
+  2. el **colegio Hermann Buse de la Guerra** → el **Parque 3 de Octubre** (el «parque del Ejército», junto al Cuartel Bolívar) → el
+     **Mercado de Pueblo Libre** (Calle Loreto), de **pasadizos angostos**, con juguerías, cachina y mucha gente.
+     Jefe: **un general enorme con sus secuaces**.
+- **Confirmado el 2026-11-29:** el colegio, el parque, el mercado y que **Chorrillos** sigue después. Llegaron 2 fotos de la taberna
+  (fachada de noche y comedor): mandan sobre el arte (ver `investigacion-pueblolibre.md` §3).
 - **Cinemática corta** después de cada jefe (como la del Dr. Guardia).
 - **Cosas nuevas:** **perros compañeros** y un par de mecánicas más (§6).
 
@@ -65,8 +68,15 @@ Hoy el Dr. Guardia manda a Alexander directo al Morro Solar (Chorrillos). Cambia
 4. **Jr. San Martín** (unas cuadras): casas en fila, bodeguitas, mototaxis, un carretillero de raspadilla, perros sueltos (el primer perro
    compañero, §6.1).
 5. **Antigua Taberna Queirolo** (se entra con `ACH.puertas`):
-   - **Salón:** mostrador largo de madera, estantería de botellas hasta el techo, mesas de mármol con sillas de Viena, fotos antiguas,
-     pizarra con la carta, cajas de cerveza apiladas. Aquí está la moza (tienda / carta, §5.1).
+   - **Fachada (según la foto):** un piso, muro **ocre/terracota** con **zócalo marrón**, **cornisa blanca**, letrero crema «ANTIGUA TABERNA
+     QUEIROLO» sobre el techo, puerta de madera de dos hojas y ventana enrejada con **toldos negros ondulados**, la vitrina de botellas
+     iluminada, la **pizarra «DE SIEMPRE»** (papa rellena, cau cau, escabeche, lomo saltado), el número 1090, el **farol de tres globos**.
+     Se llega **al anochecer**: la foto es de noche y así se ve en el juego (versión de noche del letrero y del farol).
+   - **Comedor (según la foto):** salón largo, **techo de vigas oscuras con claraboya**, **faroles colgantes**, paredes crema con **zócalo de
+     madera**, **fotos antiguas** (autos viejos), **mesas de mármol** y **sillas de Viena**, **piso de losetas rojizas**, **mamparas de madera
+     con celosía**, **caja registradora antigua** sobre el mostrador, estantes de botellas, letrero «SALIDA». Aquí está la moza (§5.1).
+     Las sillas de Viena y las mesas de mármol son **tirables** nuevos (silla: daño 1,5, 1 tiro; mesa: 3, pesada).
+   - **El privado:** salón del buffet criollo (el afiche de la fachada): la mesa larga con fuentes = punto de control y comida.
    - **Cocina:** fogones, ollas de ají de gallina y cau cau, sartenes de lomo saltado (llamarada al pasar: daño leve), tabla de ceviche,
      jarras de chicha morada. Los zombies cocineros (§4).
    - **La bodega:** hileras de **barricas**, **botijas de barro**, un **alambique de cobre**, cajas de botellas, piso de tierra húmeda; luz baja.
@@ -77,14 +87,16 @@ Hoy el Dr. Guardia manda a Alexander directo al Morro Solar (Chorrillos). Cambia
 ### Subnivel 2 — «Colegio, cuartel y cachina» · ~170 × 72 tiles · mañana
 1. **I.E. Hermann Buse de la Guerra** (Av. General Vivanco): portón con el nombre, patio con losa y asta, pabellones de 2 pisos, aulas con
    pupitres (tirables de siempre), periódico mural, quiosco escolar. Zombies escolares. Portera (§5).
-2. **El parque del cuartel** (Parque 3 de Octubre, ⚠ confirmar): pasto, ficus, caminos, juegos, un monumento con un caballo (la Legión de
+2. **El parque del cuartel** (Parque 3 de Octubre): pasto, ficus, caminos, juegos, un monumento con un caballo (la Legión de
    Caballería tiene sede ahí), y a un lado el **muro largo del Cuartel Bolívar** con garita, portón verde, alambre y tanquetas/camiones
    abandonados. **Sacos de arena** en barricadas: se rompen. Reclutas zombies que marchan en fila (§4).
-3. **El mercado de cachina** (la galería del juego, sobre la Av. La Marina): **laberinto de pasadizos de 1–2 tiles**, techado con calamina y
-   plástico (el techo se aparta al entrar), puestitos de 2 × 2: chompas de alpaca, retablos, cerámica, toritos de Pucará, ropa, zapatillas,
-   celulares, discos, juguetes viejos, herramientas, y el **pasadizo de las juguerías** (licuadoras, frutas, sillitas altas). Mercadería
-   colgada que tapa la vista; esquinas ciegas; **atajos** por debajo de los mostradores (agachado, ver §6.3). Mucha gente: sobrevivientes
-   escondidos en los puestos que piden ayuda o venden. Al fondo, el **patio de carga** con las neveras: la **arena del General**.
+3. **El Mercado de Pueblo Libre** (Calle Loreto, al lado del parque y del cuartel): mercado limeño techado (calamina y tragaluces; el techo
+   se aparta al entrar), **laberinto de pasadizos de 1–2 tiles**, puestos fijos numerados (abarrotes, carnes, pollos, verduras, frutas,
+   papas, flores, plásticos), el **pasadizo de las juguerías** (licuadoras, frutas apiladas, sillitas altas, cartel de precios) y un **ala de
+   cachina** (ropa, zapatillas, herramientas, discos, juguetes viejos, celulares, artesanía de La Marina). Mercadería colgada que tapa la
+   vista; esquinas ciegas; **atajos** por debajo de los mostradores (§6.3). Mucha gente: sobrevivientes escondidos en los puestos que piden
+   ayuda o venden. Al fondo, el **patio de carga** con las neveras: la **arena del General**. Para que no se parezca al Mercado San José de
+   Jesús María: más angosto y más alto (puestos con altillo), más gente, y la cachina adentro.
    Puntos de control: inicio · patio · parque · mercado (entrada) · jefe.
 
 ## 4. Zombies nuevos
@@ -106,7 +118,7 @@ Hoy el Dr. Guardia manda a Alexander directo al Morro Solar (Chorrillos). Cambia
 | 1 | **Doña Rosa**, vecina de la plaza | Plaza Bolívar | ~6: Magdalena Vieja → Pueblo de los Libres, San Martín 1821, pileta 1742, busto 1985, el museo, el ombú | emoliente, picarones |
 | 1 | **Mariela**, moza de la taberna | salón | ~6: 1880, pulpería, familia genovesa, el pisco y el vino, 3.ª generación, premios | **la carta** (§5.1) |
 | 2 | **La auxiliar Norma**, portera | colegio | ~4: Hermann Buse de la Guerra (historiador, geógrafo, Leoncio Prado) | quiosco: galleta, gaseosa, chocotejas |
-| 2 | **Don Teófilo**, cachinero | mercado | ~5: los mercados artesanales de La Marina, cachina | cuerdas, chatarra, pilas, linterna |
+| 2 | **Don Teófilo**, cachinero | mercado | ~5: el Mercado de Pueblo Libre (Calle Loreto), el parque y el cuartel, los mercados artesanales de La Marina, cachina | cuerdas, chatarra, pilas, linterna |
 | 2 | **Doña Charo**, juguera | pasadizo de los jugos | ~3: perro calato (patrimonio), frutas | jugos (§5.1) |
 
 Menú **CUÉNTAME DE PUEBLO LIBRE / COMPRAR / CHAU**; +5 XP por dato; diario `pl-dato-<id>-<n>`; regalito al oír todos.
@@ -204,11 +216,10 @@ diálogo · salida. Primera vez sin saltar; después ENTER salta. Retratos nuevo
 | **P8** | Cinemáticas `tinajon`, `general`, llegada; cambio de la despedida del Dr. Guardia | capturas `?t=&freeze=1` |
 | **P9** | Música/sonidos propios, traducciones en/ja, prueba táctil, QA | `smoke-test` y QA |
 
-## 10. Preguntas abiertas (para quien pidió el nivel)
-1. **El colegio:** el nombre real es **Hermann Buse de la Guerra** (I.E. 1073, Av. General Vivanco 720) y los directorios lo dan como
-   **inicial/primaria**, no secundaria. ¿Es ese? Plan: dibujarlo como «colegio», con escolares chicos y grandes, sin decir «secundaria».
-2. **«Parque del Ejército»:** no aparece con ese nombre. El candidato es el **Parque 3 de Octubre**, al lado del **Cuartel Bolívar**. ¿Es ese?
-3. **El mercado de cachina:** no se encontró un mercado de pulgas fijo en Pueblo Libre; sí las **galerías artesanales de la Av. La Marina**
-   (cuadras 6–8) y el **Mercado de Pueblo Libre**. Plan: una mezcla del juego, como en Jesús María. ¿Hay uno concreto que tengas en mente?
-4. **Fotos:** 2–3 de la fachada de la Magdalena y del interior de la Queirolo ayudarían mucho a acercar el arte a la realidad.
-5. **Chorrillos después:** ¿se mantiene Chorrillos (Morro Solar) como el siguiente después de Pueblo Libre?
+## 10. Decisiones (2026-11-29)
+1. **Colegio:** sí, la I.E. 1073 Hermann Buse de la Guerra. Se dibuja como «colegio», sin decir el nivel.
+2. **Parque:** sí, el Parque 3 de Octubre, junto al Cuartel Bolívar.
+3. **Mercado:** el **Mercado de Pueblo Libre** (Calle Loreto 450).
+4. **Fotos:** llegaron 2 de la taberna (fachada y comedor) → §3. **Falta:** la fachada y el interior de la **Iglesia Santa María Magdalena**
+   (y, si se puede, el interior del mercado). Sin ellas se dibuja con la descripción de las fuentes.
+5. **Después:** Chorrillos (Morro Solar), como estaba.
