@@ -136,6 +136,9 @@
     'DIFICULTAD': 'DIFFICULTY',
     'Dificultad anterior': 'Previous difficulty',
     'Dificultad siguiente': 'Next difficulty',
+    'PAPAYA': 'PAPAYA',
+    'Está papaya: menos zombis, pegan la mitad, caen más rápido, los jefes aguantan la mitad, la cama siempre cura y al morir no pierdes nada.':
+      'Papaya (Peruvian for "a piece of cake"): fewer zombies, they hit for half, go down faster, bosses last half as long, the bed always heals, and you lose nothing when you die.',
     'TRANQUI': 'CHILL',
     'ACHORADO': 'ACHORADO',
     'BRAVAZO': 'HARDCORE',

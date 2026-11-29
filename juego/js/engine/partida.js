@@ -141,9 +141,10 @@
   window.addEventListener('pagehide', onHide);
 
   /* ---------------- Dificultad: con respaldo si dificultad.js todavía no está ---------------- */
-  var DMODOS = ['tranqui', 'achorado', 'bravazo'];
-  var DNOM = { tranqui: 'TRANQUI', achorado: 'ACHORADO', bravazo: 'BRAVAZO' };
-  var DDESC = { tranqui: 'Para pasear: los zombis pegan menos y no pierdes nada al morir.',
+  var DMODOS = ['papaya', 'tranqui', 'achorado', 'bravazo'];
+  var DNOM = { papaya: 'PAPAYA', tranqui: 'TRANQUI', achorado: 'ACHORADO', bravazo: 'BRAVAZO' };
+  var DDESC = { papaya: 'Está papaya: menos zombis, pegan la mitad, caen más rápido, los jefes aguantan la mitad, la cama siempre cura y al morir no pierdes nada.',
+    tranqui: 'Para pasear: los zombis pegan menos y no pierdes nada al morir.',
     achorado: 'Como manda el barrio: al morir se te cae la mitad de la bolsa.',
     bravazo: 'Pa\' los duros: pegan más fuerte, aguantan más y al morir lo pierdes todo.' };
   function modos() { var m = ACH.dif && ACH.dif.MODOS; return (m && m.length) ? m : DMODOS; }
