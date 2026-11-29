@@ -42,6 +42,15 @@
     veredaN: function (v) { return tile(function (g) { veredaBase(g, v); R(g, 0, 1, 16, 3, '#dcd8cc'); R(g, 0, 1, 16, 1, '#f0ece0'); R(g, 0, 0, 16, 1, '#5a5850'); }); },
     veredaE: function (v) { return tile(function (g) { veredaBase(g, v); R(g, 12, 0, 3, 16, '#dcd8cc'); R(g, 12, 0, 1, 16, '#f0ece0'); R(g, 15, 0, 1, 16, '#5a5850'); }); },
     veredaW: function (v) { return tile(function (g) { veredaBase(g, v); R(g, 1, 0, 3, 16, '#dcd8cc'); R(g, 3, 0, 1, 16, '#f0ece0'); R(g, 0, 0, 1, 16, '#5a5850'); }); },
+    // el Mercado San José: muro pintado (crema con zócalo verde) y piso de cemento gastado, húmedo, con canaletas y basurita
+    muroMercado: function (v) { return tile(function (g) { R(g, 0, 0, 16, 16, '#e6dcc0'); R(g, 0, 0, 16, 3, '#f4ecd4'); R(g, 0, 9, 16, 7, '#3e7a5a'); R(g, 0, 9, 16, 1, '#2a5a40'); R(g, 0, 15, 16, 1, K); if (v === 1) { R(g, 3, 4, 4, 2, '#d2c8aa'); } if (v === 2) { R(g, 9, 11, 3, 3, '#e0457b'); R(g, 4, 12, 2, 2, '#f2d480'); } }); },
+    pisoMercado: function (v) { return tile(function (g) {
+      R(g, 0, 0, 16, 16, ['#8f8a80', '#948f85', '#8a857b', '#918c82'][v]); R(g, 0, 15, 16, 1, '#7a756b'); R(g, 15, 0, 1, 16, '#7a756b');
+      dots(g, 301 + v, '#7f7a70', 7); dots(g, 305 + v, '#a39e94', 4);
+      if (v === 1) { R(g, 2, 6, 7, 4, 'rgba(60,70,80,.35)'); R(g, 3, 7, 5, 2, 'rgba(120,140,160,.25)'); }   // charco
+      if (v === 2) { R(g, 10, 3, 2, 1, '#e8c22a'); R(g, 4, 11, 3, 1, '#f3efe2'); R(g, 7, 12, 1, 1, '#3e8a3a'); }   // cáscara, papelito, hojita
+      if (v === 3) { R(g, 7, 0, 2, 16, '#6a655d'); for (var y = 1; y < 16; y += 3) R(g, 7, y, 2, 1, '#4a4640'); }   // canaleta
+    }); },
     sendero: function (v) { return tile(function (g) { R(g, 0, 0, 16, 16, ['#d6d0c2', '#dad4c6', '#d2ccbe', '#d8d2c4'][v]); R(g, 0, 0, 16, 1, '#e8e2d4'); R(g, 0, 15, 16, 1, '#b8b2a4'); R(g, 7, 1, 1, 14, 'rgba(0,0,0,.05)'); dots(g, 91 + v, '#c2bcae', 5); }); }
   };
 
@@ -260,6 +269,159 @@
     return { canvas: c, lights: lights, face: f.r1 - f.r0 + 1 };
   }
 
+  // Parroquia San Antonio de Padua (Av. San Felipe 571): arq. Roberto Wakeham, inaugurada el 30/11/1967; vitrales de Adolfo Winternitz
+  // (vidrio-cemento y vidrio emplomado; el vitral del Magnificat en ocho cuerpos); escultura de Anna Maccagno. Las fuentes la describen como
+  // un volumen de concreto «de plasticidad lecorbusiana y brutalista, con un fuerte simbolismo expresivo»; NO describen su silueta exacta:
+  // aquí, concreto expuesto con huella de encofrado, techo inclinado que sube hacia el altar, vidrios de colores incrustados en el muro,
+  // el vitral alto de ocho cuerpos y un campanario esbelto de concreto. (diseno/investigacion-jesusmaria.md §1)
+  function lotIglesia(f) {
+    var w = (f.c1 - f.c0 + 1) * 16, h = (f.r1 - f.r0 + 1) * 16, c = mk(w, h), g = c.getContext('2d'), lights = [];
+    var CON = '#a39e94', CON2 = '#8e897f', CON3 = '#b8b3a8', LINE = '#7f7a70';
+    var VID = ['#d8302c', '#2a62d0', '#f2c81c', '#1fa05a', '#e0457b', '#7a3ac8', '#f08a1c'];
+    var towerW = 22, tx = w - towerW - 4, bodyR = tx - 6;
+    // fondo: jardín del atrio detrás (la silueta no llena todo el lote)
+    R(g, 0, 0, w, h, '#5c904e'); for (var q = 0; q < 60; q++) { var hh = hs(501, q); R(g, hh % w, (hh >>> 8) % h, 2, 1, '#4c7c40'); }
+    // cuerpo: el muro sube en diagonal de izquierda (bajo) a derecha (alto), como una proa hacia el altar
+    var yL = 74, yR = 22, base = h - 2;
+    function roofY(x) { return Math.round(yL + (yR - yL) * (x / bodyR)); }
+    for (var x = 0; x < bodyR; x++) {
+      var y0 = roofY(x);
+      R(g, x, y0 - 1, 1, base - y0 + 1, K);
+      R(g, x, y0, 1, base - y0, (x % 20 < 1) ? LINE : CON);
+    }
+    R(g, bodyR, yR - 1, 2, base - yR + 1, K);
+    // techo: el canto inclinado (losa gruesa que vuela un poco) visto desde arriba
+    for (x = 0; x < bodyR + 4; x++) { var yy = roofY(Math.min(x, bodyR)) - 10; R(g, x, yy - 1, 1, 11, K); R(g, x, yy, 1, 9, x % 6 ? '#bdb8ad' : '#aaa59a'); R(g, x, yy + 8, 1, 1, '#6e6a62'); }
+    // huella del encofrado: tablas horizontales y agujeros de los separadores
+    for (x = 1; x < bodyR; x++) for (var y = roofY(x) + 3; y < base; y += 5) { R(g, x, y, 1, 1, hs(x, y) % 4 ? CON2 : CON3); if (x % 12 === 6 && y % 15 === 3) R(g, x, y - 1, 1, 1, '#5a564e'); }
+    // vidrio-cemento: piezas de colores incrustadas en el muro (bajo el techo, a la izquierda)
+    for (var k = 0; k < 46; k++) {
+      var hx = hs(511, k), vx = 6 + hx % Math.max(1, bodyR - 70), vy = roofY(vx) + 10 + (hx >>> 8) % 60;
+      if (vy > base - 34) continue;
+      var col = VID[k % VID.length]; R(g, vx - 1, vy - 1, 4, 5, K); R(g, vx, vy, 2, 3, col);
+      if (k % 5 === 0) lights.push({ x: vx + 1, y: vy + 1, w: 2, h: 3, kind: 'ventana', col: col });
+    }
+    // el vitral alto del Magnificat: ocho cuerpos de vidrio emplomado en la parte alta del muro
+    var mx = bodyR - 46, mw = 26, my0 = roofY(mx + mw) + 14;
+    R(g, mx - 2, my0 - 2, mw + 4, 8 * 11 + 4, K);
+    for (var b = 0; b < 8; b++) {
+      var by = my0 + b * 11; R(g, mx, by, mw, 10, '#1c2a40');
+      for (var cx = 0; cx < mw; cx += 4) for (var cy = 0; cy < 10; cy += 3) R(g, mx + cx, by + cy, 3, 2, VID[(hs(b * 31 + cx, cy) >>> 3) % VID.length]);
+      R(g, mx, by + 10, mw, 1, '#2a2a30');
+    }
+    lights.push({ x: mx + mw / 2, y: my0 + 44, w: mw, h: 88, kind: 'ventana', col: '#f2c81c' });
+    // la entrada: alero de concreto profundo y puertas oscuras
+    var ex = 24, ew = 62;
+    R(g, ex - 4, base - 40, ew + 8, 7, K); R(g, ex - 3, base - 39, ew + 6, 5, CON3); R(g, ex - 3, base - 35, ew + 6, 1, LINE);
+    R(g, ex, base - 33, ew, 33, '#2a2620'); R(g, ex, base - 33, ew, 3, '#1a1814');
+    for (var dx = ex + 6; dx < ex + ew - 6; dx += 14) { R(g, dx, base - 28, 10, 28, '#5a3a24'); R(g, dx + 5, base - 28, 1, 28, '#3a2418'); }
+    // el campanario: hoja esbelta de concreto con la ranura de las campanas y la cruz
+    R(g, tx - 1, 3, towerW + 2, base - 2, K); R(g, tx, 4, towerW, base - 4, CON);
+    for (y = 8; y < base; y += 5) R(g, tx, y, towerW, 1, CON2);
+    R(g, tx + 6, 18, towerW - 12, 26, '#1c1a22'); O(g, tx + 8, 26, 6, 7, '#b8862a'); R(g, tx + 9, 33, 4, 1, '#8a5a1a');   // la campana
+    R(g, tx + towerW / 2 - 1, 0, 3, 10, '#e8e4da'); R(g, tx + towerW / 2 - 4, 3, 9, 2, '#e8e4da');                    // cruz
+    // nombre en relieve
+    if (f.name) { var nw = Math.min(bodyR - 10, (M.measure ? M.measure(f.name) : 100) + 10); O(g, 8, base - 56, nw, 9, '#5a564e'); sign(g, f.name, 8 + nw / 2, base - 54, '#ede8dc'); }
+    return { canvas: c, lights: lights, face: f.r1 - f.r0 + 1 };
+  }
+  // la escultura (Anna Maccagno) en el atrio: figura de bronce sobre pedestal de concreto
+  function estatua() {
+    var c = mk(18, 40), g = c.getContext('2d');
+    O(g, 3, 28, 12, 11, '#a39e94'); R(g, 3, 28, 12, 2, '#bdb8ad');
+    R(g, 7, 6, 4, 22, K); R(g, 6, 10, 6, 14, K); R(g, 7, 7, 4, 20, '#6a4a2a'); R(g, 7, 11, 4, 12, '#7a5a34');
+    R(g, 7, 3, 4, 5, K); R(g, 8, 4, 2, 3, '#7a5a34'); R(g, 5, 12, 2, 6, '#6a4a2a'); R(g, 11, 12, 2, 6, '#6a4a2a'); R(g, 8, 8, 1, 14, '#9a7a4a');
+    var o = anchor(c, 9, 39, 10, 4); o.tall = true; return o;
+  }
+
+  /* =============================== EL MERCADO SAN JOSÉ =============================== */
+  // fila de puestos fijos (cada uno de 32 px): arriba, los toldos y la mercadería apilada; abajo, el mostrador con su número,
+  // lo que cuelga (plátanos, ajos, bolsas, ropa), el panel pintado o de mayólica, y algunos con la persiana bajada (abandonados).
+  var MERC = {
+    frutas: { goods: ['#f08a1c', '#e8c22a', '#c8202c', '#7ab04a', '#f2d480', '#8a3a8a'], hang: 'platano', panel: '#2f7a3f' },
+    verduras: { goods: ['#3e8a3a', '#c8402c', '#e88a2a', '#7ab04a', '#f3efe2', '#5a2a6a'], hang: 'ajo', panel: '#2a62d0' },
+    papas: { goods: ['#b89060', '#7a4a8a', '#d8b878', '#a06a3a', '#e8d090', '#5a3a2a'], hang: 'bolsa', panel: '#8a5a34' },
+    carnes: { goods: ['#c8402c', '#e8a090', '#b8302c', '#f0c0b0'], hang: 'gancho', panel: 'azulejo' },
+    pollos: { goods: ['#f0d0a0', '#e8c090', '#f8e0b8'], hang: 'gancho', panel: 'azulejo' },
+    pescado: { goods: ['#9ab0c0', '#c8d4dc', '#7a90a0', '#e8eef2'], hang: 'nada', panel: 'azulejo' },
+    abarrotes: { goods: ['#f3efe2', '#e8c22a', '#c8402c', '#2a62d0', '#1fa05a', '#f08a1c'], hang: 'bolsa', panel: '#c8402c' },
+    flores: { goods: ['#e0457b', '#f2d480', '#f3efe2', '#c8a0e0', '#c8202c'], hang: 'nada', panel: '#3e7a5a' },
+    plasticos: { goods: ['#2a62d0', '#e0457b', '#1fe07a', '#f2c81c', '#ff8a3a'], hang: 'balde', panel: '#5a3a6a' },
+    cachina: { goods: ['#3a3a40', '#8a8a92', '#c8a040', '#5a3a6a', '#2a62d0'], hang: 'cable', panel: '#4a4a52' },
+    ropa: { goods: ['#c4202c', '#2a62d0', '#e8c22a', '#1fe07a', '#ff2e88'], hang: 'ropa', panel: '#ff2e88' }
+  };
+  var DUENOS = ['DOÑA ROSA', 'EL CASERITO', 'DON LUCHO', 'LA FLACA', 'TÍA CHELA', 'DON PEPE', 'LA GORDITA', 'EL PROFE', 'DOÑA JUANA', 'MI PERÚ'];
+  function lotPuestos(f) {
+    var w = (f.c1 - f.c0 + 1) * 16, h = (f.r1 - f.r0 + 1) * 16, c = mk(w, h), g = c.getContext('2d'), face = Math.min(f.face || 2, f.r1 - f.r0 + 1), top = h - face * 16;
+    var Kd = MERC[f.kind] || MERC.frutas, seed = f.seed || 3, n = Math.max(1, Math.floor(w / 32)), sw = w / n;
+    R(g, 0, 0, w, h, K);
+    for (var i = 0; i < n; i++) {
+      var x0 = Math.round(i * sw), x1 = Math.round((i + 1) * sw), ww = x1 - x0, num = 10 + (seed % 70) + i, hh = hs(seed, i), cerrado = hh % 5 === 0;
+      // arriba: toldo de plástico (o calamina) con la mercadería apilada encima
+      var toldo = ['#3a6ab8', '#c8402c', '#2f7a3f', '#e8c22a', '#8a8a92', '#e0457b'][hh % 6];
+      R(g, x0, 0, ww, top, toldo); R(g, x0, 0, ww, 2, shade(toldo.length === 7 ? toldo : '#888888', 1.15)); for (var tx = x0 + 3; tx < x1; tx += 6) R(g, tx, 0, 1, top, shade(toldo, 0.85));
+      for (var q = 0; q < 6; q++) { var hq = hs(seed + i, q); O(g, x0 + 2 + hq % Math.max(1, ww - 9), 2 + (hq >>> 8) % Math.max(1, top - 7), 6, 4, q % 2 ? '#c8a060' : '#e8e0c8'); }   // cajas y sacos
+      R(g, x0, top - 2, ww, 2, '#2a2a30');
+      // abajo: el puesto
+      var fy = top, fh2 = h - top;
+      if (cerrado) {   // persiana metálica bajada, con candado y pinta
+        R(g, x0 + 1, fy, ww - 2, fh2, '#8a8a92'); for (var y = fy + 1; y < h; y += 3) R(g, x0 + 1, y, ww - 2, 1, '#6a6a72');
+        R(g, x0 + ww / 2 - 2, h - 8, 4, 4, '#3a3a40'); R(g, x0 + 4, fy + 6, 10, 2, '#e0457b'); R(g, x0 + 8, fy + 9, 8, 2, '#1fe07a');
+      } else {
+        R(g, x0 + 1, fy, ww - 2, fh2, '#2a2620');                                            // el fondo oscuro del puesto
+        // lo que cuelga del techo del puesto
+        for (var hx = x0 + 4; hx < x1 - 3; hx += 6) {
+          if (Kd.hang === 'platano') { R(g, hx, fy + 2, 1, 3, '#5a4a2a'); R(g, hx - 1, fy + 5, 3, 5, '#e8c22a'); R(g, hx - 1, fy + 9, 3, 1, '#8a7a1a'); }
+          else if (Kd.hang === 'ajo') { R(g, hx, fy + 1, 1, 9, '#8a7a5a'); for (var ay = fy + 3; ay < fy + 10; ay += 2) R(g, hx - 1, ay, 3, 2, '#efe6d0'); }
+          else if (Kd.hang === 'bolsa') { R(g, hx - 1, fy + 2, 4, 6, ['#f3efe2', '#e8c22a', '#c8402c'][hx % 3]); }
+          else if (Kd.hang === 'gancho') { R(g, hx, fy + 1, 1, 3, '#b8b8c0'); R(g, hx - 1, fy + 4, 3, 6, Kd.goods[hx % Kd.goods.length]); }
+          else if (Kd.hang === 'ropa') { R(g, hx - 2, fy + 2, 5, 9, Kd.goods[hx % Kd.goods.length]); R(g, hx - 2, fy + 2, 5, 1, '#ffffff'); }
+          else if (Kd.hang === 'balde') { O(g, hx - 2, fy + 3, 4, 5, Kd.goods[hx % Kd.goods.length]); }
+          else if (Kd.hang === 'cable') { R(g, hx, fy + 1, 1, 8, '#1c1a22'); R(g, hx - 1, fy + 8, 3, 2, '#c8a040'); }
+        }
+        // el mostrador con la mercadería encima
+        var my = fy + 12;
+        for (var mx = x0 + 2; mx < x1 - 4; mx += 4) { var gc = Kd.goods[(hs(mx, seed) >>> 4) % Kd.goods.length]; R(g, mx, my - 2, 4, 3, K); R(g, mx + 1, my - 2, 2, 2, gc); }
+        R(g, x0 + 1, my + 1, ww - 2, 2, '#d8d0bc');                                               // canto del mostrador
+        var py = my + 3, ph = h - py;
+        if (Kd.panel === 'azulejo') { for (var zy = py; zy < h; zy += 3) for (var zx = x0 + 1; zx < x1 - 1; zx += 3) R(g, zx, zy, 2, 2, (zx + zy) % 2 ? '#e8eef2' : '#8ab0d0'); }
+        else { R(g, x0 + 1, py, ww - 2, ph, Kd.panel); R(g, x0 + 1, py, ww - 2, 1, 'rgba(255,255,255,.25)'); }
+        O(g, x0 + 3, h - 8, 12, 5, '#f3efe2'); sign(g, String(num), x0 + 9, h - 8, '#1c1a22');   // número del puesto
+        if (hh % 3 === 0 && ww >= 30) { O(g, x0 + 3, fy + 1, ww - 6, 5, '#f2e6c0'); sign(g, DUENOS[hh % DUENOS.length], x0 + ww / 2, fy + 1, '#8a2a2a'); }
+      }
+      R(g, x1 - 1, 0, 1, h, '#1c1a22'); R(g, x1 - 2, fy, 1, fh2, '#5a5a62');                   // separador (tubo de fierro)
+    }
+    return { canvas: c, lights: [], face: face };
+  }
+  // galería: tienditas en fila con su letrero, la mercadería a la vista o la persiana bajada
+  var GALE = [['CACHINA', '#4a4a52'], ['ROPA', '#ff2e88'], ['CELULARES', '#2a62d0'], ['ZAPATERÍA', '#8a5a34'], ['DISCOS', '#5a3a6a'], ['RELOJERÍA', '#c8a040'], ['BAZAR', '#c8402c'], ['LIBROS', '#2f7a3f'], ['GASFITERÍA', '#3e6a8a'], ['COSTURA', '#e0457b']];
+  function lotGaleria(f) {
+    var w = (f.c1 - f.c0 + 1) * 16, h = (f.r1 - f.r0 + 1) * 16, c = mk(w, h), g = c.getContext('2d'), face = Math.min(f.face || 2, f.r1 - f.r0 + 1), top = h - face * 16;
+    var seed = f.seed || 5, n = Math.max(1, Math.floor(w / 48)), sw = w / n;
+    R(g, 0, 0, w, top, '#b8b0a0'); R(g, 0, top - 2, w, 2, K);
+    for (var i = 0; i < n; i++) {
+      var x0 = Math.round(i * sw), x1 = Math.round((i + 1) * sw), ww = x1 - x0, G2 = GALE[(seed + i * 3) % GALE.length], cerr = hs(seed, i) % 4 === 0;
+      R(g, x0, top, ww, h - top, K); R(g, x0 + 1, top, ww - 2, h - top, '#e6dcc0');
+      O(g, x0 + 3, top + 2, ww - 6, 7, G2[1]); sign(g, G2[0], x0 + ww / 2, top + 3, '#ffffff');
+      if (cerr) { R(g, x0 + 3, top + 11, ww - 6, h - top - 12, '#8a8a92'); for (var y = top + 12; y < h - 1; y += 3) R(g, x0 + 3, y, ww - 6, 1, '#6a6a72'); }
+      else {
+        R(g, x0 + 3, top + 11, ww - 6, h - top - 12, '#2a2620');
+        for (var q = 0; q < 8; q++) { var hq = hs(seed + i, q); R(g, x0 + 5 + hq % Math.max(1, ww - 12), top + 13 + (hq >>> 8) % Math.max(1, h - top - 18), 4, 3, ['#c8a040', '#8a8a92', '#2a62d0', '#c8402c', '#f3efe2', '#1fa05a'][q % 6]); }
+      }
+    }
+    return { canvas: c, lights: [], face: face };
+  }
+  // el techo del mercado (calamina corrugada con óxido, tragaluces y el nombre pintado): lo pone mundo.js en la capa alta y se aparta adentro
+  M.techoMercado = function (w, h, name) {
+    var c = mk(w, h), g = c.getContext('2d');
+    R(g, 0, 0, w, h, K); R(g, 2, 2, w - 4, h - 4, '#9aa0a6');
+    for (var x = 2; x < w - 2; x += 4) { R(g, x, 2, 2, h - 4, '#b0b6bc'); R(g, x + 3, 2, 1, h - 4, '#7e848a'); }   // ondas
+    for (var y = 2; y < h; y += 64) R(g, 2, y, w - 4, 2, '#6e747a');                                                // traslapes
+    for (var q = 0; q < 70; q++) { var hq = hs(611, q); R(g, 4 + hq % (w - 20), 4 + (hq >>> 8) % (h - 20), 6 + (hq >>> 16) % 14, 3 + (hq >>> 20) % 6, q % 3 ? 'rgba(150,80,40,.45)' : 'rgba(110,60,30,.5)'); }   // óxido
+    for (y = 56; y < h - 40; y += 96) { R(g, 24, y, w - 48, 14, K); R(g, 25, y + 1, w - 50, 12, '#c8dce6'); for (x = 25; x < w - 25; x += 8) R(g, x, y + 1, 1, 12, '#8aa0ac'); }   // tragaluces
+    if (name && M.sign) { var tw = (M.measure ? M.measure(name) : 80) + 12, cx = Math.round(w / 2), cy = Math.round(h / 2) - 8; O(g, cx - tw / 2, cy, tw, 11, '#3e7a5a'); M.sign(g, name, cx, cy + 3, '#f4ecd4'); }
+    return c;
+  };
+
   /* =============================== PASARELA ELEVADA =============================== */
   // se dibuja en la capa alta (encima de quien camina debajo): tablero de concreto con baranda metálica; columnas cada 64 px
   M.pasarela = function (len, vertical) {
@@ -289,6 +451,7 @@
     P.jm_kiosko = [kiosko()]; P.jm_bandera = [bandera()];
     LA.jm_casa = lotCasa; LA.jm_tiendas = function (f) { var o = {}; for (var k in f) o[k] = f[k]; o.tienda = true; return lotCasa(o); };
     LA.jm_casaFila = lotCasaFila; LA.jm_duplex = lotDuplex; LA.jm_torreH = lotTorreH;
+    LA.jm_iglesia = lotIglesia; LA.jm_puestos = lotPuestos; LA.jm_galeria = lotGaleria; P.jm_estatua = [estatua()];
     done = true;
   }
   function hook() {
