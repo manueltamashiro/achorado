@@ -26,7 +26,7 @@
   var BRANDS = {
     sanAntonio: { real: 'COLEGIO SAN ANTONIO DE PADUA', parodia: 'COLEGIO SAN ANTONIO DEL PATIO', bg: '#6b4a2f', fg: '#f3e6c0' },
     feria: { real: 'FERIA DE JESÚS MARÍA', parodia: 'FERIA DE JESÚS MARÍA', bg: '#2f7a3f', fg: '#ffe9a0' },
-    mercado: { real: 'MERCADO DE JESÚS MARÍA', parodia: 'MERCADO JESÚS, MARÍA Y JOSÉ', bg: '#c8402c', fg: '#fff3c0' },
+    mercado: { real: 'MERCADO SAN JOSÉ', parodia: 'MERCADO SAN JOSÉ', bg: '#3e7a5a', fg: '#f4ecd4' },
     sanFelipe: { real: 'RESIDENCIAL SAN FELIPE', parodia: 'RESIDENCIAL SAN FELIPAZO', bg: '#3e5a72', fg: '#f3efe2' },
     clinica: { real: 'CLÍNICA SAN FELIPE', parodia: 'CLÍNICA SAN FELIPAZO', bg: '#1f5f8a', fg: '#ffffff' }
   };
@@ -127,8 +127,8 @@
   var OBJ_TXT = SUB === 1 ? [
     'Entra al Colegio San Antonio de Padua por el portón de Jr. Estados Unidos',
     'Cruza el patio del colegio y sal por la puerta del fondo',
-    'Atraviesa la feria de Jesús María',
-    'Al fondo de la feria se escucha un «¡casero, casero!»… gigante'
+    'Atraviesa el Mercado San José por sus pasadizos',
+    'Al fondo, en el patio de carga, se escucha un «¡casero, casero!»… gigante'
   ] : [
     'Cruza la Residencial San Felipe entre las torres',
     'Sigue por los jardines hacia la Av. Gregorio Escobedo',
@@ -348,7 +348,7 @@
     { quien: 'alexander', cara: 'serio', texto: 'Jesús María. Jr. Estados Unidos. La combi me dejó a una cuadra del colegio San Antonio de Padua.' },
     { quien: 'alexander', cara: 'habla', texto: 'Las neveras de los de bata blanca que vio Don Jaranón tenían una etiqueta: «JESÚS MARÍA». Antes del Morro, hay que saber qué llevaban.' },
     { quien: 'titina', cara: 'feliz', texto: '¡Gurú-gurú!' },
-    { quien: 'alexander', cara: 'picaro', texto: 'Cruzo el colegio, paso por la feria y pregunto. En una feria siempre alguien sabe algo, causa.' }
+    { quien: 'alexander', cara: 'picaro', texto: 'Cruzo el colegio, paso por el Mercado San José y pregunto. En un mercado siempre alguien sabe algo, causa.' }
   ] : [
     { quien: 'alexander', cara: 'sorpresa', texto: '¡Las torres de San Felipe! Desde abajo parecen más altas que el Morro.' },
     { quien: 'alexander', cara: 'serio', texto: 'La casera dijo que las neveras salieron de la Clínica San Felipe, en la Gregorio Escobedo. Hay que cruzar la residencial.' },
