@@ -13,8 +13,8 @@
   var ACH = window.ACH = window.ACH || {};
 
   var KEY = 'achorado.partida.v1', AUTO_EVERY = 30;
-  var NAMES = { gambetta: 'La Gambetta', cerro: 'El Cerro', mapa: 'Mapa de Lima', miraflores: 'Parque Kennedy', costaverde: 'Costa Verde', barranco: 'Barranco', jesusmaria: 'Jesús María', sanfelipe: 'San Felipe' };
-  var PAGEOF = { gambetta: 'main', cerro: 'main', mapa: 'main', miraflores: 'miraflores', costaverde: 'costaverde', barranco: 'barranco', jesusmaria: 'jesusmaria', sanfelipe: 'sanfelipe' };   // Barranco (QA): CONTINUAR vuelve a barranco.html, en su punto de control
+  var NAMES = { gambetta: 'La Gambetta', cerro: 'El Cerro', mapa: 'Mapa de Lima', miraflores: 'Parque Kennedy', costaverde: 'Costa Verde', barranco: 'Barranco', jesusmaria: 'Jesús María', sanfelipe: 'San Felipe', viaexpresa: 'Vía Expresa' };
+  var PAGEOF = { gambetta: 'main', cerro: 'main', mapa: 'main', miraflores: 'miraflores', costaverde: 'costaverde', barranco: 'barranco', jesusmaria: 'jesusmaria', sanfelipe: 'sanfelipe', viaexpresa: 'viaexpresa' };   // Barranco (QA): CONTINUAR vuelve a barranco.html, en su punto de control
   var mem = null, autoT = 0;
 
   function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }

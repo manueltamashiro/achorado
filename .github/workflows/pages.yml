@@ -31,6 +31,7 @@ jobs:
           sh build-barranco.sh
           sh build-jesusmaria.sh
           sh build-cima.sh
+          sh build-viaexpresa.sh
           ls -la dist
 
       - uses: actions/configure-pages@v5

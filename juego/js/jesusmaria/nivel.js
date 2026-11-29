@@ -173,7 +173,7 @@
   /* ---------------- El cartel de victoria ---------------- */
   var WIN = SUB === 1
     ? { title: '¡LA FERIA SE QUEDÓ EN PAZ!', next: 'sanfelipe', goTxt: 'ENTER — SIGUE A SAN FELIPE' }
-    : { title: '¡JESÚS MARÍA SE QUEDÓ EN PAZ!', next: 'main', goTxt: 'ENTER — VOLVER AL MAPA' };
+    : { title: '¡JESÚS MARÍA SE QUEDÓ EN PAZ!', next: 'viaexpresa', goTxt: 'ENTER — A LA VÍA EXPRESA' };   // VIAEXPRESA.md: Don Lucho los lleva por el Zanjón
   function wrapWin() {
     var H = ACH.hud; if (!H || !H.showWin || H.showWin._jm) return;
     var orig = H.showWin;
