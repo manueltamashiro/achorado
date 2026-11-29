@@ -1,4 +1,4 @@
-// ACHORADO — tools/pixel-sprites.js: genera css/pixel-sprites.css (sprites de la UI pixelada, PIXEL-UI.md).
+// ACHORADO — tools/pixel-sprites.js: genera css/pixel-sprites.css (sprites de la UI pixelada chicha, PIXEL-UI.md).
 // Cada sprite es una grilla ASCII (1 carácter = 1 píxel lógico) + una paleta; sale como SVG en data: URI dentro de
 // una variable CSS (--px-*). Los marcos se usan con border-image (slice = grosor del borde en píxeles del sprite),
 // el resto como background-image. Uso:  node juego/tools/pixel-sprites.js   (reescribe juego/css/pixel-sprites.css)
@@ -9,20 +9,27 @@ const path = require('path');
 // ---------- utilidades ----------
 function svg(rows, pal) {
   const h = rows.length, w = rows[0].length;
-  let body = '';
+  // tramos horizontales por fila; luego se juntan los tramos idénticos de filas seguidas (mismo x, ancho y color) en un solo rect
+  const open = new Map(), rects = [];
   rows.forEach((row, y) => {
     if (row.length !== w) throw new Error('fila ' + y + ' mide ' + row.length + ', se esperaba ' + w + ': ' + row);
+    const seen = new Set();
     for (let x = 0; x < w;) {
       const c = row[x];
       let n = 1; while (x + n < w && row[x + n] === c) n++;
       if (c !== '.' && c !== ' ') {
         if (!(c in pal)) throw new Error('color sin paleta: ' + c);
-        const [fill, op] = String(pal[c]).split('@');
-        body += `<rect x='${x}' y='${y}' width='${n}' height='1' fill='${fill}'${op ? ` fill-opacity='${op}'` : ''}/>`;
+        const key = x + ',' + n + ',' + c, r = open.get(key);
+        if (r && r.y + r.h === y) r.h++; else { const nr = { x, y, w: n, h: 1, c }; open.set(key, nr); rects.push(nr); }
+        seen.add(key);
       }
       x += n;
     }
   });
+  const body = rects.map(r => {
+    const [fill, op] = String(pal[r.c]).split('@');
+    return `<rect x='${r.x}' y='${r.y}' width='${r.w}' height='${r.h}' fill='${fill}'${op ? ` fill-opacity='${op}'` : ''}/>`;
+  }).join('');
   const s = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}' shape-rendering='crispEdges'>${body}</svg>`;
   return `url("data:image/svg+xml,${s.replace(/%/g, '%25').replace(/#/g, '%23').replace(/</g, '%3C').replace(/>/g, '%3E')}")`;
 }
@@ -51,35 +58,51 @@ function frame(n, ring, fillKey, opts) {
 }
 
 const out = {};
-const WOOD = { o: '#2b1408', H: '#f6c26a', L: '#d98a3c', M: '#b4642b', D: '#7c3f17', i: '#4a220c', g: '#ffe08a' };
 
-// ---------- marcos (border-image) ----------
-// panel de madera con pergamino (slice 6)
-out['frame-wood'] = svg(frame(16, ['o', 'HD', 'LM', 'MD', 'i', 'sp'], 'p', { notch: 2, rivet: 2 }),
-  Object.assign({}, WOOD, { s: '#d9a65f', p: '#f6d8a0' }));
-// panel de madera con fondo nogal oscuro (slice 6)
-out['frame-dark'] = svg(frame(16, ['o', 'HD', 'LM', 'MD', 'i', 'sk'], 'k', { notch: 2, rivet: 2 }),
-  Object.assign({}, WOOD, { s: '#1e110a@0.96', k: '#2f1d12@0.95' }));
-// marco chico de madera sin relleno oscuro (HUD, avisos) — slice 4, interior nogal translúcido
-out['frame-hud'] = svg(frame(10, ['o', 'HD', 'MD', 'i'], 'k', { notch: 1 }),
-  Object.assign({}, WOOD, { k: '#24150d@0.82' }));
-// cartel de pergamino con borde café (avisos, objetivo) — slice 3
-out['frame-note'] = svg(frame(8, ['o', 'pq', 'ps'], 'p', { notch: 1 }),
-  { o: '#4a2a12', p: '#fbe6bb', q: '#e2b878', s: '#ecc98f' });
-// botón tablón (slice 4): normal, enfocado (dorado), apagado, verde y rojo
-out['btn'] = svg(frame(12, ['o', 'LD', 'MD', 'M'], 'M', { notch: 1 }), WOOD);
-out['btn-f'] = svg(frame(12, ['o', 'hm', 'yb', 'y'], 'y', { notch: 1 }), { o: '#2b1408', h: '#fff4c2', m: '#c9862c', y: '#ffcf5a', b: '#e9a93c' });
-out['btn-off'] = svg(frame(12, ['o', 'hd', 'md', 'm'], 'm', { notch: 1 }), { o: '#231a14', h: '#8f8276', m: '#6d6158', d: '#4e443d' });
-out['btn-go'] = svg(frame(12, ['o', 'hd', 'md', 'm'], 'm', { notch: 1 }), { o: '#14270b', h: '#a8e070', m: '#5fae32', d: '#3a7a1c' });
-out['btn-red'] = svg(frame(12, ['o', 'hd', 'md', 'm'], 'm', { notch: 1 }), { o: '#2a0b08', h: '#ff8f7a', m: '#d8452f', d: '#94261a' });
-// casillas: pergamino hundido (Stardew), azul translúcido (Terraria), elegida (dorada/roja) — slice 3
-out['slot'] = svg(frame(9, ['o', 'sh', 'tp'], 'p', { notch: 1 }), { o: '#7a4a20', s: '#c38a4e', h: '#fbe4b6', t: '#e2b26f', p: '#f1cd8d' });
-out['slot-sel'] = svg(frame(9, ['r', 'R', 'sh'], 'p', { notch: 1 }), { r: '#7a1208', R: '#e8402a', s: '#c38a4e', h: '#fbe4b6', p: '#f7dba2' });
+// ---------- casillas de la barra rápida y melodías (Terraria): azul translúcido; dorada al usar — slice 3 ----------
 out['slot-blue'] = svg(frame(9, ['o', 'hd', 'b'], 'b', { notch: 1 }), { o: '#0d1230@0.95', h: '#7d93ec@0.95', d: '#27348a@0.95', b: '#3a4ca8@0.72' });
 out['slot-gold'] = svg(frame(9, ['o', 'hd', 'b'], 'b', { notch: 1 }), { o: '#3a2400', h: '#fff1a6', d: '#b88412', b: '#e0a92a@0.85' });
-out['slot-dark'] = svg(frame(9, ['o', 'dh', 'k'], 'k', { notch: 1 }), { o: '#120a06', d: '#0f0805', h: '#5a3a24', k: '#2a1a10@0.9' });
-// barra: marco con riel oscuro (slice 2)
-out['bar'] = svg(frame(6, ['o', 'dt'], 't', { notch: 1 }), { o: '#1c0e06', d: '#120905', t: '#3a2418' });
+
+// ---------- CHICHA: colores fosforescentes de afiche chicha sobre negro (una paleta por sección del menú) ----------
+// [base, luz, sombra]; cada color sale como marco de panel (frame-<c>), botón lleno (btn-<c>), botón de línea (btnl-<c>)
+// y marquito chico para avisos del HUD (hud-<c>). El marco lleva un segundo filete de color contrastante (PAR).
+const CHICHA = {
+  pink:    ['#ff2e88', '#ff9ccb', '#b0145a'],
+  magenta: ['#e83cff', '#f4a6ff', '#9414b0'],
+  purple:  ['#9d55ff', '#d2b0ff', '#5e22c0'],
+  blue:    ['#3d7bff', '#a8c4ff', '#1d46b0'],
+  cyan:    ['#19d3e6', '#a6f4fb', '#0a8a99'],
+  green:   ['#1fe07a', '#9affc6', '#0f9a50'],
+  lime:    ['#b8f02a', '#e4ffa0', '#6f9a0a'],
+  yellow:  ['#ffe500', '#fff7a6', '#b89f00'],
+  orange:  ['#ff7a1a', '#ffc08a', '#b8500a'],
+  red:     ['#ff3045', '#ffa4ae', '#a8101f'],
+  off:     ['#6d6878', '#a8a2b4', '#45414e'],
+};
+const PAR = { pink: 'yellow', magenta: 'yellow', purple: 'green', blue: 'yellow', cyan: 'pink', green: 'pink', lime: 'magenta', yellow: 'pink', orange: 'cyan', red: 'yellow', off: 'off' };
+const NOCHE = '#150c1c';   // fondo de afiche: negro morado
+for (const c of Object.keys(CHICHA)) {
+  const [b, h, d] = CHICHA[c], s = CHICHA[PAR[c]][0];
+  out['frame-' + c] = svg(frame(16, ['o', 'hb', 'bd', 'o', 's', 'k'], 'k', { notch: 2 }), { o: '#000000', h, b, d, s, k: NOCHE + '@0.96' });
+  out['btn-' + c] = svg(frame(12, ['o', 'hd', 'bd', 'b'], 'b', { notch: 1 }), { o: '#000000', h, b, d });
+  out['btnl-' + c] = svg(frame(12, ['o', 'bd', 'k', 'k'], 'k', { notch: 1 }), { o: '#000000', b, d, k: '#1d1026@0.94' });
+  out['hud-' + c] = svg(frame(10, ['o', 'b', 'o'], 'k', { notch: 1 }), { o: '#000000', b, k: NOCHE + '@0.84' });
+}
+// casillas de afiche: hundidas y oscuras, con filete morado; la elegida en amarillo con borde rosado
+out['slot-noche'] = svg(frame(9, ['o', 'dh', 'k'], 'k', { notch: 1 }), { o: '#000000', d: '#0a0510', h: '#4a2a66', k: '#24142f@0.95' });
+out['slot-noche-sel'] = svg(frame(9, ['o', 'p', 'y'], 'k', { notch: 1 }), { o: '#000000', p: '#ff2e88', y: '#ffe500', k: '#3a1a40@0.95' });
+// tejido andino (aguayo): rombos escalonados sobre franja roja, filetes de colores arriba y abajo. 12×9, se repite en x
+out['tejido'] = svg([
+  'oooooooooooo',
+  'gggggggggggg',
+  'rrryrrrrrcrr',
+  'rryPyrrrcYcr',
+  'ryPkPyrcYkYc',
+  'rryPyrrrcYcr',
+  'rrryrrrrrcrr',
+  'mmmmmmmmmmmm',
+  'oooooooooooo',
+], { o: '#000000', g: '#1fe07a', r: '#d81e2c', y: '#ffe500', P: '#ff2e88', k: '#150c1c', c: '#19d3e6', Y: '#ffe500', m: '#ff7a1a' });
 
 // ---------- corazones (Terraria): lleno, vacío y rastro de daño; celda 7×6 ----------
 const HEART = [
@@ -103,15 +126,7 @@ out['arrow'] = svg([
   'oybo..',
   'obo...',
   'oo....',
-], { o: '#2b1408', y: '#ffe27a', b: '#e09a2a' });
-// diamante pequeño para separar texto (5×5)
-out['gem'] = svg([
-  '..o..',
-  '.oyo.',
-  'oyybo',
-  '.obo.',
-  '..o..',
-], { o: '#2b1408', y: '#ffe27a', b: '#d9902a' });
+], { o: '#000000', y: '#ffe500', b: '#ff2e88' });
 
 // ---------- nubes y horizonte para el título ----------
 out['cloud'] = svg([

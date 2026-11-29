@@ -152,7 +152,7 @@
   var selfIgnore = false;
   function collide(x, y, r) { var W = ACH.world; if (!W || !fn(W, 'collideCircle')) return false; selfIgnore = true; syncBody(); try { return !!W.collideCircle(x, y, r); } catch (e) { return false; } finally { selfIgnore = false; syncBody(); } }
   function shake(a, t) { if (ACH.fx && fn(ACH.fx, 'shake')) { try { ACH.fx.shake(a, t); } catch (e) { /* nada */ } } }
-  function easyMode() { try { return !!(ACH.dif && fn(ACH.dif, 'get') && ACH.dif.get() === 'tranqui'); } catch (e) { return false; } }
+  function easyMode() { try { return !!(ACH.dif && fn(ACH.dif, 'get') && (ACH.dif.get() === 'tranqui' || ACH.dif.get() === 'papaya')); } catch (e) { return false; } }
   function flag(k, v) {
     var P = ACH.partida; if (!P || !fn(P, 'flag')) return false;
     try { return v === undefined ? !!P.flag(k) : P.flag(k, v); } catch (e) { return false; }
@@ -780,7 +780,7 @@
     if (J.stunT > 0 || J.airT > 0) mul *= K.mul;
     if (J.voz && !(J.stunT > 0 || J.slipT > 0)) mul *= K.vozMul;   // «se luce»: la coraza de la Voz de Oro (la rompe el contrapunto)
     mul = Math.min(K.mulCap, mul);
-    var dd = dmg * mul;
+    var dd = dmg * mul * (function () { var D = window.ACH && ACH.dif, m = D && typeof D.bossDmgMul === 'function' ? +D.bossDmgMul() : 1; return m > 0 && isFinite(m) ? m : 1; })();   // v0.16 PAPAYA: golpes ×2 al jefe (después del tope de multiplicadores)
     J.hp = Math.max(0, J.hp - dd); J.hurtT = 0.18; J.hits++;
     if (!J.firstHit) { J.firstHit = true; toast(TXT.firstHit); }
     sfx('br.jefe.duele', { x: J.x, y: J.y, hp: J.hp, src: tag, aTiempo: onT });

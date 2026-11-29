@@ -5,22 +5,27 @@
    - zHpBonus(z): entities.js lo suma una vez al primer paso del zombie (así vale aunque otro módulo fije z.hp después de makeZombie).
    - foodMul(): inventario.js lo usa al soltar botín del mundo (zombies, basura, carretillas): cada comida o curación se queda con esa probabilidad.
    - canEnterBase(G): game.js (goBase) — bloquea con jefe en pelea o zombie persiguiendo a ≤ 140 px, en todos los modos.
-   - camaCura(G) / usarCama(G): base.js (la cama) — Tranqui siempre; Achorado y Bravazo, una vez por nivel (página + nivel).
+   - camaCura(G) / usarCama(G): base.js (la cama) — Papaya y Tranqui siempre; Achorado y Bravazo, una vez por nivel (página + nivel).
+   - v0.16 PAPAYA: popMul() (mitad de zombis comunes: cullStart al cargar + tope de reaparición), zDmgMul() (golpes ×1,5 a zombis),
+     bossDmgMul() (golpes ×2 a jefes: la vida y las fases no cambian, solo caen en la mitad de golpes), dmgMul() 0,5.
    - onDeath(G): game.js justo al morir — saca sencillos y comida/curación de la mochila a la bolsa (ACH.inv.setDeathBag).
    No depende de otros módulos al cargar: todo se lee al llamar. */
 (function () {
   'use strict';
   var ACH = window.ACH = window.ACH || {};
   var KEY = 'achorado.opciones.v1';
-  var MODOS = ['tranqui', 'achorado', 'bravazo'];
-  var NOMBRE = { tranqui: 'TRANQUI', achorado: 'ACHORADO', bravazo: 'BRAVAZO' };
+  var MODOS = ['papaya', 'tranqui', 'achorado', 'bravazo'];   // v0.16: PAPAYA («está papaya» = está facilísimo), más fácil que Tranqui
+  var NOMBRE = { papaya: 'PAPAYA', tranqui: 'TRANQUI', achorado: 'ACHORADO', bravazo: 'BRAVAZO' };
   var DESC = {
+    papaya: 'Está papaya: menos zombis, pegan la mitad, caen más rápido, los jefes aguantan la mitad, la cama siempre cura y al morir no pierdes nada.',
     tranqui: 'Para pasear: el daño normal, la cama siempre cura y al morir no pierdes nada.',
     achorado: 'Como debe ser: los muertos pegan más fuerte y al morir se te cae la mitad de la bolsa.',
     bravazo: 'Solo para bravos: pegan durísimo, aguantan un golpe más, hay menos comida y al morir lo pierdes todo.'
   };
-  var DMG = { tranqui: 1.0, achorado: 1.3, bravazo: 1.6 };
-  var LOSE = { tranqui: 0, achorado: 0.5, bravazo: 1 };
+  var DMG = { papaya: 0.5, tranqui: 1.0, achorado: 1.3, bravazo: 1.6 };
+  var LOSE = { papaya: 0, tranqui: 0, achorado: 0.5, bravazo: 1 };
+  // v0.16 PAPAYA: población (fracción de zombis comunes que quedan al cargar un nivel y tope de reaparición), daño a zombis y a jefes
+  var POP = { papaya: 0.5 }, ZDMG = { papaya: 1.5 }, BOSSDMG = { papaya: 2 };
   var CHASE_R = 140;
   var MSG = {
     jefe: '¡Con la jefa encima no hay cuarto que valga!',
@@ -60,6 +65,43 @@
     if (z.boss || z.jefe || z.swarm || z.enjambre || z.dumpling || z.social || z.noDifHp || z.dronBoss || z.presi) return 0;
     return 1;
   }
+
+  /* ---------------- v0.16 PAPAYA: menos zombis y más fáciles de tumbar ---------------- */
+  function popMul() { return POP[get()] || 1; }
+  function zDmgMul() { return ZDMG[get()] || 1; }
+  function bossDmgMul() { return BOSSDMG[get()] || 1; }
+  function isBoss(z) { return !!(z && (z.boss || z.jefe || z.dronBoss || z.presi)); }
+  // Solo la población común del nivel: nada con guion (jefes, músicos y grupos sociales, parejas, el poeta del cuaderno, trabajadores,
+  // locales, carretillas con botín, el escolar de la resortera, refuerzos…). Los que llegan después (emboscadas, refuerzos) no se tocan.
+  var KEEP = ['boss', 'jefe', 'dronBoss', 'presi', 'social', 'noDifHp', 'swarm', 'enjambre', 'dumpling', 'sling', 'lootCart', 'fromCart', 'trab',
+    'cvLocal', 'grp', 'calm', 'ret', 'brMark', 'refuerzo', 'mamb', 'luchoF', 'gbMancha', 'noLoot', 'noCull'];
+  function cullable(z) {
+    if (!z || z.state === 'muerto' || !(z.hp > 0)) return false;
+    for (var i = 0; i < KEEP.length; i++) if (z[KEEP[i]]) return false;
+    var t = String(z.type || '') + ' ' + String(z.skin || '');
+    return !/novi[oa]|pareja|poetaRojo|jefe|jefa|chef|jaranon|presidenta|chofer/i.test(t);
+  }
+  var cullPending = false;
+  // entities.js la llama al empezar cada paso de zombis: la primera vez después de cargar un nivel quita (en silencio) la mitad
+  // de la población común, repartida (uno sí, uno no en el orden de aparición), y la marca muerta por si un módulo guarda referencias.
+  function cullStart(G) {
+    if (!cullPending || !G || !G.zombies || !G.zombies.length) return 0;
+    cullPending = false;
+    var keep = popMul(); if (keep >= 1) return 0;
+    var Z = G.zombies, cand = [], i, n = 0;
+    for (i = 0; i < Z.length; i++) if (cullable(Z[i])) cand.push(Z[i]);
+    var drop = Math.round(cand.length * (1 - keep)), step = cand.length / Math.max(1, drop);
+    for (i = 0; i < drop; i++) {
+      var z = cand[Math.min(cand.length - 1, Math.floor(i * step))];
+      if (!z || z._culled) continue;
+      z._culled = true; z.hp = 0; z.state = 'muerto'; z.deadT = 1e6; z.noLoot = true;
+      var k = Z.indexOf(z); if (k >= 0) { Z.splice(k, 1); n++; }
+    }
+    return n;
+  }
+  ACH.levelHooks = ACH.levelHooks || [];
+  function armCull() { cullPending = true; }
+  ACH.levelHooks.push(armCull);
 
   /* ---------------- El cuarto: ¿se puede entrar? ---------------- */
   var JEFA_ON = { tutorial: 1, yendo: 1, pelea: 1, muriendo: 1 }, CHEF_ON = { entrada: 1, pelea: 1, muriendo: 1 }, JARANON_ON = { entrada: 1, pelea: 1, muriendo: 1 };
@@ -102,8 +144,9 @@
   /* ---------------- La cama ---------------- */
   function page() { var N = ACH.nivel; return (N && N.id) || 'main'; }
   function camaKey(G) { var W = ACH.world; return page() + ':' + ((W && W.id) || page()); }
-  function camaCura(G) { return get() === 'tranqui' || !camas[camaKey(G)]; }
-  function usarCama(G) { if (get() !== 'tranqui') camas[camaKey(G)] = true; }
+  function easy() { var m = get(); return m === 'tranqui' || m === 'papaya'; }
+  function camaCura(G) { return easy() || !camas[camaKey(G)]; }
+  function usarCama(G) { if (!easy()) camas[camaKey(G)] = true; }
 
   /* ---------------- Al morir: la bolsa ---------------- */
   function isLoss(id, d) { return id === 'sencillo' || !!(d && d.use && d.use.hp > 0); }
@@ -136,7 +179,7 @@
 
   ACH.dif = {
     MODOS: MODOS, get: get, set: set, nombre: nombre, desc: desc,
-    dmgMul: dmgMul, zHpBonus: zHpBonus, foodMul: foodMul,
+    dmgMul: dmgMul, zHpBonus: zHpBonus, foodMul: foodMul, easy: easy, popMul: popMul, zDmgMul: zDmgMul, bossDmgMul: bossDmgMul, isBoss: isBoss, cullStart: cullStart, armCull: armCull,
     canEnterBase: canEnterBase, bossFight: bossFight, chased: chased, camaCura: camaCura, usarCama: usarCama, MSG: MSG,
     onDeath: onDeath, state: state, restore: restore, resetRun: resetRun
   };

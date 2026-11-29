@@ -94,7 +94,7 @@
   /* ---------------- v0.13: selector DIFICULTAD ◀ ACHORADO ▶ (panel lateral, con ACH.dif; respaldo ACH.difUI de partida.js) ---------------- */
   var difEl = null;
   function DU() { return ACH.difUI || null; }
-  function difModes() { var m = ACH.dif && ACH.dif.MODOS; if (m && m.length) return m; var u = DU(); return u ? u.modos() : ['tranqui', 'achorado', 'bravazo']; }
+  function difModes() { var m = ACH.dif && ACH.dif.MODOS; if (m && m.length) return m; var u = DU(); return u ? u.modos() : ['papaya', 'tranqui', 'achorado', 'bravazo']; }
   function difCur() { var m = call(ACH.dif, 'get'); if (difModes().indexOf(m) < 0) { var u = DU(); m = u ? u.get() : 'achorado'; } return difModes().indexOf(m) >= 0 ? m : 'achorado'; }
   function difName(m) { return call(ACH.dif, 'nombre', m) || (DU() ? DU().nombre(m) : String(m).toUpperCase()); }
   function difDesc(m) { return call(ACH.dif, 'desc', m) || (DU() ? DU().desc(m) : ''); }
@@ -238,7 +238,10 @@
     if (view === 'controles') {
       el('p', 'pz-kick', box, 'CONTROLES');
       var ul = el('div', 'pz-keys', box);
-      CONTROLES.concat(controls).forEach(function (c) { var r = el('div', 'pz-key', ul); el('b', null, r, keysTxt(c[0])); el('span', null, r, c[1]); });
+      var pad = !!(ACH.mando && ACH.mando.active && ACH.mando.active());   // v0.17: con control, la leyenda del control
+      if (pad) ACH.mando.legend().forEach(function (c) { var r = el('div', 'pz-key', ul); el('b', null, r, c[0]); el('span', null, r, c[1]); });
+      else CONTROLES.concat(controls).forEach(function (c) { var r = el('div', 'pz-key', ul); el('b', null, r, keysTxt(c[0])); el('span', null, r, c[1]); });
+      if (pad) el('p', 'pz-note', box, 'Control de Xbox, PlayStation, Switch y similares. Toca el teclado para ver sus teclas.');
       if (remapped()) el('p', 'pz-note', box, 'Tienes teclas cambiadas: mira OPCIONES ▸ TECLAS.');
       if (ACH.touch && ACH.touch.on) el('p', 'pz-note', box, 'En el celu: joystick a la izquierda, botones a la derecha, ❚❚ para este menú.');
       btn('◀ VOLVER', function () { go('menu'); }, true, 'alt');

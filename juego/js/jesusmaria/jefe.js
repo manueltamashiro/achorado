@@ -208,7 +208,7 @@
   function hittable() { return J.state === 'pelea' && !J.dead; }
   function damage(G, dmg, x, y, src) {
     if (!hittable() || !(dmg > 0)) return 0;
-    var m = J.dizzyT > 0 ? 1.5 : 1;
+    var m = (J.dizzyT > 0 ? 1.5 : 1) * (function () { var D = window.ACH && ACH.dif, m = D && typeof D.bossDmgMul === 'function' ? +D.bossDmgMul() : 1; return m > 0 && isFinite(m) ? m : 1; })();   // v0.16 PAPAYA: golpes ×2 al jefe
     J.hp -= dmg * m; J.hurtT = 0.12; flashBar(); syncBar();
     addText(m > 1 ? (SUB === 2 ? '¡MAREADO!' : '¡MAREADA!') : '-' + Math.round(dmg * m * 10) / 10, J.x + rand(-8, 8), J.y - 64, m > 1 ? '#3ad6ff' : '#ffe500');
     sfx('hit.zombie', { x: J.x, y: J.y });

@@ -44,10 +44,15 @@ La clínica sale **bien parada** (sus médicos trabajaban contra la plaga); nada
 
 ## 2. Los mapas (orden real compactado; trazado de calles del juego)
 ### Subnivel 1 — 150 × 64 tiles
-Jr. Estados Unidos (inicio, oeste) → **portón del colegio** → patio con losa deportiva, pabellones, la **capilla** (Fray Timoteo) →
-puerta del fondo → **Av. Horacio Urteaga** → la **feria en la explanada del Campo de Marte** (frutas y verduras al oeste, Concha Acústica
-al norte, cachina en el medio) → reja con una sola entrada → **plaza de la Reina de la Feria** (jefa).
-Puntos de control: inicio · patio · feria · jefe.
+Jr. Estados Unidos (inicio, oeste) → **portón del colegio** → patio con losa deportiva, pabellones y la **Parroquia San Antonio de Padua**
+(concreto brutalista de Roberto Wakeham, 1967, vitrales de Winternitz, escultura en el atrio; Fray Timoteo) → puerta del fondo →
+**Av. Horacio Urteaga** → el **Mercado San José** (real: entre Arnaldo Márquez, República Dominicana y Horacio Urteaga), dibujado como un
+mercado limeño típico: edificio techado con calamina y tragaluces (el techo se aparta al entrar), **puestos fijos numerados en filas con
+pasadizos angostos** (frutas, verduras, papas, carnes, pollos, pescado, abarrotes, flores, plásticos, cachina, ropa; algunos con la persiana
+bajada), un pasadizo principal más ancho, la **galería de tienditas** al norte (cachina, ropa, celulares, zapatería, discos, relojería…), la
+zona de jugos y menú, y puertas a Urteaga, al sur y al **patio de carga** del este → reja con una sola entrada → la **plaza de la Reina de la
+Feria** (jefa). Al norte del mercado, el Jr. República Dominicana.
+Puntos de control: inicio · patio · mercado · jefe.
 
 ### Subnivel 2 — 160 × 70 tiles
 **Residencial San Felipe** (rehecha el 2026-11-28 según ArchDaily «Architecture Classics» y la revista Limaq): **4 torres de ~14 pisos en H**
@@ -80,9 +85,9 @@ kioskos en el jirón; cebras; faroles, palmeras, flores y bancas alrededor de la
 ## 4. Sobrevivientes y datos (todos de la investigación)
 | Subnivel | Quién | Dónde | Datos | Tienda |
 |---|---|---|---|---|
-| 1 | **Fray Timoteo** | capilla del colegio | 6 (colegio, San Antonio, creación del distrito) | — |
-| 1 | **Doña Etelvina**, casera | feria, frutas | 6 (ferias del Campo de Marte, papa, frutas nativas) | mandarina 1, jugo surtido 3, papa rellena 3, choclo con queso 3 |
-| 1 | **Don Pancho**, cachinero | feria, cachina | 6 (Campo de Marte, hipódromo de Santa Beatriz, límites, ley) | cuerdas 2, curitas 2, piedras 1, botella 1, gaseosa 2 |
+| 1 | **Fray Timoteo** | frente a la parroquia | 7 (colegio, San Antonio, creación del distrito, la parroquia de Wakeham) | — |
+| 1 | **Doña Etelvina**, casera | Mercado San José, pasadizo de las frutas | 6 (el Mercado San José, papa, frutas nativas) | mandarina 1, jugo surtido 3, papa rellena 3, choclo con queso 3 |
+| 1 | **Don Pancho**, cachinero | galería del mercado | 6 (Campo de Marte, hipódromo de Santa Beatriz, límites, ley) | cuerdas 2, curitas 2, piedras 1, botella 1, gaseosa 2 |
 | 2 | **Don Aurelio** | junto a la pista ovalada | 6 (Hipódromo de San Felipe) | — |
 | 2 | **Doña Gladys**, portera | Torre 3 | 6 (Residencial San Felipe) | papa rellena 3, pan con chicharrón 3, gaseosa 2, mandarina 1 |
 | 2 | **Enfermera Marisol** | hall de la clínica | 4 (la clínica) | suero 4, curitas 2, agua 1, emoliente 2 |
