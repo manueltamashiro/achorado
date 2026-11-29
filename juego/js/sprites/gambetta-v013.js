@@ -5,7 +5,6 @@
      ACH.sprites.gb.chofer(pose, f) la combi zombi de El Chofer (de costado, mira al este; ancla = centro de las llantas). pose: move · aviso · stun · hurt · dead
      ACH.sprites.gb.calamina(open)  las calaminas que tapan la escalera (64×34, ancla abajo a la izquierda)
      ACH.sprites.gb.escalera()      la escalera improvisada a la azotea sur (14×34, ancla abajo al centro)
-     ACH.sprites.gb.combiInterior(w, h)  el interior de la combi del prólogo (fondo)
      ACH.sprites.gb.pasajero(kind, f, zombi) pasajeros del prólogo, sentados o de pie (20×30)
    Retratos: envuelve ACH.retratos.draw para los personajes nuevos (charo, eusebio, fosforito, lucho, chofer, vecina): 48×48 pixelado a 96×96,
    con boca 0/1/2 y ojos abiertos/medio/cerrados. ACH.retratos.NOMBRES = {quien: 'NOMBRE'} (dialogo.js lo lee para el rótulo). */
@@ -295,48 +294,9 @@
   }
 
   /* ---------------- Prólogo: interior de la combi y pasajeros ---------------- */
-  var icache = {};
-  function combiInterior(w, h) {
-    var k = w + 'x' + h; if (icache[k]) return icache[k];
-    var c = cv(w, h), g = c.getContext('2d');
-    // afuera: la Gambetta que pasa (cielo panza de burro)
-    g.fillStyle = '#9ea2a3'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#8a8e8e'; for (var bx = 0; bx < w; bx += 46) g.fillRect(bx, 40 + (bx % 3) * 4, 38, 40);
-    // carrocería: techo, ventanas, piso
-    var top = 30, win0 = 44, win1 = 92, floor0 = 150, floorY = h - 40;
-    g.fillStyle = '#d8d0b0'; g.fillRect(0, 0, w, top);                     // techo interior crema
-    g.fillStyle = '#c8bc98'; g.fillRect(0, top - 4, w, 4);
-    g.fillStyle = '#ece4c4'; for (var lx = 30; lx < w; lx += 90) g.fillRect(lx, 8, 30, 5);   // fluorescentes
-    g.fillStyle = '#b8b098'; g.fillRect(0, top, w, win0 - top);
-    for (var wx = 12; wx < w - 40; wx += 74) {                             // ventanas con la ciudad gris detrás
-      g.fillStyle = 'rgba(160,170,172,0.55)'; g.fillRect(wx, win0, 62, win1 - win0);
-      g.fillStyle = '#6a6e70'; g.fillRect(wx, win0, 62, 2); g.fillRect(wx, win1 - 2, 62, 2);
-      g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(wx + 6, win0 + 6, 2, 30); g.fillRect(wx + 10, win0 + 6, 1, 20);
-    }
-    g.fillStyle = '#b8b098'; g.fillRect(0, win1, w, floor0 - win1);
-    // stickers y letreros de combi (sin marcas)
-    g.fillStyle = '#c23a3a'; g.fillRect(40, win1 + 6, 46, 9); g.fillStyle = '#f0e8d0'; g.fillRect(43, win1 + 9, 40, 3);
-    g.fillStyle = '#2a6a9a'; g.fillRect(200, win1 + 6, 30, 12); g.fillStyle = '#ffe500'; g.fillRect(204, win1 + 9, 22, 2); g.fillRect(204, win1 + 13, 14, 2);
-    g.fillStyle = '#e86aa0'; g.fillRect(330, win1 + 5, 20, 14); g.fillStyle = '#f0e8d0'; g.fillRect(333, win1 + 9, 14, 2);
-    // pasamanos
-    g.fillStyle = '#a8a8a8'; g.fillRect(0, top + 2, w, 2);
-    for (var hx = 20; hx < w; hx += 38) { g.fillRect(hx, top + 4, 1, 10); g.fillStyle = '#c23a74'; g.fillRect(hx - 2, top + 13, 5, 4); g.fillStyle = '#a8a8a8'; }
-    // piso: jebe acanalado
-    g.fillStyle = '#4a4a4e'; g.fillRect(0, floor0, w, h - floor0);
-    g.fillStyle = '#3a3a3e'; for (var fy = floor0 + 3; fy < h; fy += 4) g.fillRect(0, fy, w, 1);
-    // asientos (respaldo arriba y abajo del pasillo)
-    function seat(x, y) { g.fillStyle = '#6a2a2a'; g.fillRect(x, y, 26, 14); g.fillStyle = '#8a3a34'; g.fillRect(x + 2, y + 2, 22, 5); g.fillStyle = '#3a3a3e'; g.fillRect(x + 4, y + 14, 3, 6); g.fillRect(x + 19, y + 14, 3, 6); }
-    for (var sx = 60; sx < w - 60; sx += 56) { seat(sx, floor0 - 18); seat(sx, h - 22); }
-    // puerta trasera (izquierda) y adelante el chofer (derecha)
-    g.fillStyle = '#5a5a5e'; g.fillRect(0, top, 14, h - top); g.fillStyle = '#7a7a7e'; g.fillRect(2, win0, 10, 60); g.fillStyle = '#c23a3a'; g.fillRect(3, win0 + 64, 8, 5);
-    g.fillStyle = '#2a2a30'; g.fillRect(w - 30, top, 30, h - top); g.fillStyle = '#5a5a60'; g.fillRect(w - 26, win0, 22, 40);
-    g.fillStyle = '#1c1a20'; g.beginPath(); g.arc(w - 18, floor0 - 4, 9, 0, Math.PI * 2); g.fill(); g.fillStyle = '#4a4a50'; g.fillRect(w - 19, floor0 - 12, 2, 16);
-    c.floor0 = floor0; c.floorY = floorY; c.top = top;
-    return (icache[k] = c);
-  }
   var PAX = { celular: { skin: '#b88a6a', shirt: '#5a6a8a', hair: '#2a2420' }, duerme: { skin: '#9a6a4c', shirt: '#8a6a4a', hair: '#3a3a36' },
     audifonos: { skin: '#c49270', shirt: '#3a7a5a', hair: '#1b1b1b' }, tose: { skin: '#a8866a', shirt: '#7a7a6a', hair: '#8c8680' },
-    lucho: { skin: '#b98a6a', shirt: '#7a8a9a', hair: '#2c2c2a' } };
+    lucho: { skin: '#b98a6a', shirt: '#7a8a9a', hair: '#2c2c2a' }, senora: { skin: '#b07a5a', shirt: '#9a5a7a', hair: '#3a2a26' } };
   var pxc = {};
   function pasajero(kind, f, zombi) {
     var k = kind + (f | 0) % 2 + (zombi ? 'z' : '');
@@ -347,6 +307,7 @@
     if (zombi) { P.rect(3, 12, 2, 3, o.shirt); P.rect(15, 12, 2, 3, o.shirt); P.rect(1, 12 + bob, 3, 2, sk); P.rect(16, 13 - bob, 3, 2, sk); }   // brazos estirados
     else { P.rect(3, 12 + bob, 2, 8, o.shirt); P.rect(15, 12 + bob, 2, 8, o.shirt); }
     if (kind === 'celular' && !zombi) { P.rect(8, 15, 3, 4, '#1c1c22'); P.set(9, 16, '#8ac8e8'); }
+    if (kind === 'senora') { P.rect(5, 11 + bob, 10, 2, '#c8b8a0'); P.ell(10, 1 + bob, 2.6, 2, o.hair); }   // chompa con cuello y moño
     if (kind === 'lucho') { P.line(5, 12, 14, 20, '#6a4a2a'); P.rect(12, 18, 4, 3, '#6a4a2a'); }   // canguro de las monedas
     P.ell(10, 6 + bob, 4.2, 4.6, sk);
     P.ell(10, 3 + bob, 4.6, 2.4, o.hair, function (x, y) { return y <= 4 + bob; });
@@ -359,6 +320,6 @@
     return (pxc[k] = c);
   }
 
-  S.gb = { npc: npc, chofer: chofer, choferSet: choferSet, calamina: calamina, escalera: escalera, combiInterior: combiInterior, pasajero: pasajero,
+  S.gb = { npc: npc, chofer: chofer, choferSet: choferSet, calamina: calamina, escalera: escalera, pasajero: pasajero,
     portrait: portraitCached, PJ: PJ, NOMBRES: NOMBRES };
 })();
