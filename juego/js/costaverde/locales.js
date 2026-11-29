@@ -92,20 +92,31 @@
       G.zombies.push(z);
     });
   }
+  // v0.17 (puertas.js): entrar y salir con transición (camina a la puerta, iris, cartel con el nombre); sin puertas.js, el corte de siempre
   function enter(G, r) {
-    S.inRoom = r; S.fade = 0.35;
+    var P = ACH.puertas;
+    if (P && P.go && r.door && !P.active()) { P.go(G, { from: r.door, walk: [0, -4], out: [0, -10], name: r.name, sub: S.entered[r.q.id] ? '' : 'LARCOMAR', onMid: function () { enterNow(G, r, true); } }); return; }
+    enterNow(G, r, false);
+  }
+  function exit(G, r) {
+    var P = ACH.puertas, a = abs(r, r.d.exit);
+    if (P && P.go && !P.active()) { P.go(G, { from: a, walk: [0, 4], out: [0, 10], name: 'LARCOMAR', sub: 'LA TERRAZA', onMid: function () { exitNow(G, r, true); } }); return; }
+    exitNow(G, r, false);
+  }
+  function enterNow(G, r, smooth) {
+    S.inRoom = r; S.fade = smooth ? 0 : 0.35;
     var a = abs(r, r.d.entry); place(G, a.x, a.y);
-    sfx('door', { x: a.x, y: a.y });
+    if (!smooth) sfx('door', { x: a.x, y: a.y });
     if (!S.entered[r.q.id]) {
       S.entered[r.q.id] = true; flag('local.' + r.q.id, true);
       spawnZs(G, r);
       toast(r.d.hello);
     } else toast(r.name);
   }
-  function exit(G, r) {
-    S.inRoom = null; S.fade = 0.35;
+  function exitNow(G, r, smooth) {
+    S.inRoom = null; S.fade = smooth ? 0 : 0.35;
     if (r.door) place(G, r.door.x, r.door.y + 12);
-    sfx('door', { x: G.player.x, y: G.player.y });
+    if (!smooth) sfx('door', { x: G.player.x, y: G.player.y });
   }
   function loot(G, r, n) {
     var L = r.d.loot[n], k = r.q.id + '.' + n; if (S.done[k]) return;
@@ -165,6 +176,11 @@
     var p = G.player; if (!p) return;
     if (S.fade > 0) S.fade -= dt;
     var r = roomOf(p); if (S.inRoom !== r) S.inRoom = r;   // reaparecer afuera, debug, etc.
+    var PU = ACH.puertas;   // v0.17: caminar contra la puerta también entra (y contra la salida, sale)
+    if (PU && PU.walkIn) {
+      if (!r) S.rooms.forEach(function (q) { if (q.door && PU.walkIn(G, 'in.' + q.q.id, q.door.x, q.door.y + 6, -1, 12)) enter(G, q); });
+      else { var ea = abs(r, r.d.exit); if (PU.walkIn(G, 'out.' + r.q.id, ea.x, ea.y - 4, 1, 14)) exit(G, r); }
+    }
     if (!S.said && p.y > 34 * T && !r) { S.said = true; var chefViejo = false; try { chefViejo = !!(ACH.cv && ACH.cv.flag && ACH.cv.flag('chef')); } catch (e0) { /* nada */ }   // QA-2: CONTINUAR con el chef vencido no pisa el objetivo «tírate en parapente»
       if (!chefViejo) try { if (ACH.objetivo && ACH.objetivo.set) ACH.objetivo.set('Baja por Larcomar hasta el chifa · E en los locales abiertos'); } catch (e) { /* nada */ } }
   }

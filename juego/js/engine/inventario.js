@@ -134,7 +134,7 @@
     }
     if (count(id) > before) {
       dirty = true;
-      if (before === 0 && d.use && quickIndex(id) < 0) {   // el primer consumible nuevo se asigna solo a la primera casilla rápida libre
+      if (before === 0 && d.use && !d.noQuick && quickIndex(id) < 0) {   // v0.17: noQuick (armadura, pilas) no se asigna sola   // el primer consumible nuevo se asigna solo a la primera casilla rápida libre
         var f = quick.indexOf(null); if (f >= 0) quick[f] = id;
       }
     }
@@ -413,6 +413,7 @@
     // v0.8: de noche la Inca Kola es más común; la Cola Inglesa es rara (5 %)
     if (nightOn() && Math.random() < CFG.nightGaseosa && !out.some(function (o) { return o.id === 'gaseosa'; })) out.push({ id: 'gaseosa', n: 1 });
     if (Math.random() < CFG.colaLoot) out.push({ id: 'colaInglesa', n: 1 });
+    if (DEFS.pilas && Math.random() < (nightOn() ? 0.10 : 0.05)) out.push({ id: 'pilas', n: 1 });   // v0.17: pilas para la linterna
     return out;
   }
   function dropFor(z) {
@@ -884,8 +885,10 @@
     }
     var furn = !!furniture(r.out.id);
     if (furn && !(ACH.base && typeof ACH.base.give === 'function')) ok = false;
-    return { id: r.id, out: r.out.id, n: r.out.n || 1, name: outName(r.out.id), furniture: furn, canCraft: ok, parts: parts, missing: miss,
-      missText: miss.length ? 'TE FALTA: ' + miss.join(', ') : (furn && !(ACH.base && ACH.base.give) ? 'Primero consigue un cuarto' : '') };
+    var mt = miss.length ? 'TE FALTA: ' + miss.join(', ') : (furn && !(ACH.base && ACH.base.give) ? 'Primero consigue un cuarto' : '');
+    if (r.banco) { mt = (miss.length ? mt + ' · ' : '') + 'SE ARMA EN LA MESA DE TRABAJO (H)'; ok = false; }   // v0.17: solo en el cuarto (equipo.js; allí también cuentan los baúles)
+    return { id: r.id, out: r.out.id, n: r.out.n || 1, name: r.name || outName(r.out.id), furniture: furn, banco: !!r.banco, canCraft: ok, parts: parts, missing: miss,
+      missText: mt };
   }
   function recById(rid) { var L = recipes(); for (var i = 0; i < L.length; i++) if (L[i].id === rid) return L[i]; return null; }
   function canCraft(rid) {
@@ -1009,7 +1012,7 @@
       rr.key = key;
       paint(rr.cv, recIcon(s.out));
       rr.n.textContent = (s.n > 1 ? s.n + ' ' : '') + s.name;
-      rr.tag.style.display = s.furniture ? '' : 'none';
+      rr.tag.style.display = s.furniture || s.banco ? '' : 'none'; rr.tag.textContent = s.banco ? 'MESA DE TRABAJO' : 'VA A TU CUARTO';
       rr.ing.innerHTML = '';
       s.parts.forEach(function (p) {
         var c = document.createElement('span'); c.className = p.ok ? 'ok' : 'no';
@@ -1022,7 +1025,7 @@
       rr.go.disabled = !s.canCraft;
     });
     var cur = recById(recSel);
-    if (el.recDesc) el.recDesc.textContent = cur ? outName(cur.out.id) + ': ' + (cur.desc || '') : '';
+    if (el.recDesc) el.recDesc.textContent = cur ? (cur.name || outName(cur.out.id)) + ': ' + (cur.desc || '') : '';
   }
   function selectRec(rid, quiet) {
     if (!recRows[rid] || rid === recSel) return;

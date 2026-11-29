@@ -1086,6 +1086,8 @@
         lmg.drawImage(hz, Math.round(zz.x - cx - hz.cx), Math.round(zz.y - 6 - cy - hz.cy));
       }
     }
+    var LH = ACH.lightHooks;   // v0.17: luces de otros módulos (la linterna): fn(lmg, G, cx, cy) en modo 'lighter'
+    if (LH && LH.length) for (var lh = 0; lh < LH.length; lh++) { try { LH[lh](lmg, G, cx, cy); } catch (eL) { if (!dhErr['l' + lh]) { dhErr['l' + lh] = 1; console.warn('[ACHORADO] lightHooks', eL); } } lmg.globalCompositeOperation = 'lighter'; }
     lmg.globalAlpha = 1; lmg.globalCompositeOperation = 'source-over';
     ctx.globalCompositeOperation = 'multiply';
     ctx.drawImage(lm, 0, 0);
