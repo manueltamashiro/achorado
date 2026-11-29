@@ -262,6 +262,8 @@
     '{a}. ¡Qué rico!': '{a}. Yum!',
     '{a}. ¡Shhh!': '{a}. Shhh!',
     'TE CAYÓ MAL, CAUSA. −{n} VIDA Y EMPACHO.': 'THAT DIDN\'T SIT WELL, PAL. −{n} HEALTH AND A BELLYACHE.',
+    'Gato acariciado': 'Cat petted',
+    'Gatos acariciados': 'Cats petted',
     'Sonido': 'Sound',
     'Saltar el diálogo': 'Skip dialogue',
     'botellas': 'bottles',

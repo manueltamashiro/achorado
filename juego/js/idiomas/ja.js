@@ -266,6 +266,8 @@
     '{a}. ¡Qué rico!': '{a}。うまい！',
     '{a}. ¡Shhh!': '{a}。シーッ！',
     'TE CAYÓ MAL, CAUSA. −{n} VIDA Y EMPACHO.': '腹を壊したぜ、相棒。体力−{n}、胃もたれ。',
+    'Gato acariciado': '猫をなでた',
+    'Gatos acariciados': '猫をなでた',
     'Sonido': 'サウンド',
     'Saltar el diálogo': '会話をスキップ',
     'botellas': 'ボトル',
