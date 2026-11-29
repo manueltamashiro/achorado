@@ -98,6 +98,8 @@
     if (!s || !/[A-Za-zÀ-ÿ]/.test(s)) return null;
     var r = lookCI(s); if (r != null) return r;
     r = tplMatch(s, depth); if (r != null) return r;
+    var pu = /^([\s\S]*[^.!?…:;,\s])([.!?…:;,]+)$/.exec(s);                                // 'cuerda.' → 'string.'
+    if (pu && depth < 4) { var bp = core(pu[1], depth + 1); if (bp != null) return bp + pu[2]; }
     var k = /^([+\-−×]?\d+(?:[.,]\d+)?\s*[%×x]?)\s+(\S[\s\S]*)$/.exec(s);          // '2 tablas', '+20 VIDA'
     if (k) { var n = lookCI(k[2]); if (n != null) return k[1] + ' ' + n; }
     if (depth < 3) {
