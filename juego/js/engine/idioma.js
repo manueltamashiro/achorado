@@ -98,20 +98,19 @@
     if (!s || !/[A-Za-zÀ-ÿ]/.test(s)) return null;
     var r = lookCI(s); if (r != null) return r;
     r = tplMatch(s, depth); if (r != null) return r;
-    var pu = /^([\s\S]*[^.!?…:;,\s])([.!?…:;,]+)$/.exec(s);                                // 'cuerda.' → 'string.'
-    if (pu && depth < 4) { var bp = core(pu[1], depth + 1); if (bp != null) return bp + pu[2]; }
     var k = /^([+\-−×]?\d+(?:[.,]\d+)?\s*[%×x]?)\s+(\S[\s\S]*)$/.exec(s);          // '2 tablas', '+20 VIDA'
     if (k) { var n = lookCI(k[2]); if (n != null) return k[1] + ' ' + n; }
     if (depth < 3) {
       var seps = [/(\s*·\s*)/, /(,\s+)/];
       for (var q = 0; q < seps.length; q++) {
         if (!seps[q].test(s)) continue;
-        var hit = false, parts = s.split(seps[q]).map(function (p, i) {
+        var hit = false, miss = false, parts = s.split(seps[q]).map(function (p, i) {
           if (i % 2 || !p) return p;
           var x = core(p, depth + 1); if (x != null) { hit = true; return x; }
+          if (/[A-Za-zÀ-ÿ]{2}/.test(p)) miss = true;
           return p;
         });
-        if (hit) return parts.join('');
+        if (hit && !(q === 1 && miss)) return parts.join('');   // listas con coma: solo si se tradujo cada elemento (si no, es prosa)
       }
     }
     var tn = /^(.*?[A-Za-zÀ-ÿ].*?)(\s+[+\-−×x]?\d[\d\/.,:%×]*(?:\s*(?:s|%|px|m))?)$/.exec(s);         // 'TABLAS 0/1', 'Vida máxima +10', 'SABOR 40'
@@ -120,6 +119,14 @@
     if (pr) { var hd = core(pr[1], depth + 1); if (hd != null) { var tl = core(pr[2].trim().slice(1, -1), depth + 1); return hd + (tl != null ? pr[2].replace(pr[2].trim(), '(' + tl + ')') : pr[2]); } }
     var lv = /^([^:]+?):\s+([\s\S]+)$/.exec(s);                                    // 'PAUSA CON P: SÍ'
     if (lv) { var a = lookCI(lv[1]); if (a != null) { var b = depth < 3 ? core(lv[2], depth + 1) : null; return a + (cur === 'ja' ? '：' : ': ') + (b == null ? lv[2] : b); } }
+    // al final (para no aceptar antes una traducción a medias): varias oraciones, una por una; y la puntuación final aparte
+    var sn = s.split(/([.!?…]+\s+)/);
+    if (sn.length > 2 && depth < 4) {
+      var okS = false, outS = sn.map(function (p, i) { if (i % 2 || !p) return p; var x = core(p, depth + 1); if (x != null) { okS = true; return x; } return p; });
+      if (okS) return outS.join('');
+    }
+    var pu = /^([\s\S]*[^.!?…:;,\s])([.!?…:;,]+)$/.exec(s);                                // 'cuerda.' → 'string.'
+    if (pu && depth < 4) { var bp = core(pu[1], depth + 1); if (bp != null) return bp + pu[2]; }
     return null;
   }
   function t(s, v) { if (s == null) return s; var r = cur === 'es' ? null : lookCI(String(s)); return fill(r == null ? s : r, v); }
