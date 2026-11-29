@@ -301,16 +301,28 @@ body.touch #qbar .qs i { left: 2px; }
 body.touch #qbar .qs b { right: 2px; }
 body.touch[data-state="dead"] #qbar, body.touch[data-state="intro"] #qbar, body.touch[data-state="paused"] #qbar { display: none; }   /* v0.13 verificación: en pausa con diálogo abierto (tcmode off) los casilleros tapaban los deslizadores */
 
-/* joystick flotante: aparece donde apoya el pulgar */
-#tcStick { position: absolute; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; display: none; pointer-events: none;
-  border: 3px dashed rgba(31, 224, 122, .7); background: radial-gradient(circle, rgba(19, 16, 21, .15) 0 40%, rgba(19, 16, 21, .45) 100%); }
-#tcStick.on { display: block; }
-#tcStick i { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%;
-  background: rgba(31, 224, 122, .55); border: 3px solid var(--yellow); box-shadow: 2px 2px 0 var(--pink); }
-#tcStick b { position: absolute; left: 50%; top: -24px; transform: translateX(-50%) rotate(-3deg); font: 400 12px var(--display); color: var(--yellow);
+/* joystick flotante: aparece donde apoya el pulgar; en reposo, una base tenue abajo a la izquierda (v0.17)
+   --R = radio (tactil.js, tamaño en la pausa); --a = ángulo de la flecha. Aro exterior (u) = zona de correr. */
+#tcStick { --R: 62px; --a: 0rad; position: absolute; width: calc(var(--R) * 2); height: calc(var(--R) * 2); margin: calc(var(--R) * -1) 0 0 calc(var(--R) * -1);
+  border-radius: 50%; display: none; pointer-events: none; box-sizing: border-box;
+  border: 3px solid rgba(31, 224, 122, .75); background: radial-gradient(circle, rgba(19, 16, 21, .12) 0 40%, rgba(19, 16, 21, .42) 100%); }
+body.touch[data-tcmode="play"] #tcStick, body.touch[data-tcmode="pro"] #tcStick { display: block; opacity: .28; transition: opacity .25s; }
+body.touch[data-tcmode="play"] #tcStick.on, body.touch[data-tcmode="pro"] #tcStick.on, #tcStick.on { display: block; opacity: 1; transition: none; }
+#tcStick i { position: absolute; left: 50%; top: 50%; width: calc(var(--R) * .9); height: calc(var(--R) * .9); margin: calc(var(--R) * -.45) 0 0 calc(var(--R) * -.45);
+  border-radius: 50%; background: rgba(31, 224, 122, .55); border: 3px solid var(--yellow); box-shadow: 2px 2px 0 var(--pink); box-sizing: border-box; z-index: 2; }
+#tcStick u { position: absolute; left: 50%; top: 50%; width: calc(var(--R) * 2.24); height: calc(var(--R) * 2.24); margin: calc(var(--R) * -1.12) 0 0 calc(var(--R) * -1.12);
+  border-radius: 50%; border: 2px dashed rgba(255, 46, 136, .55); box-sizing: border-box; display: none; }
+#tcStick.on u { display: block; }
+#tcStick em { position: absolute; left: 50%; top: 50%; width: 0; height: 0; display: none; transform: rotate(var(--a)) translateX(calc(var(--R) * 1.62 + 4px)); z-index: 3; }
+#tcStick em::before { content: ""; position: absolute; left: -8px; top: -10px; border-left: 16px solid var(--yellow); border-top: 10px solid transparent; border-bottom: 10px solid transparent;
+  filter: drop-shadow(1px 1px 0 var(--ink)); }
+#tcStick.on.dir em { display: block; }
+#tcStick b { position: absolute; left: 50%; top: calc(var(--R) * -.25 - 26px); transform: translateX(-50%) rotate(-3deg); font: 400 12px var(--display); color: var(--yellow);
   background: var(--pink); padding: 2px 6px; display: none; white-space: nowrap; }
-#tcStick.run { border-color: var(--pink); border-style: solid; }
+#tcStick.run { border-color: var(--pink); }
+#tcStick.run u { border-style: solid; border-color: var(--pink); border-width: 3px; }
 #tcStick.run i { background: rgba(255, 46, 136, .75); }
+#tcStick.run em::before { border-left-color: var(--pink); }
 #tcStick.run b { display: block; animation: blink .4s steps(2) infinite; }
 
 /* mochila y pausa con el dedo */

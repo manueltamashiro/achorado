@@ -113,6 +113,13 @@
     if (ax > ay || (ax === ay && ax !== 0)) return x < 0 ? 'left' : 'right';
     return y < 0 ? 'up' : 'down';
   }
+  // v0.17: con el joystick la mirada no titila cerca de la diagonal: cambia de eje solo si el otro gana por DIR_HYST
+  var DIR_HYST = 1.25;
+  function dirHyst(cur, x, y) {
+    var ax = Math.abs(x), ay = Math.abs(y), horiz = cur === 'left' || cur === 'right';
+    if (cur && (horiz ? ay < ax * DIR_HYST : ax < ay * DIR_HYST)) return horiz ? (x < 0 ? 'left' : x > 0 ? 'right' : cur) : (y < 0 ? 'up' : y > 0 ? 'down' : cur);
+    return dirFromVec(x, y);
+  }
   function dist(ax, ay, bx, by) { var dx = bx - ax, dy = by - ay; return Math.sqrt(dx * dx + dy * dy); }
   function rand(a, b) { return a + Math.random() * (b - a); }
   // v0.5: sonido. Sin motor de audio no pasa nada.
@@ -406,7 +413,8 @@
     var mods = ACH.armas && ACH.armas.playerMods ? ACH.armas.playerMods(p) : null;
     var wantRun = shift && p.moving && p.stamina > 0 && !p.exhausted && !(mods && !mods.run);
     p.running = wantRun;
-    var spd = (wantRun ? CFG.run : CFG.walk) * (mods ? mods.spd : 1) * (ACH.nivel && ACH.nivel.speedMul ? ACH.nivel.speedMul(G) : 1);   // Miraflores: miel
+    var analog = !!(I.analog && I.analog());   // v0.17: joystick táctil: poco recorrido = camina más despacio (correr va siempre a fondo)
+    var spd = (wantRun ? CFG.run : CFG.walk * (analog ? Math.min(1, len) : 1)) * (mods ? mods.spd : 1) * (ACH.nivel && ACH.nivel.speedMul ? ACH.nivel.speedMul(G) : 1);   // Miraflores: miel
     if (p.atkT >= 0) spd *= 0.5; // se frena un poco al guitarrear
     if (p.habStrumT > 0) spd *= 0.5;   // v0.11: tocando una melodía camina al 50 %
     var slinging = !!(ACH.inter && ACH.inter.slingActive && ACH.inter.slingActive(G));
@@ -417,7 +425,7 @@
       spd *= sm; upRun = wantRun && ax.y < 0 && sm < 1;
       var vx = ax.x / len * spd * dt, vy = ax.y / len * spd * dt;
       ACH.world.moveCircle(p, vx, vy, CFG.radius);
-      if (p.atkT < 0 && !slinging) p.dir = dirFromVec(ax.x, ax.y);
+      if (p.atkT < 0 && !slinging) p.dir = analog ? dirHyst(p.dir, ax.x, ax.y) : dirFromVec(ax.x, ax.y);
       var f0 = Math.floor(p.animT);
       p.animT += dt * CFG.animFps * spd / CFG.animRefSpeed; // en cuadros: los pasos siguen a la velocidad
       var f1 = Math.floor(p.animT);   // paso: al entrar a los cuadros 1 y 3 del ciclo de 4 (2 por ciclo)
