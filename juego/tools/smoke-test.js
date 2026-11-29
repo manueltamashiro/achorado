@@ -7,7 +7,7 @@ const path = require('path');
 const { chromium } = require('playwright');
 
 const root = path.join(__dirname, '..', 'dist');
-const pages = ['index.html', 'miraflores.html', 'costaverde.html', 'barranco.html', 'jesusmaria.html', 'sanfelipe.html', 'cima.html',
+const pages = ['index.html', 'miraflores.html', 'costaverde.html', 'barranco.html', 'jesusmaria.html', 'sanfelipe.html', 'viaexpresa.html', 'cima.html',
   'index.html?lang=en', 'index.html?lang=ja'];   // v0.16: idioma.js (IDIOMAS.md)
 
 const server = http.createServer((req, res) => {
@@ -41,6 +41,15 @@ server.listen(0, async () => {
         await page.evaluate(pl => { try { ACH.debug.jm.tp(pl); } catch (e) { /* no debug API */ } }, place);
         await page.waitForTimeout(400);
       }
+    }
+    // Vía Expresa: drive the route and fight the boss (spawning and drawing only run while playing)
+    if (p === 'viaexpresa.html') {
+      for (const place of ['inicio', 'javierprado', 'angamos', 'benavides', 'jefe']) {
+        await page.evaluate(pl => { try { ACH.debug.vx.god(true); ACH.debug.vx.tp(pl); } catch (e) { /* no debug API */ } }, place);
+        await page.waitForTimeout(1200);
+      }
+      await page.evaluate(() => { try { ACH.debug.vx.win(); } catch (e) { /* no debug API */ } });
+      await page.waitForTimeout(800);
     }
     console.log(`ok  ${p}  (${await page.title()})`);
   }

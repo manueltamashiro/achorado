@@ -1,0 +1,80 @@
+/* ACHORADO — css/viaexpresa.css: HUD de la persecución por la Vía Expresa (VIAEXPRESA.md). Afiche chicha de game.css; --u = 1 píxel lógico. */
+#vxHud, #vxPauseBtn { display: none; }
+body[data-state="playing"] #vxHud, body[data-state="paused"] #vxHud, body[data-state="dead"] #vxHud { display: block; }
+body[data-state="playing"] #vxPauseBtn { display: flex; }
+#world { cursor: default; }
+body[data-state="playing"] #world { cursor: none; }
+
+.vx-box { position: absolute; left: calc(var(--u) * 4); top: calc(var(--u) * 3); width: calc(var(--u) * 92); background: var(--ink);
+  border: var(--u) solid var(--pink); box-shadow: calc(var(--u) * 2) calc(var(--u) * 2) 0 var(--yellow); padding: calc(var(--u) * 2) calc(var(--u) * 3);
+  display: flex; flex-direction: column; gap: calc(var(--u) * 2); }
+.vx-row { display: flex; align-items: center; gap: calc(var(--u) * 3); }
+.vx-lbl { font-family: var(--pixel); font-size: calc(var(--u) * 4.5); color: #c9c5cf; width: calc(var(--u) * 34); white-space: nowrap; }
+.vx-bar { flex: 1; height: calc(var(--u) * 4); background: #2a2630; border: var(--u) solid #000; position: relative; }
+.vx-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; }
+.vx-bar.hp i { background: var(--pink); }
+.vx-bar.hp.low i { animation: vxlow .5s steps(2) infinite; }
+@keyframes vxlow { 0% { background: var(--pink); } 100% { background: #fff; } }
+.vx-bar.tb i { background: #ff6a1c; }
+.vx-bar.boss i { background: var(--pink); }
+.vx-fans { font-family: var(--display); font-size: calc(var(--u) * 6); color: var(--yellow); line-height: 1; }
+.vx-fans b { font-weight: 400; }
+
+.vx-speed { position: absolute; right: calc(var(--u) * 18); top: calc(var(--u) * 2); display: flex; align-items: baseline; gap: calc(var(--u) * 2);
+  font-family: var(--display); color: var(--yellow); text-shadow: var(--u) var(--u) 0 var(--pink), calc(var(--u) * 2) calc(var(--u) * 2) 0 var(--ink); }
+.vx-speed b { font-weight: 400; font-size: calc(var(--u) * 16); line-height: 1; min-width: calc(var(--u) * 30); text-align: right; }
+.vx-speed span { font-family: var(--pixel); font-size: calc(var(--u) * 5); color: #f2f2f2; text-shadow: var(--u) var(--u) 0 var(--ink); }
+
+.vx-ammo { position: absolute; left: calc(var(--u) * 4); bottom: calc(var(--u) * 3); display: flex; gap: calc(var(--u) * 2); }
+.vx-w { display: flex; align-items: center; gap: calc(var(--u) * 2); background: var(--ink); border: var(--u) solid #45404c; padding: var(--u) calc(var(--u) * 2);
+  font-family: var(--pixel); font-size: calc(var(--u) * 4.5); color: #9a96a2; }
+.vx-w b { font-weight: 400; color: var(--green); }
+.vx-w em { font-style: normal; font-family: var(--display); font-size: calc(var(--u) * 6); color: #f2f2f2; }
+.vx-w.sel { border-color: var(--yellow); color: var(--yellow); box-shadow: var(--u) var(--u) 0 var(--pink); }
+
+.vx-prog { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--u) * 4); width: calc(var(--u) * 170); display: flex; align-items: center; gap: calc(var(--u) * 3);
+  margin-left: calc(var(--u) * 50); font-family: var(--pixel); font-size: calc(var(--u) * 4); color: #c9c5cf; text-shadow: var(--u) var(--u) 0 var(--ink); }
+.vx-track { flex: 1; height: calc(var(--u) * 3); background: #2a2630; border: var(--u) solid var(--ink); position: relative; }
+.vx-mk { position: absolute; top: calc(var(--u) * -1); width: var(--u); height: calc(var(--u) * 3); background: #9a96a2; }
+.vx-mk.cp { background: var(--yellow); height: calc(var(--u) * 5); top: calc(var(--u) * -2); }
+.vx-me { position: absolute; top: calc(var(--u) * -3); width: calc(var(--u) * 5); height: calc(var(--u) * 7); margin-left: calc(var(--u) * -2.5); background: var(--pink); border: var(--u) solid var(--ink); }
+
+.vx-boss { position: absolute; left: 50%; top: calc(var(--u) * 26); transform: translateX(-50%); width: calc(var(--u) * 180); display: none; flex-direction: column; gap: var(--u);
+  font-family: var(--display); font-size: calc(var(--u) * 7); color: var(--pink); text-shadow: var(--u) var(--u) 0 var(--yellow); text-align: center; }
+.vx-boss.on { display: flex; }
+body:not([data-state="playing"]) .vx-boss { display: none; }
+.vx-boss .vx-bar { flex: none; height: calc(var(--u) * 5); }
+
+.vx-say { position: absolute; left: 50%; bottom: calc(var(--u) * 22); transform: translateX(-50%) rotate(-.5deg); width: calc(var(--u) * 300); max-width: 92%;
+  background: var(--ink); border: var(--u) solid var(--pink); box-shadow: calc(var(--u) * 2) calc(var(--u) * 2) 0 var(--yellow);
+  padding: calc(var(--u) * 3) calc(var(--u) * 5); display: none; pointer-events: none; }
+.vx-say.on { display: block; animation: toast-in .25s ease-out; }
+.vx-say.dato { border-color: var(--green); }
+.vx-say.dato::after { content: "DATO"; position: absolute; right: calc(var(--u) * 4); top: calc(var(--u) * -4); background: var(--green); color: var(--ink); font-family: var(--pixel); font-size: calc(var(--u) * 4.5); padding: 0 calc(var(--u) * 2); }
+.vx-say b { display: block; font-family: var(--display); font-weight: 400; color: var(--yellow); font-size: calc(var(--u) * 6); }
+.vx-say p { margin: var(--u) 0 0; font-family: var(--hand); font-size: calc(var(--u) * 8.5); color: #f2f2f2; line-height: 1.15; }
+body:not([data-state="playing"]) .vx-say { display: none; }
+@keyframes toast-in { 0% { opacity: 0; transform: translateX(-50%) translateY(calc(var(--u) * 6)); } 100% { opacity: 1; transform: translateX(-50%) rotate(-.5deg); } }
+
+.vx-pbtn { position: absolute; right: calc(var(--u) * 4); top: calc(var(--u) * 18); z-index: 4; width: calc(var(--u) * 11); height: calc(var(--u) * 11); padding: 0;
+  align-items: center; justify-content: center; font-family: var(--pixel); font-size: calc(var(--u) * 5); color: #f2f2f2; background: rgba(19, 16, 21, .55);
+  border: var(--u) solid rgba(255, 46, 136, .7); cursor: pointer; outline: none; }
+.vx-pmenu { display: flex; flex-direction: column; gap: calc(var(--u) * 4); margin: calc(var(--u) * 6) 0 0; }
+.vx-pmenu button { font-family: var(--display); font-size: calc(var(--u) * 8); background: var(--pink); color: var(--ink); border: none; padding: calc(var(--u) * 3) calc(var(--u) * 8); cursor: pointer; outline: none; }
+.vx-pmenu button.alt { background: transparent; color: var(--yellow); border: var(--u) solid var(--yellow); }
+.mhint { font-family: var(--pixel); font-size: calc(var(--u) * 5); color: #c9c5cf; margin: calc(var(--u) * 4) 0 0; }
+.lvl { margin: calc(var(--u) * 2) 0 0; font-family: var(--hand); font-size: calc(var(--u) * 9); color: var(--green); }
+.vx-toast { font-size: calc(var(--u) * 7); }
+
+/* Táctil: dos racimos de botones en las esquinas de abajo */
+.vx-touch { display: none; position: absolute; bottom: calc(var(--u) * 16); gap: calc(var(--u) * 3); z-index: 5; }
+body.touch[data-state="playing"] .vx-touch { display: grid; }
+.vx-touch.left { left: calc(var(--u) * 4); grid-template-columns: repeat(2, calc(var(--u) * 30)); }
+.vx-touch.right { right: calc(var(--u) * 4); grid-template-columns: repeat(2, calc(var(--u) * 34)); }
+.vx-touch button { height: calc(var(--u) * 22); font-family: var(--pixel); font-size: calc(var(--u) * 5); color: #f2f2f2; background: rgba(19, 16, 21, .55);
+  border: var(--u) solid rgba(255, 46, 136, .8); outline: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.vx-touch button.big { height: calc(var(--u) * 28); color: var(--yellow); border-color: var(--yellow); }
+.vx-touch button.on { background: rgba(255, 46, 136, .55); }
+body.touch .vx-ammo { bottom: auto; top: calc(var(--u) * 40); }
+body.touch .vx-prog { bottom: calc(var(--u) * 3); margin-left: 0; }
+body.touch .vx-say { bottom: calc(var(--u) * 70); }
