@@ -1,7 +1,8 @@
 /* ACHORADO — js/engine/prologo.js (v0.13 T2, agente GB · B3): el prólogo jugable dentro de la combi.
    Solo en PARTIDA NUEVA (game.newGame llama ACH.prologo.play(onDone) antes de la intro). Escena propia en un lienzo encima de #world:
    Alexander canta, nadie le hace caso, pasa la lata; un señor tose... y se voltea. Tutorial: ESPACIO guitarrazo, SHIFT correr, Q Titina,
-   E abrir la puerta trasera. v0.16: cámara de frente y alta (perspectiva de un punto, pasillo hacia el fondo, pasajeros sentados mirando
+   v0.16: al caer el último zombi ya no hay que abrir la puerta: un remate (cámara lenta, lluvia de notas) y la huida automática
+   (corre a la puerta corrediza, la abre y salta a la pista en cámara lenta). Cámara: cámara de frente y alta (perspectiva de un punto, pasillo hacia el fondo, pasajeros sentados mirando
    a cámara, sprites escalados por la profundidad). La combi se estrella (es la combi volcada del paradero) y empieza la Gambetta.
    La primera vez no se salta; si ya se vio (localStorage achorado.prologo.v1) sale «SALTAR · ESC».
    El juego queda en el estado 'cine' mientras dura (nada del nivel corre). Lee el teclado con ACH.input.down (también el táctil).
@@ -250,11 +251,11 @@
     var tc = !!(tKey && document.body && document.body.classList.contains('touch'));
     P.hintKey = tc ? tKey : key; P.hint = tc ? tTxt : txt;
   }
-  function nearDoor() { return P.p.z > BUS.aisle.z1 - 0.35; }
 
   /* ---------------- Paso ---------------- */
   function edge(c) { var d = down(c), was = !!prevDown[c]; return d && !was; }
   function step(dt) {
+    var real = dt; if (P.phase === 'remate') dt *= 0.3;   // cámara lenta en el remate
     P.t += dt;
     if (P.shake > 0) P.shake -= dt;
     if (P.flash > 0) P.flash -= dt;
@@ -265,7 +266,7 @@
       if (P.singT <= 0 && P.after) { var a = P.after; P.after = null; a(); }
     }
     P.notes.forEach(function (n) { n.t += dt; n.y -= 26 * dt; }); P.notes = P.notes.filter(function (n) { return n.t < 1.2; });
-    var playing = (P.phase === 'golpe' || P.phase === 'pelea' || P.phase === 'puerta') && !dlgOn();
+    var playing = (P.phase === 'golpe' || P.phase === 'pelea') && !dlgOn();
     if (playing) control(dt);
     zombies(dt, playing);
     titina(dt);
@@ -274,14 +275,19 @@
       dlg([L('alexander', 'sorpresa', '¡Por fin alguien reacciona a mi música!'),
         L('alexander', 'miedo', 'Ay, no... ¡los otros también!')], function () { P.pax.forEach(function (q, i) { turn(i); }); P.phase = 'pelea'; hint('SHIFT', 'corre · Q: Titina los distrae · ESPACIO: guitarrazo', 'JOYSTICK A FONDO', 'corre · TITINA los distrae'); });
     }
-    if (P.phase === 'pelea' && P.zs.every(dead)) {
+    if (P.phase === 'pelea' && P.zs.every(dead)) {   // el remate: cámara lenta y Alexander le da un rasgueo triunfal
+      P.phase = 'remate'; P.remT = 0; P.hint = ''; P.flash = 0.25; P.p.dir = 'down'; P.p.atkT = -1;
+      for (var bn = 0; bn < 14; bn++) { var hn = pj(P.p.x + (Math.random() * 0.8 - 0.4), 1.3 + Math.random() * 0.8, P.p.z); P.notes.push({ x: hn[0], y: hn[1], t: -Math.random() * 0.4, c: ['#ff2e88', '#ffe500', '#1fe07a'][bn % 3] }); }
+      sfx('hab.alivio');
+    }
+    if (P.phase === 'remate' && (P.remT += real) > 1.3) {
       P.phase = 'pausa'; P.shake = 0.6; sfx('gb.bocina', {});
       dlg([L(null, 'habla', 'La combi da un bandazo. Adelante, el chofer gruñe... y no suelta el acelerador.'),
         L('luchovivo', 'sorpresa', '¡El chofer también! ¡Yo me bajo aquí nomás!'),
         L(null, 'habla', 'Don Lucho salta por la puerta de adelante.'),
-        L('alexander', 'miedo', '¡La puerta de atrás! ¡Rápido, Titina!')], function () { P.lucho.gone = true; P.phase = 'puerta'; hint('E', 'abre la puerta trasera (al fondo del pasillo)', 'ABRIR', 'la puerta de atrás (al fondo)'); });
+        L('alexander', 'miedo', '¡Detrás de él! ¡Agárrate, Titina!')], function () { P.lucho.gone = true; P.phase = 'huida'; P.huT = 0; P.p.dir = 'up'; P.tit.state = 'hombro'; P.tit.target = null; P.shake = 0.3; });
     }
-    if (P.phase === 'puerta' && !dlgOn() && nearDoor() && edge('KeyE')) crash();
+    if (P.phase === 'huida') escape(dt);
     if (P.phase === 'choque') { P.crashT += dt; if (P.crashT > 1.6) finish(); }
     ['Space', 'KeyE', 'KeyQ'].forEach(function (c) { prevDown[c] = down(c); });
   }
@@ -350,6 +356,33 @@
       else { T.x += ex / e * 240 * dt; T.y += ey / e * 240 * dt; }
     }
   }
+  // la huida automática: corre a la puerta corrediza (la de Don Lucho), la abre de un jalón y salta a la pista en cámara lenta
+  var SD = { x: 1.8, z0: 3.65, z1: 4.6, top: 1.9 };   // la puerta corrediza, en la pared derecha
+  function escape(dt) {
+    var p = P.p;
+    P.huT += dt;
+    if (!P.doorOpen) {
+      var tx = 1.5, tz = 4.35, dx = tx - p.x, dz = tz - p.z, d = Math.sqrt(dx * dx + dz * dz);
+      if (d > 0.05 && P.huT < 3) { var sp = Math.min(d, 3 * dt); move(p, p.x + dx / d * sp, p.z + dz / d * sp); p.walkT += dt * 1.5; p.dir = Math.abs(dx) >= Math.abs(dz) ? (dx > 0 ? 'right' : 'left') : (dz > 0 ? 'up' : 'down'); }
+      else { P.doorOpen = true; P.doorT = 0; P.jumpT = 0; p.dir = 'right'; P.shake = 0.3; sfx('gb.bocina', {}); }
+      return;
+    }
+    P.doorT += dt; P.jumpT += dt;
+    if (P.jumpT > 0.45) {   // salta: un arco hacia afuera, lento al principio (el «momento»), y desaparece en la luz
+      var k = Math.min(1, (P.jumpT - 0.45) / 1.1), e = k < 0.5 ? k * k * 2 * 0.6 : 0.3 + (k - 0.5) * 1.4;
+      if (!P.jumped) { P.jumped = true; p.atkT = 0; sfx('guitar.swing', {}); sfx('titina.launch', {}); }
+      p.x = 1.5 + e * 1.8; p.h = Math.sin(Math.min(1, k * 1.2) * Math.PI) * 0.7;
+      if (k >= 1 && P.phase === 'huida') crash();
+    }
+  }
+  function sideDoor(g) {   // la puerta abierta: la hoja corrida hacia atrás y afuera la pista que pasa volando
+    var o = Math.min(1, P.doorT / 0.3), zA = SD.z0 + (SD.z1 - SD.z0) * (1 - o), x = SD.x - 0.01;
+    wallX(g, x, -0.2, SD.top, zA, SD.z1, '#a2a6a7');
+    wallX(g, x, -0.2, 0.55, zA, SD.z1, '#a49e92');
+    for (var i = 0; i < 7; i++) { var y = 0.7 + ((i * 0.37) % 1.1), zz = zA + ((i * 0.29 + P.t * 4.5) % 1) * (SD.z1 - zA); wallX(g, x, y, y + 0.03, zz, Math.min(SD.z1, zz + 0.25), '#e8e8e0'); }   // rayas de velocidad
+    wallX(g, x, 0.2, 0.32, zA, SD.z1, '#c8b84a');                              // el sardinel amarillo
+    wallX(g, x + 0.02, 0, SD.top, SD.z1, SD.z1 + 0.95 * o, '#6a6a70');          // la hoja, corrida
+  }
   function crash() {
     P.phase = 'choque'; P.crashT = 0; P.shake = 1.2; P.flash = 0.5; P.hint = '';
     sfx('gb.choque', {}); sfx('vehicle.fall', {}); sfx('glass.crunch', {});
@@ -385,6 +418,7 @@
     g.save(); g.translate(sh, (P.shake > 0 ? Math.round((Math.random() * 2 - 1) * 2) : 0) + (Math.sin(P.t * 9) > 0.92 ? 1 : 0));   // + el traqueteo de la pista
     street(g, P.t);
     g.drawImage(P.bg, 0, 0);
+    if (P.doorOpen) sideDoor(g);
     var list = [];
     BUS.rows.forEach(function (zr) {
       list.push({ z: zr + 0.22, f: function () { seatBacks(g, zr); } });
@@ -407,22 +441,25 @@
     if (!P.lucho.gone) list.push({ z: P.lucho.z, f: function () { var q = at(P.lucho); blit(A.pasajero('lucho', Math.floor(P.t * 2), false), q[0], q[1], sc(P.lucho.z), true); } });
     var p = P.p;
     list.push({ z: p.z, f: function () {
-      var set = P.tit.state === 'hombro' ? 'bird' : 'nobird', c, q = at(p);
+      var set = P.tit.state === 'hombro' ? 'bird' : 'nobird', c, q = pj(p.x, p.h || 0, p.z);
       if (p.atkT >= 0) c = fr(dig('alex.' + set + '.attack.' + p.dir), Math.min(2, Math.floor(p.atkT / 0.09)));
-      else if (P.singT > 0 || P.phase === 'canta') c = fr(dig('alex.' + set + '.idle.' + p.dir), 0);
+      else if (P.singT > 0 || P.phase === 'canta' || P.phase === 'remate' || P.phase === 'pausa') c = fr(dig('alex.' + set + '.idle.' + p.dir), 0);
       else c = fr(dig('alex.' + set + '.walk.' + p.dir), Math.floor(p.walkT * 8));
       if (!c) c = fr(dig('alex.bird.idle.right'), 0);
       if (p.hurtT > 0 && Math.floor(p.hurtT * 20) % 2 === 0) g.globalAlpha = 0.45;
+      var out = p.x > SD.x - 0.3;   // saltando por la puerta: lo que ya pasó la pared solo se ve por el hueco
+      if (out) {
+        var c0 = pj(SD.x, -0.2, SD.z0), c1 = pj(SD.x, SD.top, SD.z0), c2 = pj(SD.x, SD.top, SD.z1), c3 = pj(SD.x, -0.2, SD.z1), wx = pj(SD.x, 0, p.z)[0];
+        g.save(); g.beginPath(); g.rect(-10, -10, wx + 10, 290);                                   // lo que sigue dentro de la combi
+        g.moveTo(c3[0], c3[1]); g.lineTo(c2[0], c2[1]); g.lineTo(c1[0], c1[1]); g.lineTo(c0[0], c0[1]); g.closePath();   // + el hueco de la puerta (mismo sentido: unión)
+        g.clip();
+      }
       blit(c, q[0], q[1], sc(p.z), false); g.globalAlpha = 1;
+      if (out) g.restore();
     } });
     list.sort(function (a, b) { return b.z - a.z; }).forEach(function (o) { o.f(); });
     if (P.tit.state !== 'hombro') { var tf = fr(dig('titina.fly'), Math.floor(P.t * 10)); if (tf) blit(tf, P.tit.x, P.tit.y, 2.5, false); }
-    P.notes.forEach(function (n) { g.globalAlpha = Math.max(0, 1 - n.t / 1.2); g.fillStyle = n.c; var x = Math.round(n.x), y = Math.round(n.y); g.fillRect(x, y, 4, 3); g.fillRect(x + 3, y - 8, 1, 9); g.fillRect(x + 3, y - 8, 4, 2); g.globalAlpha = 1; });
-    // la puerta trasera brilla cuando toca abrirla
-    if (P.phase === 'puerta' && Math.floor(P.t * 3) % 2) {
-      var d0 = pj(BUS.door.x0, 1.85, BUS.zb), d1 = pj(BUS.door.x1, 0, BUS.zb);
-      g.strokeStyle = '#ffe500'; g.lineWidth = 2; g.strokeRect(d0[0] - 1, d0[1] - 1, d1[0] - d0[0] + 2, d1[1] - d0[1] + 2);
-    }
+    P.notes.forEach(function (n) { if (n.t < 0) return; g.globalAlpha = Math.max(0, 1 - n.t / 1.2); g.fillStyle = n.c; var x = Math.round(n.x), y = Math.round(n.y); g.fillRect(x, y, 4, 3); g.fillRect(x + 3, y - 8, 1, 9); g.fillRect(x + 3, y - 8, 4, 2); g.globalAlpha = 1; });
     g.restore();
     if (P.flash > 0) { g.fillStyle = 'rgba(255,255,255,' + Math.min(0.8, P.flash * 2) + ')'; g.fillRect(0, 0, V.w, V.h); }
     if (P.phase === 'choque') { g.fillStyle = 'rgba(19,16,21,' + Math.min(1, P.crashT / 1.2) + ')'; g.fillRect(0, 0, V.w, V.h); }
@@ -444,7 +481,7 @@
   }
 
   ACH.prologo = { play: play, active: function () { return !!P; }, phase: function () { return P ? P.phase : null; },
-    canOpen: function () { return !!(P && P.phase === 'puerta' && !dlgOn() && nearDoor()); },   // v0.13 verificación: botón ABRIR del táctil
+    canOpen: function () { return false; },   // v0.16: ya no hay que abrir la puerta (la huida es automática); se queda para tactil.js
     seen: seen, skip: skip, KEY: KEY };
   ACH.debug = ACH.debug || {};
   ACH.debug.prologo = function () { return play(function () { if (ACH.game && ACH.game.startIntro) ACH.game.startIntro('gambetta'); }); };
