@@ -1,0 +1,214 @@
+# ACHORADO — Pueblo Libre (plan y contrato)
+
+Estado: **PLAN** (2026-11-29). Nada de código todavía. Investigación: `../diseno/investigacion-pueblolibre.md`
+(cada dato con su fuente; lo marcado ⚠ se confirma antes de entrar al juego). **Ningún dato presentado como real es inventado.**
+
+## 0. Lo que se pidió (2026-11-29)
+- **Cuándo:** el nivel que sigue a **Jesús María**: se abre al vencer al **Dr. Guardia** (San Felipe) y a su despedida.
+- **Dos subniveles:**
+  1. la **Iglesia Santa María Magdalena** → la **Antigua Taberna Queirolo** (se entra; tema de bodega, vino y **pisco**; platos peruanos:
+     lomo saltado, ají de gallina, cau cau, chicha, tacu tacu, ceviche…). Jefe: **un borracho gigante**.
+  2. el **colegio Hermann Buse de la Guerra** → el **parque del Ejército** → un **mercado de cachina** de **pasadizos angostos**, con
+     juguerías y mucha gente. Jefe: **un general enorme con sus secuaces**.
+- **Cinemática corta** después de cada jefe (como la del Dr. Guardia).
+- **Cosas nuevas:** **perros compañeros** y un par de mecánicas más (§6).
+
+## 1. La historia (ficción del juego)
+Hoy el Dr. Guardia manda a Alexander directo al Morro Solar (Chorrillos). Cambia así:
+
+- **Despedida del Dr. Guardia** (`js/cine/despedida.js`, ficha `guardia`, 2 líneas): «Los voluntarios se llevaron las muestras… pero
+  primero pasaron por **Pueblo Libre**. Necesitaban **alcohol puro** para conservarlas, y en la vieja **bodega de los Queirolo**
+  todavía destilaban.» Alexander: «Pueblo Libre, entonces. El Morro puede esperar un ratito.»
+- **Subnivel 1:** el sacristán de la Magdalena vio pasar las neveras hacia la taberna. En la taberna, la moza cuenta que los de bata
+  pidieron **pisco de 45 grados** «del más puro» y se fueron con soldados. Pista `cura-13` (al vencer al jefe): el Compadre Tinajón
+  les vendió el último alambique de pisco «y unos soldados se llevaron las cajas al **cuartel**».
+- **Subnivel 2:** el cuartel junto al parque. El General se quedó «custodiando» las neveras: las tiene en el mercado, porque
+  «el enemigo nunca busca entre la cachina». Pista `cura-14` (portera del colegio) y `cura-15` (el General, al vencerlo): las neveras
+  salieron en un camión del Ejército **al Morro Solar**. Ahí se abre **Chorrillos**.
+- Ningún militar real, ninguna unidad real, ningún chiste sobre alcoholismo real: el Tinajón es una caricatura de **compadre de
+  jarana** (como Don Jaranón), y al vencerlo queda **dormido** y se despide con cariño; no se muestra beber a Alexander.
+
+## 2. Arquitectura (igual que Jesús María)
+- **Dos páginas:** `pueblolibre.html` (subnivel 1) y `lamarina.html` (subnivel 2). Cada una pone `window.ACH_PL_SUB = 1 | 2` antes de
+  `js/pueblolibre/nivel.js`. `sh build-pueblolibre.sh` → `dist/pueblolibre.html`, `dist/lamarina.html`.
+- Scripts: la lista de `jesusmaria.html` cambiando `js/jesusmaria/*` por `js/pueblolibre/*`; se queda `js/jesusmaria/arte-ciudad.js`
+  (casas limeñas, faroles, postes, bancas, setos: se reutiliza) y `js/engine/tirables.js`.
+- `ACH.pl` = el mismo objeto que `ACH.jm` / `ACH.br` (así corren `objetos.js`, `juguetes.js`, `tirables.js`).
+- Ids de nivel: `pueblolibre` y `lamarina`. Banderas `pueblolibre.*`, `lamarina.*`. Clave de cine `achorado.cine.<id>.v1`.
+
+| Archivo nuevo | Qué hace |
+|---|---|
+| `js/pueblolibre/nivel.js` | `ACH.nivel`, `ACH.pl`, título/intro, hora (sub 1 tarde → anochecer en la taberna; sub 2 mañana), objetivo, viaje, debug |
+| `js/pueblolibre/mundo.js` | Los dos mapas, lugares, puntos de control, arenas de los jefes, **interiores** (iglesia, taberna, bodega) con `ACH.puertas` |
+| `js/pueblolibre/arte.js` | La iglesia, la Plaza Bolívar y el museo, la taberna por fuera y por dentro, la bodega, el colegio, el muro del cuartel |
+| `js/pueblolibre/arte-mercado.js` | Puestos de la galería (artesanía, cachina, ropa, juguerías), toldos, mercadería colgada, gente |
+| `js/pueblolibre/zombis.js` | Zombies nuevos (§4) |
+| `js/pueblolibre/vecinos.js` | Sobrevivientes, datos, tiendas y **la carta de la taberna** (§5) |
+| `js/pueblolibre/jefe.js` | Los dos jefes (un motor, dos fichas, como `jesusmaria/jefe.js`) |
+| `js/engine/perros.js` | **Perros compañeros** (motor; todas las páginas) — §6.1 |
+| `js/engine/rodables.js` | **Botijas y barricas que ruedan** (motor) — §6.2 |
+
+**Ediciones fuera de la carpeta** (mínimas): `viaje.js` (PAGES), `partida.js` (PAGEOF, punto de control, `carry.perro`), `saltos.js`
+(PROBAR NIVEL), `cine/cima.js` (distrito `pueblo-libre` con 2 niveles; `TRAS.sanfelipe = ['pueblo-libre']`, `TRAS.lamarina = ['chorrillos']`,
+`ULTIMO['pueblo-libre'] = 'lamarina'`), `jesusmaria/nivel.js` (al ganar San Felipe: ENTER va a `pueblolibre.html`), `jesusmaria/jefe.js`
+(texto de `cura-12`) y `cine/despedida.js` (líneas del Dr. Guardia + fichas `tinajon` y `general`), `tools/smoke-test.js`, `.github/workflows/pages.yml`,
+`js/idiomas/` (en/ja de todo lo nuevo, IDIOMAS.md).
+
+## 3. Los mapas (orden real compactado; trazado de calles del juego)
+### Subnivel 1 — «La Magdalena Vieja» · ~150 × 70 tiles · tarde → anochecer
+1. **Inicio:** llega por la Av. Sucre / calles de casas republicanas (balcones de madera, rejas, puertas de dos hojas).
+2. **Plaza Bolívar:** la **pileta de bronce (1742)** al centro, el **busto de Bolívar**, bancas, faroles, la municipalidad y casonas;
+   a un lado la portada del **Museo Nacional** (cerrado, con su rótulo).
+3. **Iglesia Santa María Magdalena** (se entra): fachada neocolonial blanca, portada con arco y frontón, **dos torres bajas** sobre los muros
+   laterales; nave única; **retablo mayor dorado con columnas salomónicas**, retablos laterales, bancas, confesionario. Punto de control y
+   el sacristán. Se sale por la puerta lateral a un callejón.
+4. **Jr. San Martín** (unas cuadras): casas en fila, bodeguitas, mototaxis, un carretillero de raspadilla, perros sueltos (el primer perro
+   compañero, §6.1).
+5. **Antigua Taberna Queirolo** (se entra con `ACH.puertas`):
+   - **Salón:** mostrador largo de madera, estantería de botellas hasta el techo, mesas de mármol con sillas de Viena, fotos antiguas,
+     pizarra con la carta, cajas de cerveza apiladas. Aquí está la moza (tienda / carta, §5.1).
+   - **Cocina:** fogones, ollas de ají de gallina y cau cau, sartenes de lomo saltado (llamarada al pasar: daño leve), tabla de ceviche,
+     jarras de chicha morada. Los zombies cocineros (§4).
+   - **La bodega:** hileras de **barricas**, **botijas de barro**, un **alambique de cobre**, cajas de botellas, piso de tierra húmeda; luz baja.
+     Barricas y botijas se patean y ruedan (§6.2).
+   - **Patio con parra** (uvas quebranta colgando): la **arena del jefe**, cercada por barricas.
+   Puntos de control: inicio · iglesia · San Martín · taberna (salón) · jefe.
+
+### Subnivel 2 — «Colegio, cuartel y cachina» · ~170 × 72 tiles · mañana
+1. **I.E. Hermann Buse de la Guerra** (Av. General Vivanco): portón con el nombre, patio con losa y asta, pabellones de 2 pisos, aulas con
+   pupitres (tirables de siempre), periódico mural, quiosco escolar. Zombies escolares. Portera (§5).
+2. **El parque del cuartel** (Parque 3 de Octubre, ⚠ confirmar): pasto, ficus, caminos, juegos, un monumento con un caballo (la Legión de
+   Caballería tiene sede ahí), y a un lado el **muro largo del Cuartel Bolívar** con garita, portón verde, alambre y tanquetas/camiones
+   abandonados. **Sacos de arena** en barricadas: se rompen. Reclutas zombies que marchan en fila (§4).
+3. **El mercado de cachina** (la galería del juego, sobre la Av. La Marina): **laberinto de pasadizos de 1–2 tiles**, techado con calamina y
+   plástico (el techo se aparta al entrar), puestitos de 2 × 2: chompas de alpaca, retablos, cerámica, toritos de Pucará, ropa, zapatillas,
+   celulares, discos, juguetes viejos, herramientas, y el **pasadizo de las juguerías** (licuadoras, frutas, sillitas altas). Mercadería
+   colgada que tapa la vista; esquinas ciegas; **atajos** por debajo de los mostradores (agachado, ver §6.3). Mucha gente: sobrevivientes
+   escondidos en los puestos que piden ayuda o venden. Al fondo, el **patio de carga** con las neveras: la **arena del General**.
+   Puntos de control: inicio · patio · parque · mercado (entrada) · jefe.
+
+## 4. Zombies nuevos
+| Tipo | Dónde | Comportamiento |
+|---|---|---|
+| `pl_beata` | plaza, iglesia | con rosario; lenta; al verte **llama** (grito que atrae a los de 90 px) |
+| `pl_mozo` | taberna | tira **platos** a distancia (aviso 0,45 s), rápido entre mesas |
+| `pl_cocinero` | cocina | **cucharón**: golpe en arco corto; deja aceite en el piso (resbala) |
+| `pl_bodeguero` | bodega | empuja **barricas rodantes** hacia ti (aviso en el piso) |
+| `escolar` (de siempre) | colegio | grupos de 3 |
+| `pl_recluta` | parque, cuartel, mercado | marchan **en fila de 4** siguiendo al primero; si tumbas al primero se dispersan |
+| `pl_cachinero` | mercado | se esconde detrás de la mercadería colgada y **sale de sorpresa** |
+| `pl_juguero` | pasadizo de los jugos | tira **jugo**: charco pegajoso (×0,8 como el tomate) |
+
+## 5. Sobrevivientes y datos (solo de la investigación)
+| Subnivel | Quién (ficción) | Dónde | Datos (de `investigacion-pueblolibre.md`) | Tienda |
+|---|---|---|---|---|
+| 1 | **Don Celestino**, sacristán | iglesia | ~6: 1557, Taulichusco, 1587, retablos, la iglesia rural más antigua | velas (luz), agua |
+| 1 | **Doña Rosa**, vecina de la plaza | Plaza Bolívar | ~6: Magdalena Vieja → Pueblo de los Libres, San Martín 1821, pileta 1742, busto 1985, el museo, el ombú | emoliente, picarones |
+| 1 | **Mariela**, moza de la taberna | salón | ~6: 1880, pulpería, familia genovesa, el pisco y el vino, 3.ª generación, premios | **la carta** (§5.1) |
+| 2 | **La auxiliar Norma**, portera | colegio | ~4: Hermann Buse de la Guerra (historiador, geógrafo, Leoncio Prado) | quiosco: galleta, gaseosa, chocotejas |
+| 2 | **Don Teófilo**, cachinero | mercado | ~5: los mercados artesanales de La Marina, cachina | cuerdas, chatarra, pilas, linterna |
+| 2 | **Doña Charo**, juguera | pasadizo de los jugos | ~3: perro calato (patrimonio), frutas | jugos (§5.1) |
+
+Menú **CUÉNTAME DE PUEBLO LIBRE / COMPRAR / CHAU**; +5 XP por dato; diario `pl-dato-<id>-<n>`; regalito al oír todos.
+
+### 5.1 Comidas nuevas (la carta de la taberna y los jugos)
+| Id | Plato | Efecto (propuesta; balancear) |
+|---|---|---|
+| `lomoSaltado` | Lomo saltado | +40 vida |
+| `ajiGallina` | Ají de gallina | +35 vida, +aliento |
+| `caucau` | Cau cau | +30 vida, resiste lentitud 20 s |
+| `tacuTacu` | Tacu tacu | +45 vida (lento de comer: 1,2 s) |
+| `ceviche` | Ceviche | +30 vida y **cura el aturdimiento** |
+| `chichaMorada` | Chicha morada | +aliento lleno |
+| `sangucheChicharron` | Sánguche de chicharrón | +35 vida |
+| `jugoPapaya` / `jugoFresa` | Jugos de la juguería | +25 y aliento (como `jugoSurtido`) |
+| `huesito` | Hueso / sobras | no es para Alexander: **para el perro** (§6.1) |
+
+El **pisco no se come ni se bebe**: es material (`botellaPisco`) para la mesa de trabajo (§6.4).
+
+## 6. Cosas nuevas
+### 6.1 Perros compañeros (`js/engine/perros.js`) — la principal
+- En cada subnivel hay **un perro perdido** (asustado, gime). Se gana su confianza **dándole de comer** (E con `huesito` o cualquier comida
+  con carne) o **defendiéndolo** de los zombies que lo acorralan. Desde ahí **te sigue** entre páginas (`carryState().perro`).
+- Perros: **Machu** (perro calato, Pueblo Libre sub 1) y **Chaski** (chusco marrón, sub 2). Solo **uno a la vez** te acompaña; el otro
+  se queda en el **cuarto** (base) y ahí puedes cambiarlos.
+- Qué hace: **ladra** cuando hay un zombie a menos de 120 px fuera de cámara (marca como la vista de paloma, pero corta); **muerde** y
+  agarra de la pierna al zombie más cercano que te ataca (lo frena 1,5 s; daño 0,5); **trae** monedas y objetos sueltos cercanos;
+  **Z = orden** (quieto / sígueme / ataca a ese).
+- Vida propia (40). Si se le acaba, **huye y se esconde** (no muere): vuelve en el siguiente punto de control. Se cura comiendo.
+- Titina y el perro se llevan bien (Titina se le posa encima en el idle): un detalle de arte.
+- Reusa la IA de los perros callejeros de `entities.js` (correr, huir, ladrar) más un estado `follow` con pathfinding simple por tiles.
+- Sube con habilidades: 2–3 nodos nuevos en el árbol (HABILIDADES.md): «mordida firme», «buen olfato» (radio), «trae más».
+
+### 6.2 Barricas y botijas que ruedan (`js/engine/rodables.js`)
+- En la bodega y el patio: **patear** (guitarrazo) una barrica la hace **rodar en línea recta** hasta chocar; tumba zombies en el camino
+  (daño 2, «¡CHUZA!» con 3). Las botijas de barro **se rompen** al chocar (salpican, resbala).
+- Los usan **los dos lados**: el bodeguero y el jefe Tinajón las tiran hacia ti.
+
+### 6.3 Pasadizos y escondites (mercado)
+- **Agacharse** (mantener C en un mostrador): pasar por debajo de los puestos (atajo) y **esconderse** detrás de la mercadería colgada:
+  los zombies que no te vieron entrar te pierden. Ojo: el `pl_cachinero` hace lo mismo.
+- **Persecución** a la entrada del mercado: un camión de reclutas zombies entra y hay que correr por los pasadizos hasta el patio
+  (los puestos se caen detrás de ti y cierran el camino).
+
+### 6.4 Recetas nuevas (mesa de trabajo)
+| Objeto | Receta | Qué hace |
+|---|---|---|
+| **Botella de humo** | 1 botella de pisco, 1 trapo | se tira: nube que **ciega** a los zombies 4 s (no prende fuego; nada de molotov) |
+| **Alcohol para curar** | 1 botella de pisco, 1 curitas | botiquín: +25 vida y cura el sangrado/aturdimiento |
+| **Collar con placa** | 1 chatarra, 1 jebe | al perro: −20 % de daño |
+
+## 7. Jefes (`jefe.js`)
+- **El Compadre Tinajón** (subnivel 1, patio de la parra; vida ~38): gigante de jarana, panza de barrica, sombrero de paja, poncho.
+  - **Barricazo:** lanza 3 barricas rodantes en abanico (aviso en el piso).
+  - **Panzazo:** embestida tambaleante en zigzag; si choca con una barrica de la cerca queda **mareado** (daño ×1,5).
+  - **Salpicón:** rompe una botija contra el piso: charco resbaloso alrededor.
+  - **¡Salud!:** al 66 % y 33 % llama mozos y cocineros zombies.
+  - Al vencerlo: se sienta en una barrica y **se queda dormido** · pista `cura-13`.
+- **El General Reducto** (subnivel 2, patio de carga del mercado; vida ~46): enorme, gorra de plato, charreteras, megáfono, bastón de mando.
+  - **¡Firmes!:** llama una **fila de 4 reclutas** que marchan contigo en la mira (al 100, 66 y 33 %); mientras haya reclutas vivos
+    recibe la mitad del daño (hay que romper la fila primero).
+  - **Carga de caballería:** embiste en línea recta por el pasadizo central; si choca con un puesto, queda enterrado en cachina 2 s.
+  - **Megáfono:** onda que empuja y aturde 0,5 s.
+  - **Fuego de cobertura:** lluvia de «ollas y zapatos» que los reclutas tiran desde los techos (círculos de aviso).
+  - Al vencerlo: pista `cura-15`; se abre **Chorrillos** en el mapa.
+- Como siempre: todo ataque se avisa en el piso; la reja/arena se cierra al entrar y se abre si Alexander muere.
+
+## 8. Cinemáticas (después de cada jefe) — `js/cine/despedida.js`, fichas nuevas
+Mismo montaje que `guardia` / `wantan` (~12–14 s): plano general · contraplano con los dos retratos · vista que señala el siguiente lugar ·
+diálogo · salida. Primera vez sin saltar; después ENTER salta. Retratos nuevos `tinajon` y `general` en `ACH.retratos.V013.PJ`.
+
+- **`tinajon` · «TABERNA QUEIROLO, AL ANOCHECER — El patio de la parra».** El Tinajón, sentado en una barrica, se saca el sombrero.
+  «Ay, compadrito… Cien años esta casa sirviendo a todo el barrio, y yo me olvidé de servir.» · «Los de bata se llevaron el último pisco
+  puro. Pa' sus frasquitos. Unos soldados cargaron las cajas… al cuartel.» · Alexander le pone el poncho encima: «Duerma, compadre.»
+  Vista: **la Plaza Bolívar de noche**, con la pileta y, al fondo, las luces del cuartel. Salida: el Tinajón ronca; Machu (el perro) le
+  lame la mano y sigue a Alexander. Música: vals criollo lento (guitarra y cajón, 3/4).
+- **`general` · «PUEBLO LIBRE, AL MEDIODÍA — El patio de carga».** El General, sentado entre la cachina, se quita la gorra.
+  «Me dieron una orden: custodiar las neveras. Nadie vino a relevarme.» · «Se las llevaron en el camión. Al Morro Solar. Allá terminan
+  la cura.» · «Soldado… quedas relevado. Yo también.» · Alexander le hace el saludo. Vista: **el Morro Solar** con su cruz y la luz verde
+  (se reusa el fondo de `guardia`), el camión en la carretera. Salida: Alexander y el perro se van; el General mira la gorra. Música:
+  marcha lenta en tono menor (redoble y trompeta).
+- **Cinemática de llegada** (subnivel 1): Alexander baja de una combi en la Av. Sucre, la torre de la Magdalena al fondo, campanas.
+
+## 9. Orden de trabajo (pasadas)
+| Pasada | Qué | Listo cuando |
+|---|---|---|
+| **P0** | Confirmar las preguntas de §10; fotos de la iglesia y la taberna | respuestas |
+| **P1** | Esqueleto: 2 páginas, build, viaje San Felipe → Pueblo Libre → La Marina → mapa, PROBAR NIVEL, humo | se cruza todo con `skip` |
+| **P2** | Mapa del subnivel 1 + interiores (iglesia, taberna, bodega) con `ACH.puertas` + arte de la iglesia y la taberna | `routeCheck` limpio |
+| **P3** | Mapa del subnivel 2 + arte del colegio, parque, cuartel y el mercado de pasadizos | `routeCheck` y `spawnCheck` limpios |
+| **P4** | Zombies, sobrevivientes con datos, tiendas y comidas | humo sin errores |
+| **P5** | **Perros compañeros** (motor, todas las páginas) + nodos de habilidad + persistencia | perro viaja entre páginas |
+| **P6** | Rodables, agacharse/esconderse, persecución, recetas nuevas | — |
+| **P7** | Los dos jefes + bot de balance (como Jaranón) | bot gana en 2–4 min |
+| **P8** | Cinemáticas `tinajon`, `general`, llegada; cambio de la despedida del Dr. Guardia | capturas `?t=&freeze=1` |
+| **P9** | Música/sonidos propios, traducciones en/ja, prueba táctil, QA | `smoke-test` y QA |
+
+## 10. Preguntas abiertas (para quien pidió el nivel)
+1. **El colegio:** el nombre real es **Hermann Buse de la Guerra** (I.E. 1073, Av. General Vivanco 720) y los directorios lo dan como
+   **inicial/primaria**, no secundaria. ¿Es ese? Plan: dibujarlo como «colegio», con escolares chicos y grandes, sin decir «secundaria».
+2. **«Parque del Ejército»:** no aparece con ese nombre. El candidato es el **Parque 3 de Octubre**, al lado del **Cuartel Bolívar**. ¿Es ese?
+3. **El mercado de cachina:** no se encontró un mercado de pulgas fijo en Pueblo Libre; sí las **galerías artesanales de la Av. La Marina**
+   (cuadras 6–8) y el **Mercado de Pueblo Libre**. Plan: una mezcla del juego, como en Jesús María. ¿Hay uno concreto que tengas en mente?
+4. **Fotos:** 2–3 de la fachada de la Magdalena y del interior de la Queirolo ayudarían mucho a acercar el arte a la realidad.
+5. **Chorrillos después:** ¿se mantiene Chorrillos (Morro Solar) como el siguiente después de Pueblo Libre?
