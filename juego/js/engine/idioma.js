@@ -36,30 +36,100 @@
   /* ---------------- Traducción de cadenas ---------------- */
   function look(s) { var d = DICT[cur]; return cur !== 'es' && d && has.call(d, s) ? d[s] : null; }
   function fill(r, v) { return v ? String(r).replace(/\{(\w+)\}/g, function (m, k) { return v[k] != null ? v[k] : m; }) : r; }
-  function t(s, v) { if (s == null) return s; var r = look(s); return fill(r == null ? s : r, v); }
-  function labelVal(p) {   // 'PAUSA CON P: SÍ' → 'PAUSE WITH P: YES' (solo si la etiqueta está en el diccionario)
-    var k = /^([^:]+?): (.+)$/.exec(p); if (!k) return null;
-    var a = look(k[1]); if (a == null) return null;
-    var b = look(k[2]);
-    return a + (cur === 'ja' ? '：' : ': ') + (b == null ? k[2] : b);
+
+  /* v0.16 (revisión final): búsquedas más tolerantes, todas con caché por idioma.
+     1. exacta · 2. sin importar mayúsculas (el código hace .toUpperCase() de nombres ya traducidos) y se copia el estilo:
+        'PIEDRAS' → 'STONES', 'armar' → 'craft' · 3. PLANTILLAS: una clave con {huecos} calza con cualquier texto en el hueco,
+        y lo de adentro también se traduce: 'TE FALTA: {x}' + '2 tablas, 1 jebe' → 'MISSING: 2 planks, 1 rubber band'.
+     4. trozos: «A · B», «ETIQUETA: VALOR», listas «a, b, c» y «2 tablas» (número + nombre). */
+  var CI = null, TPL = null, CACHE = {}, nCache = 0;
+  function reset() { CI = null; TPL = null; CACHE = {}; nCache = 0; }
+  function ciIndex() {
+    if (CI) return CI; CI = {};
+    var d = DICT[cur] || {};
+    for (var k in d) if (has.call(d, k)) { var l = k.toLowerCase(); if (!has.call(CI, l)) CI[l] = d[k]; }
+    return CI;
   }
+  function caseLike(src, r) {
+    var up = src.toUpperCase(), lo = src.toLowerCase();
+    if (src === up && src !== lo) return r.toUpperCase();
+    if (src !== up && r === r.toUpperCase() && r !== r.toLowerCase() && r.length > 3) { r = r.toLowerCase(); r = src.charAt(0) === src.charAt(0).toUpperCase() ? r.charAt(0).toUpperCase() + r.slice(1) : r; return r; }
+    var c0 = src.charAt(0);
+    if (c0 !== c0.toUpperCase() && r.charAt(0) !== r.charAt(0).toLowerCase() && !/[A-Z]{2}/.test(r.slice(0, 2))) return r.charAt(0).toLowerCase() + r.slice(1);
+    return r;
+  }
+  function lookCI(s) {
+    var r = look(s); if (r != null) return r;
+    if (cur === 'es') return null;
+    var c = ciIndex()[s.toLowerCase()];
+    return c == null ? null : caseLike(s, c);
+  }
+  function esc(x) { return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function tplList() {
+    if (TPL) return TPL; TPL = [];
+    var d = DICT[cur] || {};
+    for (var k in d) {
+      if (!has.call(d, k) || k.indexOf('{') < 0) continue;
+      var names = [], lits = [], re = '', last = 0, m, rx = /\{(\w+)\}/g;
+      while ((m = rx.exec(k))) { lits.push(k.slice(last, m.index)); re += esc(k.slice(last, m.index)) + '(.+?)'; names.push(m[1]); last = rx.lastIndex; }
+      if (!names.length) continue;
+      lits.push(k.slice(last)); re += esc(k.slice(last));
+      var lit = lits.join(''); if (lit.replace(/[\s\W\d]/g, '').length < 2) continue;   // una plantilla sin letras calzaría con todo
+      var big = lits.reduce(function (x, y) { return y.length > x.length ? y : x; }, '').toLowerCase();
+      TPL.push({ re: new RegExp('^' + re + '$', 'i'), names: names, val: d[k], big: big, n: lit.length });
+    }
+    TPL.sort(function (x, y) { return y.n - x.n; });
+    return TPL;
+  }
+  function tplMatch(s, depth) {
+    var L = tplList(), low = s.toLowerCase();
+    for (var i = 0; i < L.length; i++) {
+      var T = L[i]; if (T.big && low.indexOf(T.big) < 0) continue;
+      var m = T.re.exec(s); if (!m) continue;
+      var v = {};
+      for (var j = 0; j < T.names.length; j++) { var g = m[j + 1], x = depth < 3 ? core(g, depth + 1) : null; v[T.names[j]] = x == null ? g : x; }
+      return caseLike(s, fill(T.val, v));
+    }
+    return null;
+  }
+  // traduce un texto sin espacios en los bordes; null si no encuentra nada
+  function core(s, depth) {
+    depth = depth || 0;
+    if (!s || !/[A-Za-zÀ-ÿ]/.test(s)) return null;
+    var r = lookCI(s); if (r != null) return r;
+    r = tplMatch(s, depth); if (r != null) return r;
+    var k = /^([+\-−×]?\d+(?:[.,]\d+)?\s*[%×x]?)\s+(\S[\s\S]*)$/.exec(s);          // '2 tablas', '+20 VIDA'
+    if (k) { var n = lookCI(k[2]); if (n != null) return k[1] + ' ' + n; }
+    if (depth < 3) {
+      var seps = [/(\s*·\s*)/, /(,\s+)/];
+      for (var q = 0; q < seps.length; q++) {
+        if (!seps[q].test(s)) continue;
+        var hit = false, parts = s.split(seps[q]).map(function (p, i) {
+          if (i % 2 || !p) return p;
+          var x = core(p, depth + 1); if (x != null) { hit = true; return x; }
+          return p;
+        });
+        if (hit) return parts.join('');
+      }
+    }
+    var tn = /^(.*?[A-Za-zÀ-ÿ].*?)(\s+[+\-−×x]?\d[\d\/.,:%×]*(?:\s*(?:s|%|px|m))?)$/.exec(s);         // 'TABLAS 0/1', 'Vida máxima +10', 'SABOR 40'
+    if (tn) { var hn = lookCI(tn[1]) || (depth < 3 ? core(tn[1], depth + 1) : null); if (hn != null) return hn + tn[2]; }
+    var pr = /^(.+?)(\s*\([^()]{1,14}\))$/.exec(s);                                   // 'HUAYNO DEL ALIVIO (Z)', 'MOCHILA (I)'
+    if (pr) { var hd = core(pr[1], depth + 1); if (hd != null) { var tl = core(pr[2].trim().slice(1, -1), depth + 1); return hd + (tl != null ? pr[2].replace(pr[2].trim(), '(' + tl + ')') : pr[2]); } }
+    var lv = /^([^:]+?):\s+([\s\S]+)$/.exec(s);                                    // 'PAUSA CON P: SÍ'
+    if (lv) { var a = lookCI(lv[1]); if (a != null) { var b = depth < 3 ? core(lv[2], depth + 1) : null; return a + (cur === 'ja' ? '：' : ': ') + (b == null ? lv[2] : b); } }
+    return null;
+  }
+  function t(s, v) { if (s == null) return s; var r = cur === 'es' ? null : lookCI(String(s)); return fill(r == null ? s : r, v); }
   // tr(texto) → traducción (conserva los espacios de los bordes) o null si no hay nada que traducir
   function tr(s) {
     if (cur === 'es' || s == null) return null;
-    var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s), core = m[2];
-    if (!core) return null;
-    var r = look(core);
-    if (r == null && core.indexOf('·') >= 0) {
-      var hit = false, parts = core.split(/(\s*·\s*)/).map(function (p, i) {
-        if (i % 2 || !p) return p;
-        var x = look(p); if (x == null) x = labelVal(p);
-        if (x != null) { hit = true; return x; }
-        return p;
-      });
-      if (hit) r = parts.join('');
-    }
-    if (r == null) r = labelVal(core);
-    return r == null ? null : m[1] + r + m[3];
+    if (has.call(CACHE, s)) return CACHE[s];
+    var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s), r = m[2] ? core(m[2], 0) : null;
+    r = r == null ? null : m[1] + r + m[3];
+    if (++nCache > 6000) { CACHE = {}; nCache = 0; }
+    CACHE[s] = r;
+    return r;
   }
 
   /* ---------------- DOM ---------------- */
@@ -136,7 +206,7 @@
   function set(id) {
     if (!valid(id)) return cur;
     forced = null;
-    var prev = cur; cur = id; save(id);
+    var prev = cur; cur = id; save(id); reset();
     if (id !== prev) {
       refresh();
       try { if (ACH.ui && ACH.ui.refresh) ACH.ui.refresh(); } catch (e) { /* ui-v014: la «cara» de los títulos (data-t) copia el texto */ }
@@ -149,6 +219,7 @@
   function add(id, d) {
     if (!DICT[id] || !d) return;
     for (var k in d) if (has.call(d, k)) DICT[id][k] = d[k];
+    reset();
     if (id === cur) later();
   }
 
@@ -173,7 +244,7 @@
         var orig = P[m]; if (typeof orig !== 'function') return;
         P[m] = function (text) {
           if (cur === 'es' || typeof text !== 'string') return orig.apply(this, arguments);
-          var r = look(text), s = r == null ? text : r;
+          var r = tr(text), s = r == null ? text : r;
           if (s === text && !CJK.test(s)) return orig.apply(this, arguments);
           var a = Array.prototype.slice.call(arguments); a[0] = s;
           var f0 = null, px = CJK.test(s) && /(\d+(?:\.\d+)?)px/.exec(this.font || '');
