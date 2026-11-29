@@ -19,6 +19,13 @@ El español peruano/chalaco sigue siendo el idioma del juego: los otros dos son 
   1. por trozos separados con ` · ` (la franja de controles, `↑ ↓ escoger · ENTER aceptar · ESC volver`);
   2. `ETIQUETA: VALOR` si la etiqueta está (`PAUSA CON P: SÍ` → `PAUSE WITH P: YES`).
   Por eso el HTML estático de las 4 páginas, los menús que arman los `.js`, los toasts y los textos táctiles se traducen sin tocarlos.
+- **Búsqueda tolerante** (revisión final, todo con caché por idioma), en este orden:
+  1. exacta; 2. sin importar mayúsculas, copiando el estilo del original (`PIEDRAS` → `ROCKS`, `armar` → `craft`);
+  3. **plantillas**: una clave con `{huecos}` calza con cualquier texto en el hueco y lo de adentro también se traduce
+     (`'TE FALTA: {a}'` + `2 tablas, 1 jebe` → `MISSING: 2 planks, 1 rubber band`). Así se cubren las frases que el código pega;
+  4. trozos: puntuación final (`cuerda.`), `2 tablas` (número + nombre), `TABLAS 0/1` / `Vida máxima +10` (etiqueta + número),
+     `NOMBRE (Z)` (pista entre paréntesis), listas `a, b`, `A · B` y `ETIQUETA: VALOR`.
+  Una plantilla necesita al menos 2 letras fijas (si no, calzaría con todo).
 - **En código**, solo para textos armados con números: `ACH.t('hace {n} min', { n: 5 })` → `5 min ago`.
 - No traducir algo: `translate="no"` (o `data-no-i18n`) en el elemento o un ancestro.
 - Al cambiar de idioma se re-traduce todo el `<body>` desde los originales guardados en cada nodo y se avisa a `ACH.i18n.on(fn)`.
@@ -54,9 +61,8 @@ Por dónde pasa cada cosa:
 - **La voz** (`speechSynthesis` de `voces.js`) sigue diciendo el español; el globo de texto sale traducido.
 
 ## Qué falta
-- Frases que el código arma pegando trozos (`'Te quedan ' + n + ' ...'`): el diccionario no las encuentra enteras. Se arreglan
-  una por una pasando a `ACH.t('Te quedan {n} ...', {n})` y poniendo esa plantilla como clave (ejemplo: la campana de
-  `miraflores/extras.js`).
+- Frases pegadas que todavía no tienen plantilla: se agregan como clave con `{huecos}` en `en.js` / `ja.js` (sección
+  «Revisión final») — no hace falta tocar el código. Para encontrarlas: jugar con `?lang=en` y buscar español en pantalla.
 - Revisión del japonés por alguien nativo.
 
 Para traducir más: agregar las frases en español exactas a `en-contenido.js` / `ja-contenido.js` (o `en.js` / `ja.js` si son
