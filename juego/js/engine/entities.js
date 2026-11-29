@@ -351,6 +351,7 @@
     if (opts && !opts.ignoreAir && (p.z || 0) > JUMP.safeZ) return false;
     if (ACH.hab) { var fd = habCall('filterHurt', G, dmg, opts, curZ || (inZvar ? zvarSrc(G) : null)); if (typeof fd === 'number' && isFinite(fd)) { if (fd <= 0) return false; dmg = fd; } }   // v0.11: escudo frontal y zombies debilitados
     var dm = difMul(); if (dm !== 1) dmg = Math.round(dmg * dm * 10) / 10;   // v0.13 (A2): dificultad (ACH.dif.dmgMul: 1 / 1.3 / 1.6)
+    if (ACH.equipo && ACH.equipo.filterHurt) { var eqd = dmg; try { eqd = ACH.equipo.filterHurt(G, dmg, opts); } catch (eF) { hookWarn('equipo.filterHurt', eF); } if (typeof eqd === 'number' && isFinite(eqd)) { if (eqd <= 0) return false; dmg = eqd; } }   // v0.17: quite (invulnerable) y armadura
     var before = p.hp;
     p.hp = Math.max(0, p.hp - dmg); p.hurtT = 0.4;
     if (opts && opts.push && opts.push.f) {
@@ -407,6 +408,7 @@
     if (p.z === undefined) { p.z = 0; p.jumpT = -1; p.jumpCD = 0; p.jumpBuf = 0; p.kbx = 0; p.kby = 0; p.stunT = 0; p.airborne = airborne; }
     if (p.kbx || p.kby) applyPlayerKnock(p, dt);
     if (p.stunT > 0) { p.stunT -= dt; len = 0; ax = { x: 0, y: 0 }; }   // aturdido (ollazo): no camina ni golpea
+    if (ACH.equipo && ACH.equipo.playerStep) { var eqs = false; try { eqs = ACH.equipo.playerStep(G, p, dt, I, ax, len); } catch (eE) { hookWarn('equipo.playerStep', eE); } if (eqs) return; }   // v0.17: el quite (V017.md)
     p.moving = len > 0;
     var shift = I.any(['ShiftLeft', 'ShiftRight', 'Shift']);
     // agotado: no vuelve a correr hasta soltar Shift Y recuperar 20 de aliento

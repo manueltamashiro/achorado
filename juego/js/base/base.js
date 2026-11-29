@@ -740,6 +740,7 @@
     if (d.baul) return 'ABRIR ' + d.name;
     if (d.armero) return 'PERCHA DE ARMAS';
     if (d.taller) return "MESA DE LUTHIER: MEJORAS";
+    if (d.banco) return 'MESA DE TRABAJO: ARMAR Y REPARAR';   // v0.17
     if (d.cama) return 'DORMIR';
     if (d.luz) return n.q.off ? 'PRENDER ' + d.name : 'APAGAR ' + d.name;
     if (d.sonido === 'radio') return S.radio ? 'APAGAR LA RADIO' : 'PRENDER LA RADIO';
@@ -756,6 +757,7 @@
     if (d.baul) { openBaul(q); return true; }
     if (d.armero) { openPercha(q); return true; }
     if (d.taller) { openTaller(q); return true; }
+    if (d.banco) { if (call(ACH.equipo, 'openBench') !== true) toast('La mesa de trabajo todavía no llega.'); clearKeys(); return true; }   // v0.17 (equipo.js)
     if (d.cama) { sleep(); return true; }
     if (d.luz) { q.off = !q.off; sfx(q.off ? 'ui.back' : 'ui.ok'); save(); return true; }
     if (d.sonido === 'radio') {
@@ -916,6 +918,11 @@
         })(s, i);
       }
     }
+    var tools = el('div', 'bz-cols', f.body);   // v0.17: guardar todo lo de armar de un toque y ordenar el baúl
+    var bDep = el('button', 'bz-btn', tools, 'GUARDAR MATERIALES (M)'); bDep.type = 'button';
+    var bSort = el('button', 'bz-btn', tools, 'ORDENAR (O)'); bSort.type = 'button';
+    bDep.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); baulDeposit(); });
+    bSort.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); baulSort(); });
     var cur = panel.side === 0 ? bag[panel.i] : box[panel.i];
     f.msg.textContent = msgTxt || (cur ? itemName(cur.id) + ' ×' + cur.n + (panel.side === 0 ? '  →  al baúl' : '  →  a la mochila') : '');
   }
@@ -943,6 +950,39 @@
     save();
     renderBaul(msg);
   }
+  // v0.17: materiales (lo que se usa para armar) de la mochila al baúl abierto · ordenar = juntar pilas y agrupar por tipo
+  var MATS = ['tablas', 'chatarra', 'jebe', 'botella', 'trapo', 'gasolina', 'cuerdas', 'pilas', 'piedras'];
+  function intoBox(box, id, n) {
+    var st = stackOf(id), left = n, j;
+    for (j = 0; j < box.length && left > 0; j++) if (box[j] && box[j].id === id && box[j].n < st) { var k = Math.min(st - box[j].n, left); box[j].n += k; left -= k; }
+    for (j = 0; j < box.length && left > 0; j++) if (!box[j]) { var k2 = Math.min(st, left); box[j] = { id: id, n: k2 }; left -= k2; }
+    return left;
+  }
+  function depositInto(boxes, ids) {
+    var moved = 0, left = 0;
+    ids.forEach(function (id) {
+      var n = call(ACH.inv, 'count', id) | 0; if (n <= 0) return;
+      var rest = n; for (var b = 0; b < boxes.length && rest > 0; b++) rest = intoBox(boxes[b], id, rest);
+      var put = n - rest;
+      if (put > 0 && call(ACH.inv, 'take', id, put) !== true) { for (var b2 = boxes.length - 1; b2 >= 0 && put > 0; b2--) put -= takeFrom(boxes[b2], id, put); put = 0; }
+      moved += put; left += rest;
+    });
+    if (moved) save();
+    return { moved: moved, left: left };
+  }
+  function takeFrom(box, id, n) { var got = 0; for (var j = box.length - 1; j >= 0 && got < n; j--) if (box[j] && box[j].id === id) { var k = Math.min(box[j].n, n - got); box[j].n -= k; got += k; if (box[j].n <= 0) box[j] = null; } return got; }
+  function baulDeposit() {
+    var r = depositInto([S.baules[panel.q.uid]], MATS);
+    sfx(r.moved ? 'ui.ok' : 'ui.back', {});
+    renderBaul(r.moved ? 'Guardaste ' + r.moved + ' materiales.' + (r.left ? ' No entró todo.' : '') : (r.left ? 'El baúl está lleno, causa.' : 'No tienes materiales en la mochila.'));
+  }
+  function sortBox(box) {
+    var tot = {}, order = [], i;
+    for (i = 0; i < box.length; i++) if (box[i]) { if (!(box[i].id in tot)) { tot[box[i].id] = 0; order.push(box[i].id); } tot[box[i].id] += box[i].n; box[i] = null; }
+    order.sort(function (a, b) { var ma = MATS.indexOf(a), mb = MATS.indexOf(b); if (ma < 0) ma = 99; if (mb < 0) mb = 99; return ma - mb || (a < b ? -1 : a > b ? 1 : 0); });
+    order.forEach(function (id) { intoBox(box, id, tot[id]); });
+  }
+  function baulSort() { sortBox(S.baules[panel.q.uid]); save(); sfx('ui.move', {}); renderBaul('Baúl ordenado.'); }
   // --- percha de armas ---
   function armas(f) { return ACH.armas && typeof ACH.armas[f] === 'function'; }
   function openPercha(q) { closePanel(); fixContainers(); panel = { kind: 'percha', q: q, i: 0 }; sfx('ui.open', {}); renderPercha(); }
@@ -1077,6 +1117,8 @@
     }
     if (panel.kind === 'baul') {
       var n = panel.side === 0 ? Math.max(12, bagSlots().length) : S.baules[panel.q.uid].length, cols = 4;
+      if (c === 'KeyM') { baulDeposit(); return; }   // v0.17
+      if (c === 'KeyO') { baulSort(); return; }
       if (c === 'Tab') { panel.side = 1 - panel.side; panel.i = 0; }
       else if (c === 'ArrowRight' || c === 'KeyD') { if (panel.side === 0 && panel.i % cols === cols - 1) { panel.side = 1; panel.i -= cols - 1; } else panel.i = Math.min(n - 1, panel.i + 1); }
       else if (c === 'ArrowLeft' || c === 'KeyA') { if (panel.side === 1 && panel.i % cols === 0) { panel.side = 0; panel.i += cols - 1; } else panel.i = Math.max(0, panel.i - 1); }
@@ -1344,8 +1386,9 @@
     raf = requestAnimationFrame(tick);
   }
   function invOpenNow() { try { return !!(ACH.inv && ACH.inv.isOpen && ACH.inv.isOpen()); } catch (e) { return false; } }
+  function benchOpenNow() { try { return !!(ACH.equipo && ACH.equipo.benchOpen && ACH.equipo.benchOpen()); } catch (e) { return false; } }
   function step(dt) {
-    var under = invOpenNow();
+    var under = invOpenNow() || benchOpenNow();
     if (dlgOn()) dlgGuard = now() + DLG_GUARD;   // v0.13 (F5)
     D.root.classList.toggle('under', under);
     if (!panel && !busy() && !under) movePlayer(dt); else { bp.moving = false; bp.animT = 0; }
@@ -1374,7 +1417,7 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return;                       // atajos del navegador
     var c = e.code || e.key;
     if (/^F\d+$/.test(c)) return;                                       // F1–F12 (consola, recargar)
-    if (invOpenNow()) return;                                           // la mochila o el recetario mandan sus teclas
+    if (invOpenNow() || benchOpenNow()) return;                         // la mochila, el recetario o la mesa de trabajo (v0.17) mandan sus teclas
     e.preventDefault(); e.stopImmediatePropagation();
     if (dlgOn()) { dlgGuard = now() + DLG_GUARD; return; }   // el diálogo ya tomó lo suyo (su oyente corre antes)
     if (fadeS && c !== 'KeyH') return;
@@ -1468,7 +1511,7 @@
     if (!CAT()[id]) return false;
     ensure(); n = Math.max(1, Math.floor(n == null ? 1 : n));
     addAlmacen(id, n); save();
-    if (CAT()[id].taller && autoPlace(id)) { if (!open) hudToast("¡" + CAT()[id].name + " ya está en tu cuarto! (E para usarla)"); else toast("¡" + CAT()[id].name + " puesta en el cuarto!"); return true; }
+    if ((CAT()[id].taller || CAT()[id].banco) && autoPlace(id)) { if (!open) hudToast("¡" + CAT()[id].name + " ya está en tu cuarto! (E para usarla)"); else toast("¡" + CAT()[id].name + " puesta en el cuarto!"); return true; }
     if (!open) hudToast('¡' + CAT()[id].name + ' va a tu cuarto!');
     else { toast('¡' + CAT()[id].name + ' al almacén! (C para decorar)'); barSig = ''; renderBar(); }
     return true;
@@ -1518,6 +1561,19 @@
   // extras (QA / otros agentes)
   B.place = function (id, c, r, rot) { ensure(); if (!(S.almacen[id] > 0)) return false; var chk = canPlace(id, c, r, rot ? 1 : 0, null); if (!chk.ok) return chk.why; S.puestos.push({ uid: newUid(), id: id, c: c, r: r, rot: rot ? 1 : 0 }); addAlmacen(id, -1); fixContainers(); rebuildOcc(); save(); return true; };
   B.interact = function () { return open ? interact() : false; };
+  // v0.17 (equipo.js, V017.md): almacenamiento de todos los baúles juntos y la percha desde afuera
+  function allBoxes() { ensure(); fixContainers(); var L = []; for (var i = 0; i < S.puestos.length; i++) { var q = S.puestos[i], d = CAT()[q.id]; if (d && d.baul && S.baules[q.uid]) L.push(S.baules[q.uid]); } return L; }
+  B.chestCount = function (id) { var n = 0; allBoxes().forEach(function (b) { b.forEach(function (s) { if (s && s.id === id) n += s.n; }); }); return n; };
+  B.chestTake = function (id, n) { var got = 0, L = allBoxes(); for (var i = L.length - 1; i >= 0 && got < n; i--) got += takeFrom(L[i], id, n - got); if (got) save(); return got; };
+  B.chestAdd = function (id, n) { var left = n, L = allBoxes(); for (var i = 0; i < L.length && left > 0; i++) left = intoBox(L[i], id, left); if (left !== n) save(); return left; };
+  B.chestTotals = function () { var t = {}; allBoxes().forEach(function (b) { b.forEach(function (s) { if (s) t[s.id] = (t[s.id] || 0) + s.n; }); }); return t; };
+  B.chestCap = function () { var u = 0, tt = 0; allBoxes().forEach(function (b) { tt += b.length; b.forEach(function (s) { if (s) u++; }); }); return { used: u, total: tt }; };
+  B.depositMats = function (ids) { return depositInto(allBoxes(), ids || MATS); };
+  function allHooks() { ensure(); fixContainers(); var L = []; for (var i = 0; i < S.puestos.length; i++) { var q = S.puestos[i], d = CAT()[q.id]; if (d && d.armero && S.armeros[q.uid]) L.push(S.armeros[q.uid]); } return L; }
+  B.armeroFree = function () { var n = 0; allHooks().forEach(function (a) { a.forEach(function (h) { if (!h) n++; }); }); return n; };
+  B.armeroAdd = function (it) { var L = allHooks(); for (var i = 0; i < L.length; i++) { var k = L[i].indexOf(null); if (k >= 0) { L[i][k] = { id: it.id, dur: it.dur, max: it.max }; save(); return true; } } return false; };
+  // un mueble que todos deben tener (la mesa de trabajo): si no está en el cuarto ni en el almacén, se pone sola y sin avisos
+  B.grant = function (id) { if (!CAT()[id]) return false; ensure(); if (owned(id) > 0) return true; addAlmacen(id, 1); autoPlace(id); save(); return true; };
   B.walkTo = function (x, y) { if (bp) { bp.tx = x; bp.ty = y; bp.stuck = 0; } };
 
   ACH.debug = ACH.debug || {};

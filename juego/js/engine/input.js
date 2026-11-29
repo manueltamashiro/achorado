@@ -25,7 +25,8 @@
     { id: 'arriba', def: 'KeyW', nombre: 'subir' }, { id: 'abajo', def: 'KeyS', nombre: 'bajar' }, { id: 'izq', def: 'KeyA', nombre: 'izquierda' }, { id: 'der', def: 'KeyD', nombre: 'derecha' },
     { id: 'correr', def: 'ShiftLeft', nombre: 'correr' }, { id: 'golpe', def: 'Space', nombre: 'guitarrazo' }, { id: 'saltar', def: 'KeyC', nombre: 'saltar' },
     { id: 'titina', def: 'KeyQ', nombre: 'mandar a Titina' }, { id: 'agarrar', def: 'KeyE', nombre: 'agarrar · usar · hablar' }, { id: 'lanzar', def: 'KeyF', nombre: 'tirar' },
-    { id: 'resortera', def: 'KeyR', nombre: 'resortera / molotov' }];
+    { id: 'resortera', def: 'KeyR', nombre: 'resortera / molotov' },
+    { id: 'quite', def: 'KeyY', nombre: 'quite (esquivar)' }, { id: 'linterna', def: 'KeyU', nombre: 'linterna' }, { id: 'arma', def: 'KeyO', nombre: 'cambiar de arma' }];   // v0.17 (V017.md)
   var RESERVED = /^(Escape|KeyP|KeyI|Tab|KeyL|KeyH|KeyK|KeyM|KeyZ|KeyX|KeyV|KeyB|KeyG|KeyN|Digit\d|Numpad\d|Enter|NumpadEnter|F\d+|Arrow\w+|Meta\w*|OS\w*|ContextMenu|CapsLock|Backspace)$/;
   var omem = null, oFns = [], tmap = {}, tblock = {};
   function oRead() {

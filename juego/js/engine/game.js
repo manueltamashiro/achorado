@@ -127,7 +127,7 @@
     var p = G.player; if (!p) return null;
     var iv = ACH.inv, snap = iv && iv.snapshot ? tryCall(iv, 'snapshot') : null;
     return { hp: p.hp, fans: G.fans, deaths: G.deaths, bag: snap, guitar: p.guitar ? { dur: p.guitar.dur, max: p.guitar.max } : null,
-      held: p.held ? { id: p.held.id, dur: p.held.dur } : null, hab: tryCall(ACH.hab, 'carry'), dif: tryCall(ACH.dif, 'state') || null };   // v0.11: habilidades · v0.13: camas usadas
+      held: p.held ? { id: p.held.id, dur: p.held.dur } : null, hab: tryCall(ACH.hab, 'carry'), dif: tryCall(ACH.dif, 'state') || null, eq: tryCall(ACH.equipo, 'carry') || null };   // v0.11: habilidades · v0.13: camas usadas
   }
   function restoreState(k) {
     var p = G.player, iv = ACH.inv, i;
@@ -136,6 +136,7 @@
     if (k.guitar && p.guitar) { p.guitar.dur = k.guitar.dur; if (k.guitar.max) p.guitar.max = k.guitar.max; }
     if (!k.bagLater) restoreBag(k);
     if (k.hab) tryCall(ACH.hab, 'restore', k.hab);   // v0.11
+    if (k.eq) tryCall(ACH.equipo, 'restore', k.eq);   // v0.17: correa, armadura y linterna
     if (k.held && ACH.armas && ACH.armas.spawnLoose) {
       var L = null; try { L = ACH.armas.spawnLoose(k.held.id, p.x, p.y, 0, 0); } catch (e) { L = null; }
       if (L) { if (k.held.dur) L.dur = k.held.dur; tryCall(ACH.armas, 'grab', L); }
@@ -316,6 +317,7 @@
         // v0.6: con la mochila abierta la simulación se congela (solo se dibuja); inventario.js maneja sus teclas
         if (invOpen()) break;
         if (ACH.hab && ACH.hab.freeze && ACH.hab.freeze(G, dt)) break;   // v0.11: árbol de melodías abierto o despertar de la guitarra
+        if (ACH.puertas && ACH.puertas.freeze && tryCall(ACH.puertas, 'freeze', G, dt)) { updateCamera(dt); break; }   // v0.17: entrando o saliendo por una puerta
         if (I.pressed('Escape')) { setState('paused'); break; }
         if (I.pressed('KeyH') && G.clock >= (G.baseCD || 0)) { goBase(); if (G.state !== 'playing') break; }   // v0.11: H = al cuarto
         ACH.fx.updateShake(G, dt);       // la sacudida corre en tiempo real, también durante el hitstop
@@ -327,6 +329,7 @@
         ACH.input.setCam(Math.round(G.cam.x), Math.round(G.cam.y));
         ACH.ent.updatePlayer(G, dt);
         if (ACH.armas) ACH.armas.update(G, dt);                   // v0.8: E / F, objetos sueltos y lanzados, temporizadores
+        tryCall(ACH.equipo, 'update', G, dt);                     // v0.17: linterna, correa de armas, remate y planchazo
         ACH.ent.updateTitina(G, dt);
         ACH.ent.updateZombies(G, dt);
         if (ACH.nivel && ACH.nivel.update) ACH.nivel.update(G, dt);
