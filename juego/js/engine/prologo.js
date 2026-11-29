@@ -132,7 +132,7 @@
     var p = P.p, I = ACH.input, a = I && I.axis ? I.axis() : { x: 0, y: 0 };
     p.run = down('ShiftLeft') || down('ShiftRight');
     if (p.run && (a.x || a.y)) P.learned.run = true;
-    var sp = (p.run ? 92 : 56) * (p.atkT >= 0 ? 0.4 : 1);
+    var sp = (p.run ? 92 : 56 * (I.analog && I.analog() ? Math.min(1, Math.sqrt(a.x * a.x + a.y * a.y)) : 1)) * (p.atkT >= 0 ? 0.4 : 1);   // v0.17: joystick analógico
     if (a.x || a.y) {
       var l = Math.sqrt(a.x * a.x + a.y * a.y) || 1;
       p.x = Math.max(P.x0, Math.min(P.x1, p.x + a.x / l * sp * dt)); p.y = Math.max(P.y0, Math.min(P.y1, p.y + a.y / l * sp * dt));

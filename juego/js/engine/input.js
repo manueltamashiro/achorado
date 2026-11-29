@@ -168,6 +168,8 @@
     // táctil: eje analógico virtual (-1..1) que axis() suma a las teclas
     setVAxis: function (x, y) { vax = +x || 0; vay = +y || 0; },
     vaxis: function () { return { x: vax, y: vay }; },
+    // v0.17: true = el movimiento viene solo del joystick táctil; entonces el largo de axis() (0..1) es el factor de velocidad al caminar
+    analog: function () { return !!(vax || vay) && !any(['KeyA', 'ArrowLeft', 'KeyD', 'ArrowRight', 'KeyW', 'ArrowUp', 'KeyS', 'ArrowDown']); },
     // Para pruebas: simular teclas sin eventos del navegador.
     // force (botones táctiles): el flanco cuenta aunque otro dedo ya tenga la tecla apretada. El flanco queda puesto hasta que un
     // paso de update lo consume (endStep), aunque la tecla se suelte antes: un toque de 0 ms entre bajada y subida también cuenta.

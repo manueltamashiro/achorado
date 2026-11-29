@@ -238,7 +238,10 @@
     if (view === 'controles') {
       el('p', 'pz-kick', box, 'CONTROLES');
       var ul = el('div', 'pz-keys', box);
-      CONTROLES.concat(controls).forEach(function (c) { var r = el('div', 'pz-key', ul); el('b', null, r, keysTxt(c[0])); el('span', null, r, c[1]); });
+      var pad = !!(ACH.mando && ACH.mando.active && ACH.mando.active());   // v0.17: con control, la leyenda del control
+      if (pad) ACH.mando.legend().forEach(function (c) { var r = el('div', 'pz-key', ul); el('b', null, r, c[0]); el('span', null, r, c[1]); });
+      else CONTROLES.concat(controls).forEach(function (c) { var r = el('div', 'pz-key', ul); el('b', null, r, keysTxt(c[0])); el('span', null, r, c[1]); });
+      if (pad) el('p', 'pz-note', box, 'Control de Xbox, PlayStation, Switch y similares. Toca el teclado para ver sus teclas.');
       if (remapped()) el('p', 'pz-note', box, 'Tienes teclas cambiadas: mira OPCIONES ▸ TECLAS.');
       if (ACH.touch && ACH.touch.on) el('p', 'pz-note', box, 'En el celu: joystick a la izquierda, botones a la derecha, ❚❚ para este menú.');
       btn('◀ VOLVER', function () { go('menu'); }, true, 'alt');
