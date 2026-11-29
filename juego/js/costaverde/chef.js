@@ -610,6 +610,7 @@
   function hitChef(G, dmg, fx, fy, tag) {
     if (!hittable() || !(dmg > 0)) return 0;
     if (J.act === 'tired') dmg *= K.tiredMul;
+    dmg *= (function () { var D = window.ACH && ACH.dif, m = D && typeof D.bossDmgMul === 'function' ? +D.bossDmgMul() : 1; return m > 0 && isFinite(m) ? m : 1; })();   // v0.16 PAPAYA: golpes ×2 al jefe
     J.hp = Math.max(0, J.hp - dmg); J.hurtT = 0.18; J.hits++;
     if (!J.firstHit) { J.firstHit = true; toast(TXT.firstHit); }
     sfx('cv.chef.duele', { x: J.x, y: J.y, hp: J.hp, src: tag });

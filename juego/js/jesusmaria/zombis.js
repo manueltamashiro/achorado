@@ -102,10 +102,9 @@
       add('jm_profesor', 45, 30); add('jm_profesor', 64, 40); add('jm_profesor', 34, 46.5); add('caminante', 66, 30.5); add('caminante', 25, 46);
       // Av. Horacio Urteaga
       add('caminante', 74, 22); add('caminante', 73.5, 38); add('jm_cargador', 75, 10);
-      // la feria
-      [[86, 20], [95, 28], [88, 38], [99, 46], [83, 44], [101, 20]].forEach(function (q, i) { add(i % 2 ? 'jm_casera' : 'caminante', q[0], q[1]); });
-      [[110, 20], [116, 28], [108, 38], [119, 46], [113, 13]].forEach(function (q, i) { add(i % 2 ? 'jm_cargador' : 'jm_casera', q[0], q[1]); });
-      add('caminante', 105, 32); add('caminante', 92, 12.5); add('caminante', 121, 30);
+      // el Mercado San José: caseras y cargadores por los pasadizos, la zona de comida y la galería
+      [[84, 19.6], [104, 19.6], [114, 24.6], [86, 25.2], [92, 34.6], [104, 34.6], [115, 34.6], [84, 39.6], [112, 39.6], [89.5, 36], [108.5, 22], [99, 45.5], [86, 46.5], [110, 46.5], [95, 14.6], [112, 14.6], [99, 29], [116, 29.2]].forEach(function (q, i) { add(['jm_casera', 'caminante', 'jm_cargador'][i % 3], q[0], q[1]); });
+      add('caminante', 120.5, 24); add('caminante', 121, 34);
     } else {
       // la residencial: vecinos por el bulevar, el Ágora y los jardines; caminantes entre los bloques
       [[8, 34.2], [16, 34.2], [24, 40], [30, 25], [38, 30], [46, 36.8], [58, 28], [66, 40], [74, 25], [80, 40], [92, 34.2], [100, 34.2], [45, 47.5]].forEach(function (q) { add('jm_vecino', q[0], q[1]); });

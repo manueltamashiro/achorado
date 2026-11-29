@@ -296,7 +296,7 @@
     var p = P.p, I = ACH.input, a = I && I.axis ? I.axis() : { x: 0, y: 0 };
     p.run = down('ShiftLeft') || down('ShiftRight');
     if (p.run && (a.x || a.y)) P.learned.run = true;
-    var sp = (p.run ? 2.6 : 1.6) * (p.atkT >= 0 ? 0.4 : 1);
+    var sp = (p.run ? 2.6 : 1.6 * (I.analog && I.analog() ? Math.min(1, Math.sqrt(a.x * a.x + a.y * a.y)) : 1)) * (p.atkT >= 0 ? 0.4 : 1);   // m/s; v0.17: joystick analógico
     if (a.x || a.y) {
       var l = Math.sqrt(a.x * a.x + a.y * a.y) || 1;
       move(p, p.x + a.x / l * sp * dt, p.z - a.y / l * sp * dt);   // arriba en pantalla = hacia el fondo

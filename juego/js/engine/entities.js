@@ -113,6 +113,13 @@
     if (ax > ay || (ax === ay && ax !== 0)) return x < 0 ? 'left' : 'right';
     return y < 0 ? 'up' : 'down';
   }
+  // v0.17: con el joystick la mirada no titila cerca de la diagonal: cambia de eje solo si el otro gana por DIR_HYST
+  var DIR_HYST = 1.25;
+  function dirHyst(cur, x, y) {
+    var ax = Math.abs(x), ay = Math.abs(y), horiz = cur === 'left' || cur === 'right';
+    if (cur && (horiz ? ay < ax * DIR_HYST : ax < ay * DIR_HYST)) return horiz ? (x < 0 ? 'left' : x > 0 ? 'right' : cur) : (y < 0 ? 'up' : y > 0 ? 'down' : cur);
+    return dirFromVec(x, y);
+  }
   function dist(ax, ay, bx, by) { var dx = bx - ax, dy = by - ay; return Math.sqrt(dx * dx + dy * dy); }
   function rand(a, b) { return a + Math.random() * (b - a); }
   // v0.5: sonido. Sin motor de audio no pasa nada.
@@ -139,6 +146,7 @@
   // v0.13 (A2): dificultad. Sin dificultad.js todo queda como antes.
   function difCall(fn, a) { var D = ACH.dif; if (D && typeof D[fn] === 'function') { try { return D[fn](a); } catch (e) { hookWarn('dif.' + fn, e); } } return undefined; }
   function difMul() { var m = +difCall('dmgMul'); return m > 0 && isFinite(m) ? m : 1; }
+  function isBossZ(z) { return !!(z && (z.boss || z.jefe || z.dronBoss || z.presi)); }
   function difHp(z) {   // +vida de Bravazo, una sola vez y en el primer paso (otros módulos fijan z.hp justo después de makeZombie)
     if (z.difHp) return; z.difHp = 1;
     var b = +difCall('zHpBonus', z); if (b > 0 && isFinite(b) && z.hp > 0) { z.hp += b; if (z.hpMax) z.hpMax += b; }
@@ -307,6 +315,7 @@
     var hdmg = (opts && opts.dmg !== undefined) ? opts.dmg : CFG.atkDmg;
     if (hdmg < 0.5 && z.punch3 && z.hpMax) hdmg = Math.max(hdmg, z.hpMax / 3 + 0.001);   // QA v0.8: el puñete mata skate/bici/moto/cuatro en 3
     if (zr === 'parry') hdmg *= 2;
+    var dz = +difCall(isBossZ(z) ? 'bossDmgMul' : 'zDmgMul'); if (dz > 0 && dz !== 1 && isFinite(dz)) hdmg *= dz;   // v0.16 PAPAYA
     z.hp -= hdmg; z.lungeT = 0;
     // empuje: velocidad inicial fuerte que decae rápido (la distancia total es atkKnock; el cadáver solo se desliza killKnock)
     var dead = z.hp <= 0, k = CFG.knockDecay, dd = dead ? CFG.killKnock : ((opts && opts.knock !== undefined) ? opts.knock : CFG.atkKnock);
@@ -406,7 +415,8 @@
     var mods = ACH.armas && ACH.armas.playerMods ? ACH.armas.playerMods(p) : null;
     var wantRun = shift && p.moving && p.stamina > 0 && !p.exhausted && !(mods && !mods.run);
     p.running = wantRun;
-    var spd = (wantRun ? CFG.run : CFG.walk) * (mods ? mods.spd : 1) * (ACH.nivel && ACH.nivel.speedMul ? ACH.nivel.speedMul(G) : 1);   // Miraflores: miel
+    var analog = !!(I.analog && I.analog());   // v0.17: joystick táctil: poco recorrido = camina más despacio (correr va siempre a fondo)
+    var spd = (wantRun ? CFG.run : CFG.walk * (analog ? Math.min(1, len) : 1)) * (mods ? mods.spd : 1) * (ACH.nivel && ACH.nivel.speedMul ? ACH.nivel.speedMul(G) : 1);   // Miraflores: miel
     if (p.atkT >= 0) spd *= 0.5; // se frena un poco al guitarrear
     if (p.habStrumT > 0) spd *= 0.5;   // v0.11: tocando una melodía camina al 50 %
     var slinging = !!(ACH.inter && ACH.inter.slingActive && ACH.inter.slingActive(G));
@@ -417,7 +427,7 @@
       spd *= sm; upRun = wantRun && ax.y < 0 && sm < 1;
       var vx = ax.x / len * spd * dt, vy = ax.y / len * spd * dt;
       ACH.world.moveCircle(p, vx, vy, CFG.radius);
-      if (p.atkT < 0 && !slinging) p.dir = dirFromVec(ax.x, ax.y);
+      if (p.atkT < 0 && !slinging) p.dir = analog ? dirHyst(p.dir, ax.x, ax.y) : dirFromVec(ax.x, ax.y);
       var f0 = Math.floor(p.animT);
       p.animT += dt * CFG.animFps * spd / CFG.animRefSpeed; // en cuadros: los pasos siguen a la velocidad
       var f1 = Math.floor(p.animT);   // paso: al entrar a los cuadros 1 y 3 del ciclo de 4 (2 por ciclo)
@@ -785,11 +795,12 @@
   // Cada 12 s, si hay menos de 26 vivos: un caminante en vereda o callejón, lejos y fuera de cámara.
   function updateRespawn(G, dt) {
     G.respawnT += dt;
-    if (G.respawnT < CFG.respawnEvery) return;
+    var pm = +difCall('popMul'); if (!(pm > 0 && pm <= 1)) pm = 1;   // v0.16 PAPAYA: reaparecen menos y más despacio
+    if (G.respawnT < CFG.respawnEvery / pm) return;
     G.respawnT = 0;
     var alive = 0;
     for (var i = 0; i < G.zombies.length; i++) if (G.zombies[i].state !== 'muerto') alive++;
-    if (alive >= CFG.respawnBelow) return;
+    if (alive >= Math.round(CFG.respawnBelow * pm)) return;
     var W = ACH.world, p = G.player, cam = G.cam, V = ACH.render.VIEW;
     for (var tries = 0; tries < 60; tries++) {
       var c = Math.floor(Math.random() * W.COLS), r = 3 + Math.floor(Math.random() * (W.ROWS - 3));
@@ -823,6 +834,7 @@
   }
 
   function updateZombies(G, dt) {
+    difCall('cullStart', G);   // v0.16 PAPAYA: la primera vez tras cargar un nivel, la mitad de la población común se va
     for (var i = 0; i < G.zombies.length; i++) { curZ = G.zombies[i]; try { updateZombie(G, curZ, dt); } finally { curZ = null; } }
     if (ACH.zvar) { inZvar = true; try { ACH.zvar.update(G, dt); } finally { inZvar = false; } }   // v0.11: el muletazo pasa aquí (zvarSrc)
     groan(G, dt);
