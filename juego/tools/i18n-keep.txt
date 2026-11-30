@@ -179,3 +179,24 @@ link: {x}
 shader: {x}
 sin WebGL
 upload: {x}
+
+# Pueblo Libre (v0.18): street signs and building names painted on the map
+ANTIGUA TABERNA DEL COMPADRE
+ANTIGUA TABERNA QUEIROLO
+AV. GENERAL VIVANCO
+CUARTEL
+CUARTEL BOLÍVAR
+I.E. 1073 HERMANN BUSE DE LA GUERRA
+I.E. HERMANN BUSE DE LA GUERRA
+IGLESIA DE LA MAGDALENA VIEJA
+IGLESIA SANTA MARÍA MAGDALENA
+JR. SAN MARTÍN
+MERCADO DE PUEBLO LIBRE
+MUSEO
+MUSEO NACIONAL DE ARQUEOLOGÍA
+PARQUE 3 DE OCTUBRE
+# internal: boss attack id (pueblolibre/jefe.js slamName), and a dictionary value embedded in despedida.js
+salpicón
+THE MORRO SOLAR
+# fragment chain, template '¡{a} ahora te acompaña! {b}' in en.js / ja.js (checked with the three real reasons)
+¡{x} ahora te acompaña!{x}

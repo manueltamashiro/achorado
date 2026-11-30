@@ -284,6 +284,12 @@
     /* ---- Cierre (tools/i18n-check.js): frases que el código pega y que faltaban ---- */
     'E agarra la {a} · mantén F y suelta para tirarla': 'E grab the {a} · hold F and release to throw it',
     'E agarra el {a} · mantén F y suelta para tirarlo': 'E grab the {a} · hold F and release to throw it',
+    'La Magdalena y la Queirolo': 'La Magdalena and the Queirolo',
+    'Colegio, cuartel y mercado': 'School, barracks and market',
+    'Una iglesia de 1557, una taberna de 1880 y un cuartel.': 'A church from 1557, a tavern from 1880 and a barracks.',
+    'ENTER — SIGUE A PUEBLO LIBRE': 'ENTER — ON TO PUEBLO LIBRE',
+    '¡{a} ahora te acompaña! {b}': '{a} is with you now! {b}',
+    '¡{a} ahora te acompaña!': '{a} is with you now!',
     'Tienes 1 sencillo': 'You have 1 coin',
     '¡{a} va a tu cuarto (H)! {b}': '{a} goes to your room (H)! {b}',
     '+{n} puntos · K para el árbol': '+{n} points · K for the tree',

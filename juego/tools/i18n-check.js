@@ -13,7 +13,7 @@ const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
 const LANGS = opt('--lang') ? [opt('--lang')] : ['en', 'ja'];
 const PAGES = opt('--page') ? [opt('--page')] :
-  ['index.html', 'miraflores.html', 'costaverde.html', 'barranco.html', 'jesusmaria.html', 'sanfelipe.html', 'viaexpresa.html'];
+  ['index.html', 'miraflores.html', 'costaverde.html', 'barranco.html', 'jesusmaria.html', 'sanfelipe.html', 'pueblolibre.html', 'loreto.html', 'viaexpresa.html'];
 
 // Scripts whose strings are not shown as text (pixel art, sprite tables, the dictionaries themselves, audio).
 const SKIP_SCRIPT = /^js\/(sprites\/|idiomas\/|audio\/|.*\/arte[^/]*\.js$|.*\/idiomas\.js$|engine\/idioma\.js$|sprites\.js$)/;
@@ -116,10 +116,11 @@ const ES_WORDS = new Set(('de del la las el los un una unos unas y que en con pa
   'es está están hay ya más muy pero como cuando donde aquí allí sí todo toda todos nada otro otra este esta eso esto ' +
   'causa mochila baúl baúles cuarto vida aliento golpes daño arma armas falta tienes puedes vuelve agarra suelta usa').split(' '));
 function stillSpanish(r) {
-  const words = String(r).replace(/«[^»]*»|arroz con pollo/gi, ' ').replace(/\b(Don|Doña|DON|DOÑA|Av|AV|Jr|JR)\.?\s+\S+/g, ' ').match(/[A-Za-zÁÉÍÓÚÑáéíóúñü]+/g) || [];
+  const words = String(r).replace(/«[^»]*»|arroz con pollo|dulce de leche|ají de gallina|papa a la huancaína/gi, ' ').replace(/\b(Don|Doña|DON|DOÑA|Av|AV|Jr|JR)\.?\s+\S+/g, ' ').match(/[A-Za-zÁÉÍÓÚÑáéíóúñü]+/g) || [];
   return words.some((w, i) => {
     if (!ES_WORDS.has(w.toLowerCase()) || w.length === 1) return false;   // Y / O / E / U are keys
-    if (/^(de|la|el|del|las|los|le|y)$/i.test(w) && /^[A-ZÁÉÍÓÚÑ]/.test(words[i + 1] || '')) return false;   // names: 'Parque de la Reserva', 'La Victoria'
+    let j = i + 1; while (/^(de|la|el|del|las|los|le|y)$/i.test(words[j] || '')) j++;   // article chains: 'Buse de la Guerra'
+    if (/^(de|la|el|del|las|los|le|y)$/i.test(w) && /^[A-ZÁÉÍÓÚÑ]/.test(words[j] || '')) return false;   // names: 'Parque de la Reserva', 'La Victoria'
     return true;
   });
 }

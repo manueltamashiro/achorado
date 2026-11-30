@@ -288,6 +288,12 @@
     /* ---- Cierre (tools/i18n-check.js): frases que el código pega y que faltaban ---- */
     'E agarra la {a} · mantén F y suelta para tirarla': 'E {a}をつかむ · Fを長押しして離すと投げる',
     'E agarra el {a} · mantén F y suelta para tirarlo': 'E {a}をつかむ · Fを長押しして離すと投げる',
+    'La Magdalena y la Queirolo': 'マグダレナ教会とケイロロ',
+    'Colegio, cuartel y mercado': '学校、兵舎、市場',
+    'Una iglesia de 1557, una taberna de 1880 y un cuartel.': '1557年の教会、1880年の酒場、そして兵舎。',
+    'ENTER — SIGUE A PUEBLO LIBRE': 'ENTER — プエブロ・リブレへ',
+    '¡{a} ahora te acompaña! {b}': '{a}が仲間になった！{b}',
+    '¡{a} ahora te acompaña!': '{a}が仲間になった！',
     'Tienes 1 sencillo': '所持コイン：1枚',
     '¡{a} va a tu cuarto (H)! {b}': '{a}は部屋へ送った (H)！{b}',
     '+{n} puntos · K para el árbol': '+{n}ポイント · Kでツリー',
