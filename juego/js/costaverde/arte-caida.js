@@ -12,7 +12,7 @@
      base          480×90 Circuito de Playas + playa de piedras + mar cercano; waves[3] 480×12
      fog[2], gull[2], pelican[3]
      alex: {fly[2], shoot, charge, snap[2], load, hurt}  32×36, ancla (16,18) = pecho     alexWing 76×56, ancla (38,54) = arnés
-     boss: {idle[2], pull, throw, rage[2], hurt, dead}   38×40, ancla (19,18)              bossWing 84×58 ancla (42,56), wingTorn[2]
+     boss: {idle[2], pull, throw, rage[2], hurt, dead}   44×48, ancla (22,20)              bossWing 84×58 ancla (42,56), wingTorn[2]
      board[c][r] (c 0..4, r 0..7: giro de 0 a 180°) 30×30 centro (15,15); arrow[4] 11×5, trail[4] 24×5, halo[4] 15×11, spark[4]
      splash[5] 64×48 ancla (32,47)
      hud: heart, heartE, heartHalf, bossFrame, altBar, card, digits{0-9,m,' '}, toasts{luces, rasa, splash, furioso, pausa, ...}
@@ -410,55 +410,89 @@
   function mixLight(h) { var n = parseInt(h.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255; return 'rgb(' + Math.round(r + (255 - r) * .45) + ',' + Math.round(g + (255 - g) * .45) + ',' + Math.round(b + (255 - b) * .45) + ')'; }
 
   /* ==================== EL TABLAZO ==================== */
-  // pose: 'idle' (f), 'pull', 'throw', 'rage' (f), 'dead'
+  // pose: 'idle' (f), 'pull', 'throw', 'rage' (f), 'dead'. 44×48, ancla (22,20) = pecho (ahí cuelga del ala).
+  // Surfer zombie sentado en la silla del parapente, mirando a la izquierda: púas decoloradas con raíz oscura, lentes de sol fosforescentes
+  // en la frente, neopreno roto con franjas turquesa, collar de dientes de tiburón, botines; a la espalda, su torre de tablas.
   function bossFrame(pose, f) {
-    var g = new Gr(38, 40), rage = pose === 'rage';
-    var sk = rage ? '#a39276' : P.zs, skD = rage ? '#6f5c48' : P.zsD;
-    // tablas colgando del arnés (detrás, lado derecho)
-    var bc = [BOARD[0][0], BOARD[1][0], BOARD[2][0], BOARD[3][0]];
-    for (var i = 0; i < 4; i++) {
-      var bx = 24 + i * 3, by = 12 + (i % 2) * 2 + (f && i % 2 ? 1 : 0);
-      g.rect(bx, by + 1, 3, 15, bc[i]); g.rect(bx + 1, by, 1, 17, bc[i]); g.rect(bx + 1, by + 3, 1, 10, BOARD[i][1]);
+    var g = new Gr(44, 48), rage = pose === 'rage', dead = pose === 'dead', i, x, y;
+    var sk = rage ? '#b09a7a' : P.zs, skD = rage ? '#7a5e46' : P.zsD, skL = rage ? '#d0b894' : P.zsL;
+    var su = P.suit, suL = P.suitL, suD = '#15161a', tq = P.turq, tqD = P.turqD;
+    // torre de tablas a la espalda (detrás de todo): 4 tablas con quilla, franja y punta redonda
+    for (i = 3; i >= 0; i--) {
+      var bx = 28 + i * 4, by = 6 + (i % 2) * 2 + (f && i % 2 ? 1 : 0), bc = BOARD[i];
+      g.rect(bx, by + 2, 4, 25, bc[0]); g.rect(bx + 1, by, 2, 2, bc[0]); g.rect(bx + 1, by + 27, 2, 1, bc[0]);
+      g.rect(bx + 3, by + 2, 1, 25, bc[2]); g.rect(bx, by + 2, 1, 25, mixLight(bc[0]));
+      g.rect(bx + 1.5, by + 4, 1, 21, bc[1]);
+      g.set(bx + 2, by + 26, bc[2]); g.set(bx + 4, by + 22, '#2a2a2a'); g.set(bx + 4, by + 23, '#2a2a2a');
     }
-    // arnés
-    g.rect(12, 23, 14, 3, '#2a2a2a'); g.rect(22, 21, 4, 5, '#2a2a2a');
-    // piernas hacia la izquierda (neopreno con botines)
-    g.rect(8, 22, 8, 3, P.suit); g.rect(7, 25, 3, 7 + (f ? 1 : 0), P.suit); g.rect(5, 32 + (f ? 1 : 0), 5, 2, '#111');
-    g.rect(13, 24, 3, 6, P.suitL); g.rect(12, 30, 4, 2, '#111');
-    g.set(8, 27, sk); g.set(9, 28, sk);   // roto en la canilla
-    // torso de neopreno roto
-    g.rect(14, 12, 9, 11, P.suit); g.rect(15, 13, 1, 8, P.suitL);
-    g.rect(17, 15, 3, 3, sk); g.set(16, 16, sk); g.set(20, 19, sk); g.set(21, 20, sk); g.set(18, 18, skD);
-    g.set(22, 14, P.turq); g.set(22, 15, P.turq);   // logo del traje
-    // cabeza
-    g.rect(13, 4, 8, 8, sk); g.rect(12, 6, 1, 4, sk); g.rect(13, 11, 6, 1, skD);
-    g.set(14, 6, rage ? '#ff3b3b' : P.zeye); g.set(15, 6, rage ? '#ff3b3b' : P.zeye); g.set(14, 7, K);
-    if (rage) { g.set(13, 5, '#5b1d1d'); g.set(16, 5, '#5b1d1d'); }
-    // boca abierta con dientes
-    g.rect(12, 8, 4, 3, '#2a1515'); g.set(13, 8, '#e9e4cf'); g.set(15, 8, '#e9e4cf'); g.set(14, 10, '#e9e4cf');
-    g.set(17, 9, skD); g.set(19, 7, skD);
-    // pelo decolorado en púas (raíces oscuras)
-    g.rect(14, 1, 8, 3, P.bleach); g.set(13, 2, P.bleach); g.set(12, 3, P.bleach); g.set(15, 0, P.bleach); g.set(18, 0, P.bleach); g.set(21, 0, P.bleach);
-    g.set(22, 2, P.bleach); g.set(23, 3, P.bleach); g.set(22, 4, P.bleachD); g.rect(19, 4, 3, 2, P.bleachD); g.set(16, 3, P.bleachD); g.set(20, 2, P.bleachD);
-    if (f) { g.set(24, 2, P.bleach); g.set(23, 1, P.bleach); }
-    g.set(20, 7, sk); g.set(20, 8, skD);   // oreja
+    g.rect(27, 14, 17, 1, '#2a2a2a'); g.rect(27, 26, 17, 1, '#2a2a2a'); g.rect(35, 13, 2, 3, '#8a8a92'); g.rect(35, 25, 2, 3, '#8a8a92');   // correas de la torre
+    // silla del arnés (cápsula) con hebillas
+    g.ell(22, 31, 11, 4.5, '#2e3138'); g.rect(12, 29, 20, 4, '#2e3138'); g.rect(13, 29, 18, 1, '#4a4f5a'); g.rect(13, 34, 18, 1, '#1a1c22');
+    g.rect(14, 30, 2, 2, '#e8c22a'); g.rect(27, 30, 2, 2, '#e8c22a');
+    // piernas: muslos hacia adelante, canillas colgando, botines de neopreno (una canilla rota)
+    var sw = f ? 1 : 0;
+    g.rect(8, 28, 9, 4, su); g.rect(8, 28, 9, 1, suL);
+    g.rect(6, 32, 4, 9 + sw, su); g.rect(6, 32, 1, 9 + sw, suL); g.rect(4, 41 + sw, 6, 3, suD); g.rect(4, 41 + sw, 2, 1, '#3a3f49');
+    g.rect(12, 31, 4, 8 - sw, suL); g.rect(13, 31, 2, 8 - sw, su); g.rect(11, 39 - sw, 6, 3, suD);
+    g.set(7, 35, sk); g.set(8, 36, sk); g.set(7, 36, skD); g.set(8, 37, skL);
+    g.rect(6, 38, 4, 1, tq); g.rect(12, 36 - sw, 4, 1, tq);
+    // torso de neopreno: franjas turquesa, cierre, rasgones con piel
+    g.rect(14, 15, 14, 15, su); g.rect(15, 16, 2, 13, suL); g.rect(25, 16, 3, 13, suD);
+    g.line(14, 22, 27, 18, tq); g.line(14, 23, 27, 19, tqD);
+    g.rect(20, 15, 1, 8, '#5a5e68');
+    g.rect(17, 24, 4, 3, sk); g.set(16, 25, sk); g.set(21, 26, sk); g.set(18, 24, skL); g.set(19, 26, skD); g.set(20, 27, '#7a1d24');
+    g.set(24, 21, sk); g.set(25, 22, skD);
+    // collar de dientes de tiburón
+    for (x = 15; x <= 23; x += 2) { g.set(x, 15 + (x === 19 ? 1 : 0), '#f4f0e0'); g.set(x, 16 + (x === 19 ? 1 : 0), '#d8d2bc'); }
+    g.line(15, 14, 23, 14, '#5a3a22');
+    // arnés sobre los hombros
+    g.rect(16, 14, 2, 16, '#2a2a2a'); g.rect(24, 14, 2, 16, '#2a2a2a'); g.rect(16, 27, 10, 2, '#2a2a2a'); g.set(17, 20, '#8a8a92'); g.set(25, 20, '#8a8a92');
+    // cabeza (3/4 a la izquierda): cara adelante, la nuca cubierta por el pelo decolorado
+    g.ell(18.5, 9, 6.5, 6, sk); g.rect(12, 8, 5, 6, sk); g.ell(16, 7.5, 3, 2.2, skL);
+    g.rect(13, 14, 8, 1, skD); g.rect(17, 11, 4, 1, skD); g.set(16, 12, skD);              // mandíbula y mejilla hundida
+    g.set(11, 8, sk); g.set(10, 9, sk); g.set(11, 9, skD); g.set(11, 10, skD);           // nariz
+    g.ell(22.5, 7, 3.6, 5, P.bleachD); g.ell(22, 6, 3, 4, P.bleach); g.rect(20, 9, 5, 2, '#5a4a3a');   // nuca: pelo
+    g.rect(20, 8, 2, 4, sk); g.set(21, 9, skD); g.set(21, 10, '#7a1d24'); g.set(20, 8, skL);           // oreja mordida
+    // ojos (el lejano asoma), ceño
+    if (dead) { g.set(14, 7, K); g.set(15, 8, K); g.set(15, 7, P.zeye); g.set(14, 8, P.zeye); g.set(18, 7, K); }
+    else {
+      var ec = rage ? '#ff3b3b' : P.zeye;
+      g.rect(13, 7, 4, 2, skD); g.rect(13, 7, 3, 2, ec); g.set(13, 7, rage ? '#ffd0a0' : '#ffffff'); g.set(14, 8, rage ? '#7a0a0a' : '#1a1a1a'); g.set(15, 8, rage ? '#c02020' : '#c8c8b0');
+      g.rect(17, 7, 2, 2, skD); g.set(17, 7, ec); g.set(18, 8, '#1a1a1a');
+      g.line(12, 6, 18, 6, rage ? '#5b1d1d' : '#3a2a20'); g.set(12, 5, rage ? '#5b1d1d' : '#3a2a20');
+      if (rage) { g.set(11, 6, '#ff3b3b'); g.set(19, 5, '#ff3b3b'); g.set(16, 10, '#ff3b3b'); }
+    }
+    // boca abierta con dientes disparejos
+    g.rect(11, 11, 6, 3, '#2a1515'); g.set(12, 11, '#e9e4cf'); g.set(14, 11, '#e9e4cf'); g.set(16, 11, '#e9e4cf'); g.set(13, 13, '#e9e4cf'); g.set(15, 13, '#c8c0a0');
+    if (rage || pose === 'pull') { g.rect(11, 11, 6, 4, '#2a1515'); g.set(12, 11, '#e9e4cf'); g.set(14, 11, '#e9e4cf'); g.set(16, 11, '#e9e4cf'); g.set(14, 13, '#a04050'); }
+    // púas decoloradas con raíz oscura (se mueven con f)
+    g.rect(13, 2, 12, 3, P.bleach); g.rect(13, 4, 7, 1, '#5a4a3a');
+    var sp = [[13, 1], [15, 0], [17, -1], [19, 0], [21, -1], [23, 0], [25, 1], [26, 3], [26, 5]];
+    sp.forEach(function (q, k) { var tx = q[0] + (f && k % 2 ? 1 : 0), ty = q[1] + 1; g.set(tx, ty, P.bleach); g.set(tx, ty + 1, P.bleach); g.set(tx + 1, ty + 1, P.bleachD); });
+    g.rect(15, 2, 3, 1, '#fff8c8'); g.set(22, 3, P.bleachD); g.set(24, 4, P.bleachD); g.set(25, 6, P.bleachD);
+    // lentes de sol fosforescentes subidos en la frente
+    g.rect(13, 4, 7, 2, '#141216'); g.rect(14, 4, 2, 1, '#ff2e88'); g.rect(17, 4, 2, 1, '#ff2e88'); g.set(14, 4, '#ffb0d8'); g.rect(20, 4, 3, 1, '#ff2e88');
     // brazos
     if (pose === 'pull') {   // saca una tabla por encima de la cabeza (aviso)
-      g.rect(19, 12, 3, 2, sk); g.rect(20, 5, 2, 7, sk); g.rect(17, 2, 2, 4, sk);
-      g.rect(4, 0, 22, 4, BOARD[0][0]); g.rect(5, 1, 20, 1, BOARD[0][1]); g.set(3, 1, BOARD[0][0]); g.set(26, 2, BOARD[0][0]);
+      g.rect(21, 12, 3, 4, sk); g.rect(22, 3, 3, 9, sk); g.rect(22, 3, 1, 9, skL); g.rect(13, 3, 3, 4, sk);
+      g.rect(2, -1 + 1, 26, 4, BOARD[0][0]); g.rect(3, 1, 24, 1, BOARD[0][1]); g.rect(1, 1, 1, 2, BOARD[0][0]); g.rect(28, 1, 1, 2, BOARD[0][0]); g.rect(3, 3, 24, 1, BOARD[0][2]);
+      g.rect(5, 0, 2, 1, '#ffffff');
     } else if (pose === 'throw') {
-      g.rect(9, 13, 6, 2, sk); g.rect(5, 12, 4, 2, sk); g.set(4, 11, skD); g.set(4, 14, skD);
-      g.rect(16, 16, 2, 4, sk);
-    } else if (pose === 'dead') {
-      g.rect(10, 8, 2, 5, sk); g.rect(21, 8, 2, 5, sk); g.set(14, 6, K); g.set(15, 7, K); g.set(15, 6, P.zeye);
+      g.rect(10, 17, 6, 3, sk); g.rect(4, 16, 6, 3, sk); g.rect(4, 16, 6, 1, skL); g.set(2, 15, skD); g.set(3, 16, sk); g.set(2, 18, skD); g.set(3, 18, sk);
+      g.rect(24, 17, 3, 6, sk);
+      g.line(0, 13, 3, 14, '#ffffff'); g.line(0, 20, 3, 19, '#ffffff');   // trazos del lanzamiento
+    } else if (dead) {
+      g.rect(11, 16, 3, 9, sk); g.rect(25, 16, 3, 9, sk); g.set(11, 25, skD); g.set(27, 25, skD);
     } else {
-      g.rect(11, 14, 4, 2, sk); g.rect(10, 16, 2, 3 + (f ? 1 : 0), sk); g.set(10, 19 + (f ? 1 : 0), skD);
-      g.rect(20, 13, 2, 5, sk);
+      // izquierda: mandos del freno; derecha: apoyada en la torre de tablas
+      g.rect(10, 16, 5, 3, sk); g.rect(10, 16, 5, 1, skL); g.rect(8, 18, 3, 4 + sw, sk); g.rect(7, 22 + sw, 4, 2, '#ff2e88'); g.set(8, 23 + sw, '#ffffff');
+      g.rect(26, 15, 3, 6, sk); g.rect(27, 21, 3, 2, sk); g.set(28, 15, skL);
     }
     // cordinos al ala
-    g.line(15, 12, 13, 7, '#2a2a2a'); g.line(21, 12, 23, 8, '#2a2a2a');
+    g.line(16, 14, 13, 3, '#2a2a2a'); g.line(25, 14, 29, 4, '#2a2a2a');
+    if (pose === 'pull') { g.line(16, 14, 15, 7, '#2a2a2a'); }
     g.outline(K);
-    return g.toCanvas(19, 18);
+    return g.toCanvas(22, 20);
   }
   function tornWing(hx, hy, side) {   // media vela rota (side 0 izquierda, 1 derecha)
     var w = 44, h = 30, g = new Gr(w, h), x, y, r = rng(60 + side);

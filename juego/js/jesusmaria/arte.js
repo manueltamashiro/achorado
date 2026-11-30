@@ -365,48 +365,258 @@
   var npcCache = {};
   function npc(id, f) { var k = id + '|' + (f | 0); if (npcCache[k]) return npcCache[k]; var o = NPC[id] || NPC.pancho; return (npcCache[k] = figure(o, f | 0)); }
 
+  /* =============================== KIT DE JEFES =============================== */
+  // Un solo pintor y dos resoluciones: el pintor dibuja en px lógicos y se corre con s = 1 (lienzo del juego) y con s = 2
+  // (la versión HD de ACH.hd, V015-HD.md). Lo que va en medio píxel (p.d, o lo que se dibuja solo si p.hi) solo se ve en HD.
+  function Pen(w, h, s) {
+    var c = mk(w * s, h * s), g = c.getContext('2d'), p = { c: c, g: g, s: s, hi: s > 1, w: w, h: h };
+    function X(v) { return Math.round(v * s); }
+    p.r = function (x, y, ww, hh, col) { var x0 = X(x), y0 = X(y), x1 = X(x + ww), y1 = X(y + hh); if (x1 <= x0) x1 = x0 + 1; if (y1 <= y0) y1 = y0 + 1; g.fillStyle = col; g.fillRect(x0, y0, x1 - x0, y1 - y0); };
+    p.d = function (x, y, col) { g.fillStyle = col; g.fillRect(Math.floor(x * s + 1e-6), Math.floor(y * s + 1e-6), 1, 1); };
+    // filas de px de dispositivo entre y0 e y1; bordes izquierdo/derecho como función de t (0 arriba, 1 abajo)
+    p.rows = function (y0, y1, fl, fr, col) { g.fillStyle = col; var a = X(y0), b = X(y1); for (var yy = a; yy < b; yy++) { var t = (yy + 0.5 - a) / Math.max(1, b - a), l = X(fl(t)), r = X(fr(t)); if (r > l) g.fillRect(l, yy, r - l, 1); } };
+    p.trap = function (y0, y1, l0, r0, l1, r1, col) { p.rows(y0, y1, function (t) { return l0 + (l1 - l0) * t; }, function (t) { return r0 + (r1 - r0) * t; }, col); };
+    p.e = function (cx, cy, rx, ry, col) { g.fillStyle = col; var a = Math.floor((cy - ry) * s), b = Math.ceil((cy + ry) * s); for (var yy = a; yy < b; yy++) { var dy = (yy + 0.5 - cy * s) / (ry * s); if (dy <= -1 || dy >= 1) continue; var hw = rx * s * Math.sqrt(1 - dy * dy), l = Math.round(cx * s - hw), r = Math.round(cx * s + hw); if (r > l) g.fillRect(l, yy, r - l, 1); } };
+    p.ln = function (x0, y0, x1, y1, col, th) { var t2 = Math.max(1, Math.round((th || 1) * s)), n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * s)); g.fillStyle = col; for (var i = 0; i <= n; i++) { var k = i / n; g.fillRect(Math.floor((x0 + (x1 - x0) * k) * s - (t2 - 1) / 2), Math.floor((y0 + (y1 - y0) * k) * s - (t2 - 1) / 2), t2, t2); } };
+    // tramado de un color sobre la mitad de los px de dispositivo de un rectángulo (en 1× queda un damero de px lógicos)
+    p.dith = function (x, y, ww, hh, col, ph) { g.fillStyle = col; for (var yy = X(y); yy < X(y + hh); yy++) for (var xx = X(x); xx < X(x + ww); xx++) if (((xx + yy + (ph | 0)) & 1) === 0) g.fillRect(xx, yy, 1, 1); };
+    // ojo de zombie: cuenca, blanco lechoso, iris y (en HD) pupila, brillo y venitas
+    p.eye = function (cx, cy, iris, o) {
+      o = o || {}; var lk = o.look || 0;
+      if (o.closed) { p.r(cx - 2, cy, 4, 1, o.lash || '#3a2a30'); if (p.hi) { p.d(cx - 2.5, cy - 0.5, o.lash || '#3a2a30'); p.d(cx + 2, cy - 0.5, o.lash || '#3a2a30'); } return; }
+      if (o.socket) p.e(cx, cy + 0.2, 2.9, 2, o.socket);
+      p.r(cx - 2, cy - 1, 4, 2, '#e6e2c6');
+      p.r(cx - 1 + lk, cy - 1, 2, 2, iris);
+      if (p.hi) {
+        p.d(cx - 2, cy + 0.5, '#c4c0a0'); p.d(cx + 1.5, cy + 0.5, '#c4c0a0');
+        p.d(cx - 0.5 + lk, cy - 0.5, '#3a1418'); p.d(cx + lk, cy - 0.5, '#3a1418'); p.d(cx - 0.5 + lk, cy, '#3a1418'); p.d(cx + lk, cy, '#5a1a1c');
+        p.d(cx - 1 + lk, cy - 1, '#fff6e0');
+        if (o.vein) { p.d(cx - 2, cy - 0.5, '#d07a70'); p.d(cx + 1.5, cy, '#d07a70'); }
+      }
+    };
+    return p;
+  }
+  // contorno de 1 px lógico (s px de dispositivo) alrededor de lo dibujado; el lienzo crece 1 px lógico por lado
+  function outlinedS(src, s) {
+    var w = src.width + 2 * s, h = src.height + 2 * s, c = mk(w, h), g = c.getContext('2d'), sh = mk(src.width, src.height), sg = sh.getContext('2d');
+    sg.drawImage(src, 0, 0); sg.globalCompositeOperation = 'source-in'; R(sg, 0, 0, sh.width, sh.height, K);
+    for (var d = 1; d <= s; d++) [[s - d, s], [s + d, s], [s, s - d], [s, s + d]].forEach(function (o) { g.drawImage(sh, o[0], o[1]); });
+    g.drawImage(src, s, s);
+    return c;
+  }
+  // familia HD «jefe.kit.*»: la versión HD es la que el mismo pintor dibujó con s = 2 (lienzo.__hi)
+  var kitFam = false;
+  function kitFamily() {
+    var HD = ACH.hd; if (kitFam || !HD || typeof HD.family !== 'function') return;
+    kitFam = true;
+    HD.family('jefe-kit', { match: function (k) { return /^jefe\.kit\./.test(k); }, paint: function (tk, c1) {
+      var hi = c1 && c1.__hi; if (!hi || hi.width !== tk.W || hi.height !== tk.H) return;
+      var id = hi.getContext('2d').getImageData(0, 0, tk.W, tk.H); tk.d.set(new Uint32Array(id.data.buffer));
+    } });
+  }
+  // hornea una pose: lienzo 1× con contorno (ax, ay) + su HD en .__hi, marcado para ACH.hd
+  function bakeKit(key, w, h, ax, ay, paint) {
+    var p1 = Pen(w, h, 1), p2 = Pen(w, h, 2);
+    paint(p1); paint(p2);
+    var lo = outlinedS(p1.c, 1), hi = outlinedS(p2.c, 2);
+    lo.ax = ax; lo.ay = ay; lo.__hi = hi;
+    kitFamily();
+    try { if (ACH.hd && ACH.hd.tag) ACH.hd.tag(lo, 'jefe.kit.' + key); } catch (e) { /* sin HD */ }
+    return lo;
+  }
+  M.kit = { Pen: Pen, bake: bakeKit, outlinedS: outlinedS };
+
   /* =============================== JEFES =============================== */
-  // Doña Caserita, la Reina de la Feria (40×56): mandil, trenzas, sombrero, la balanza en la mano
-  function caserita(pose) {
-    var w = 44, h = 58, c = mk(w, h), g = c.getContext('2d'), sk = '#7a9a6a', up = pose === 'wind' ? 1 : 0, b = pose === 'idle1' ? 1 : 0;
-    R(g, 13, 46, 7, 11, '#2a2a40'); R(g, 24, 46, 7, 11, '#2a2a40'); R(g, 12, 55, 9, 2, K); R(g, 23, 55, 9, 2, K);
-    R(g, 8, 22 + b, 28, 26, '#c4202c'); R(g, 6, 34, 32, 14, '#c4202c');                  // pollera
-    R(g, 12, 26 + b, 20, 20, '#4fa0d8'); for (var y = 28; y < 46; y += 4) R(g, 13, y + b, 18, 1, '#3a80b8');   // mandil a cuadros
-    R(g, 14, 30 + b, 6, 5, '#2a70a8');                                                   // bolsillo con sencillo
-    R(g, 3, 23 - up * 6, 6, 16, '#c4202c'); R(g, 35, 23 - up * 6, 6, 16, '#c4202c'); R(g, 3, 38 - up * 6, 6, 4, sk); R(g, 35, 38 - up * 6, 6, 4, sk);
-    // la balanza (izquierda) y una papa gigante (derecha)
-    R(g, 0, 42 - up * 6, 10, 2, '#8a8a92'); R(g, 4, 34 - up * 6, 2, 8, '#8a8a92'); R(g, -1, 44 - up * 6, 5, 2, '#c8a040'); R(g, 6, 44 - up * 6, 5, 2, '#c8a040');
-    R(g, 34, 42 - up * 6, 9, 7, '#b89060'); R(g, 36, 43 - up * 6, 2, 1, '#8a6a40');
-    R(g, 12, 6, 20, 17, sk); R(g, 10, 4, 24, 4, '#1c1a22'); R(g, 9, 8, 3, 18, '#1c1a22'); R(g, 32, 8, 3, 18, '#1c1a22');   // cara y trenzas
-    R(g, 6, 2, 32, 3, '#e8d8a8'); R(g, 13, -1, 18, 4, '#e8d8a8'); R(g, 13, 2, 18, 1, '#6a3a2a');                          // sombrero de paja
-    R(g, 15, 12, 4, 3, '#f3efe2'); R(g, 25, 12, 4, 3, '#f3efe2'); R(g, 16, 13, 2, 2, '#c8202c'); R(g, 26, 13, 2, 2, '#c8202c');
-    R(g, 17, 18, 10, 2 + up * 2, '#3a1a1a'); R(g, 18, 18, 2, 1, '#f3efe2'); R(g, 24, 18, 2, 1, '#f3efe2');
-    R(g, 13, 9, 3, 2, '#5a7a4a'); R(g, 28, 15, 2, 3, '#5a7a4a');
-    var o = outlined(c); o.ax = 23; o.ay = 58; return o;
+  // paletas [luz, medio, sombra, hondo]
+  var ZSK = ['#a9c294', '#86a67a', '#64825f', '#4a6250'];
+  var HAIRK = ['#56526a', '#33303e'];
+  // Doña Caserita, la Reina de la Feria (44×58): sombrero de paja, trenzas, chompa roja, mandil a cuadros con el sencillo,
+  // pollera con basta bordada, la balanza en una mano y una mandarina gigante en la otra
+  function caseritaP(p, pose, f) {
+    var wind = pose === 'wind', b = (f === 1 || f === 2) ? 1 : 0, sw = f === 1 ? 0.5 : f === 3 ? -0.5 : 0;
+    var RED = ['#e65a4e', '#c4202c', '#8e1622', '#64101c'], PK = ['#ee5a92', '#c8306a', '#8e1e4c'], ST = ['#f6e8b8', '#dcc68a', '#b49a5c'];
+    var BL = ['#b0dcf6', '#7ab8e4', '#4a8ac4', '#2e64a0'], MET = ['#e4e8ee', '#a8aeb8', '#6a707c'], GOLD = ['#ffe08a', '#e8b83c', '#a87a1c'];
+    var SKY = ZSK, i, x, y;
+    // piernas y ojotas
+    [14, 24].forEach(function (lx) { p.r(lx, 49, 6, 7, SKY[2]); p.r(lx, 49, 2, 7, SKY[1]); p.r(lx - 1, 55, 8, 2, '#5a4434'); if (p.hi) { p.r(lx + 1, 54.5, 4, 0.5, '#8a6a4a'); p.d(lx + 2.5, 55, '#8a6a4a'); } });
+    // pollera (trapecio) con tablas
+    p.trap(33 + b, 51, 9, 35, 4, 40, PK[1]);
+    p.trap(33 + b, 51, 29, 35, 33, 40, PK[2]);
+    p.trap(33 + b, 51, 9, 12, 4, 7.5, PK[0]);
+    for (i = 0; i < 5; i++) { x = 13 + i * 4.5; p.ln(x, 35 + b, x - 2 + i, 48, PK[2], 1); if (p.hi) p.ln(x + 0.5, 35 + b, x - 1.5 + i, 48, PK[0], 0.5); }
+    // basta bordada (zigzag de colores sobre franja oscura)
+    p.trap(47, 51, 4.6, 39.4, 4, 40, '#3a1a40');
+    var ZZ = ['#ffe500', '#1fe07a', '#3ad6ff', '#ff8a1c', '#ff2e88'];
+    for (x = 5; x < 39; x += 2) { var zc = ZZ[((x - 5) / 2 | 0) % ZZ.length]; p.r(x, 48, 1, 1, zc); p.r(x + 1, 49, 1, 1, zc); if (p.hi) { p.d(x + 0.5, 48.5, zc); p.d(x + 1.5, 49.5, zc); } }
+    p.r(4, 50.5, 36, 0.5, '#5a2a5a');
+    // chompa (torso) con hombros redondos
+    p.r(9, 23 + b, 26, 13, RED[1]); p.e(11, 26 + b, 3.5, 3.5, RED[1]); p.e(33, 26 + b, 3.5, 3.5, RED[1]);
+    p.r(29, 25 + b, 6, 11, RED[2]); p.r(10, 23 + b, 10, 1, RED[0]); p.r(9, 25 + b, 1, 9, RED[0]);
+    if (p.hi) p.dith(26, 25 + b, 3, 11, RED[2]);
+    // cuello de encaje
+    p.r(16, 22 + b, 12, 2, '#f3efe2'); if (p.hi) for (x = 16; x < 28; x += 1) p.d(x + 0.5, 24 + b, (x & 1) ? '#f3efe2' : '#c8c0b0');
+    // mandil a cuadros (vichy)
+    var ay0 = 26 + b, ay1 = 48;
+    p.r(13, ay0, 18, ay1 - ay0, BL[1]);
+    for (x = 14; x < 31; x += 3) p.r(x, ay0, 1, ay1 - ay0, BL[2]);
+    for (y = ay0 + 1; y < ay1; y += 3) p.r(13, y, 18, 1, BL[2]);
+    for (x = 14; x < 31; x += 3) for (y = ay0 + 1; y < ay1; y += 3) p.r(x, y, 1, 1, BL[3]);
+    p.r(13, ay0, 18, 1, BL[0]); p.r(13, ay0, 1, ay1 - ay0, BL[0]);
+    p.dith(27, ay0 + 1, 4, ay1 - ay0 - 1, BL[3], 1);
+    p.r(13, ay1 - 1, 18, 1, BL[3]);
+    if (p.hi) for (x = 13.5; x < 31; x += 1.5) p.d(x, ay1 - 0.5, '#f3efe2');   // ribete
+    // tiras del mandil y el bolsillo con el sencillo
+    p.r(9, 28 + b, 4, 1, '#f3efe2'); p.r(31, 28 + b, 4, 1, '#f3efe2');
+    p.r(15, 37 + b, 8, 6, BL[2]); p.r(15, 37 + b, 8, 1, BL[3]);
+    p.r(16, 36 + b, 2, 2, GOLD[1]); p.r(19, 35.5 + b, 2, 2, MET[1]); if (p.hi) { p.d(16, 36 + b, GOLD[0]); p.d(19, 35.5 + b, MET[0]); p.d(21, 36.5 + b, '#5ac85a'); p.d(21.5, 36 + b, '#5ac85a'); }
+    // brazos
+    var hl, hr;
+    if (wind) {
+      p.ln(9, 25 + b, 6, 12, RED[1], 5); p.ln(8, 25 + b, 5, 13, RED[0], 1);
+      p.ln(35, 25 + b, 38, 12, RED[1], 5); p.ln(37, 25 + b, 40, 13, RED[2], 1.5);
+      hl = [6, 11]; hr = [38, 11];
+    } else {
+      p.r(5, 25 + b, 6, 12, RED[1]); p.r(5, 25 + b, 2, 12, RED[0]); p.r(5, 34 + b, 6, 1, RED[2]);
+      p.r(33, 25 + b, 6, 12, RED[1]); p.r(36, 25 + b, 3, 12, RED[2]); p.r(33, 34 + b, 6, 1, RED[3]);
+      hl = [8, 38 + b]; hr = [36, 38 + b];
+    }
+    // cabeza
+    p.e(22, 15.5, 8.6, 8, SKY[2]); p.e(21.5, 15, 8.2, 7.6, SKY[1]); p.e(19, 12.5, 4, 3, SKY[0]);
+    if (p.hi) { p.dith(25, 9, 5, 12, SKY[2], 1); p.d(26.5, 16.5, '#4a5a3a'); p.d(27, 17, '#4a5a3a'); }
+    p.r(15, 22, 14, 1, SKY[3]);
+    // mejillas chaposas y verruga
+    p.dith(14.5, 16.5, 3, 2, '#b08a8a'); p.dith(26.5, 16.5, 3, 2, '#b08a8a');
+    // ojos (uno más rojo que otro), cejas
+    p.eye(18, 13.5, '#c8202c', { socket: SKY[2], look: wind ? 0 : 0, vein: true }); p.eye(26, 13.5, '#a8202c', { socket: SKY[2], vein: true });
+    p.ln(15.5, 11, 20, 11.5, HAIRK[1], 1); p.ln(24, 11.5, 28.5, 11, HAIRK[1], 1);
+    if (wind) { p.ln(16, 10.5, 20, 12, HAIRK[1], 1); p.ln(24, 12, 28, 10.5, HAIRK[1], 1); }
+    // nariz
+    p.r(21, 14.5, 2, 3, SKY[2]); p.r(21, 14.5, 1, 2, SKY[0]); if (p.hi) { p.d(21, 17, SKY[3]); p.d(22.5, 17, SKY[3]); }
+    // boca
+    if (wind) { p.e(22, 19.5, 4, 2.5, '#3a1a1e'); p.r(19, 17.5, 6, 1, '#efe8cc'); p.r(23, 17.5, 1, 1, GOLD[1]); p.e(22, 21, 2.5, 0.8, '#a04050'); }
+    else { p.r(18, 19, 8, 2, '#3a1a1e'); p.r(19, 19, 1, 1, '#efe8cc'); p.r(21, 19, 1, 1, '#efe8cc'); p.r(24, 19, 1, 1, GOLD[1]); if (p.hi) { p.d(18, 18.5, SKY[3]); p.d(25.5, 18.5, SKY[3]); p.r(19, 20.5, 6, 0.5, '#5a2a30'); } }
+    // pelo y trenzas (con lazos fucsia)
+    p.r(13, 8, 4, 9, HAIRK[1]); p.r(27, 8, 4, 9, HAIRK[1]); p.r(13.5, 8, 1, 6, HAIRK[0]);
+    [[10.5, -1], [30.5, 1]].forEach(function (q) {
+      var bx = q[0], dx = sw * q[1];
+      p.r(bx, 14, 3, 10, HAIRK[1]); p.r(bx + dx * 0.5, 24, 3, 5 + b, HAIRK[1]);
+      for (y = 15; y < 28 + b; y += 3) { var ox = y > 24 ? dx * 0.5 : 0; p.r(bx + ox, y, 2, 1, HAIRK[0]); if (p.hi) p.d(bx + ox + 2, y + 1, HAIRK[0]); }
+      p.r(bx - 0.5 + dx * 0.5, 28 + b, 4, 2, '#ff2e88'); p.r(bx + dx * 0.5, 30 + b, 1, 2, '#ff2e88'); p.r(bx + 2 + dx * 0.5, 30 + b, 1, 2, '#d0206a'); if (p.hi) p.d(bx + dx * 0.5, 28 + b, '#ff9ac8');
+    });
+    // sombrero de paja con cinta y flor
+    p.e(22, 7.3, 17, 3.2, ST[2]); p.e(22, 6.6, 16.6, 2.8, ST[1]); p.r(9, 5, 9, 1, ST[0]);
+    p.r(14, 0, 16, 6, ST[1]); p.e(22, 1.2, 8, 1.6, ST[1]); p.r(26, 0.5, 4, 5.5, ST[2]); p.r(14, 0.5, 2, 5, ST[0]);
+    if (p.hi) { for (y = 1; y < 4; y += 1) for (x = 15; x < 29; x += 2) p.d(x + (y & 1), y, ST[2]); for (x = 7; x < 37; x += 2) p.d(x, 7.5, ST[2]); }
+    p.r(14, 3.5, 16, 2, '#2e2630');
+    p.e(17.5, 4.5, 1.8, 1.8, '#ff2e88'); p.d(17.3, 4.3, '#ffe500'); if (p.hi) { p.d(16.2, 3.4, '#ff8ac0'); p.d(19, 3.8, '#3e8a3a'); p.d(19.5, 4.3, '#3e8a3a'); }
+    // la balanza (en la mano izquierda) y la mandarina gigante (en la derecha)
+    var bx0 = hl[0], by0 = hl[1];
+    var bw = wind ? 7 : 6, bd = wind ? 4 : 2;
+    p.r(bx0 - 0.5, by0 + 1, 1, bd, MET[2]);
+    p.r(bx0 - bw, by0 + bd + 1, bw * 2, 1.5, MET[1]); p.r(bx0 - bw, by0 + bd + 1, bw * 2, 0.5, MET[0]); p.e(bx0, by0 + bd + 1.6, 1.3, 1.3, GOLD[1]);
+    p.r(bx0 - 0.5, by0 + bd - 1, 1, 2, MET[2]); p.ln(bx0, by0 + bd - 1, bx0 + 1, by0 + bd + 1, '#2e2a36', 0.5);
+    [-bw + 1, bw - 1].forEach(function (o) { var px = bx0 + o, py = by0 + bd + 6; p.ln(px - 2.5, py, px, py - 4, MET[2], 0.5); p.ln(px + 2.5, py, px, py - 4, MET[2], 0.5); p.e(px, py + 0.6, 3.4, 1.5, '#5a606c'); p.e(px, py + 0.2, 3.2, 1.1, MET[0]); if (p.hi) p.r(px - 2, py - 0.5, 2, 0.5, '#ffffff'); });
+    p.e(hl[0], hl[1], 2.6, 2.4, SKY[1]); p.r(hl[0] - 2, hl[1] - 0.5, 2, 1, SKY[0]);
+    var mx = hr[0] + (wind ? 0 : 1), my = hr[1] + (wind ? -4 : 1);
+    p.e(mx, my, 5, 4.6, '#c05a10'); p.e(mx - 0.4, my - 0.4, 4.4, 4.1, '#f08a1c'); p.e(mx - 1.8, my - 1.8, 1.6, 1.1, '#ffc070');
+    if (p.hi) { p.dith(mx - 3, my - 2, 6, 5, '#e07a14'); p.d(mx - 2.5, my - 2.5, '#fff0d0'); }
+    p.r(mx - 0.5, my - 6, 1, 2, '#5a3a1a'); p.e(mx + 1.8, my - 5, 2, 1, '#3e8a3a'); if (p.hi) p.ln(mx + 0.5, my - 5, mx + 3, my - 5, '#2a6a2a', 0.5);
+    p.e(hr[0] - (wind ? 0 : 2), hr[1] + (wind ? 2 : 0), 2.4, 2.2, SKY[1]); p.r(hr[0] - (wind ? 1 : 3), hr[1] + (wind ? 1.5 : -0.5), 2, 1, SKY[0]);
   }
-  // el Dr. Guardia, jefe de guardia (42×60): bata blanca, mascarilla, estetoscopio, una jeringa enorme
-  function guardia(pose) {
-    var w = 44, h = 60, c = mk(w, h), g = c.getContext('2d'), sk = '#86a08a', up = pose === 'wind' ? 1 : 0, b = pose === 'idle1' ? 1 : 0;
-    R(g, 14, 44, 6, 14, '#2a4a6a'); R(g, 24, 44, 6, 14, '#2a4a6a'); R(g, 13, 56, 8, 2, K); R(g, 23, 56, 8, 2, K);
-    R(g, 9, 20 + b, 26, 30, '#f3f6f8'); R(g, 9, 20 + b, 26, 2, '#ffffff'); R(g, 21, 22 + b, 2, 26, '#d0d8dc');   // bata
-    R(g, 15, 21 + b, 14, 10, '#4a8ab0');                                                                    // ambo
-    R(g, 13, 22 + b, 1, 12, '#2a2a30'); R(g, 30, 22 + b, 1, 12, '#2a2a30'); R(g, 13, 33 + b, 18, 1, '#2a2a30'); R(g, 20, 34 + b, 4, 3, '#8a8a92');   // estetoscopio
-    R(g, 11, 36, 6, 4, '#c8d0d4'); R(g, 27, 38, 6, 5, '#c8d0d4');                                           // bolsillos con lapiceros
-    R(g, 12, 35, 1, 3, '#2a62d0'); R(g, 14, 35, 1, 3, '#c8202c');
-    R(g, 4, 22 - up * 8, 6, 18, '#f3f6f8'); R(g, 34, 22 - up * 8, 6, 18, '#f3f6f8'); R(g, 4, 39 - up * 8, 6, 3, sk); R(g, 34, 39 - up * 8, 6, 3, sk);
-    // la jeringa gigante en la mano derecha
-    R(g, 36, 26 - up * 8, 6, 14, '#e8f0f4'); R(g, 37, 30 - up * 8, 4, 9, '#7ae07a'); R(g, 38, 20 - up * 8, 2, 6, '#8a8a92'); R(g, 38, 40 - up * 8, 2, 6, '#c8c8d0'); R(g, 35, 25 - up * 8, 8, 1, '#8a8a92');
-    R(g, 13, 4, 18, 17, sk); R(g, 12, 2, 20, 4, '#5a5a62'); R(g, 11, 5, 2, 7, '#5a5a62'); R(g, 31, 5, 2, 7, '#5a5a62');   // cara, pelo canoso
-    R(g, 13, 13, 18, 8, '#8ac8d8'); R(g, 13, 13, 18, 1, '#aadcea'); R(g, 12, 14, 1, 1, '#f3efe2'); R(g, 31, 14, 1, 1, '#f3efe2');   // mascarilla
-    R(g, 15, 8, 5, 3, '#f3efe2'); R(g, 24, 8, 5, 3, '#f3efe2'); R(g, 17, 9, 2, 2, '#c8202c'); R(g, 26, 9, 2, 2, '#c8202c');
-    R(g, 14, 7, 7, 1, K); R(g, 23, 7, 7, 1, K); R(g, 14, 8, 7, 1, '#3a3a40'); R(g, 23, 8, 7, 1, '#3a3a40');   // lentes
-    var o = outlined(c); o.ax = 23; o.ay = 60; return o;
+  function caserita(pose, f) { return bakeKit('caserita.' + pose + '.' + (f | 0), 44, 58, 23, 58, function (p) { caseritaP(p, pose, f | 0); }); }
+  // el Dr. Guardia, jefe de guardia (44×60): bata blanca abierta con manchas, ambo turquesa, mascarilla, lentes, estetoscopio,
+  // fotocheck, guantes de nitrilo, el portapapeles en una mano y una jeringa enorme en la otra
+  function guardiaP(p, pose, f) {
+    var wind = pose === 'wind', b = (f === 1 || f === 2) ? 1 : 0, x, y;
+    var CO = ['#ffffff', '#e6ecf0', '#b4c0ca', '#86929e'], SC = ['#7ad2e0', '#3a9aae', '#256c7c'], PA = ['#4a7a9a', '#2e5272', '#22405a'];
+    var GL = ['#a8daf6', '#5aa2d8', '#3a76ae'], MET = ['#eef2f6', '#a8aeb8', '#6a707c'], BLOOD = ['#b02a30', '#7e1a22'], SKY = ZSK;
+    // pantalón del ambo y zuecos
+    p.r(14, 44, 6, 13, PA[1]); p.r(24, 44, 6, 13, PA[1]); p.r(14, 44, 2, 13, PA[0]); p.r(28, 44, 2, 13, PA[2]);
+    p.r(13, 56, 8, 3, '#e8ecef'); p.r(23, 56, 8, 3, '#e8ecef'); p.r(13, 58, 8, 1, '#9aa4ac'); p.r(23, 58, 8, 1, '#9aa4ac');
+    if (p.hi) { for (x = 14; x < 20; x += 2) p.d(x, 56.5, '#9aa4ac'); for (x = 24; x < 30; x += 2) p.d(x, 56.5, '#9aa4ac'); }
+    // ambo (debajo de la bata)
+    p.r(16, 20 + b, 12, 26 - b, SC[1]); p.r(16, 20 + b, 3, 26 - b, SC[0]); p.r(25, 20 + b, 3, 26 - b, SC[2]);
+    p.trap(20 + b, 25 + b, 19, 25, 21.5, 22.5, '#b8d8b8'); p.trap(20 + b, 24.5 + b, 19.5, 24.5, 21.7, 22.3, SKY[2]);   // escote en V
+    p.r(17, 30 + b, 5, 4, SC[2]); p.r(17, 30 + b, 5, 1, SC[0]);                                                         // bolsillo del ambo
+    // bata: dos paneles, solapas, faldón
+    p.trap(19 + b, 48, 8, 17, 7, 18, CO[1]); p.trap(19 + b, 48, 27, 36, 26, 37, CO[1]);
+    p.trap(19 + b, 48, 8, 10, 7, 9, CO[0]); p.trap(19 + b, 48, 33, 36, 34, 37, CO[2]);
+    p.trap(20 + b, 31 + b, 15, 18, 16, 18, CO[2]); p.trap(20 + b, 31 + b, 26, 29, 26, 28, CO[2]);                       // solapas
+    p.ln(17.5, 31 + b, 17.5, 47, CO[3], 0.5); p.ln(26.5, 31 + b, 26.5, 47, CO[3], 0.5);
+    p.r(7, 47, 11, 1, CO[3]); p.r(26, 47, 11, 1, CO[3]);
+    if (p.hi) { p.dith(31, 22 + b, 3, 25, CO[2]); p.ln(12, 40, 12, 47, CO[2], 0.5); p.ln(31, 40, 31, 47, CO[3], 0.5); }
+    // bolsillos de la bata: lapiceros y linterna
+    p.r(10, 38, 6, 5, CO[2]); p.r(10, 38, 6, 1, CO[3]); p.r(28, 38, 6, 5, CO[2]); p.r(28, 38, 6, 1, CO[3]);
+    p.r(11, 35.5, 1, 3, '#2a62d0'); p.r(13, 35, 1, 3.5, '#c8202c'); p.r(29, 36, 1.5, 2.5, '#3a3a44');
+    if (p.hi) { p.d(11, 35, '#e8e8f0'); p.d(13, 34.5, '#e8e8f0'); p.d(29.5, 35.5, '#ffe080'); }
+    // fotocheck colgando
+    p.r(27, 25 + b, 5, 6, '#f6f6f2'); p.r(27, 25 + b, 5, 1.5, '#2a8a5a'); p.r(28, 27 + b, 2, 2, SKY[1]); if (p.hi) { p.r(30.5, 27.5 + b, 1, 0.5, '#8a8a92'); p.r(30.5, 28.5 + b, 1, 0.5, '#8a8a92'); p.r(28, 29.5 + b, 3, 0.5, '#8a8a92'); }
+    // manchas (zombie): salpicones en la bata
+    p.e(11, 29 + b, 1.6, 1.2, BLOOD[0]); p.r(10, 30 + b, 1, 2, BLOOD[0]); p.e(33, 44, 1.5, 1, BLOOD[1]); p.e(21, 40, 1.2, 0.9, BLOOD[1]);
+    if (p.hi) { p.d(12.5, 27.5 + b, BLOOD[0]); p.d(9.5, 32 + b, BLOOD[1]); p.d(34.5, 42.5, BLOOD[0]); }
+    // estetoscopio alrededor del cuello
+    p.ln(15.5, 20 + b, 14.5, 30 + b, '#3a3a44', 1); p.ln(28.5, 20 + b, 29.5, 27 + b, '#3a3a44', 1);
+    p.ln(14.5, 30 + b, 17, 33 + b, '#3a3a44', 1); p.e(18, 33.5 + b, 1.7, 1.7, MET[1]); p.e(17.7, 33.2 + b, 1, 1, MET[0]);
+    // brazos (mangas) y manos con guantes
+    var hl, hr;
+    if (wind) {
+      p.ln(9, 22 + b, 2, 25, CO[1], 5); p.ln(9, 21 + b, 2, 23, CO[0], 1.5); p.r(1, 24, 3, 3, CO[2]);
+      p.ln(35, 22 + b, 38, 10, CO[1], 5); p.ln(37, 22 + b, 40, 11, CO[2], 1.5);
+      hl = [1, 26]; hr = [38, 9];
+    } else {
+      p.r(4, 21 + b, 6, 17, CO[1]); p.r(4, 21 + b, 2, 17, CO[0]); p.r(4, 36 + b, 6, 1.5, CO[2]);
+      p.r(34, 21 + b, 6, 17, CO[1]); p.r(37, 21 + b, 3, 17, CO[2]); p.r(34, 36 + b, 6, 1.5, CO[3]);
+      hl = [7, 39 + b]; hr = [37, 37 + b];
+    }
+    // cabeza: cara verdosa, entradas canosas, orejas
+    p.e(13.5, 11, 1.6, 2.4, SKY[2]); p.e(30.5, 11, 1.6, 2.4, SKY[2]);
+    p.e(22, 11, 8.3, 8, SKY[2]); p.e(21.5, 10.6, 7.9, 7.6, SKY[1]); p.e(19, 7, 4, 2.6, SKY[0]);
+    p.r(15, 18, 14, 1, SKY[3]);
+    // pelo canoso peinado para atrás, con entradas
+    p.e(22, 4.2, 8.6, 3.6, '#8a8e96'); p.r(13.5, 4, 3, 7, '#8a8e96'); p.r(27.5, 4, 3, 7, '#8a8e96');
+    p.e(21.5, 3.6, 7.6, 2.8, '#b4b8c0'); p.e(22, 6.6, 3.5, 1.3, SKY[1]);
+    if (p.hi) { for (x = 15; x < 29; x += 2) p.ln(x, 2.2, x + 1, 5, '#8a8e96', 0.5); p.d(19, 2, '#e4e6ea'); p.d(20, 2, '#e4e6ea'); }
+    // lentes redondos con brillo; ojos detrás
+    p.eye(18, 10, '#c8202c', { socket: SKY[2], vein: true }); p.eye(26, 10, '#c8202c', { socket: SKY[2], vein: true });
+    p.ln(14.5, 7.5, 21, 8.5, '#2e2a36', 0.5); p.ln(23, 8.5, 29.5, 7.5, '#2e2a36', 0.5);   // cejas bravas
+    if (wind) { p.ln(15, 7, 21, 9, '#2e2a36', 0.5); p.ln(23, 9, 29, 7, '#2e2a36', 0.5); }
+    [18, 26].forEach(function (cx) {
+      p.r(cx - 3, 8.5, 6, 0.5, '#3a3a44'); p.r(cx - 3, 11.5, 6, 0.5, '#3a3a44'); p.r(cx - 3, 8.5, 0.5, 3.5, '#3a3a44'); p.r(cx + 2.5, 8.5, 0.5, 3.5, '#3a3a44');
+      if (!p.hi) { p.r(cx - 3, 9, 6, 1, '#3a3a44'); }
+      else { p.d(cx + 1.5, 9, '#ffffff'); p.d(cx + 2, 9.5, '#d8f0ff'); }
+    });
+    p.r(21, 9, 2, 0.5, '#3a3a44');
+    // mascarilla quirúrgica con pliegues y tiras a las orejas
+    p.trap(12, 18.5, 14, 30, 15.5, 28.5, '#9ad2e4'); p.r(14, 12, 16, 1, '#c4e8f4');
+    p.r(15, 14.5, 14, 0.5, '#76b4c8'); p.r(15, 16.5, 13.5, 0.5, '#76b4c8'); p.trap(12, 18.5, 26, 30, 25.5, 28.5, '#7ec0d4');
+    p.ln(14, 12.5, 12.8, 10.5, '#e6f2f6', 0.5); p.ln(30, 12.5, 31.2, 10.5, '#e6f2f6', 0.5);
+    if (wind) { p.e(22, 16, 3, 1.6, '#76b4c8'); }                      // la boca grita debajo
+    p.e(24, 16.5, 1, 0.7, BLOOD[0]);
+    // portapapeles (izquierda)
+    var cx0 = hl[0] + (wind ? -1 : -3), cy0 = hl[1] + (wind ? -10 : -6);
+    p.r(cx0, cy0, 8, 11, '#8a5a34'); p.r(cx0 + 1, cy0 + 1.5, 6, 8.5, '#f3efe2'); p.r(cx0 + 2.5, cy0 - 0.5, 3, 2, MET[1]);
+    for (y = cy0 + 3; y < cy0 + 9; y += 1.5) p.r(cx0 + 1.5, y, 5, 0.5, '#8a8a92');
+    if (p.hi) { p.r(cx0 + 1.5, cy0 + 8, 2.5, 0.5, '#c8202c'); p.d(cx0 + 5.5, cy0 + 3, '#c8202c'); }
+    p.e(hl[0], hl[1], 2.5, 2.3, GL[1]); p.r(hl[0] - 2, hl[1] - 1, 2, 1, GL[0]); p.r(hl[0] - 2.5, hl[1] - 2.5, 5, 1, CO[2]);
+    // jeringa gigante (derecha): émbolo, cilindro con líquido verde y graduación, aguja
+    var sx = hr[0] + 1, sy = hr[1], up = wind;
+    var top = up ? sy + 7 : sy - 15, dir = up ? -1 : 1;        // up: la aguja apunta arriba
+    var barrel0 = up ? sy - 6 : sy - 10, barrelH = 13;
+    p.r(sx - 2, barrel0, 5, barrelH, '#e8f2f6'); p.r(sx - 1, barrel0 + (up ? 0 : 3), 3, barrelH - 3, '#6ade6a'); p.r(sx - 1, barrel0 + (up ? 0 : 3), 1, barrelH - 3, '#aaf4a0');
+    p.r(sx + 2, barrel0, 1, barrelH, '#a8b4bc');
+    for (y = barrel0 + 2; y < barrel0 + barrelH - 1; y += 2) p.r(sx + 1.5, y, 1, 0.5, '#4a5a62');
+    if (up) { p.r(sx - 3, barrel0 + barrelH, 7, 1, MET[1]); p.r(sx - 0.5, barrel0 + barrelH + 1, 1, 3, MET[2]); p.r(sx - 2, barrel0 + barrelH + 4, 4, 1, MET[1]);
+      p.r(sx - 0.5, barrel0 - 2, 1, 2, MET[1]); p.ln(sx, barrel0 - 2, sx, barrel0 - 7, MET[0], 0.5); p.d(sx, barrel0 - 7.5, '#9affa0'); }
+    else { p.r(sx - 3, barrel0 - 1, 7, 1, MET[1]); p.r(sx - 0.5, barrel0 - 4, 1, 3, MET[2]); p.r(sx - 2, barrel0 - 5, 4, 1, MET[1]);
+      p.r(sx - 0.5, barrel0 + barrelH, 1, 2, MET[1]); p.ln(sx, barrel0 + barrelH + 2, sx, barrel0 + barrelH + 7, MET[0], 0.5); p.d(sx, barrel0 + barrelH + 7.5, '#9affa0'); }
+    p.e(hr[0], hr[1], 2.6, 2.4, GL[1]); p.r(hr[0] - 2, hr[1] - 1, 2, 1, GL[0]); if (!wind) p.r(hr[0] - 2.5, hr[1] - 2.5, 5, 1, CO[3]);
   }
+  function guardia(pose, f) { return bakeKit('guardia.' + pose + '.' + (f | 0), 44, 60, 23, 60, function (p) { guardiaP(p, pose, f | 0); }); }
   var jefeCache = {};
   function jefe(id) {
     if (jefeCache[id]) return jefeCache[id];
-    var fn = id === 'guardia' ? guardia : caserita, i0 = fn('idle0'), i1 = fn('idle1'), wd = fn('wind');
-    return (jefeCache[id] = { idle: [i0, i1], wind: wd, hurt: whiteOf(i0) });
+    var fn = id === 'guardia' ? guardia : caserita, idle = [0, 1, 2, 3].map(function (f) { return fn('idle', f); });
+    return (jefeCache[id] = { idle: idle, wind: fn('wind', 0), hurt: whiteOf(idle[0]) });
   }
 
   /* =============================== ÍCONOS =============================== */
