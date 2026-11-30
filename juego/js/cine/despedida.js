@@ -2,6 +2,7 @@
    Cinemáticas cortas de despedida con el jefe vencido, al final de cada distrito (pedido del dueño, 2026-11-29):
      'wantan'  · Costa Verde (último nivel de Miraflores): el Maestro Wantán, sentado entre sus woks, le dice a Alexander que por tierra
                  no se baja: hay que tirarse en el parapente del borde.  → lo dispara js/costaverde/chef.js al morir el chef.
+     'tinajon' / 'general' · Pueblo Libre (PUEBLOLIBRE.md §8), más abajo.
      'guardia' · San Felipe (último nivel de Jesús María): el Dr. Guardia, sentado en una camilla, le da a Alexander su tarjeta y le
                  señala el Morro Solar, donde parpadea la luz verde de la cura. → lo dispara js/jesusmaria/jefe.js (subnivel 2).
    (Barranco ya tiene la suya, más larga: js/barranco/final.js, «La última jarana».)
@@ -110,7 +111,9 @@
   /* ---------------------------------------------------------------- retratos de los jefes (generador de retratos-v013.js) */
   var PJ_NEW = {
     drguardia: { skin: '#8a9a7c', hair: '#6e6e74', hair2: '#a2a2a8', style: 'cap', cap: '#5a9ab8', shirt: '#e4e8ea', glasses: 1, stache: '#4e4e54', zombie: 1, name: 'EL DR. GUARDIA' },
-    wantan: { skin: '#c8a080', hair: '#241c1a', hair2: '#3e3430', style: 'cap', cap: '#f4f2ea', shirt: '#f2f0e8', apron: '#e8e0cc', stache: '#241c1a', zombie: 1, name: 'EL MAESTRO WANTÁN' }
+    wantan: { skin: '#c8a080', hair: '#241c1a', hair2: '#3e3430', style: 'cap', cap: '#f4f2ea', shirt: '#f2f0e8', apron: '#e8e0cc', stache: '#241c1a', zombie: 1, name: 'EL MAESTRO WANTÁN' },
+    tinajon: { skin: '#86a07a', hair: '#2a2420', hair2: '#4a3e36', style: 'sombrero', hat: '#e8d8a8', hatBand: '#2a2a30', shirt: '#c8402c', shirt2: '#e8c22a', stache: '#2a2420', blush: 1, zombie: 1, name: 'EL COMPADRE TINAJÓN' },   // PUEBLOLIBRE.md §8
+    general: { skin: '#86a07a', hair: '#3a3a3e', hair2: '#5a5a5e', style: 'cap', cap: '#4e5e3c', capMark: '#e8c22a', shirt: '#4e5e3c', shirt2: '#e8c22a', stache: '#3a3a3e', zombie: 1, name: 'EL GENERAL REDUCTO' }
   };
   function installPortraits() {
     var R = ACH.retratos, V = R && R.V013;
@@ -406,10 +409,207 @@
     return B.done();
   }
 
+  /* ================================================================ PUEBLO LIBRE (PUEBLOLIBRE.md §8) ================================================================
+     'tinajon' · la Queirolo, al anochecer: el patio de la parra; el Compadre Tinajón se sienta en una barrica y se queda dormido. Vista: la Plaza
+                 Bolívar de noche (la pileta, el busto, la Magdalena) y, al fondo, las luces del cuartel. → js/pueblolibre/jefe.js (subnivel 1)
+     'general' · el Mercado de Pueblo Libre, al mediodía: el patio de carga; el General Reducto se sienta entre la cachina. Vista: el Morro Solar
+                 de día con su cruz y la luz verde, y el último camión por la carretera. → js/pueblolibre/jefe.js (subnivel 2)
+     Las dos fichas traen su propio arte (bakeAll), sus animaciones (live, vistaAnim) y adónde se va Alexander (exitTo). El perro compañero
+     (Machu / Chaski) sigue a Alexander al salir. */
+  function perrito(x, y, f, calato) {   // perro de 16×10 a escala 2 (el mismo dibujo que js/engine/perros.js, más simple)
+    var c = calato ? '#7a6a6a' : '#8a5a34', c2 = calato ? '#5a4a4a' : '#6a4024', b = f % 2;
+    rc(G, '#000', x - 12, y - 1, 24, 2);
+    rc(G, '#131015', x - 11, y - 14, 22, 9); rc(G, c, x - 10, y - 13, 20, 7);
+    rc(G, c2, x - 9 + (b ? 2 : 0), y - 6, 3, 6); rc(G, c2, x + 5 - (b ? 2 : 0), y - 6, 3, 6);
+    rc(G, '#131015', x + 7, y - 20, 9, 9); rc(G, c, x + 8, y - 19, 7, 7); rc(G, c2, x + 9, y - 23, 3, 5); rc(G, '#131015', x + 12, y - 17, 2, 2);
+    rc(G, c2, x - 14, y - 15 - (b ? 2 : 0), 4, 2);
+    if (calato) { rc(G, '#f3efe2', x + 9, y - 22, 2, 2); }
+  }
+  function bakeTinajon() {
+    var r = RNG(57), B = new Buf(GW, GH), i, x, y;
+    B.grad(0, 0, GW, 70, ['#0c0e1c', '#141832', '#1e2040', '#2c2848']);
+    for (i = 0; i < 40; i++) B.set(Math.floor(r() * GW), Math.floor(r() * 40), r() < .5 ? '#c8c8e0' : '#8a8aa8');
+    B.ell(410, 22, 9, 9, '#f2ecd0'); B.ell(413, 20, 8, 8, '#2c2848', function (xx) { return xx > 410; });
+    // los muros del patio: crema con zócalo marrón y el techo de teja de la bodega
+    B.rect(0, 52, GW, 8, '#6a3020'); for (x = 0; x < GW; x += 6) B.rect(x, 52, 5, 3, '#a8583a');
+    B.grad(0, 60, GW, 130, ['#c8b898', '#bca88a', '#a8967a']);
+    B.rect(0, 160, GW, 30, '#4a2e1e'); for (x = 3; x < GW; x += 9) B.rect(x, 162, 4, 1, '#5a3a28');
+    // la puerta de la bodega (luz cálida adentro) con barricas al fondo
+    B.rect(196, 90, 88, 100, '#2a1a10'); B.rect(200, 94, 80, 96, '#f0c880'); B.rect(204, 120, 72, 70, '#c89858');
+    for (i = 0; i < 4; i++) { B.ell(214 + i * 18, 170, 8, 9, '#6a4024'); B.rect(206 + i * 18, 166, 16, 2, '#3a3a40'); }
+    B.rect(192, 86, 96, 6, '#5a3620'); B.rect(190, 90, 6, 100, '#5a3620'); B.rect(284, 90, 6, 100, '#5a3620');
+    // ventana enrejada con botellas a la izquierda
+    B.rect(56, 96, 60, 44, '#2a1a10'); B.rect(60, 100, 52, 36, '#e8c070');
+    for (y = 104; y < 134; y += 9) for (x = 62; x < 110; x += 4) B.rect(x, y, 3, 7, ['#3e7a3a', '#8a2a2a', '#e8c22a', '#5a2a4a'][(x + y) % 4]);
+    for (x = 62; x < 114; x += 6) B.rect(x, 100, 1, 36, '#1c1a22');
+    // barricas apiladas a la izquierda y botijas a la derecha
+    function barr(cx, cy) { B.ell(cx, cy, 16, 15, '#131015'); B.ell(cx, cy, 15, 14, '#8a5a34'); B.rect(cx - 15, cy - 6, 30, 2, '#3a3a40'); B.rect(cx - 15, cy + 5, 30, 2, '#3a3a40'); B.ell(cx, cy, 5, 5, '#6a4024'); }
+    barr(30, 182); barr(64, 182); barr(47, 158);
+    function botija(cx, cy) { B.ell(cx, cy, 9, 12, '#131015'); B.ell(cx, cy, 8, 11, '#b0623a'); B.rect(cx - 3, cy - 15, 6, 5, '#9a5230'); B.rect(cx - 5, cy - 4, 3, 5, '#c8805a'); }
+    botija(420, 182); botija(442, 186); botija(462, 180);
+    // el piso de ladrillo pastelero en perspectiva
+    B.grad(0, 190, GW, GH - 190, ['#7a4a32', '#8a5238', '#9a5c40', '#a46446']);
+    for (y = 194; y < GH; y += Math.round(4 + (y - 190) * .2)) B.rect(0, y, GW, 1, '#6a3a26');
+    for (i = -14; i <= 14; i++) B.line(240 + i * 20, 190, 240 + i * 64, GH, '#70402a');
+    // botijas rotas y charcos de pisco
+    [[150, 226], [330, 240], [96, 250]].forEach(function (p) { B.ell(p[0], p[1], 18, 5, '#c8a860', function (xx, yy) { return bay(xx, yy) < .6; }); B.rect(p[0] - 6, p[1] - 3, 5, 3, '#9a5230'); B.rect(p[0] + 4, p[1] - 2, 4, 2, '#b0623a'); });
+    // el parral encima: vigas, hojas y racimos (arriba del todo)
+    for (x = 0; x < GW; x += 60) B.rect(x + 4, 0, 4, 64, '#4a2e1a');
+    B.rect(0, 44, GW, 3, '#5a3620');
+    for (i = 0; i < 420; i++) { x = Math.floor(r() * GW); y = Math.floor(Math.pow(r(), 1.6) * 62); B.rect(x, y, 4 + Math.floor(r() * 3), 3, r() < .7 ? '#2e5a2a' : '#4a7a3a'); }
+    for (i = 0; i < 18; i++) { x = 10 + Math.floor(r() * (GW - 20)); y = 30 + Math.floor(r() * 26); for (var k = 0; k < 5; k++) B.ell(x + (k % 2) * 3, y + k * 2, 1.6, 1.6, '#c8c080'); }
+    return B.done();
+  }
+  function bakeTinajonFront() {   // la barrica donde se sienta (va delante de él)
+    var B = new Buf(GW, GH);
+    B.ell(330, 226, 40, 24, '#131015'); B.ell(330, 226, 38, 22, '#8a5a34'); for (var x = 296; x < 366; x += 8) B.rect(x, 206, 2, 42, '#6a4024');
+    B.rect(292, 214, 76, 4, '#3a3a40'); B.rect(292, 234, 76, 4, '#3a3a40'); B.ell(330, 226, 10, 10, '#6a4024'); B.rect(328, 222, 4, 8, '#3a2414');
+    B.ell(330, 250, 46, 4, '#3a1a10', function (x, y) { return bay(x, y) < .55; });
+    return B.done();
+  }
+  function bakeTinajonVista() {   // 640×270: la Plaza Bolívar de noche; la Magdalena; al fondo a la derecha, las luces del cuartel
+    var r = RNG(71), VW = 640, B = new Buf(VW, GH), i, x, y;
+    B.grad(0, 0, VW, 170, ['#0a0c1a', '#10142c', '#1a1c36', '#28263c', '#3a3044']);
+    for (i = 0; i < 70; i++) B.set(Math.floor(r() * VW), Math.floor(r() * 90), r() < .5 ? '#c8c8e0' : '#6a6a88');
+    // la iglesia (silueta con sus dos torres) a la izquierda, con la portada iluminada
+    B.rect(40, 96, 200, 84, '#2a2632'); B.poly([[110, 96], [140, 70], [170, 96]], '#2a2632');
+    [[52, 40], [196, 40]].forEach(function (q) { B.rect(q[0], 54, 32, 126, '#2e2a36'); B.ell(q[0] + 16, 54, 14, 10, '#34303c', function (xx, yy) { return yy < 54; }); B.rect(q[0] + 15, 32, 2, 14, '#d8d0c0'); B.rect(q[0] + 11, 36, 10, 2, '#d8d0c0'); B.rect(q[0] + 8, 64, 6, 10, '#c8a040'); B.rect(q[0] + 18, 64, 6, 10, '#c8a040'); });
+    B.rect(124, 130, 32, 50, '#e8c880'); B.ell(140, 130, 16, 12, '#e8c880', function (xx, yy) { return yy < 130; });
+    // las casonas y el museo a la derecha
+    for (x = 260; x < VW; x += 70) { B.rect(x, 110 + (x % 3) * 6, 62, 80, '#26222e'); for (i = x + 8; i < x + 56; i += 16) B.rect(i, 124 + (x % 3) * 6, 8, 12, r() < .4 ? '#e8c070' : '#3a3444'); }
+    // el cuartel, lejos: muro largo con reflectores
+    B.rect(470, 150, 170, 20, '#1e2028'); for (x = 480; x < 640; x += 40) { B.rect(x, 136, 3, 16, '#2a2c34'); B.rect(x - 2, 134, 7, 3, '#f0f0c0'); }
+    B.haze(470, 60, 170, 92, '#3a3c48', function (xx, yy) { var d = Math.abs((xx - 560) - (yy - 134) * .6); return d < 10 ? .5 * (1 - d / 10) : 0; });
+    // la plaza: losas, la pileta de bronce al centro, palmeras y faroles
+    B.grad(0, 180, VW, GH - 180, ['#3a3846', '#44424e', '#4c4a56']);
+    for (y = 184; y < GH; y += Math.round(4 + (y - 180) * .25)) B.rect(0, y, VW, 1, '#34323e');
+    B.ell(320, 232, 70, 18, '#8a8270'); B.ell(320, 230, 62, 14, '#2a4a6a'); B.rect(316, 186, 8, 44, '#6a5a2a'); B.ell(320, 200, 22, 6, '#7a6a32'); B.ell(320, 186, 12, 4, '#8a7a3a');
+    for (i = 0; i < 30; i++) B.set(258 + Math.floor(r() * 124), 222 + Math.floor(r() * 16), '#8ab0d0');
+    [[200, 210], [440, 210], [90, 236], [560, 236]].forEach(function (q) { B.rect(q[0] - 2, q[1] - 70, 4, 70, '#3a3428'); for (var k = 0; k < 6; k++) B.line(q[0], q[1] - 70, q[0] + Math.cos(k) * 30, q[1] - 60 + Math.sin(k * 2) * 6, '#1e3a24'); });
+    [[150, 230], [490, 230]].forEach(function (q) { B.rect(q[0], q[1] - 50, 3, 50, '#2a3a32'); B.ell(q[0] + 1, q[1] - 54, 5, 5, '#f8f0c0'); B.haze(q[0] - 30, q[1] - 60, 64, 64, '#5a5440', function (xx, yy) { var d = Math.hypot(xx - q[0], yy - q[1] + 54); return d < 30 ? .5 * (1 - d / 30) : 0; }); });
+    return B.done();
+  }
+  function bakeGeneral() {
+    var r = RNG(83), B = new Buf(GW, GH), i, x, y;
+    // cielo de mediodía limeño (panza de burro)
+    B.grad(0, 0, GW, 80, ['#a8b0b8', '#b8c0c6', '#c8ccd0', '#d4d6d6']);
+    B.haze(0, 0, GW, 70, '#9aa2aa', function (xx, yy) { return .3 + .2 * Math.sin(xx * .02 + yy * .1); });
+    // el mercado: muro, techo de calamina y las puertas de carga con sus persianas
+    B.rect(0, 50, GW, 12, '#8a9096'); for (x = 0; x < GW; x += 4) B.rect(x, 50, 2, 12, '#a8aeb4');
+    for (i = 0; i < 30; i++) B.rect(Math.floor(r() * GW), 52 + Math.floor(r() * 8), 6 + Math.floor(r() * 10), 3, '#9a6a48');
+    B.grad(0, 62, GW, 124, ['#d8cca8', '#ccc09c', '#bcb08e']); B.rect(0, 166, GW, 20, '#6a6a5a');
+    [[40, 'Nº 12'], [170, 'Nº 13'], [300, 'Nº 14']].forEach(function (q) { B.rect(q[0], 82, 100, 84, '#5a5a62'); for (y = 84; y < 166; y += 3) B.rect(q[0] + 1, y, 98, 1, '#4a4a52'); B.rect(q[0] - 3, 78, 106, 4, '#3a3a40'); });
+    B.rect(300, 120, 100, 46, '#2a2620');   // una persiana a medio subir: adentro, la cachina
+    for (i = 0; i < 26; i++) B.rect(304 + Math.floor(r() * 90), 128 + Math.floor(r() * 34), 6, 4, ['#c8a040', '#8a8a92', '#2a62d0', '#c8402c', '#f3efe2'][i % 5]);
+    B.rect(438, 72, 34, 20, '#2f7a3f'); B.rect(440, 74, 30, 16, '#3e7a5a');   // letrero verde del mercado (sin letras)
+    // el camión del ejército a la derecha
+    B.rect(400, 120, 80, 50, '#4a5a3a'); for (x = 404; x < 476; x += 8) B.rect(x, 122, 1, 46, '#3a4a2e'); B.ell(420, 172, 9, 9, '#16181e'); B.ell(460, 172, 9, 9, '#16181e');
+    // el piso de cemento del patio, en perspectiva, con jabas y cachina regada
+    B.grad(0, 186, GW, GH - 186, ['#8a8a84', '#94948e', '#9e9e98', '#a6a6a0']);
+    for (y = 190; y < GH; y += Math.round(4 + (y - 186) * .22)) B.rect(0, y, GW, 1, '#7a7a74');
+    for (i = -12; i <= 12; i++) B.line(240 + i * 22, 186, 240 + i * 70, GH, '#80807a');
+    function jaba(cx, cy) { B.rect(cx - 12, cy - 10, 24, 12, '#131015'); B.rect(cx - 11, cy - 9, 22, 10, '#c8a060'); for (var k = cx - 9; k < cx + 10; k += 4) B.rect(k, cy - 9, 1, 10, '#8a6a3a'); }
+    jaba(40, 214); jaba(64, 220); jaba(52, 204); jaba(440, 230); jaba(462, 218);
+    [[140, 232, '#c8402c'], [170, 252, '#2a62d0'], [384, 248, '#8a8a92'], [100, 258, '#e8c22a'], [420, 262, '#5a3620']].forEach(function (p) { B.rect(p[0], p[1], 8, 5, '#131015'); B.rect(p[0] + 1, p[1] + 1, 6, 3, p[2]); });
+    // sacos de arena a la izquierda
+    for (i = 0; i < 5; i++) { B.ell(14 + i * 16, 186, 9, 6, '#131015'); B.ell(14 + i * 16, 186, 8, 5, '#a89a6a'); }
+    return B.done();
+  }
+  function bakeGeneralFront() {   // el montón de cachina donde se sienta: llantas, una radio, cajas, una silla rota
+    var B = new Buf(GW, GH), r = RNG(9);
+    B.poly([[270, 252], [292, 214], [330, 204], [372, 212], [392, 252]], '#131015');
+    B.poly([[274, 250], [294, 216], [330, 206], [370, 214], [388, 250]], '#6a5a4a');
+    for (var i = 0; i < 40; i++) { var x = 282 + Math.floor(r() * 100), y = 214 + Math.floor(r() * 34); B.rect(x, y, 6 + Math.floor(r() * 6), 4, ['#c8a040', '#8a8a92', '#2a62d0', '#c8402c', '#f3efe2', '#3a3a40', '#2f7a3f'][i % 7]); }
+    B.ell(296, 240, 12, 8, '#16181e'); B.ell(296, 240, 6, 4, '#3a3a40'); B.ell(368, 238, 12, 8, '#16181e'); B.ell(368, 238, 6, 4, '#3a3a40');
+    B.ell(332, 254, 64, 4, '#4a4a44', function (x, y) { return bay(x, y) < .55; });
+    return B.done();
+  }
+  function bakeGeneralVista() {   // 640×270: de día hacia el sur; el Morro Solar con su cruz, la luz verde y la carretera
+    var r = RNG(101), VW = 640, B = new Buf(VW, GH), i, x, y;
+    B.grad(0, 0, VW, 160, ['#a8b0ba', '#b4bcc4', '#c4c8cc', '#d0d2d0', '#dcd8cc']);
+    B.haze(0, 0, VW, 110, '#9aa2ac', function (xx, yy) { return .3 + .2 * Math.sin(xx * .013 + yy * .11); });
+    B.grad(0, 150, 300, 40, ['#7a8a98', '#6a7a8a', '#5a6a7a']);
+    for (i = 0; i < 70; i++) B.rect(Math.floor(r() * 300), 152 + Math.floor(r() * 34), 2 + Math.floor(r() * 5), 1, '#a8b8c4');
+    B.poly([[300, 190], [360, 150], [420, 128], [470, 112], [520, 104], [560, 110], [600, 128], [640, 140], [640, 190]], '#8a7a62');
+    B.haze(300, 100, 340, 90, '#9a8a70', function (xx, yy) { return .4 * Math.sin(xx * .05) * Math.sin(yy * .2) + .2; });
+    var kx = 520, ky = 74; B.rect(kx - 2, ky, 4, 30, '#f4f0e0'); B.rect(kx - 9, ky + 7, 18, 4, '#f4f0e0'); B.rect(kx + 1, ky, 1, 30, '#c8c2b0');
+    B.grad(0, 186, VW, GH - 186, ['#b8ac94', '#aea288', '#a4987e']);
+    for (i = 0; i < 700; i++) { x = Math.floor(r() * VW); y = 188 + Math.floor(Math.pow(r(), .8) * 80); B.rect(x, y, 3, 2, ['#c8b898', '#d8c8a8', '#a89878', '#e8d8b8', '#8a7a6a'][i % 5]); }
+    // la carretera que sube al Morro
+    B.poly([[0, 236], [640, 196], [640, 204], [0, 248]], '#5a5a5e'); for (x = 0; x < 640; x += 24) B.rect(x, 241 - x * .065, 10, 1, '#e8e0c0');
+    return B.done();
+  }
+  function liveTinajon(t, calm) {
+    var i;
+    for (i = 0; i < 9; i++) {   // la guirnalda de focos del parral
+      var bx = 24 + i * 52, by = 62 + Math.round(Math.sin(i * 1.3) * 3), on = calm ? 1 : (Math.sin(t * 7 + i * 3.1) > -.7 ? 1 : .3);
+      rc(G, '#2a1a10', bx, by - 4, 1, 4); G.globalAlpha = on; rc(G, '#ffe08a', bx - 2, by, 5, 5); G.globalAlpha = .25 * on; rc(G, '#ffe08a', bx - 6, by - 4, 13, 13); G.globalAlpha = 1;
+    }
+    G.fillStyle = '#d8f080';   // luciérnagas en el parral
+    for (i = 0; i < 6; i++) if (Math.sin(t * 2 + i * 2.1) > .3) G.fillRect(Math.round(60 + (i * 77 + t * 6) % 360), Math.round(40 + Math.sin(t + i) * 12), 1, 1);
+  }
+  function liveGeneral(t, calm) {
+    var i;
+    G.fillStyle = 'rgba(80,80,90,.5)';   // polvo que vuela
+    for (i = 0; i < 18; i++) G.fillRect(Math.round((i * 53.7 + t * 30) % GW), Math.round(190 + (i * 23) % 70 + Math.sin(t * 2 + i) * 3), 2, 1);
+    if (!calm) { var on = Math.floor(t * 3) % 2; rc(G, on ? '#ff3a3a' : '#7a2a2a', 470, 150, 4, 3); }   // la luz del camión
+    // una gorra que cae… solo al final (el General se la saca)
+  }
+  FICHAS.tinajon = {
+    key: 'achorado.cine.tinajon.v1', dlgId: 'pueblolibre.despedida', quien: 'tinajon', nombre: 'EL COMPADRE TINAJÓN',
+    label: ['LA QUEIROLO, AL ANOCHECER', 'El patio de la parra'],
+    vistaLabel: ['LA PLAZA BOLÍVAR', 'Al fondo, las luces del cuartel'],
+    caras: { boss: 'triste', alex: 'triste' },
+    panel: ['#3a1a14', '#8a4a24', '#ffd070'],
+    bossX: 330, bossY: 214, alexX: 214, alexY: 238, sitDrop: 18, frontOver: true, cropY: 216,
+    bakeAll: function () { return { bg: bakeTinajon(), front: bakeTinajonFront(), vista: bakeTinajonVista() }; },
+    live: liveTinajon, exitTo: [300, 120], dog: 'machu', sleeps: true,
+    vistaAnim: function (camX, tAbs) { G.globalAlpha = .55 + .25 * Math.sin(tAbs * 3); rc(G, '#f8f0c0', 552 - camX, 132, 4, 4); G.globalAlpha = 1; },
+    boss: function (pose, t) {
+      var A = ACH.jm && ACH.jm.art, S = null;
+      try { S = A && A.jefe ? A.jefe('tinajon') : null; } catch (e) { S = null; }
+      if (!S) return null;
+      if (pose === 'cae') return anch(S.hurt);
+      if (pose === 'señala') return anch(S.wind || pick(S.idle, 0));
+      return anch(pick(S.idle, Math.floor(t * 1.2) % 2));
+    },
+    lines: [{ quien: 'tinajon', cara: 'triste', texto: 'Ay, compadrito…' }],
+    music: { bpm: 72, root: 55, prog: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7]], mel: [7, 9, 7, 4, 5, 4, 2, 0], tone: 'guitar', amb: 'none' },
+    exitDir: 1
+  };
+  FICHAS.general = {
+    key: 'achorado.cine.general.v1', dlgId: 'loreto.despedida', quien: 'general', nombre: 'EL GENERAL REDUCTO',
+    label: ['PUEBLO LIBRE, AL MEDIODÍA', 'El patio de carga del mercado'],
+    vistaLabel: ['EL MORRO SOLAR', 'El último camión ya va en camino'],
+    caras: { boss: 'triste', alex: 'serio' },
+    panel: ['#1e2a1a', '#4e5e3c', '#e8c22a'],
+    bossX: 332, bossY: 216, alexX: 210, alexY: 240, sitDrop: 18, frontOver: true, cropY: 218,
+    bakeAll: function () { return { bg: bakeGeneral(), front: bakeGeneralFront(), vista: bakeGeneralVista() }; },
+    live: liveGeneral, exitTo: [520, 252], dog: 'chaski', salute: true,
+    vistaAnim: function (camX, tAbs) {
+      var lx = 532 - camX, on = (Math.sin(tAbs * 4) > 0) ? 1 : .35;   // la luz verde del laboratorio y el camión que sube
+      G.globalAlpha = .35 * on; rc(G, '#3adc80', lx - 4, 94, 9, 9); G.globalAlpha = on; rc(G, '#8affb8', lx - 1, 97, 3, 3); G.globalAlpha = 1;
+      var k = (tAbs * .06) % 1, tx = lerp(40, 600, k) - camX, ty = 236 - lerp(40, 600, k) * .065;
+      rc(G, '#131015', tx - 9, ty - 9, 18, 9); rc(G, '#4a5a3a', tx - 8, ty - 8, 16, 7); rc(G, '#16181e', tx - 6, ty, 3, 3); rc(G, '#16181e', tx + 4, ty, 3, 3);
+    },
+    boss: function (pose, t) {
+      var A = ACH.jm && ACH.jm.art, S = null;
+      try { S = A && A.jefe ? A.jefe('general') : null; } catch (e) { S = null; }
+      if (!S) return null;
+      if (pose === 'cae') return anch(S.hurt);
+      if (pose === 'señala') return anch(S.wind || pick(S.idle, 0));
+      return anch(pick(S.idle, Math.floor(t * 1.2) % 2));
+    },
+    lines: [{ quien: 'general', cara: 'triste', texto: 'Nadie vino a relevarme.' }],
+    music: { bpm: 64, root: 52, prog: [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-5, -1, 2]], mel: [7, 7, 5, 3, 5, 2, 3, 0], tone: 'piano', amb: 'none' },
+    exitDir: 1
+  };
+
   var ART = null;
   function bake(id) {
     var t0 = performance.now(), F = FICHAS[id], A = { id: id };
-    if (id === 'guardia') { A.bg = bakeGuardia(); A.front = bakeGuardiaFront(); A.vista = bakeGuardiaVista(); }
+    if (F.bakeAll) { var BA = F.bakeAll(); A.bg = BA.bg; A.front = BA.front; A.vista = BA.vista; }
+    else if (id === 'guardia') { A.bg = bakeGuardia(); A.front = bakeGuardiaFront(); A.vista = bakeGuardiaVista(); }
     else { A.bg = bakeWantan(); A.front = bakeWantanFront(); A.vista = bakeWantanVista(); }
     A.panel = bakePanel(F);
     A.ms = Math.round(performance.now() - t0);
@@ -454,13 +654,13 @@
   // plano general: tb = tiempo del plano; phase: 'in' (montaje), 'hold' (diálogo), 'out' (salida, u de 0 a 1)
   function drawWide(F, tb, phase, u, tAbs) {
     dr(ART.bg, 0, 0);
-    if (F === FICHAS.guardia) liveGuardia(tAbs, phase === 'out' && u > .4); else liveWantan(tAbs);
+    if (F.live) F.live(tAbs, phase === 'out' && u > .4); else if (F === FICHAS.guardia) liveGuardia(tAbs, phase === 'out' && u > .4); else liveWantan(tAbs);
     // el jefe: cae, se sienta, respira
     var bx = F.bossX, by = F.bossY, pose = 'sit', shake = 0, drop = F.sitDrop;
     if (phase === 'in' && tb < 1.1) { pose = (Math.floor(tb / .12) % 2) ? 'cae' : 'sit'; shake = Math.round(Math.sin(tb * 40) * (1 - tb / 1.1) * 2); drop = 0; }
     else if (phase === 'in' && tb < 1.6) { drop = F.sitDrop * eout(ramp(tb, 1.1, 1.6)); }
     var bs = F.boss(pose, tAbs) || null;
-    if (phase === 'out' && F === FICHAS.guardia) drop += Math.round(8 * eio(ramp(u, .2, .8)));   // se recuesta a descansar
+    if (phase === 'out' && (F === FICHAS.guardia || F.sleeps)) drop += Math.round(8 * eio(ramp(u, .2, .8)));   // se recuesta a descansar
     var breath = (phase === 'in' && tb < 1.1) ? 0 : Math.round(Math.sin(tAbs * 2) * .6);
     // sombra
     G.globalAlpha = .45; rc(G, '#000', bx - 34, by - 2, 68, 5); G.globalAlpha = 1;
@@ -486,7 +686,8 @@
       if (u < .18) { anim = 'idle'; dir = 'right'; }
       else {
         var k2 = ramp(u, .18, 1);
-        if (F === FICHAS.wantan) { ax = lerp(F.alexX, 470, k2); ay = lerp(F.alexY, 220, k2); }
+        if (F.exitTo) { ax = lerp(F.alexX, F.exitTo[0], k2); ay = lerp(F.alexY, F.exitTo[1], k2); }
+        else if (F === FICHAS.wantan) { ax = lerp(F.alexX, 470, k2); ay = lerp(F.alexY, 220, k2); }
         else { ax = lerp(F.alexX, 520, k2); ay = lerp(F.alexY, 252, k2); }
         anim = 'walk'; fr = Math.floor(tAbs * 8) % 4; dir = 'right';
       }
@@ -494,6 +695,10 @@
     var as = alex(anim, dir, fr);
     G.globalAlpha = .4; rc(G, '#000', ax - 10, ay - 1, 20, 3); G.globalAlpha = 1;
     if (as) spr(G, as, ax, ay, 2, flip); else rc(G, '#c0562f', ax - 14, ay - 48, 28, 48);
+    // el perro compañero, al lado de Alexander (lo sigue al salir)
+    if (F.dog && (phase !== 'in' || tb > 2.2)) { var dk = phase === 'in' ? ramp(tb, 2.2, 4.2) : 1, dxp = phase === 'in' ? lerp(-40, ax - 34, eout(dk)) : ax - 34; perrito(dxp, ay + 2, Math.floor(tAbs * 8), F.dog === 'machu'); }
+    // el General hace el saludo; el Tinajón ronca
+    if (phase === 'out' && F.sleeps) { G.fillStyle = '#f3efe2'; G.font = '10px monospace'; for (var zz = 0; zz < 3; zz++) { var zt = (tAbs * .8 + zz / 3) % 1; G.globalAlpha = 1 - zt; G.fillText('z', bx + 14 + zz * 6 + zt * 10, by - 90 - zt * 30); } G.globalAlpha = 1; }
     // el doctor descansa: lucecitas que suben (en paz)
     if (phase === 'out' && F === FICHAS.guardia) {
       G.globalAlpha = .8 * ramp(u, .3, .6) * (1 - ramp(u, .9, 1));
@@ -526,7 +731,8 @@
   function drawVista(F, tb, tAbs) {
     var pan = eio(ramp(tb, 0, 4.4)), camX = Math.round(lerp(0, 160, pan));
     dr(ART.vista, -camX, 0);
-    if (F === FICHAS.guardia) {
+    if (F.vistaAnim) F.vistaAnim(camX, tAbs);
+    else if (F === FICHAS.guardia) {
       // la luz verde del laboratorio, en la ladera del Morro (la misma de la cima del cerro)
       var lx = 532 - camX, ly = 98, on = (Math.sin(tAbs * 4) > 0) ? 1 : .35;
       G.globalAlpha = .35 * on; rc(G, '#3adc80', lx - 4, ly - 4, 9, 9); G.globalAlpha = on; rc(G, '#8affb8', lx - 1, ly - 1, 3, 3); G.globalAlpha = 1;
@@ -709,7 +915,7 @@
   }
 
   function dlgLines(F) {
-    var src = (L.opts.lines && L.opts.lines.length) ? L.opts.lines : F.lines, bossQ = { guardia: 'drguardia', chef: 'wantan', wantan: 'wantan', drguardia: 'drguardia' };
+    var src = (L.opts.lines && L.opts.lines.length) ? L.opts.lines : F.lines, bossQ = { guardia: 'drguardia', chef: 'wantan', wantan: 'wantan', drguardia: 'drguardia', tinajon: 'tinajon', general: 'general' };
     var withP = installPortraits();
     return src.map(function (l) {
       if (!l || typeof l !== 'object') return l;
@@ -836,7 +1042,7 @@
     play: play, stop: stop, isOn: function () { return !!L; }, FICHAS: FICHAS, T: T,
     debug: {
       render: function (t) { if (L) { L.frozen = true; L.ft = t; } },
-      state: function () { return L ? { id: L.F === FICHAS.guardia ? 'guardia' : 'wantan', mode: L.mode, t: curT(), paused: L.paused, skippable: L.skippable, ms: ART && ART.ms } : null; },
+      state: function () { return L ? { id: (function () { for (var k in FICHAS) if (FICHAS[k] === L.F) return k; return '?'; })(), mode: L.mode, t: curT(), paused: L.paused, skippable: L.skippable, ms: ART && ART.ms } : null; },
       resetSeen: function (id) { var F = FICHAS[id]; if (!F) return; seenMem[F.key] = false; try { window.localStorage.removeItem(F.key); } catch (e) { /* nada */ } },
       bake: function (id) { return bake(id || 'guardia'); },
       cost: function (t, n) { if (!L) return -1; var a = performance.now(); for (var i = 0; i < (n || 10); i++) renderAll(t + i * .016); return (performance.now() - a) / (n || 10); }

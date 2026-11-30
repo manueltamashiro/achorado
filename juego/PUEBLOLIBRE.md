@@ -1,6 +1,6 @@
 # ACHORADO — Pueblo Libre (plan y contrato)
 
-Estado: **P1 hecho** (2026-11-30): las dos páginas, los dos mapas con su arte propio, zombies nuevos y el viaje completo (§11). Investigación: `../diseno/investigacion-pueblolibre.md`
+Estado: **NIVEL COMPLETO** (2026-11-30): las dos páginas, mapas, arte, zombies, sobrevivientes con datos y tiendas, los dos jefes con su cinemática, perros compañeros, barricas, escondites, persecución, recetas y traducciones (§11, §12). Investigación: `../diseno/investigacion-pueblolibre.md`
 (cada dato con su fuente; lo marcado ⚠ se confirma antes de entrar al juego). **Ningún dato presentado como real es inventado.**
 
 ## 0. Lo que se pidió (2026-11-29)
@@ -247,7 +247,28 @@ diálogo · salida. Primera vez sin saltar; después ENTER salta. Retratos nuevo
   abre Chorrillos (y Breña por orden). PROBAR NIVEL tiene los dos. `routeCheck` y `spawnCheck` limpios en los dos; prueba de humo sin errores.
 - **Debug:** `ACH.debug.pl.{tp, skip, god, give, hora, routeCheck, spawnCheck, state}` (también `ACH.debug.jm`) y `?pl=<lugar>|jefe|final`.
 
-**Falta (siguientes pasadas):** P4 sobrevivientes con sus datos y tiendas (la carta de la taberna); P5 perros compañeros; P6 rodables,
-agacharse/esconderse, persecución, recetas; P7 los dos jefes (hoy la arena está vacía: `skip('final')` gana el subnivel); P8 cinemáticas;
-P9 música/sonidos (`pl.grito`, `pl.sorpresa` hoy en silencio), `ACH.puertas` en las puertas de la iglesia y la taberna, traducciones en/ja de los
-textos nuevos **y de las líneas cambiadas del Dr. Guardia** (hoy salen en español en en/ja). Fotos de la iglesia pendientes.
+## 12. Hecho en P4–P9 (2026-11-30)
+- **Sobrevivientes** (`js/pueblolibre/vecinos.js`, copia adaptada de Jesús María): Don Celestino (sacristán, 6 datos), Doña Rosa (`rosapl`, para
+  no chocar con el retrato de la Doña Rosa de Barranco; 6), Mariela (moza, 7) · la auxiliar Norma (4), Don Teófilo (6), Doña Charo (3).
+  32 datos, todos de la investigación (lo de una sola fuente va como «dicen que…»). Menú CUÉNTAME DE PUEBLO LIBRE / COMPRAR / CHAU, diario
+  `pl-dato-*`, pistas `pl-neveras`, `cura-13`, `cura-14`. **La carta de la Queirolo** (Mariela): lomo saltado, ají de gallina, cau cau,
+  tacu tacu, ceviche, sánguche de chicharrón, chicha morada, huesito. Otras: picarones, chocoteja, jugo de papaya, botella de pisco (material).
+- **Jefes** (`jefe.js`, el motor de Jesús María con dos fichas): el **Compadre Tinajón** (38; barricas que ruedan en abanico, panzazo,
+  salpicón que deja un charco que frena, llama mozos y cocineros) y el **General Reducto** (46; llama una **fila de 4 reclutas** al empezar,
+  al 66 % y al 33 %; mientras quede uno, recibe la mitad del daño — «¡LA FILA LO CUBRE!»; carga, megáfono que frena, lluvia de ollas y
+  zapatos). Pistas `cura-13b` y `cura-15`. Al vencer al Tinajón, si no tenías perro, Machu se va contigo.
+- **Cinemáticas** (`js/cine/despedida.js`, fichas `tinajon` y `general` con su propio arte, animaciones y salida; el motor ahora acepta
+  `bakeAll`, `live`, `vistaAnim`, `exitTo`, `dog`, `sleeps`): el patio de la parra de noche (el Tinajón se duerme en su barrica, «zzz»;
+  vista: la Plaza Bolívar con la pileta, la Magdalena y las luces del cuartel) y el patio de carga al mediodía (el General entre la cachina;
+  vista: el Morro Solar de día, la luz verde y el último camión). El perro compañero sale con Alexander. Retratos nuevos `tinajon` y `general`.
+- **Perros compañeros** (`perros.js`): Machu (calato) en el Jr. San Martín y Chaski en el pasadizo de las juguerías. Se adoptan con E y un
+  huesito (o carne), o defendiéndolos (3 zombies tumbados cerca). Siguen, ladran y marcan al zombie que viene, muerden al que te ataca
+  (aturde 1,5 s), escarban y traen cosas, vida 40 (se esconden y vuelven), viajan en `carryState().perro`. Collar con placa: −20 % de daño.
+- **Extras** (`extras.js`): barricas que ruedan con un guitarrazo (chuza, le pegan al jefe, se parten en tablas); **esconderse** quieto junto
+  a un puesto del mercado («ESCONDIDO», usa `p.invisT`); la **persecución** en la Calle Loreto (dos filas de reclutas); recetas en el
+  recetario (sin mesa): botella de humo, alcohol para curar, collar con placa. Sonidos `pl.*` → sonidos que ya existían.
+- **Traducciones**: `js/idiomas/pueblolibre.js` (en / ja).
+
+**No se hizo (decisión):** sin órdenes al perro con una tecla (Z ya es una melodía) ni nodos de habilidad para el perro; sin música propia
+(suena la chicha de siempre, como en Jesús María); sin agacharse por debajo de los mostradores; `ACH.puertas` no se usa (se entra caminando y
+el techo se aparta). Fotos de la iglesia: siguen pendientes; el arte de la Magdalena sale de las fuentes.

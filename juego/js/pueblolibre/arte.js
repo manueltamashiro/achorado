@@ -305,6 +305,102 @@
   };
   M.parraCanvas = function () { return parra(); };
 
+  /* =============================== PERSONAS (sobrevivientes 16×28) =============================== */
+  var NPC = {
+    celestino: { skin: '#c08a68', hair: '#8a8a8a', top: '#2a2a30', bottom: '#2a2a30', robe: true, alba: true },          // sacristán: sotana negra y roquete blanco
+    rosapl: { skin: '#b8805e', hair: '#d8d8d8', top: '#3e6a8a', bottom: '#3a3a48', chal: '#c8402c', bolsa: '#8a5a34' },   // vecina con chal y su bolsa de pan
+    mariela: { skin: '#b07a52', hair: '#1c1a22', top: '#f3efe2', bottom: '#2a2a30', apron: '#1c1a22', bandeja: true },   // moza: blusa blanca, mandil negro
+    norma: { skin: '#b8805e', hair: '#3a2a22', top: '#2a4a7a', bottom: '#2a2a40', silbato: true },                        // auxiliar del colegio
+    teofilo: { skin: '#a8724e', hair: '#3a2a22', top: '#8a6a4a', bottom: '#3a3a48', cap: '#2f7a3f' },                     // cachinero
+    charo: { skin: '#b07a52', hair: '#1c1a22', top: '#e0457b', bottom: '#2a2a40', apron: '#f08a1c', gorro: true }          // juguera
+  };
+  function figura(o, f) {
+    var A = M.art, c = mk(16, 28), g = c.getContext('2d'), b = f % 2;
+    if (!o.robe) { R(g, 5, 19, 2, 8, o.bottom); R(g, 9, 19, 2, 8, o.bottom); R(g, 5, 26, 2, 1, '#2a2228'); R(g, 9, 26, 2, 1, '#2a2228'); }
+    if (o.robe) { R(g, 4, 11, 8, 16, o.top); R(g, 3, 22, 10, 5, o.top); } else R(g, 4, 11, 8, 9, o.top);
+    if (o.alba) { R(g, 3, 11, 10, 8, '#f3efe2'); R(g, 3, 18, 10, 1, '#d8d4c8'); }
+    if (o.apron) R(g, 5, 14, 6, 7, o.apron);
+    if (o.chal) { R(g, 3, 11, 10, 4, o.chal); R(g, 6, 15, 4, 2, o.chal); }
+    if (o.silbato) { R(g, 7, 12, 1, 4, '#e8c22a'); R(g, 7, 16, 2, 1, '#c8c8d0'); }
+    R(g, 2, 12, 2, 7 - b, o.alba ? '#f3efe2' : o.top); R(g, 12, 12, 2, 7 - (1 - b), o.alba ? '#f3efe2' : o.top); R(g, 2, 19 - b, 2, 1, o.skin); R(g, 12, 18 + b, 2, 1, o.skin);
+    if (o.bolsa) { R(g, 0, 17 - b, 4, 5, o.bolsa); R(g, 0, 16 - b, 4, 1, '#f3e6c0'); }
+    if (o.bandeja) { R(g, 11, 15 + b, 5, 1, '#c8c8d0'); R(g, 12, 13 + b, 2, 2, '#e8c22a'); }
+    R(g, 5, 3, 6, 7, o.skin); R(g, 5, 2, 6, 2, o.hair); R(g, 4, 3, 1, 4, o.hair); R(g, 11, 3, 1, 4, o.hair);
+    R(g, 6, 6, 1, 1, '#1c1a22'); R(g, 9, 6, 1, 1, '#1c1a22'); R(g, 7, 8, 2, 1, b ? '#7a3a3a' : '#9a5a4a');
+    if (o.cap) { R(g, 5, 1, 6, 2, o.cap); R(g, 9, 2, 4, 1, o.cap); }
+    if (o.gorro) { R(g, 4, 0, 8, 3, '#f3efe2'); }
+    var out = A && A.outlined ? A.outlined(c) : c; out.ax = 9; out.ay = 28; return out;
+  }
+  var npcCache = {};
+
+  /* =============================== JEFES (~2× una persona) =============================== */
+  // EL COMPADRE TINAJÓN (52×64): gigante de jarana, panza de barrica, sombrero de paja, poncho, un pañuelo; en la mano, un jarro
+  function tinajon(pose) {
+    var w = 56, h = 66, c = mk(w, h), g = c.getContext('2d'), sk = '#86a07a', up = pose === 'wind' ? 1 : 0, b = pose === 'idle1' ? 1 : 0;
+    R(g, 16, 52, 9, 12, '#3a3a48'); R(g, 31, 52, 9, 12, '#3a3a48'); R(g, 14, 62, 12, 3, K); R(g, 30, 62, 12, 3, K);
+    g.fillStyle = '#8a5a34'; g.beginPath(); g.ellipse(28, 40 + b, 20, 15, 0, 0, 6.283); g.fill();                     // la panza (barrica)
+    R(g, 9, 34 + b, 38, 2, '#3a3a40'); R(g, 9, 45 + b, 38, 2, '#3a3a40'); R(g, 18, 30 + b, 1, 22, '#6a4024'); R(g, 37, 30 + b, 1, 22, '#6a4024');
+    R(g, 10, 20 + b, 36, 14, '#c8402c'); for (var x = 12; x < 44; x += 6) R(g, x, 20 + b, 2, 14, '#e8c22a'); R(g, 10, 32 + b, 36, 2, '#8a2a1e');   // poncho a rayas
+    R(g, 3, 22 - up * 8, 8, 18, '#c8402c'); R(g, 45, 22 - up * 8, 8, 18, '#c8402c'); R(g, 3, 39 - up * 8, 8, 5, sk); R(g, 45, 39 - up * 8, 8, 5, sk);
+    R(g, 46, 32 - up * 10, 8, 9, '#b0623a'); R(g, 47, 31 - up * 10, 6, 2, '#f3efe2');                                        // el jarro
+    R(g, 17, 5, 22, 16, sk); R(g, 18, 14, 20, 5, '#5a7a4a');                                                               // cara y barba de tres días
+    R(g, 20, 9, 5, 4, '#f3efe2'); R(g, 31, 9, 5, 4, '#f3efe2'); R(g, 22, 10, 2, 2, '#c8202c'); R(g, 33, 10, 2, 2, '#c8202c'); R(g, 26, 12, 4, 3, '#c86a5a');   // ojos rojos y nariz colorada
+    R(g, 22, 16, 12, 2 + up * 2, '#3a1a1a'); R(g, 24, 16, 2, 1, '#f3efe2'); R(g, 31, 16, 2, 1, '#e8c22a');
+    R(g, 8, 3, 40, 4, '#e8d8a8'); R(g, 15, -1, 26, 5, '#e8d8a8'); R(g, 15, 3, 26, 1, '#2a2a30');                             // sombrero de paja con cinta
+    R(g, 15, 19 + b, 26, 3, '#f3efe2');                                                                                      // pañuelo al cuello
+    var A = M.art, o = A && A.outlined ? A.outlined(c) : c; o.ax = 29; o.ay = 66; return o;
+  }
+  // EL GENERAL REDUCTO (50×66): enorme, gorra de plato, charreteras doradas, medallas, megáfono y bastón de mando
+  function general(pose) {
+    var w = 54, h = 66, c = mk(w, h), g = c.getContext('2d'), sk = '#86a07a', up = pose === 'wind' ? 1 : 0, b = pose === 'idle1' ? 1 : 0;
+    R(g, 16, 46, 9, 18, '#3a4a2e'); R(g, 29, 46, 9, 18, '#3a4a2e'); R(g, 17, 46, 2, 18, '#c8402c'); R(g, 30, 46, 2, 18, '#c8402c');   // pantalón con franja
+    R(g, 14, 62, 12, 3, K); R(g, 28, 62, 12, 3, K);
+    R(g, 10, 20 + b, 34, 28, '#4e5e3c'); R(g, 10, 20 + b, 34, 2, '#6a7a52'); R(g, 26, 22 + b, 2, 24, '#3a4a2e');                 // guerrera
+    for (var y = 24; y < 44; y += 5) { R(g, 23, y + b, 2, 2, '#e8c22a'); R(g, 29, y + b, 2, 2, '#e8c22a'); }                     // botones
+    R(g, 13, 26 + b, 9, 6, '#c8402c'); R(g, 13, 26 + b, 9, 2, '#e8c22a'); R(g, 14, 29 + b, 2, 2, '#f3efe2'); R(g, 18, 29 + b, 2, 2, '#2a62d0');   // medallas
+    R(g, 6, 19 + b, 10, 4, '#e8c22a'); R(g, 38, 19 + b, 10, 4, '#e8c22a'); for (var x = 6; x < 16; x += 2) R(g, x, 23 + b, 1, 3, '#e8c22a'); for (x = 38; x < 48; x += 2) R(g, x, 23 + b, 1, 3, '#e8c22a');   // charreteras
+    R(g, 3, 22 - up * 10, 8, 20, '#4e5e3c'); R(g, 43, 22 - up * 10, 8, 20, '#4e5e3c'); R(g, 3, 41 - up * 10, 8, 4, sk); R(g, 43, 41 - up * 10, 8, 4, sk);
+    R(g, 44, 28 - up * 14, 9, 7, '#e8e0c8'); R(g, 50, 26 - up * 14, 4, 11, '#c8c8d0');                                         // megáfono
+    R(g, 2, 42, 2, 16, '#5a3620'); R(g, 1, 41, 4, 2, '#e8c22a');                                                                 // bastón de mando
+    R(g, 17, 6, 20, 15, sk); R(g, 18, 15, 18, 3, '#3a3a3e');                                                                     // cara y bigote
+    R(g, 20, 10, 5, 3, '#f3efe2'); R(g, 29, 10, 5, 3, '#f3efe2'); R(g, 22, 11, 2, 2, '#c8202c'); R(g, 31, 11, 2, 2, '#c8202c');
+    R(g, 22, 18, 10, 1 + up * 2, '#3a1a1a');
+    R(g, 13, 2, 28, 5, '#4e5e3c'); R(g, 11, 6, 32, 2, '#2a2a30'); R(g, 15, 0, 24, 3, '#5e6e4a'); R(g, 24, 2, 6, 3, '#e8c22a');     // gorra de plato con escudo
+    var A = M.art, o = A && A.outlined ? A.outlined(c) : c; o.ax = 27; o.ay = 66; return o;
+  }
+  var jefeCache = {};
+  function jefePL(id) {
+    if (jefeCache[id]) return jefeCache[id];
+    var fn = id === 'general' ? general : tinajon, i0 = fn('idle0'), A = M.art;
+    var o = { idle: [i0, fn('idle1')], wind: fn('wind'), hurt: A && A.whiteOf ? A.whiteOf(i0) : i0 };
+    // dormido (el Tinajón al final) / sentado (el General al final): la misma figura, más baja
+    var sit = mk(i0.width, i0.height), sg = sit.getContext('2d'); sg.drawImage(i0, 0, 0, i0.width, i0.height - 12, 0, 12, i0.width, i0.height - 12); sit.ax = i0.ax; sit.ay = i0.ay; o.sentado = [sit];
+    return (jefeCache[id] = o);
+  }
+
+  /* =============================== ÍCONOS (12×12, .big 24×24) =============================== */
+  function icon(draw) { var c = mk(12, 12), g = c.getContext('2d'); draw(g); var big = mk(24, 24), bg = big.getContext('2d'); bg.imageSmoothingEnabled = false; bg.drawImage(c, 0, 0, 24, 24); c.big = big; c._jm = true; c._pl = true; return c; }
+  function plato(g, col) { g.fillStyle = K; g.beginPath(); g.ellipse(6, 8, 6, 3.5, 0, 0, 6.283); g.fill(); g.fillStyle = '#f3efe2'; g.beginPath(); g.ellipse(6, 7.6, 5, 2.6, 0, 0, 6.283); g.fill(); }
+  var ICONS = {
+    lomoSaltado: function (g) { plato(g); R(g, 3, 6, 2, 2, '#8a3a22'); R(g, 6, 5, 2, 2, '#6a2a1a'); R(g, 5, 7, 2, 1, '#c8402c'); R(g, 8, 7, 2, 1, '#e8c22a'); R(g, 4, 8, 1, 1, '#e8c22a'); R(g, 7, 4, 1, 3, '#3e8a3a'); },
+    ajiGallina: function (g) { plato(g); R(g, 3, 6, 6, 3, '#e8b81c'); R(g, 8, 5, 2, 2, '#f3efe2'); R(g, 5, 5, 2, 1, '#3a2a40'); R(g, 4, 7, 1, 1, '#f8e8a0'); },
+    caucau: function (g) { plato(g); R(g, 3, 6, 5, 3, '#d8b040'); R(g, 4, 7, 1, 1, '#f3e0a0'); R(g, 8, 5, 2, 3, '#f3efe2'); R(g, 3, 5, 1, 1, '#3e8a3a'); },
+    tacuTacu: function (g) { plato(g); R(g, 2, 6, 7, 3, '#8a5a34'); R(g, 2, 6, 7, 1, '#a87a4a'); R(g, 8, 4, 3, 3, '#f3efe2'); R(g, 9, 5, 1, 1, '#e8c22a'); },
+    ceviche: function (g) { plato(g); R(g, 3, 6, 5, 2, '#f3f3ea'); R(g, 4, 5, 2, 1, '#c84a8a'); R(g, 8, 6, 2, 2, '#e8b060'); R(g, 3, 8, 2, 1, '#3e8a3a'); R(g, 6, 8, 2, 1, '#f2d480'); },
+    chichaMorada: function (g) { O(g, 3, 2, 6, 9, '#e8f0f2'); R(g, 3, 4, 6, 7, '#5a1a4a'); R(g, 3, 4, 6, 1, '#8a3a6a'); R(g, 4, 5, 1, 3, '#a85a8a'); },
+    sangucheChicharron: function (g) { O(g, 1, 4, 10, 6, '#d8a050'); R(g, 1, 6, 10, 2, '#8a3a22'); R(g, 2, 6, 3, 1, '#c8402c'); R(g, 7, 7, 3, 1, '#f3efe2'); R(g, 2, 4, 8, 1, '#e8c070'); },
+    jugoPapaya: function (g) { O(g, 3, 2, 6, 9, '#e8f0f2'); R(g, 3, 4, 6, 7, '#f0882a'); R(g, 3, 4, 6, 2, '#f8b060'); R(g, 7, 0, 1, 4, '#3ad6ff'); },
+    picaronesPL: function (g) { plato(g); for (var i = 0; i < 3; i++) { g.fillStyle = K; g.beginPath(); g.arc(3 + i * 3, 6.5, 2.2, 0, 6.283); g.fill(); g.fillStyle = '#c87a3a'; g.beginPath(); g.arc(3 + i * 3, 6.5, 1.5, 0, 6.283); g.fill(); } R(g, 2, 8, 8, 1, '#5a2a1a'); },
+    chocoteja: function (g) { O(g, 3, 3, 6, 6, '#5a3020'); R(g, 4, 4, 4, 1, '#8a5030'); R(g, 3, 9, 6, 1, '#e8c22a'); },
+    huesito: function (g) { R(g, 2, 5, 8, 2, K); R(g, 3, 5, 6, 1, '#f3efe2'); [[1, 3], [1, 7], [9, 3], [9, 7]].forEach(function (q) { O(g, q[0], q[1], 2, 2, '#f3efe2'); }); },
+    botellaPisco: function (g) { O(g, 4, 4, 4, 7, '#c8e0d0'); R(g, 4, 6, 4, 3, '#f2d480'); O(g, 5, 1, 2, 3, '#c8e0d0'); R(g, 5, 0, 2, 1, '#8a5a34'); },
+    botellaHumo: function (g) { O(g, 4, 5, 4, 6, '#8a8a92'); O(g, 5, 2, 2, 3, '#8a8a92'); R(g, 4, 0, 4, 3, '#e8e0c8'); R(g, 8, 1, 3, 2, '#c8c8d0'); },
+    alcoholCurar: function (g) { O(g, 3, 3, 6, 8, '#f3efe2'); R(g, 5, 5, 2, 4, '#c8202c'); R(g, 4, 6, 4, 2, '#c8202c'); O(g, 5, 1, 2, 2, '#8a8a92'); },
+    collarPerro: function (g) { g.strokeStyle = K; g.lineWidth = 3; g.beginPath(); g.arc(6, 5, 4, 0.2, 2.9); g.stroke(); g.strokeStyle = '#c8402c'; g.lineWidth = 1; g.beginPath(); g.arc(6, 5, 4, 0.2, 2.9); g.stroke(); O(g, 5, 8, 3, 3, '#e8c22a'); },
+    vela: function (g) { O(g, 5, 4, 2, 7, '#f3efe2'); R(g, 5, 2, 2, 2, '#ffd070'); R(g, 6, 1, 1, 1, '#ff8a3a'); }
+  };
+  M.plIcons = ICONS;
+
   /* =============================== REGISTRO =============================== */
   var done = false;
   function ensurePL() {
@@ -318,6 +414,9 @@
     P.pl_letrero = [letrero('JR. SAN MARTÍN', '#2a62d0', '#ffffff'), letrero('PLAZA BOLÍVAR', '#2a62d0', '#ffffff'), letrero('AV. GRAL. VIVANCO', '#2a62d0', '#ffffff'),
       letrero('CALLE LORETO', '#2a62d0', '#ffffff'), letrero('PARQUE 3 DE OCTUBRE', '#2f7a3f', '#ffe9a0'), letrero(brand('mercado'), '#3e7a5a', '#f4ecd4'), letrero('JUGOS · JUGOS · JUGOS', '#e8602a', '#ffffff')];
     LA.pl_casona = lotCasona; LA.pl_museo = lotMuseo; LA.pl_cuartel = lotCuartel;
+    var IT = S.items = S.items || {};
+    Object.keys(ICONS).forEach(function (id) { if (!IT[id] || IT[id]._pl) IT[id] = icon(ICONS[id]); });
+    if (!IT.picarones) IT.picarones = IT.picaronesPL;
     done = true;
   }
   function hook() {
@@ -326,6 +425,10 @@
     var orig = A.ensure;
     A.ensure = function () { var r = orig.apply(this, arguments); ensurePL(); return r; };
     A.ensure._pl = true; if (orig._ciudad) A.ensure._ciudad = true;
+    // los sobrevivientes y los jefes de Pueblo Libre (despedida.js y vecinos/jefe leen ACH.jm.art.npc / .jefe)
+    var oNpc = A.npc, oJefe = A.jefe;
+    A.npc = function (id, f) { if (NPC[id]) { var k = id + '|' + (f | 0); return npcCache[k] || (npcCache[k] = figura(NPC[id], f | 0)); } return oNpc ? oNpc.apply(this, arguments) : null; };
+    A.jefe = function (id) { if (id === 'tinajon' || id === 'general') return jefePL(id); return oJefe ? oJefe.apply(this, arguments) : null; };
     return true;
   }
   if (!hook()) { var n = 0, iv = setInterval(function () { if (hook() || ++n > 50) clearInterval(iv); }, 50); }

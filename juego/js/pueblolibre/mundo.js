@@ -100,7 +100,7 @@
     PLACES = {
       inicio: S1, plaza: px(25, 45), pileta: px(35, 34.4), busto: px(48, 37), iglesiaPuerta: px(27.5, 24.6), iglesia: px(27.5, 16), altar: px(27.5, 9),
       celestino: px(20, 12), puertaLateral: px(42.5, 9.5), callejon: px(43, 16), rosa: px(50, 40.5), sanmartin: px(88, 55), cruce: px(76.5, 30),
-      tabernaPuerta: px(112.5, 53.4), salon: px(114, 45), mariela: px(120, 39.6), privado: px(133, 44), cocina: px(110, 28), bodega: px(129, 27),
+      machu: px(84, 52.5), tabernaPuerta: px(112.5, 53.4), salon: px(114, 45), mariela: px(120, 39.6), privado: px(133, 44), cocina: px(110, 28), bodega: px(129, 27),
       arenaPuerta: px(138, 27.5), jefe: px(155, 32), jefeAt: px(158, 30)
     };
     CHECKPOINTS = [
@@ -109,7 +109,7 @@
       { id: 'taberna', x: PLACES.salon.x, y: PLACES.salon.y, label: 'el comedor de la taberna' },
       { id: 'jefe', x: PLACES.arenaPuerta.x, y: PLACES.arenaPuerta.y, label: 'la bodega' }
     ];
-    VENDOR_SPOTS = { celestino: PLACES.celestino, rosa: PLACES.rosa, mariela: PLACES.mariela };
+    VENDOR_SPOTS = { celestino: PLACES.celestino, rosapl: PLACES.rosa, mariela: PLACES.mariela };
     ARENA = { x0: 141 * T, y0: 10 * T, x1: 168 * T, y1: 51 * T, gate: { x0: 140 * T, y0: 25 * T, x1: 141 * T, y1: 30 * T } };
     // ---- la plaza: la pileta de bronce, el busto de Bolívar, bancas, faroles, palmeras, flores ----
     P('pl_pileta', 35, 37.4); P('pl_busto', 48, 36.6);
@@ -187,7 +187,7 @@
       inicio: S2, porton: px(26, 53.4), patio: px(26, 45), losa: px(27, 33), norma: px(31, 47.6), aulas: px(20, 20),
       puertaFondo: px(49.5, 31.5), parque: px(60, 40.5), caballo: px(73, 34.2), cuartel: px(73, 8.5), sacos: px(88, 20),
       loreto: px(101.5, 30), mercadoPuerta: px(107.5, 25.6), jugos: px(119, 11.6), charo: px(113, 11.6), pasadizo: px(126.5, 40), teofilo: px(137, 25.6),
-      cachina: px(140, 44.5), arenaPuerta: px(149, 26), jefe: px(160, 30), jefeAt: px(163, 28)
+      chaski: px(122, 12.5), cachina: px(140, 44.5), arenaPuerta: px(149, 26), jefe: px(160, 30), jefeAt: px(163, 28)
     };
     CHECKPOINTS = [
       { id: 'inicio', x: S2.x, y: S2.y, label: 'la Av. General Vivanco' },

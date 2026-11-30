@@ -444,6 +444,7 @@
     if (arrival && ACH.game && ACH.game.arrive) {
       var k = arrival.carry || null;
       if (k && k.hab) safe(ACH.hab, 'restore', k.hab);
+      if (k && k.perro) safe(M.perros, 'restore', k.perro);   // PUEBLOLIBRE.md §6.1: el perro compañero viaja
       if (arrival.extra && arrival.extra.continuar && arrival.extra.cp) pendingCp = arrival.extra.cp;
       try { ACH.game.arrive(k); } catch (e) { console.warn('[ACHORADO pl] arrive', e); }
       return;
@@ -498,7 +499,7 @@
     noPortraits();
   }
   // Diálogos: los vecinos no tienen retrato propio (solo su nombre), como en Barranco
-  var SIN_RETRATO = ['celestino', 'rosa', 'mariela', 'norma', 'teofilo', 'charo', 'tinajon', 'general', 'vecino', 'vendedor'];
+  var SIN_RETRATO = ['celestino', 'rosapl', 'mariela', 'norma', 'teofilo', 'charo', 'tinajon', 'general', 'vecino', 'vendedor'];
   function noPortraits() {
     var R = ACH.retratos, con = (R && R.CON) || {};
     var list = SIN_RETRATO.filter(function (q) { return !con[q]; });
