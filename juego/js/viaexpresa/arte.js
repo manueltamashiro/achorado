@@ -127,6 +127,71 @@
     });
   }
 
+  /* ---- EL ARTICULADO (jefe): el mismo bus del corredor, 150×30, pero hecho chatarra de guerra: pintura pelada y oxidada, abolladuras,
+     ventanas rotas con brazos zombies asomando, zombies montados en el techo, el aire acondicionado reventado, una defensa de fierros
+     con púas soldada adelante y faros rojos. frame 1 = frenazo (luces de freno y faros encendidos) ---- */
+  function articuladoJefe(frame) {
+    var L = 150;
+    return mk(L, 30, function (x, w, h) {
+      var r = seeded(424242), a = 78, F = 142;                       // a = fuelle, F = donde empieza la defensa
+      var WH = '#d9d6cc', WH_D = '#b4b0a4', WH_L = '#eeebe2', BLU = '#2b5fa8', BLU_D = '#1f467e', RUST = '#8a4a26', RUST_L = '#b8663a';
+      function seg(x0, x1, front) {
+        [x0 + 8, x1 - 20].forEach(function (wx) { R(x, TIRE, wx, 0, 9, h); R(x, '#3a3840', wx + 2, 0, 1, 2); R(x, '#3a3840', wx + 6, h - 2, 1, 2); });
+        R(x, INK, x0, 2, x1 - x0, h - 4); R(x, WH, x0 + 1, 3, x1 - x0 - 2, h - 6);
+        R(x, WH_L, x0 + 1, 3, x1 - x0 - 2, 1); R(x, WH_D, x0 + 1, h - 4, x1 - x0 - 2, 1);
+        R(x, BLU, x0 + 1, 4, x1 - x0 - 2, 2); R(x, BLU, x0 + 1, h - 6, x1 - x0 - 2, 2); R(x, BLU_D, x0 + 1, 5, x1 - x0 - 2, 1); R(x, BLU_D, x0 + 1, h - 5, x1 - x0 - 2, 1);
+        // ventanas laterales: rotas (oscuras con astillas) y alguna entera
+        for (var i = x0 + 4; i < x1 - 8; i += 8) {
+          var broken = r() < 0.6;
+          R(x, broken ? '#14181e' : GLASS, i, 3, 6, 1); R(x, broken ? '#14181e' : GLASS, i, h - 4, 6, 1);
+          if (broken) { R(x, '#8aa4b4', i + (r() * 5 | 0), 3, 1, 1); R(x, '#8aa4b4', i + (r() * 5 | 0), h - 4, 1, 1); }
+        }
+        // techo: placas con remaches, óxido y abolladuras
+        R(x, '#c2beb2', x0 + 5, 8, x1 - x0 - 12, 14); R(x, '#a8a498', x0 + 5, 21, x1 - x0 - 12, 1);
+        for (var k = x0 + 12; k < x1 - 8; k += 12) { R(x, '#a8a498', k, 8, 1, 14); R(x, '#d4d0c4', k + 1, 8, 1, 14); }
+        for (var n = 0; n < 7; n++) { var rx = x0 + 6 + (r() * (x1 - x0 - 16) | 0), ry = 8 + (r() * 12 | 0), rw = 2 + (r() * 5 | 0); R(x, RUST, rx, ry, rw, 2); R(x, RUST_L, rx, ry, Math.max(1, rw - 2), 1); }
+        for (n = 0; n < 4; n++) { var dx = x0 + 6 + (r() * (x1 - x0 - 16) | 0), dy = 9 + (r() * 10 | 0); R(x, '#8e8a80', dx, dy, 4, 3); R(x, '#d8d4c8', dx, dy, 4, 1); }
+        // pintura azul pelada en el borde
+        for (n = 0; n < 5; n++) { var px = x0 + 3 + (r() * (x1 - x0 - 8) | 0); R(x, RUST, px, 4 + (r() < 0.5 ? 0 : h - 10), 2 + (r() * 3 | 0), 1); }
+        if (front) {
+          R(x, '#1a2028', x1 - 9, 4, 7, h - 8); R(x, GLASS, x1 - 8, 5, 5, h - 10);   // parabrisas rajado
+          x.fillStyle = '#c8d6e0'; [[0, 0], [1, 1], [2, 1], [1, 3], [3, 2], [2, 5], [3, 6], [1, 8], [4, 9], [2, 11], [3, 13], [1, 15]].forEach(function (q) { x.fillRect(x1 - 8 + q[0], 6 + q[1], 1, 1); });
+        } else { R(x, '#e02040', x0 + 1, 4, 1, 3); R(x, '#e02040', x0 + 1, h - 7, 1, 3); }
+      }
+      seg(0, a - 3, false); seg(a + 3, F, true);
+      for (var j = a - 3; j < a + 3; j++) R(x, (j % 2) ? '#2a2630' : '#45404c', j, 5, 1, h - 10);   // el fuelle
+      R(x, '#8a2a2a', a - 2, 9, 4, 1); R(x, '#8a2a2a', a, 17, 3, 1);                                 // fuelle rajado
+      // el aire acondicionado reventado: caja abierta con aspas y cables
+      R(x, INK, 96, 10, 16, 10); R(x, '#7a7870', 97, 11, 14, 8); R(x, '#3a3840', 99, 12, 10, 6);
+      R(x, '#9e9d98', 101, 13, 6, 1); R(x, '#9e9d98', 103, 12, 1, 6); R(x, '#e8c22a', 112, 12, 4, 1); R(x, '#c8402c', 112, 15, 5, 1);
+      R(x, INK, 22, 10, 14, 10); R(x, '#8a8880', 23, 11, 12, 8); R(x, '#6a6860', 24, 12, 10, 6); for (var v = 25; v < 34; v += 2) R(x, '#4a4850', v, 12, 1, 6);
+      // zombies montados en el techo (de arriba: cabeza, hombros y brazos estirados hacia adelante)
+      function rider(cx, cy, reach, sh) {
+        R(x, INK, cx - 4, cy - 3, 8, 7); R(x, sh, cx - 3, cy - 2, 6, 5); R(x, 'rgba(0,0,0,.25)', cx - 3, cy + 2, 6, 1);
+        R(x, INK, cx + 1, cy - 4, reach + 2, 3); R(x, INK, cx + 1, cy + 2, reach + 2, 3);
+        R(x, ZSKIN, cx + 2, cy - 3, reach, 1); R(x, ZSKIN, cx + 2, cy + 3, reach, 1); R(x, ZSKIN_D, cx + reach + 1, cy - 3, 1, 1); R(x, ZSKIN_D, cx + reach + 1, cy + 3, 1, 1);
+        R(x, INK, cx - 1, cy - 2, 6, 5); R(x, ZSKIN, cx, cy - 1, 4, 3); R(x, '#4a3a2a', cx, cy - 1, 2, 3); R(x, '#d21f3c', cx + 3, cy, 1, 1);
+      }
+      rider(48, 14, 6, '#5a3a6a'); rider(66, 16, 5, '#2f6a4e'); rider(120, 14, 7, '#8a5a32');
+      // brazos zombies saliendo por las ventanas rotas
+      [[14, 0], [40, h - 2], [58, 0], [88, h - 2], [104, 0], [128, h - 2]].forEach(function (q, i) {
+        var ax = q[0], top = q[1] === 0; R(x, INK, ax - 1, top ? 0 : h - 3, 4, 3); R(x, ZSKIN, ax, top ? 0 : h - 2, 2, 2); if (i % 2) R(x, ZSKIN_D, ax + 2, top ? 0 : h - 1, 1, 1);
+      });
+      zhead(x, F - 14, 7);                                           // el chofer
+      // defensa de fierros con púas, soldada adelante
+      R(x, INK, F - 1, 3, 3, h - 6); R(x, '#5a5a62', F, 4, 1, h - 8);
+      for (var y = 4; y < h - 4; y += 4) { R(x, INK, F + 1, y - 1, 7, 3); R(x, '#7a7a84', F + 1, y, 5, 1); R(x, '#c8c8d0', F + 5, y, 2, 1); R(x, '#e8e8f0', F + 7, y, 1, 1); }
+      R(x, RUST, F + 1, 8, 2, 1); R(x, RUST, F + 2, 20, 3, 1);
+      // faros: rojos siempre, encendidos al frenar (aviso)
+      R(x, INK, F - 3, 3, 3, 4); R(x, INK, F - 3, h - 7, 3, 4);
+      R(x, frame ? '#ff5a7a' : '#b3122e', F - 2, 4, 1, 2); R(x, frame ? '#ff5a7a' : '#b3122e', F - 2, h - 6, 1, 2);
+      if (frame) { R(x, '#ff2e88', 1, 4, 2, 3); R(x, '#ff2e88', 1, h - 7, 2, 3); R(x, '#ffd0e0', 1, 5, 1, 1); R(x, '#ffd0e0', 1, h - 6, 1, 1); }
+      // manchas de sangre y mugre
+      R(x, '#7a1d24', 40, 12, 6, 3); R(x, '#7a1d24', 41, 15, 2, 2); R(x, '#7a1d24', 132, 9, 4, 4); R(x, '#5a141a', 86, 18, 3, 2);
+      grime(x, w, h, 99, 90, 'rgba(40,30,20,.45)');
+    });
+  }
+
   /* ---- auto abandonado (tico amarillo, sedán) y su chatarra ---- */
   function auto(v) {
     var c = ['#e8c31d', '#8a8f99', '#a33a2e', '#3c5a7a'][v % 4];
@@ -202,7 +267,7 @@
   VX.arte = {
     combi: [combiJugador(0), combiJugador(1)],
     combiZ: [0, 1, 2].map(combiZ), moto: [0, 1, 2, 3].map(moto), bus: [0, 1, 2].map(bus),
-    articulado: articulado(false, 0), jefe: [articulado(true, 0), articulado(true, 1)],
+    articulado: articulado(false, 0), jefe: [articuladoJefe(0), articuladoJefe(1)],
     auto: [0, 1, 2, 3].map(auto),
     chatarra: { s: chatarra(30, 16, 3), m: chatarra(44, 22, 7), l: chatarra(76, 26, 9) },
     zombi: [0, 1, 2, 3].map(function (v) { return [zombi(v, 0), zombi(v, 1)]; }),

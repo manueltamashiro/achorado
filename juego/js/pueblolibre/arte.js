@@ -350,48 +350,160 @@
   var npcCache = {};
 
   /* =============================== JEFES (~2× una persona) =============================== */
-  // EL COMPADRE TINAJÓN (52×64): gigante de jarana, panza de barrica, sombrero de paja, poncho, un pañuelo; en la mano, un jarro
-  function tinajon(pose) {
-    var w = 56, h = 66, c = mk(w, h), g = c.getContext('2d'), sk = '#86a07a', up = pose === 'wind' ? 1 : 0, b = pose === 'idle1' ? 1 : 0;
-    R(g, 16, 52, 9, 12, '#3a3a48'); R(g, 31, 52, 9, 12, '#3a3a48'); R(g, 14, 62, 12, 3, K); R(g, 30, 62, 12, 3, K);
-    g.fillStyle = '#8a5a34'; g.beginPath(); g.ellipse(28, 40 + b, 20, 15, 0, 0, 6.283); g.fill();                     // la panza (barrica)
-    R(g, 9, 34 + b, 38, 2, '#3a3a40'); R(g, 9, 45 + b, 38, 2, '#3a3a40'); R(g, 18, 30 + b, 1, 22, '#6a4024'); R(g, 37, 30 + b, 1, 22, '#6a4024');
-    R(g, 10, 20 + b, 36, 14, '#c8402c'); for (var x = 12; x < 44; x += 6) R(g, x, 20 + b, 2, 14, '#e8c22a'); R(g, 10, 32 + b, 36, 2, '#8a2a1e');   // poncho a rayas
-    R(g, 3, 22 - up * 8, 8, 18, '#c8402c'); R(g, 45, 22 - up * 8, 8, 18, '#c8402c'); R(g, 3, 39 - up * 8, 8, 5, sk); R(g, 45, 39 - up * 8, 8, 5, sk);
-    R(g, 46, 32 - up * 10, 8, 9, '#b0623a'); R(g, 47, 31 - up * 10, 6, 2, '#f3efe2');                                        // el jarro
-    R(g, 17, 5, 22, 16, sk); R(g, 18, 14, 20, 5, '#5a7a4a');                                                               // cara y barba de tres días
-    R(g, 20, 9, 5, 4, '#f3efe2'); R(g, 31, 9, 5, 4, '#f3efe2'); R(g, 22, 10, 2, 2, '#c8202c'); R(g, 33, 10, 2, 2, '#c8202c'); R(g, 26, 12, 4, 3, '#c86a5a');   // ojos rojos y nariz colorada
-    R(g, 22, 16, 12, 2 + up * 2, '#3a1a1a'); R(g, 24, 16, 2, 1, '#f3efe2'); R(g, 31, 16, 2, 1, '#e8c22a');
-    R(g, 8, 3, 40, 4, '#e8d8a8'); R(g, 15, -1, 26, 5, '#e8d8a8'); R(g, 15, 3, 26, 1, '#2a2a30');                             // sombrero de paja con cinta
-    R(g, 15, 19 + b, 26, 3, '#f3efe2');                                                                                      // pañuelo al cuello
-    var A = M.art, o = A && A.outlined ? A.outlined(c) : c; o.ax = 29; o.ay = 66; return o;
+  // Se pintan con el kit de jefes de Jesús María (ACH.jm.kit): un pintor, 1× + HD. Poses: idle (4 cuadros), wind, sit.
+  var ZSK = ['#a9c294', '#86a67a', '#64825f', '#4a6250'];
+  // EL COMPADRE TINAJÓN (56×66): gigante de jarana, panza de barrica que revienta la camisa, poncho a rayas, sombrero de paja,
+  // nariz colorada y bigotazo; en una mano el pañuelo de la marinera, en la otra un jarro de barro
+  function tinajonP(p, pose, f) {
+    var wind = pose === 'wind', sit = pose === 'sit', b = (f === 1 || f === 2) ? 1 : 0, x, y, i;
+    var SKY = ZSK, PO = ['#e86450', '#c8402c', '#8e2a1e', '#5e1a14'], YE = ['#ffe070', '#e8c22a', '#a8841a'];
+    var SH = ['#ffffff', '#ece6d6', '#c4bca8', '#968e7a'], ST = ['#f6e8b8', '#dcc68a', '#b49a5c'], CL = ['#d88a5a', '#b0623a', '#7a3e22'];
+    if (sit) { p.g.translate(0, 9 * p.s); }
+    // piernas y zapatos (sentado: estiradas hacia adelante, cortas)
+    if (sit) { [[14, 1], [33, 1]].forEach(function (q) { p.r(q[0], 52, 9, 4, '#3a3a48'); p.r(q[0] - 1, 53, 4, 4, '#2e2630'); p.r(q[0], 52, 9, 1, '#5a5a6a'); }); }
+    else [17, 31].forEach(function (lx) { p.r(lx, 52, 8, 11, '#3a3a48'); p.r(lx, 52, 2, 11, '#4e4e60'); p.r(lx + 6, 52, 2, 11, '#2c2c38'); p.r(lx - 1, 62, 10, 3, '#3a2a22'); p.r(lx, 62, 3, 1, '#6a4a3a'); });
+    // panza: camisa blanca tirante con botones a punto de saltar
+    p.e(28, 41 + b, 19.5, 13.5, SH[3]); p.e(27.2, 40.2 + b, 18.6, 12.8, SH[1]); p.e(22, 35 + b, 9, 6, SH[0]);
+    if (p.hi) { p.dith(36, 32 + b, 9, 18, SH[2]); p.ln(14, 44 + b, 20, 49 + b, SH[2], 0.5); p.ln(42, 36 + b, 38, 46 + b, SH[3], 0.5); }
+    p.ln(28, 29 + b, 28.5, 52 + b, SH[2], 0.5);
+    for (i = 0; i < 4; i++) { y = 33 + i * 5 + b; p.e(28.3, y, 1, 1, '#c8c0a8'); if (p.hi) { p.d(28, y - 0.5, '#ffffff'); p.ln(27, y + 1.5, 26, y + 2.5, SH[3], 0.5); p.ln(29.5, y + 1.5, 30.5, y + 2.5, SH[3], 0.5); } }
+    p.e(28.5, 46.5 + b, 2.2, 1.3, SKY[2]); p.e(28.5, 46.2 + b, 1, 0.6, SKY[3]);              // el ombligo asoma entre dos botones
+    // correa bajo la panza
+    p.trap(51 + b, 53 + b, 15, 41, 16, 40, '#5a3a22'); p.r(26, 50.5 + b, 5, 3, YE[1]); p.r(27, 51.3 + b, 3, 1.4, '#5a3a22');
+    // poncho a rayas sobre los hombros (con flecos)
+    p.trap(20 + b, 33 + b, 12, 44, 7, 49, PO[1]);
+    for (x = 0; x < 6; x++) { var sx = 14 + x * 5.2; p.trap(20 + b, 33 + b, sx, sx + 1.6, sx + (sx - 28) * 0.28, sx + (sx - 28) * 0.28 + 2, YE[1]); }
+    p.trap(20 + b, 33 + b, 38, 44, 42, 49, PO[2]); p.trap(20 + b, 33 + b, 12, 15, 7, 10, PO[0]);
+    p.r(7, 32 + b, 42, 1, PO[3]);
+    for (x = 7.5; x < 49; x += 2) { p.r(x, 33 + b, 1, 2 + ((x | 0) % 3 === 0 ? 1 : 0), x < 15 || x > 41 ? PO[1] : YE[2]); }
+    if (p.hi) { for (x = 13; x < 44; x += 3) p.d(x + 0.5, 22 + b + (x % 2), PO[0]); p.dith(40, 22 + b, 6, 10, PO[3]); }
+    // pañuelo blanco al cuello, anudado
+    p.trap(19.5 + b, 23 + b, 20, 36, 23, 33, SH[1]); p.e(28, 23.5 + b, 2, 1.6, SH[0]); p.trap(24 + b, 28 + b, 27, 29.5, 26, 30.5, SH[2]);
+    // brazos
+    var hl, hr;
+    if (wind) {
+      p.ln(11, 24 + b, 5, 9, PO[1], 6); p.ln(9, 24 + b, 3, 10, PO[0], 1.5); p.r(3, 13, 6, 2, YE[1]);
+      p.ln(45, 24 + b, 50, 10, PO[1], 6); p.ln(47, 24 + b, 52, 11, PO[2], 1.5); p.r(47, 14, 6, 2, YE[1]);
+      hl = [5, 8]; hr = [50, 8];
+    } else {
+      p.r(3, 24 + b, 8, 17, PO[1]); p.r(3, 24 + b, 2, 17, PO[0]); for (y = 27 + b; y < 40 + b; y += 4) p.r(3, y, 8, 1.5, YE[1]);
+      p.r(45, 24 + b, 8, 17, PO[1]); p.r(50, 24 + b, 3, 17, PO[2]); for (y = 27 + b; y < 40 + b; y += 4) p.r(45, y, 8, 1.5, YE[2]);
+      hl = [7, 43 + b]; hr = [49, 42 + b];
+    }
+    // cabeza: grande, mofletes, nariz de borracho, bigotazo y barba de tres días
+    p.e(28, 13.5, 10.2, 8.8, SKY[2]); p.e(27.4, 13, 9.8, 8.4, SKY[1]); p.e(24, 9.5, 4.5, 3, SKY[0]);
+    p.e(19.5, 15.5, 1.6, 2.5, SKY[2]); p.e(36.5, 15.5, 1.6, 2.5, SKY[2]);
+    p.dith(20, 15, 4, 3, '#c8807a'); p.dith(32, 15, 4, 3, '#c8807a');                       // chapas de tanto brindis
+    if (sit) { p.eye(23.5, 12.5, '#c8202c', { closed: true }); p.eye(32.5, 12.5, '#c8202c', { closed: true }); }
+    else { p.eye(23.5, 12.5, '#c8202c', { socket: SKY[2], look: wind ? 0 : 1, vein: true }); p.eye(32.5, 12.5, '#c8202c', { socket: SKY[2], look: wind ? 0 : 1, vein: true }); }
+    p.ln(20.5, 10, 25.5, 9.5 + (wind ? 0 : 0.5), '#3a3036', 1); p.ln(30.5, 9.5 + (wind ? 0 : 0.5), 35.5, 10, '#3a3036', 1);
+    p.e(28, 15.5, 2.8, 2.5, '#c86a5a'); p.e(27.4, 14.8, 1.2, 1, '#f0a090'); if (p.hi) { p.d(26.5, 16.5, '#8a3a32'); p.d(29, 16.5, '#8a3a32'); }   // nariz colorada
+    p.dith(20, 18, 16, 3.5, SKY[3]);                                                         // barba de tres días
+    if (wind) { p.e(28, 20.3, 4, 2.4, '#3a1a1e'); p.r(25, 18.6, 6, 1, '#efe8cc'); p.e(28, 21.5, 2.5, 0.8, '#a04050'); }
+    else { p.r(24, 19.5, 8, 1.6, '#3a1a1e'); p.r(25, 19.5, 1, 1, '#efe8cc'); p.r(29, 19.5, 1, 1, YE[1]); }
+    p.trap(17.2, 19, 22, 34, 20.5, 35.5, '#2e2a30'); p.r(23, 17.2, 10, 0.6, '#4a4450');   // bigotazo
+    if (p.hi) for (x = 21; x < 35; x += 1.5) p.d(x, 18.5, '#4a4450');
+    // sombrero de paja de ala ancha con cinta negra (ladeado si duerme)
+    var ht = sit ? 1 : 0;
+    p.e(28 + ht, 7 + ht, 21, 3.6, ST[2]); p.e(28 + ht, 6.2 + ht, 20.6, 3.2, ST[1]); p.r(10 + ht, 4.6 + ht, 10, 1, ST[0]);
+    p.r(19 + ht, 0 + ht, 18, 6, ST[1]); p.e(28 + ht, 1 + ht, 9, 1.4, ST[1]); p.r(32 + ht, 0.5 + ht, 5, 5.5, ST[2]); p.r(19 + ht, 0.5 + ht, 2, 5, ST[0]);
+    p.e(28 + ht, 1.2 + ht, 4, 0.7, ST[2]);
+    p.r(19 + ht, 3.5 + ht, 18, 2, '#2e2630');
+    if (p.hi) { for (y = 1; y < 4; y += 1) for (x = 20; x < 35; x += 2) p.d(x + (y & 1) + ht, y + ht, ST[2]); for (x = 9; x < 48; x += 2) p.d(x + ht, 7.8 + ht, ST[2]); }
+    // manos: pañuelo (izquierda) y jarro de barro con espuma (derecha)
+    var px0 = hl[0], py0 = hl[1];
+    if (wind) { p.trap(py0 - 7, py0 - 1, px0 - 3, px0 + 4, px0 - 2, px0 + 2, SH[0]); p.ln(px0 - 3, py0 - 7, px0 - 6, py0 - 4, SH[1], 2); p.ln(px0 + 4, py0 - 7, px0 + 6, py0 - 3, SH[2], 1.5); }
+    else { p.trap(py0, py0 + 8, px0 - 1, px0 + 2, px0 - 4, px0 + 3, SH[0]); p.r(px0 - 4, py0 + 7, 7, 1, SH[2]); if (p.hi) p.ln(px0 - 1, py0 + 2, px0 - 3, py0 + 7, SH[2], 0.5); }
+    p.e(px0, py0, 3, 2.7, SKY[1]); p.r(px0 - 2, py0 - 1, 2, 1, SKY[0]);
+    var jx = hr[0] + (wind ? -1 : 0), jy = hr[1] + (wind ? -8 : -5);
+    p.r(jx - 3, jy, 7, 9, CL[1]); p.r(jx - 3, jy, 2, 9, CL[0]); p.r(jx + 2, jy, 2, 9, CL[2]); p.e(jx + 0.5, jy, 3.6, 1.2, CL[2]);
+    p.e(jx + 0.5, jy - 0.6, 3.4, 1.4, '#f6f0dc'); p.e(jx - 0.6, jy - 1.4, 1.4, 1, '#ffffff');   // espuma
+    p.r(jx - 3, jy + 6, 7, 1, '#e8c22a');
+    p.r(jx + 4, jy + 2, 2, 1, CL[2]); p.r(jx + 5, jy + 2, 1, 4, CL[2]); p.r(jx + 4, jy + 5, 2, 1, CL[2]);
+    p.e(hr[0], hr[1] + (wind ? 2 : 0), 3, 2.7, SKY[1]); p.r(hr[0] - 2, hr[1] - 1 + (wind ? 2 : 0), 2, 1, SKY[0]);
+    if (sit) { p.r(41, 1, 3, 1, '#f3efe2'); p.r(43, 0, 1, 1, '#f3efe2'); p.r(41, 2, 3, 1, '#f3efe2'); }   // zzz
   }
-  // EL GENERAL REDUCTO (50×66): enorme, gorra de plato, charreteras doradas, medallas, megáfono y bastón de mando
-  function general(pose) {
-    var w = 54, h = 66, c = mk(w, h), g = c.getContext('2d'), sk = '#86a07a', up = pose === 'wind' ? 1 : 0, b = pose === 'idle1' ? 1 : 0;
-    R(g, 16, 46, 9, 18, '#3a4a2e'); R(g, 29, 46, 9, 18, '#3a4a2e'); R(g, 17, 46, 2, 18, '#c8402c'); R(g, 30, 46, 2, 18, '#c8402c');   // pantalón con franja
-    R(g, 14, 62, 12, 3, K); R(g, 28, 62, 12, 3, K);
-    R(g, 10, 20 + b, 34, 28, '#4e5e3c'); R(g, 10, 20 + b, 34, 2, '#6a7a52'); R(g, 26, 22 + b, 2, 24, '#3a4a2e');                 // guerrera
-    for (var y = 24; y < 44; y += 5) { R(g, 23, y + b, 2, 2, '#e8c22a'); R(g, 29, y + b, 2, 2, '#e8c22a'); }                     // botones
-    R(g, 13, 26 + b, 9, 6, '#c8402c'); R(g, 13, 26 + b, 9, 2, '#e8c22a'); R(g, 14, 29 + b, 2, 2, '#f3efe2'); R(g, 18, 29 + b, 2, 2, '#2a62d0');   // medallas
-    R(g, 6, 19 + b, 10, 4, '#e8c22a'); R(g, 38, 19 + b, 10, 4, '#e8c22a'); for (var x = 6; x < 16; x += 2) R(g, x, 23 + b, 1, 3, '#e8c22a'); for (x = 38; x < 48; x += 2) R(g, x, 23 + b, 1, 3, '#e8c22a');   // charreteras
-    R(g, 3, 22 - up * 10, 8, 20, '#4e5e3c'); R(g, 43, 22 - up * 10, 8, 20, '#4e5e3c'); R(g, 3, 41 - up * 10, 8, 4, sk); R(g, 43, 41 - up * 10, 8, 4, sk);
-    R(g, 44, 28 - up * 14, 9, 7, '#e8e0c8'); R(g, 50, 26 - up * 14, 4, 11, '#c8c8d0');                                         // megáfono
-    R(g, 2, 42, 2, 16, '#5a3620'); R(g, 1, 41, 4, 2, '#e8c22a');                                                                 // bastón de mando
-    R(g, 17, 6, 20, 15, sk); R(g, 18, 15, 18, 3, '#3a3a3e');                                                                     // cara y bigote
-    R(g, 20, 10, 5, 3, '#f3efe2'); R(g, 29, 10, 5, 3, '#f3efe2'); R(g, 22, 11, 2, 2, '#c8202c'); R(g, 31, 11, 2, 2, '#c8202c');
-    R(g, 22, 18, 10, 1 + up * 2, '#3a1a1a');
-    R(g, 13, 2, 28, 5, '#4e5e3c'); R(g, 11, 6, 32, 2, '#2a2a30'); R(g, 15, 0, 24, 3, '#5e6e4a'); R(g, 24, 2, 6, 3, '#e8c22a');     // gorra de plato con escudo
-    var A = M.art, o = A && A.outlined ? A.outlined(c) : c; o.ax = 27; o.ay = 66; return o;
+  // EL GENERAL REDUCTO (54×66): enorme, gorra de plato con escudo, parche en un ojo, bigote canoso, guerrera verde olivo con dos filas
+  // de botones, charreteras con flecos, medallas, cinturón de hebilla, pantalón con franja y botas lustradas; megáfono y bastón de mando
+  function generalP(p, pose, f) {
+    var wind = pose === 'wind', sit = pose === 'sit', b = (f === 1 || f === 2) ? 1 : 0, x, y, i;
+    var SKY = ZSK, OL = ['#7a8c5c', '#566842', '#3e4c30', '#2e3824'], GD = ['#fff0a0', '#e8c22a', '#a8841a'], BOOT = ['#5a5a66', '#2e2c36'];
+    if (sit) { p.g.translate(0, 9 * p.s); }
+    // pantalón con franja roja y botas
+    if (sit) { [12, 30].forEach(function (lx) { p.r(lx, 50, 12, 5, OL[2]); p.r(lx, 52, 12, 1, '#c8402c'); p.r(lx - 1, 50, 4, 7, BOOT[1]); p.d(lx, 51, BOOT[0]); }); }
+    else [16, 29].forEach(function (lx) {
+      p.r(lx, 46, 9, 12, OL[2]); p.r(lx, 46, 2, 12, OL[1]); p.r(lx + 1.5, 46, 1.5, 12, '#c8402c');
+      p.r(lx - 1, 56, 11, 8, BOOT[1]); p.r(lx - 1, 56, 11, 1, BOOT[0]); p.r(lx, 57, 2, 5, BOOT[0]); p.r(lx - 2, 63, 13, 2, '#1e1c26');
+      if (p.hi) { p.d(lx + 0.5, 57.5, '#c8c8d8'); p.d(lx + 1, 58, '#9a9aaa'); }
+    });
+    // guerrera: torso ancho
+    p.r(10, 20 + b, 34, 28 - b, OL[1]); p.e(12, 23 + b, 3.5, 3.5, OL[1]); p.e(42, 23 + b, 3.5, 3.5, OL[1]);
+    p.r(10, 20 + b, 3, 27, OL[0]); p.r(38, 21 + b, 6, 27, OL[2]); p.r(10, 46, 34, 2, OL[2]);
+    if (p.hi) p.dith(34, 22 + b, 4, 24, OL[2]);
+    p.ln(27, 22 + b, 27, 47, OL[3], 0.5);
+    // cuello alto con galón
+    p.r(20, 19 + b, 14, 3, OL[2]); p.r(20, 21 + b, 14, 0.6, GD[1]);
+    // dos filas de botones dorados
+    for (y = 24; y < 45; y += 4.5) [23.5, 30.5].forEach(function (bx) { p.r(bx - 0.5, y + b, 2, 2, GD[1]); if (p.hi) { p.d(bx - 0.5, y + b, GD[0]); p.d(bx + 1, y + 1.5 + b, GD[2]); } });
+    // medallas con cintas
+    var MC = ['#c8402c', '#2a62d0', '#f3efe2', '#1fa05a', '#e8c22a'];
+    for (i = 0; i < 4; i++) { x = 12.5 + i * 2.5; p.r(x, 25 + b, 2, 3, MC[i]); p.r(x + 0.5, 28 + b, 1, 0.6, MC[(i + 2) % 5]); p.e(x + 1, 30 + b, 1, 1, i % 2 ? '#c8c8d0' : GD[1]); if (p.hi) p.d(x + 0.5, 29.5 + b, '#ffffff'); }
+    p.r(12, 31.5 + b, 10, 2, '#c8402c'); for (x = 12; x < 22; x += 2) p.r(x, 31.5 + b, 1, 2, '#f3efe2');
+    // banda cruzada y cinturón con hebilla
+    p.ln(12, 21 + b, 41, 44, '#a8302a', 2); if (p.hi) p.ln(12.5, 20.5 + b, 41.5, 43.5, '#d0503a', 0.5);
+    p.r(10, 42, 34, 3, '#2e2a22'); p.r(24, 41.5, 6, 4, GD[1]); p.r(25.5, 42.5, 3, 2, '#2e2a22'); if (p.hi) p.d(24.5, 42, GD[0]);
+    // charreteras con flecos
+    [[6, 0], [38, 1]].forEach(function (q) { var ex = q[0]; p.e(ex + 5, 20 + b, 6, 2.5, GD[1]); p.e(ex + 4.5, 19.5 + b, 4.5, 1.4, GD[0]); for (x = ex; x < ex + 11; x += 1.5) p.r(x, 21 + b, 1, 4 + ((x | 0) % 2), q[1] ? GD[2] : GD[1]); });
+    // brazos
+    var hl, hr;
+    if (wind) {
+      p.ln(9, 24 + b, 4, 8, OL[1], 6); p.ln(7, 24 + b, 2, 9, OL[0], 1.5); p.r(2, 12, 6, 1.5, GD[1]);
+      p.ln(45, 25 + b, 44, 16, OL[1], 6); p.ln(47, 25 + b, 46.5, 17, OL[2], 1.5); p.r(41, 17, 6, 1.5, GD[1]);
+      hl = [4, 8]; hr = [42, 14];
+    } else {
+      p.r(3, 24 + b, 8, 19, OL[1]); p.r(3, 24 + b, 2, 19, OL[0]); p.r(3, 40 + b, 8, 1.5, GD[1]);
+      p.r(43, 24 + b, 8, 19, OL[1]); p.r(48, 24 + b, 3, 19, OL[2]); p.r(43, 40 + b, 8, 1.5, GD[2]);
+      hl = [6, 44 + b]; hr = [47, 44 + b];
+    }
+    // cabeza: mandíbula cuadrada, parche en el ojo izquierdo, bigote canoso de manubrio
+    p.e(27, 13.5, 9.4, 8.4, SKY[2]); p.r(18.5, 13, 17, 8, SKY[2]); p.e(26.4, 13, 9, 8, SKY[1]); p.r(19, 12.5, 15.8, 8, SKY[1]); p.e(23, 9.5, 4, 2.5, SKY[0]);
+    p.r(19, 20.5, 16, 1, SKY[3]);
+    p.e(17.8, 13.5, 1.5, 2.4, SKY[2]); p.e(36.2, 13.5, 1.5, 2.4, SKY[2]);
+    p.e(22.5, 12.5, 3, 2.3, '#2e2a30'); p.ln(18, 10.5, 36, 8.5, '#2e2a30', 0.5);            // parche
+    if (p.hi) p.d(21.5, 11.5, '#5a5660');
+    if (sit) p.eye(31.5, 12.5, '#c8202c', { closed: true }); else p.eye(31.5, 12.5, '#c8202c', { socket: SKY[2], vein: true });
+    p.ln(28.5, 10 - (wind ? 0.5 : 0), 34.5, 9, '#d8d8de', 1);                              // ceja canosa
+    p.r(26, 14, 2, 3.5, SKY[2]); p.r(26, 14, 1, 2.5, SKY[0]);
+    if (wind) { p.e(27, 19.5, 3.6, 2.2, '#3a1a1e'); p.r(24.5, 18, 5, 1, '#efe8cc'); }
+    else { p.r(24, 19, 6, 1, '#3a1a1e'); }
+    p.trap(16.8, 18.5, 21, 33, 20, 34, '#d8d8de'); p.r(19, 17.5, 3, 1.5, '#d8d8de'); p.r(32, 17.5, 3, 1.5, '#d8d8de'); p.r(18.5, 16.5, 1.5, 1.5, '#b8b8c0'); p.r(34, 16.5, 1.5, 1.5, '#b8b8c0');
+    if (p.hi) for (x = 21.5; x < 33; x += 1.5) p.d(x, 18, '#a8a8b4');
+    p.e(31, 22, 1.2, 0.8, SKY[3]);                                                          // cicatriz en el mentón
+    // gorra de plato: copa, cinta con galón, visera brillante y escudo dorado
+    p.e(27, 4.2, 12.5, 4, OL[1]); p.e(26.4, 3.6, 11.5, 3.2, OL[0]); p.r(16, 4, 22, 3, OL[1]);
+    p.r(16, 5.5, 22, 2.5, OL[3]); p.r(16, 6, 22, 0.6, GD[1]);
+    p.trap(8, 10, 16, 38, 17.5, 36.5, '#1e1c26'); p.r(18, 8.2, 8, 0.6, '#5a5a6a');
+    p.e(27, 3.6, 2.4, 2.2, GD[1]); p.e(26.6, 3.2, 1.2, 1.1, GD[0]); if (p.hi) { p.d(27, 3.5, '#c8402c'); p.ln(23, 4, 25, 4.5, GD[2], 0.5); p.ln(29, 4.5, 31, 4, GD[2], 0.5); }
+    // bastón de mando (izquierda) y megáfono (derecha)
+    var bx0 = hl[0], by0 = hl[1];
+    if (wind) { p.ln(bx0, by0 + 3, bx0 + 3, by0 - 8, '#5a3620', 1.5); p.e(bx0 + 3, by0 - 8, 1.6, 1.6, GD[1]); p.e(bx0 + 2.6, by0 - 8.4, 0.7, 0.7, GD[0]); }
+    else { p.r(bx0 - 4.5, by0 - 3, 1.5, 17, '#5a3620'); p.r(bx0 - 5, by0 - 4, 2.5, 2, GD[1]); p.r(bx0 - 5, by0 + 13, 2.5, 1.5, GD[1]); }
+    p.e(bx0, by0, 3, 2.7, SKY[1]); p.r(bx0 - 2, by0 - 1, 2, 1, SKY[0]);
+    var mx = hr[0], my = hr[1];
+    if (wind) { p.trap(my - 6, my + 5, mx - 2, mx + 1, mx - 6, mx + 1, '#e8e0c8'); p.trap(my - 6, my + 5, mx - 0, mx + 1, mx - 1, mx + 1, '#c8c0a8'); p.r(mx - 7, my - 7, 2, 13, '#c8c8d0'); p.r(mx, my - 2, 4, 3, '#2e2a30'); }
+    else { p.trap(my - 3, my + 10, mx - 1, mx + 2, mx - 3, mx + 5, '#e8e0c8'); p.trap(my - 3, my + 10, mx + 1, mx + 2, mx + 2, mx + 5, '#c8c0a8'); p.r(mx - 3.5, my + 9.5, 9, 2, '#c8c8d0'); p.r(mx - 3, my + 9, 8, 0.6, '#ffffff'); p.r(mx - 1, my - 4, 3, 2, '#2e2a30'); }
+    if (p.hi) p.d(mx - 1, my, '#c8402c');
+    p.e(hr[0], hr[1], 3, 2.7, SKY[1]); p.r(hr[0] - 2, hr[1] - 1, 2, 1, SKY[0]);
   }
+  function kitPL() { return M.kit; }
+  function tinajon(pose, f) { var Kt = kitPL(); return Kt.bake('tinajon.' + pose + '.' + (f | 0), 56, 66, 29, 66, function (p) { tinajonP(p, pose, f | 0); }); }
+  function general(pose, f) { var Kt = kitPL(); return Kt.bake('general.' + pose + '.' + (f | 0), 54, 66, 27, 66, function (p) { generalP(p, pose, f | 0); }); }
   var jefeCache = {};
   function jefePL(id) {
     if (jefeCache[id]) return jefeCache[id];
-    var fn = id === 'general' ? general : tinajon, i0 = fn('idle0'), A = M.art;
-    var o = { idle: [i0, fn('idle1')], wind: fn('wind'), hurt: A && A.whiteOf ? A.whiteOf(i0) : i0 };
-    // dormido (el Tinajón al final) / sentado (el General al final): la misma figura, más baja
-    var sit = mk(i0.width, i0.height), sg = sit.getContext('2d'); sg.drawImage(i0, 0, 0, i0.width, i0.height - 12, 0, 12, i0.width, i0.height - 12); sit.ax = i0.ax; sit.ay = i0.ay; o.sentado = [sit];
-    return (jefeCache[id] = o);
+    var fn = id === 'general' ? general : tinajon, A = M.art, idle = [0, 1, 2, 3].map(function (f) { return fn('idle', f); });
+    // sentado: el Tinajón se queda dormido al final; el General, sentado
+    return (jefeCache[id] = { idle: idle, wind: fn('wind', 0), hurt: A && A.whiteOf ? A.whiteOf(idle[0]) : idle[0], sentado: [fn('sit', 0)] });
   }
 
   /* =============================== ÍCONOS (12×12, .big 24×24) =============================== */
