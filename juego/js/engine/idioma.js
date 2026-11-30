@@ -52,6 +52,7 @@
   }
   function caseLike(src, r) {
     var up = src.toUpperCase(), lo = src.toLowerCase();
+    if (CJK.test(r)) return r;   // japonés: no tiene mayúsculas, y no hay que tocar las teclas ('(H)', 'K') que lleva adentro
     if (src === up && src !== lo) return r.toUpperCase();
     if (src !== up && r === r.toUpperCase() && r !== r.toLowerCase() && r.length > 3) { r = r.toLowerCase(); r = src.charAt(0) === src.charAt(0).toUpperCase() ? r.charAt(0).toUpperCase() + r.slice(1) : r; return r; }
     var c0 = src.charAt(0);

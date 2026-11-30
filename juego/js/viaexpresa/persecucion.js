@@ -683,21 +683,73 @@
   /* ================= Dibujo ================= */
   var cv, cx;
   function hash(i) { var x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+  // Fuera del zanjón: los techos de Lima vistos de arriba (azoteas de ladrillo y cemento, tanques de agua negros, fierros
+  // de la casa que «algún día» crece otro piso, tendales con ropa), ficus, postes y paneles con avisos limeños.
+  var AVISOS = ['POLLO A LA BRASA', 'CEVICHE · LECHE DE TIGRE', 'CHIFA', 'SE VENDE ESTE TERRENO', 'CHICHA MORADA', 'MENÚ S/ 12', 'TODO A S/ 5', 'ANTICUCHOS'];
+  var PINTAS = [['VOTA', '#d8202c'], ['¡NO AL ALZA!', '#d8202c'], ['ALIANZA', '#1f3c8a'], ['LA U', '#a8201c'], ['PERÚ', '#d8202c'], ['CHALACO', '#1f3c8a']];
+  var ROOFS = ['#9c7a5e', '#8f8578', '#a8664a', '#7d7468', '#b08a68', '#6f8a8a'];
   function drawSlope(y0, y1, top) {
-    cx.fillStyle = '#4d6b3a'; cx.fillRect(0, y0, W, y1 - y0);
-    cx.fillStyle = '#5e7f46'; for (var y = y0 + 3; y < y1; y += 6) cx.fillRect(0, y, W, 1);
-    var cell = 36, i0 = Math.floor(G.cam / cell);
-    for (var i = i0; i < i0 + W / cell + 2; i++) {
-      var h = hash(i + (top ? 0 : 999)), sx = i * cell - G.cam;
-      if (h < 0.35) {   // árbol (ficus) visto de arriba
-        var ty = top ? y0 + 6 + h * 20 : y0 + 4 + h * 10;
-        cx.fillStyle = '#131015'; cx.fillRect(sx - 1, ty - 1, 16, 14); cx.fillStyle = '#2f5a2a'; cx.fillRect(sx, ty, 14, 12); cx.fillStyle = '#4a8a3a'; cx.fillRect(sx + 2, ty + 1, 7, 5);
-      } else if (h < 0.5) {   // poste de luz
-        var py = top ? y1 - 4 : y0 + 1; cx.fillStyle = '#6b6570'; cx.fillRect(sx, py, 3, 3); cx.fillStyle = '#fff3b0'; cx.fillRect(sx + 1, py + 1, 1, 1);
-      } else if (h < 0.6) {   // grafiti en el muro
-        cx.fillStyle = pick2(['#ff2e88', '#1fe07a', '#ffe500'], i); cx.fillRect(sx, top ? TOP_WALL + 2 : ROAD_B + 2, 10 + (h * 30 | 0), 3);
+    if (y1 <= y0) return;
+    var cell = 30, i0 = Math.floor(G.cam / cell), k = top ? 0 : 999;
+    // azoteas: una casa por celda, de colores de ladrillo y cemento
+    for (var i = i0 - 1; i < i0 + W / cell + 2; i++) {
+      var h = hash(i + k), sx = Math.round(i * cell - G.cam);
+      cx.fillStyle = ROOFS[(h * 97 | 0) % ROOFS.length]; cx.fillRect(sx, y0, cell - 1, y1 - y0);
+      cx.fillStyle = 'rgba(0,0,0,.28)'; cx.fillRect(sx + cell - 2, y0, 1, y1 - y0);                    // pared medianera
+      cx.fillStyle = 'rgba(255,255,255,.08)'; cx.fillRect(sx, y0, cell - 1, 1);
+      var ty = top ? y0 + 3 : y0 + 6, h2 = hash(i * 3.3 + k + 5);
+      if (h2 < 0.45) {        // tanque de agua negro (cilindro visto de arriba) con su tapa
+        var tx = sx + 4 + (h2 * 30 | 0) % 14;
+        cx.fillStyle = '#131015'; cx.fillRect(tx, ty, 7, 7); cx.fillStyle = '#26232a'; cx.fillRect(tx + 1, ty + 1, 5, 5); cx.fillStyle = '#3e3a42'; cx.fillRect(tx + 2, ty + 2, 2, 2);
+      } else if (h2 < 0.7) {  // fierros de construcción que asoman en las esquinas
+        cx.fillStyle = '#5a3a2a'; [[1, 1], [cell - 4, 1], [1, y1 - y0 - 3], [cell - 4, y1 - y0 - 3]].forEach(function (q) { cx.fillRect(sx + q[0], y0 + q[1], 1, 2); cx.fillRect(sx + q[0] + 1, y0 + q[1], 1, 1); });
+        cx.fillStyle = '#c9c2b4'; cx.fillRect(sx + 9, ty + 2, 8, 4); cx.fillStyle = '#a8a397'; cx.fillRect(sx + 9, ty + 5, 8, 1);   // bolsas de cemento
+      } else if (h2 < 0.85) { // tendal con ropa de colores
+        cx.fillStyle = '#d8d4c8'; cx.fillRect(sx + 3, ty + 3, cell - 7, 1);
+        for (var r = 0; r < 4; r++) { cx.fillStyle = pick2(['#d8202c', '#f4efe6', '#2a6ec8', '#ffe500', '#ff2e88'], i + r); cx.fillRect(sx + 4 + r * 5, ty + 4, 3, 3); }
+      }
+      if (h > 0.93) {         // la bandera del Perú en la azotea (rojo, blanco, rojo)
+        cx.fillStyle = '#131015'; cx.fillRect(sx + cell - 8, ty - 1, 1, 9);
+        cx.fillStyle = '#d8202c'; cx.fillRect(sx + cell - 7, ty - 1, 2, 5); cx.fillStyle = '#f4efe6'; cx.fillRect(sx + cell - 5, ty - 1, 2, 5); cx.fillStyle = '#d8202c'; cx.fillRect(sx + cell - 3, ty - 1, 2, 5);
       }
     }
+    // paneles publicitarios (uno cada tanto, sin pisarse) y, en lo que queda libre, ficus y postes
+    cx.font = '6px Silkscreen, monospace';
+    var cb = 190, b0 = Math.floor(G.cam / cb), boards = [];
+    for (var bj = b0 - 1; bj < b0 + W / cb + 2; bj++) {
+      var hb = hash(bj * 4.1 + k + 13); if (hb > 0.5) continue;
+      var txt = AVISOS[(hb * 1000 | 0) % AVISOS.length], aw = Math.min(cb - 30, Math.ceil(cx.measureText(txt).width) + 12);
+      var bx0 = Math.round(bj * cb - G.cam + 10 + (hb * 60 | 0)), ay = top ? y1 - 12 : y0 + 2;
+      boards.push([bx0 - 18, bx0 + aw + 4]);
+      cx.fillStyle = '#131015'; cx.fillRect(bx0 - 1, ay - 1, aw + 2, 11); cx.fillStyle = '#ffe500'; cx.fillRect(bx0, ay, aw, 9);
+      cx.fillStyle = '#d8202c'; cx.fillRect(bx0, ay + 7, aw, 2);
+      cx.fillStyle = '#131015'; cx.textAlign = 'center'; cx.fillText(txt, bx0 + aw / 2, ay + 6); cx.textAlign = 'left';
+    }
+    var c2 = 72, j0 = Math.floor(G.cam / c2);
+    for (var j = j0 - 2; j < j0 + W / c2 + 2; j++) {
+      var hj = hash(j * 1.7 + k + 31), px = Math.round(j * c2 - G.cam);
+      var free = boards.every(function (q) { return px + 16 < q[0] || px > q[1]; });
+      if (!free) continue;
+      if (hj < 0.4) {         // ficus visto de arriba
+        var fy = top ? y0 + 4 : y0 + 5;
+        cx.fillStyle = '#131015'; cx.fillRect(px - 1, fy - 1, 16, 14); cx.fillStyle = '#2f5a2a'; cx.fillRect(px, fy, 14, 12); cx.fillStyle = '#4a8a3a'; cx.fillRect(px + 2, fy + 1, 7, 5);
+      } else if (hj < 0.55) { // poste de luz
+        var py = top ? y1 - 4 : y0 + 1; cx.fillStyle = '#6b6570'; cx.fillRect(px, py, 3, 3); cx.fillStyle = '#fff3b0'; cx.fillRect(px + 1, py + 1, 1, 1);
+      }
+    }
+  }
+  // pintas en el muro del zanjón: propaganda electoral y barras pintadas a brocha, letras grandes sobre cal blanca
+  function drawPintas() {
+    var c3 = 150, j0 = Math.floor(G.cam / c3);
+    cx.font = '6px Silkscreen, monospace';
+    [[TOP_WALL, 0], [ROAD_B, 77]].forEach(function (wl) {
+      for (var j = j0 - 1; j < j0 + W / c3 + 2; j++) {
+        var hp = hash(j * 2.9 + wl[1] + 7); if (hp > 0.55) continue;
+        var pn = PINTAS[(hp * 1000 | 0) % PINTAS.length], px = Math.round(j * c3 - G.cam + 20), pw = pn[0].length * 5 + 8;
+        cx.fillStyle = '#ece6d6'; cx.fillRect(px, wl[0] + 1, pw, 6);
+        cx.fillStyle = pn[1]; cx.fillText(pn[0], px + 4, wl[0] + 6);
+      }
+    });
   }
   function pick2(a, i) { return a[Math.abs(i) % a.length]; }
   function drawRoad() {
@@ -707,7 +759,7 @@
     cx.fillStyle = '#8f8a80'; cx.fillRect(0, TOP_WALL, W, ROAD_T - TOP_WALL); cx.fillRect(0, ROAD_B, W, BOT_WALL - ROAD_B);
     cx.fillStyle = '#6e6960'; cx.fillRect(0, ROAD_T - 2, W, 2); cx.fillRect(0, ROAD_B, W, 2);
     cx.fillStyle = '#a8a397'; for (var x = -(c % 48); x < W; x += 48) { cx.fillRect(x, TOP_WALL, 1, ROAD_T - TOP_WALL - 2); cx.fillRect(x, ROAD_B + 2, 1, BOT_WALL - ROAD_B - 2); }
-    drawSlope(0, 0, true);   // (nada: mantiene el orden)
+    drawPintas();
     // asfalto
     cx.fillStyle = '#3a373e'; cx.fillRect(0, ROAD_T, W, MED_T - ROAD_T); cx.fillRect(0, MED_B, W, ROAD_B - MED_B);
     cx.fillStyle = '#34323a'; cx.fillRect(0, BUS_T, W, BUS_B - BUS_T);   // el corredor: concreto más oscuro
@@ -749,6 +801,24 @@
       var n = b.n.length > 14 ? b.n.replace('AV. ', '') : b.n; cx.fillText(n, sx + BRIDGE_W / 2, 16); cx.textAlign = 'left';
       if (b.cp) { cx.fillStyle = '#ffe500'; cx.fillRect(sx + 2, ROAD_B - 6, BRIDGE_W - 4, 3); }
     });
+    // puentes peatonales (cada ~1,9 km de pista, lejos de los puentes grandes), con su banderola de aviso al medio
+    var PP = 1900, k0 = Math.floor(G.cam / PP);
+    for (var k = k0; k <= k0 + 1; k++) {
+      var bx = k * PP + 950; if (bx <= 0 || bx > LEN + 2000) continue;
+      var near = false; PUENTES.forEach(function (b) { if (Math.abs(b.x - bx) < 500 || Math.abs(b.est.x0 + EST_W / 2 - bx) < 200) near = true; });
+      if (near) continue;
+      var px = Math.round(bx - G.cam); if (px < -30 || px > W + 30) continue;
+      cx.fillStyle = 'rgba(0,0,0,.3)'; cx.fillRect(px + 5, ROAD_T, 12, ROAD_B - ROAD_T);
+      cx.fillStyle = '#131015'; cx.fillRect(px - 1, 0, 14, H);
+      cx.fillStyle = '#a8a397'; cx.fillRect(px, 0, 12, H); cx.fillStyle = '#6e6960'; cx.fillRect(px, 0, 1, H); cx.fillRect(px + 11, 0, 1, H);
+      cx.fillStyle = '#8f8a80'; for (var yy = 0; yy < H; yy += 4) cx.fillRect(px + 2, yy, 8, 1);
+      // banderola sobre el corredor
+      var txt = AVISOS[Math.abs(k) % AVISOS.length], bw2 = txt.length * 5 + 10, by = BUS_T - 14;
+      var bl = Math.round(px + 6 - bw2 / 2);
+      cx.fillStyle = '#131015'; cx.fillRect(bl - 1, by - 1, bw2 + 2, 12); cx.fillStyle = '#ffe500'; cx.fillRect(bl, by, bw2, 10);
+      cx.fillStyle = '#d8202c'; cx.fillRect(bl, by + 8, bw2, 2);
+      cx.font = '6px Silkscreen, monospace'; cx.fillStyle = '#131015'; cx.textAlign = 'center'; cx.fillText(txt, px + 6, by + 7); cx.textAlign = 'left';
+    }
     // la salida a Barranco (después del jefe)
     var ex = LEN + 2400 - G.cam;
     if (G.boss && G.boss.dead && ex < W + 80) {
