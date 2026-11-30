@@ -18,6 +18,13 @@
     mercyT: 0.6,         // s tras recibir un golpe en que otra mordida o muletazo común no entra (Alexander parpadea)
     mercyMinDmg: 4,      // daño mínimo que da esa gracia (el fuego, que pica de a poquito, no la da)
     lungeTell: 0.16,     // s agachado antes de la embestida (se ve y se oye)
+    // ---- v0.18 (iteración 2): la mancha se turna y rodea ----
+    zSlots: 2,           // zombies comunes que pueden ir a morder a la vez (+1 en BRAVAZO, +1 de noche); los demás rondan
+    zSlotR: 34,          // px: a esta distancia se reparten los turnos
+    zHoldR: 24, zHoldMin: 17, zHoldSpd: 0.55, // ronda: radio, distancia mínima (retrocede) y velocidad (× la suya)
+    zYieldT: 0.7,        // s que el que acaba de morder (o morder aire) cede su turno
+    zFlank: 0.55,        // fuerza máxima del abanico al acercarse (componente lateral, 0 = en fila india)
+    zFlankR: [22, 110],  // px entre los que se abre en abanico
     respawnEvery: 12, respawnBelow: 26,
     titinaAway: 6, qDur: 4, qCD: 15, qRange: 400,
     exhaustResume: 20,                                   // aliento mínimo para volver a correr tras agotarse
@@ -116,6 +123,9 @@
 
   // v0.18: golpes cuerpo a cuerpo de zombies comunes: tras un golpe, la gracia (CFG.mercyT) los deja pasar de largo
   var MERCY_SRC = { bite: 1, muleta: 1 };
+  // v0.18: formas de moverse que rondan y se turnan (los vehículos, el cuatro patas, el gusano y la carretilla atacan a su manera)
+  var HOLD_LOCO = { camina: 1, cojo: 1, muletas: 1, cantor: 1 };
+  function holdsTurn(z) { var t = ZT[z.type]; return !!t && !t.senora && !isBossZ(z) && !z.social && (!z.loco || HOLD_LOCO[z.loco] === 1); }
   var DIRV = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] };
   function dirFromVec(x, y) {
     var ax = Math.abs(x), ay = Math.abs(y);
@@ -732,16 +742,30 @@
         if (z.tell <= 0) {
           z.tell = 0;
           if (pd <= CFG.zAttackRange + CFG.zBiteReach) {
-            z.atkCD = CFG.zAttackCD; sfx('zombie.bite', { x: z.x, y: z.y, type: z.type });
+            z.atkCD = CFG.zAttackCD; z.yieldT = CFG.zYieldT; sfx('zombie.bite', { x: z.x, y: z.y, type: z.type });
             hurtPlayer(G, d.dmg, { src: 'bite', from: { x: z.x, y: z.y } });
           } else {   // mordió aire: queda abierto
-            z.atkCD = CFG.zWhiffRec; z.whiffT = CFG.zWhiffRec;
+            z.atkCD = CFG.zWhiffRec; z.whiffT = CFG.zWhiffRec; z.yieldT = CFG.zYieldT;
             sfx('zombie.whiff', { x: z.x, y: z.y, type: z.type });
           }
         }
         return;
       }
       if (z.whiffT > 0) z.whiffT -= dt;
+      // v0.18: sin turno, ronda alrededor a zHoldR px (se acomoda, empuja y espera su turno)
+      if (z.slot === 0 && pd <= CFG.zHoldR + 4 && sees) {
+        if (z.state === 'atacar') z.state = 'perseguir';
+        z.lungeTell = 0;
+        var ox = z.x - p.x, oy = z.y - p.y, ol = Math.sqrt(ox * ox + oy * oy) || 1;
+        if (!z.orbit) z.orbit = Math.random() < 0.5 ? -1 : 1;
+        var rad = pd < CFG.zHoldMin ? 0.9 : pd > CFG.zHoldR ? -0.6 : 0, tan = pd < CFG.zHoldMin ? 0.3 : 0.8;
+        var hs = d.speed * CFG.zHoldSpd * nightMul(z);
+        var hx = (ox / ol * rad + (-oy / ol) * z.orbit * tan) * hs, hy = (oy / ol * rad + (ox / ol) * z.orbit * tan) * hs;
+        if (moveZombie(G, z, hx, hy, dt)) z.orbit = -z.orbit;
+        if (Math.random() < dt * 0.35) z.orbit = -z.orbit;   // se arrepiente y va para el otro lado
+        if (p.x < z.x - 0.5) z.flip = true; else if (p.x > z.x + 0.5) z.flip = false;   // siempre mirando a Alexander
+        return;
+      }
       if (pd <= CFG.zAttackRange) {
         z.state = 'atacar'; z.lungeTell = 0;
         z.moving = false;
@@ -768,9 +792,16 @@
         if (z.lungeTell <= 0) { z.lungeTell = 0; z.lungeT = CFG.lungeDur; sfx('zombie.lunge', { x: z.x, y: z.y, type: z.type }); }
         return;
       }
-      if (d.lunge && sees && z.lungeT <= 0 && z.lungeCD <= 0 && pd <= CFG.lungeRange) { z.lungeTell = CFG.lungeTell; z.lungeTellMax = CFG.lungeTell; z.moving = false; return; }
+      if (d.lunge && sees && z.slot !== 0 && z.lungeT <= 0 && z.lungeCD <= 0 && pd <= CFG.lungeRange) { z.lungeTell = CFG.lungeTell; z.lungeTellMax = CFG.lungeTell; z.moving = false; return; }
       var spd = d.speed * (z.lungeT > 0 ? CFG.lungeMult : 1) * nightMul(z);
-      if (l > 1) moveZombie(G, z, dx / l * spd, dy / l * spd, dt); else z.moving = false;
+      // v0.18: en abanico. Cada uno tuerce hacia su lado (z.flank) al acercarse: la mancha rodea en vez de llegar en fila india
+      var ux = l > 0 ? dx / l : 0, uy = l > 0 ? dy / l : 0;
+      if (sees && z.lungeT <= 0 && holdsTurn(z) && l > CFG.zFlankR[0] && l < CFG.zFlankR[1]) {
+        if (z.flank === undefined) z.flank = (Math.random() * 2 - 1) * CFG.zFlank;
+        var fk = z.flank * Math.min(1, (l - CFG.zFlankR[0]) / 30), fx = ux - uy * fk, fy = uy + ux * fk, fl = Math.sqrt(fx * fx + fy * fy) || 1;
+        ux = fx / fl; uy = fy / fl;
+      }
+      if (l > 1) moveZombie(G, z, ux * spd, uy * spd, dt); else z.moving = false;
       return;
     }
 
@@ -877,8 +908,26 @@
     if (pick) sfx('zombie.idle', { x: pick.x, y: pick.y, type: pick.type });
   }
 
+  // v0.18: turnos de mordida. Entre los que persiguen cerca, los primeros zSlots (los que ya amagan, luego los más cercanos,
+  // y al final los que acaban de morder) van; el resto ronda a zHoldR px. z.slot = 1 (va) / 0 (espera).
+  function assignSlots(G) {
+    var p = G.player, zs = G.zombies, cand = [], i, z;
+    var n = CFG.zSlots + (difCall('get') === 'bravazo' ? 1 : 0) + (nightMul({ state: 'perseguir' }) > 1.2 ? 1 : 0);
+    for (i = 0; i < zs.length; i++) {
+      z = zs[i];
+      if (z.yieldT > 0) z.yieldT -= 1 / 60;
+      if (z.state === 'muerto' || !(z.state === 'perseguir' || z.state === 'atacar') || !holdsTurn(z)) { z.slot = 1; continue; }
+      var d = dist(z.x, z.y, p.x, p.y);
+      if (d > CFG.zSlotR) { z.slot = 1; continue; }
+      cand.push({ z: z, k: (z.tell > 0 ? -1000 : 0) + (z.yieldT > 0 ? 1000 : 0) + (z.slot === 1 ? -6 : 0) + d });
+    }
+    cand.sort(function (a, b) { return a.k - b.k; });
+    for (i = 0; i < cand.length; i++) cand[i].z.slot = i < n ? 1 : 0;
+  }
+
   function updateZombies(G, dt) {
-    difCall('cullStart', G);   // v0.16 PAPAYA: la primera vez tras cargar un nivel, la mitad de la población común se va
+    difCall('cullStart', G);
+    try { assignSlots(G); } catch (eA) { hookWarn('assignSlots', eA); }   // v0.16 PAPAYA: la primera vez tras cargar un nivel, la mitad de la población común se va
     for (var i = 0; i < G.zombies.length; i++) { curZ = G.zombies[i]; try { updateZombie(G, curZ, dt); } finally { curZ = null; } }
     if (ACH.zvar) { inZvar = true; try { ACH.zvar.update(G, dt); } finally { inZvar = false; } }   // v0.11: el muletazo pasa aquí (zvarSrc)
     groan(G, dt);

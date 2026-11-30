@@ -43,7 +43,7 @@ function scenario(opts) {
     }
     opts.spawn.forEach(function (s) { spawn(s.type || 'caminante', s.ang, s.r, s.loco); });
     var t = 0, lastHp = p.hp, dmgEv = [], swings = 0, whiffs = 0, dashes = 0, kills0 = G.fans, warned = 0, warnedHits = 0;
-    var trace = [], finished = false, deaths0 = G.deaths, deathPoll = setInterval(function () { if (G.state === 'dead' || G.deaths > deaths0) { if (lastHp > 0) dmgEv.push({ t: t, d: lastHp }); lastHp = 0; finish(); } }, 10);
+    var maxTells = 0, cov = 0, covN = 0, trace = [], finished = false, deaths0 = G.deaths, deathPoll = setInterval(function () { if (G.state === 'dead' || G.deaths > deaths0) { if (lastHp > 0) dmgEv.push({ t: t, d: lastHp }); lastHp = 0; finish(); } }, 10);
     function finish() {
       if (finished) return; finished = true;
       clearInterval(closer); clearInterval(deathPoll); E.updatePlayer = origUpd; if (ACH.armas) ACH.armas.afterSwing = origAfter;
@@ -56,7 +56,7 @@ function scenario(opts) {
       if (G.state === 'dead') ACH.debug.start(); p.hp = 100; G.deaths = deaths0;
       resolve({ name: opts.name, time: +t.toFixed(2), died: dead, dmg: Math.round(tot), hitsTaken: dmgEv.length, burst03: Math.round(burst),
         kills: G.fans - kills0, left: live.length, swings: swings, whiffs: whiffs,
-        whiffPct: swings ? Math.round(100 * whiffs / swings) : 0, dashes: dashes, telegraphs: warned, trace: opts.debug ? JSON.stringify(trace) : undefined, zs: opts.debug ? G.zombies.map(function (z) { return z.state + ':' + z.atkCD.toFixed(2) + ':' + Math.round(Math.hypot(z.x - p.x, z.y - p.y)) + ':' + z.loco; }).join(' ') : undefined });
+        whiffPct: swings ? Math.round(100 * whiffs / swings) : 0, dashes: dashes, telegraphs: warned, maxTells: maxTells, surround: covN ? +(cov / covN).toFixed(2) : undefined, trace: opts.debug ? JSON.stringify(trace) : undefined, zs: opts.debug ? G.zombies.map(function (z) { return z.state + ':' + z.atkCD.toFixed(2) + ':' + Math.round(Math.hypot(z.x - p.x, z.y - p.y)) + ':' + z.loco; }).join(' ') : undefined });
     }
     var origUpd = E.updatePlayer, origAfter = ACH.armas && ACH.armas.afterSwing;
     if (ACH.armas) ACH.armas.afterSwing = function (G2, r) { if (r && r.kind) { swings++; if (!(r.hits > 0)) whiffs++; } return origAfter.apply(this, arguments); };
@@ -91,6 +91,15 @@ function scenario(opts) {
         }
         if (bd <= 26 && p.stamina > 10) I.press('Space');
       }
+      var nt = 0, near = [];
+      live.forEach(function (z) { if (z.tell > 0) nt++; var dd = Math.hypot(z.x - p.x, z.y - p.y); if (dd < 40) near.push(Math.atan2(z.y - p.y, z.x - p.x)); });
+      if (nt > maxTells) maxTells = nt;
+      if (near.length >= 3) {   // cobertura: 1 − (mayor hueco angular / 2π) — 0 = todos del mismo lado, ~0,8 = rodeado parejo
+        near.sort(function (a, b) { return a - b; });
+        var gap = near[0] + 2 * Math.PI - near[near.length - 1];
+        for (var gi = 1; gi < near.length; gi++) gap = Math.max(gap, near[gi] - near[gi - 1]);
+        cov += 1 - gap / (2 * Math.PI); covN++;
+      }
       live.forEach(function (z) { if (z.tell > 0 && !z._labTold) { z._labTold = 1; warned++; } if (!(z.tell > 0)) z._labTold = 0; });
       var r = origUpd.apply(this, arguments);
       lastHp = p.hp;
@@ -109,6 +118,8 @@ const SCEN = [
   { name: 'fight-diagonals-4', bot: 'fight', aware: true, maxT: 25, seed: 5, spawn: [0.79, 2.36, 3.93, 5.5].map(a => ({ ang: a, r: 60 })) },
   // fast schoolkids (1 hp, 68 px/s, lunge)
   { name: 'fight-escolares-6', bot: 'fight', aware: true, maxT: 25, seed: 3, spawn: [0, 1.05, 2.1, 3.14, 4.19, 5.24].map(a => ({ type: 'escolar', ang: a, r: 80 })) },
+  // a big mob of 8 for a longer fight: do they take turns and surround, or pile on?
+  { name: 'fight-mob-8', bot: 'fight', aware: true, maxT: 30, seed: 21, spawn: [0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4, 2.8].map(a => ({ ang: a, r: 90 })) },
   // a player who watches for the wind-up and dodges (only possible if the game shows one)
   { name: 'dodge-bot-mob-4', bot: 'dodge', aware: true, maxT: 25, seed: 13, spawn: [0, 1.57, 3.14, 4.71].map(a => ({ ang: a, r: 60 })) }
 ];

@@ -66,3 +66,22 @@ la carretilla, cojo vulnerable en la pausa, cantor que agrupa), señoras y jefes
 | `dodge-bot-mob-4` | 0 amagos visibles | 3 amagos vistos y esquivados |
 
 **Nota tras la iteración 1: 6,8 / 10** (justicia 4,5 → 7,0; balance 5,5 → 6,0; enemigos 6,5 → 6,8).
+
+## Iteración 2 — la mancha se turna y rodea (`entities.js`)
+- **Turnos de mordida:** entre los zombies comunes que persiguen a ≤ 34 px, solo **2** pueden ir a morder (3 en
+  BRAVAZO, +1 de noche). Prioridad: el que ya amaga, después el más cercano; el que acaba de morder (o morder aire)
+  cede el turno 0,7 s. Jefes, señoras, vehículos, cuatro patas, gusano y carretilla no entran en el reparto.
+- **Los que esperan rondan** a 17–24 px: se acomodan de lado, cambian de sentido al chocar o al azar, siempre
+  mirando a Alexander. Se ven amenazantes y dejan hueco para pegar. Sin turno tampoco embisten.
+- **Llegan en abanico:** entre 22 y 110 px cada uno tuerce hacia su lado (hasta 55 % lateral), así la mancha
+  rodea en vez de llegar en fila india por el mismo lado.
+
+| escenario | iteración 1 | iteración 2 |
+|---|---|---|
+| `afk-surrounded-5` amagos a la vez (`maxTells`) | 5 | **2** |
+| `afk-surrounded-5` ráfaga máx. en 0,3 s | 13 | 13 (la presión sigue: quedarse quieto se paga, 65 en 4 s) |
+| `fight-mob-5` cobertura del cerco (`surround`) | 0,31 | **0,46** |
+| `fight-mob-8` cobertura / fallos del jugador | 0,46 / 24 % | **0,50 / 12 %** |
+| `dodge-bot-mob-4` daño recibido | 13 | **0** |
+
+**Nota tras la iteración 2: 7,4 / 10** (enemigos 6,8 → 7,8; justicia 7,0 → 7,6; balance 6,0 → 6,8).
