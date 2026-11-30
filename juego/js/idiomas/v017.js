@@ -66,6 +66,8 @@
     '{a} EN LA MANO': '{a} IN HAND', 'LA GUITARRA EN LA MANO': 'GUITAR IN HAND', 'A PUÑO LIMPIO': 'BARE-KNUCKLED',
     'Te pusiste: {a} (−{b} % de daño)': 'You put on: {a} (−{b}% damage)', 'No entra lo que tenías puesto en la mochila, causa.': 'What you were wearing won\'t fit in the backpack, pal.',
     'La mochila está llena, causa.': 'The backpack is full, pal.', '¡Se rompió: {a}!': '{a} broke!',
+    // v0.18 (COMBATE.md)
+    '¡CONTRA!': 'COUNTER!', '¡QUITE A TIEMPO!': 'PERFECT DODGE!', '¡Racha! El próximo guitarrazo seguido es el REMATE (pega casi el doble).': 'Streak! Your next guitar smash in a row is the FINISHER (hits almost twice as hard).',
     '¡QUITE!': 'DODGE!', '¡CLANK!': 'CLANK!', '¡VOLADOR!': 'FLYING SMASH!', '¡Y TOMA!': 'AND TAKE THAT!', '¡REMATE!': 'FINISHER!', '¡PLANCHAZO!': 'BELLY FLOP!', '¡MI OJO!': 'MY EYE!', '¡ZUM!': 'ZOOM!',
     '¡TAC!': 'THWACK!', '¡ZAS!': 'SLASH!', '¡CHAS!': 'CHOP!', '¡TONG!': 'TONG!', '¡BUUM!': 'BOOM!', '¡CATAPLÚN!': 'KA-BLAM!',
     '¡Se rompió el palo!': 'The plank broke!', '¡Se rompió el machete!': 'The machete broke!', '¡Se rompió el fierro!': 'The rebar broke!', '¡Se rompió la comba!': 'The sledgehammer broke!',
@@ -113,6 +115,8 @@
     'O o la rueda del mouse: cambias entre la guitarra y las armas de tu correa.': 'Oかマウスホイール：ギターとベルトの武器を切り替える。',
     'La armadura se gasta con cada golpe. Repárala en la mesa de trabajo de tu cuarto.': '防具は攻撃を受けるたびに傷む。部屋の作業台で直そう。',
     '{a} EN LA MANO': '{a}を手に', 'LA GUITARRA EN LA MANO': 'ギターを手に', 'A PUÑO LIMPIO': '素手で', '¡Se rompió: {a}!': '{a}が壊れた！',
+    // v0.18 (COMBATE.md)
+    '¡CONTRA!': 'カウンター！', '¡QUITE A TIEMPO!': 'ジャスト回避！', '¡Racha! El próximo guitarrazo seguido es el REMATE (pega casi el doble).': '連続ヒット！次のギター打ちは「とどめ」（ほぼ2倍の威力）。',
     '¡QUITE!': '回避！', '¡VOLADOR!': '空中打ち！', '¡Y TOMA!': 'くらえ！', '¡REMATE!': 'とどめ！', '¡PLANCHAZO!': 'ボディプレス！', '¡MI OJO!': '目がぁ！',
     // las que faltaban del primer bloque
     'casco de obra': '工事用ヘルメット', 'casco de moto': 'バイクのヘルメット', 'chaleco de cartón': '段ボールのベスト', 'chaleco de llanta': 'タイヤのベスト',
