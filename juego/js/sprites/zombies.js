@@ -356,6 +356,20 @@ var OUTFITS = {
       tset(c, t.x0[t.y0 + 2] + 1, t.y0 + 2, c.ou.top[3]);
     }
   },
+  seleccion: {                                               // la camiseta de la selección peruana: blanca con la franja roja en diagonal, short negro, medias blancas
+    top: ramp(['#8e8a82', '#c8c4ba', '#ecebe4', '#ffffff']), slv: 'short',
+    bot: ramp(['#0e0e12', '#1e1e26', '#34343e', '#4c4c58']), legs: 'short', shoe: ramp(['#0e0c0e', '#1e1c1c', '#352f2b', '#4f4640']),
+    trim: ramp(['#6a0e16', '#a8141e', '#d8202c', '#f0505a']),
+    deco: function (c) {
+      var t = c.tr, y, T = c.ou.trim, n = Math.max(1, t.y1 - t.y0);
+      for (y = t.y0; y <= t.y1; y++) {                       // la franja: del hombro (izquierda arriba) a la cadera (derecha abajo)
+        var span = t.x1[y] - t.x0[y], x = t.x0[y] + Math.round(span * (y - t.y0) / n);
+        tset(c, x - 1, y, T[1]); tset(c, x, y, T[2]); tset(c, x + 1, y, T[2]); tset(c, x + 2, y, T[1]);
+      }
+      tset(c, t.x1[t.y0], t.y0, T[1]); tset(c, t.x1[t.y0] - 1, t.y0, T[1]);   // cuello rojo
+      var py = tpick(c, 0.25); tset(c, t.x1[py] - 2, py, c.ou.top[1]);           // el escudito (sin marca)
+    }
+  },
   floreada: {                                                // camisa floreada, short color arena, sandalias
     top: ramp(['#1a5a62', '#2a8890', '#48b8b4', '#84e2cc']), slv: 'short', slvPat: true,
     bot: ramp(['#5a4a30', '#826f46', '#ab9664', '#cebb8a']), legs: 'short', shoe: ramp(['#2a1a10', '#5a3a20', '#8a5a30', '#b88650']), sandal: true,
@@ -555,6 +569,7 @@ function decoH(c) {
   else if (id === 'polo') { for (y = t.y0; y <= t.y1; y++) { tset(c, x0, y, ou.bag[2]); tset(c, x0 + 1, y, ou.bag[2]); tset(c, x0 + 2, y, ou.bag[1]); } tset(c, x0, t.y0, ou.bag[3]); }
   else if (id === 'floreada') { for (y = t.y0; y <= t.y1; y++) for (x = t.x0[y]; x <= t.x1[y]; x++) if (hash(x * 31 + y * 17 + c.P.seed) < 0.2) tset(c, x, y, [col('#ec5a8c'), col('#f4cc3c'), col('#f6f2e6')][(x + y) % 3]); }
   else if (id === 'short') { for (y = t.y0; y <= t.y1; y += 2) for (x = t.x0[y]; x <= t.x1[y]; x++) tset(c, x, y, ou.top[1]); }
+  else if (id === 'seleccion') { for (y = t.y0; y <= t.y1; y++) { var sx_ = x0 + Math.round(len * (y - t.y0) / Math.max(1, t.y1 - t.y0)); tset(c, sx_, y, ou.trim[2]); tset(c, sx_ + 1, y, ou.trim[2]); } }
   else if (id === 'terno') { for (x = x1 - 3; x <= x1; x++) tset(c, x, midY, ou.shirt[2]); tset(c, x1 - 1, midY, ou.trim[2]); col_(x0 + 2, ou.top[0]); }
   else if (id === 'overol') { col_(x0 + 2, ou.top[0]); col_(x1 - 3, ou.top[0]); }
   else if (id === 'cocinero' || id === 'enfermera') { for (x = x0 + 2; x <= x1 - 2; x += 2) tset(c, x, t.y0 + 1, ou.top[1]); }
@@ -642,6 +657,7 @@ function buildDead(spec, bd, ou) {
   else if (id === 'floreada') { for (var i = 0; i < 7; i++) b.set(tx0 + 1 + Math.floor(hash(i * 9 + 4) * (torsoL - 1)), top + Math.floor(hash(i * 5 + 1) * th), [col('#ec5a8c'), col('#f4cc3c'), col('#f6f2e6')][i % 3]); }
   else if (id === 'short') { for (y = top; y <= bot; y += 2) b.rect(tx0 + 1, y, torsoL - 1, 1, ou.top[1]); }
   else if (id === 'casaca') { b.rect(tx0 + 1, cy, torsoL - 1, 1, ou.trim[1]); }
+  else if (id === 'seleccion') { for (y = top; y <= bot; y++) { var sx2 = tx0 + Math.round((torsoL - 2) * (y - top) / Math.max(1, bot - top)); b.rect(sx2, y, 2, 1, ou.trim[2]); } }
   else if (id === 'cocinero' || id === 'enfermera') { for (x = tx0 + 2; x < tx0 + torsoL - 1; x += 3) b.set(x, top + 1, ou.top[1]); }
   b.set(tx0 + 3, top + 1, sk[1]); b.set(tx0 + 4, top + 1, sk[2]); b.set(tx0 + 5, bot - 1, BLOOD[2]); b.set(tx0 + 6, bot - 1, BLOOD[1]);
   b.rect(tx0, bot, torsoL, 1, ou.top[0]);
@@ -1277,7 +1293,9 @@ var SKINS = [
   ['camina', 'normal', 'chaleco', 'verde', 'corto', 'negro', { blood: 1, gait: 'reach' }],
   ['camina', 'alto', 'enfermera', 'gris', 'largo', 'rubio', { blood: 2, faceBlood: 1, gait: 'hang' }],
   ['camina', 'bajo', 'buzo', 'palido', 'corto', 'casta', { gait: 'lurch' }],
-  ['camina', 'normal', 'casaca', 'marron', 'calvo', 'negro', { blood: 1, gait: 'reach' }],
+  ['camina', 'normal', 'seleccion', 'marron', 'calvo', 'negro', { blood: 1, gait: 'reach' }],
+  ['camina', 'alto', 'seleccion', 'palido', 'corto', 'negro', { faceBlood: 1, gait: 'hang' }],
+  ['camina', 'normal', 'casaca', 'marron', 'corto', 'negro', { blood: 1, gait: 'lurch' }],
   ['camina', 'normalAncho', 'cocinero', 'amarillo', 'calvo', 'negro', { blood: 2, handBlood: 1, gait: 'hang' }],
   ['camina', 'altoFlaco', 'terno', 'morado', 'cana', 'gris', { faceBlood: 1, gait: 'lurch' }],
   ['camina', 'bajoAncho', 'overol', 'verde', 'grena', 'rojizo', { gait: 'reach' }],
@@ -1289,6 +1307,7 @@ var SKINS = [
   // cojo
   ['cojo', 'normal', 'floreada', 'verde', 'corto', 'negro', { blood: 1 }],
   ['cojo', 'alto', 'chaleco', 'gris', 'grena', 'casta', {}],
+  ['cojo', 'bajo', 'seleccion', 'marron', 'corto', 'negro', { blood: 1 }],
   ['cojo', 'bajo', 'polo', 'amarillo', 'corto', 'negro', { faceBlood: 1 }],
   ['cojo', 'normalFlaco', 'overol', 'palido', 'calvo', 'negro', {}],
   // muletas
@@ -1307,7 +1326,7 @@ var SKINS = [
   ['gusano', 'normal', 'short', 'marron', 'corto', 'negro', { blood: 1 }],
   ['gusano', 'normalFlaco', 'floreada', 'amarillo', 'grena', 'rojizo', {}],
   // cuatro
-  ['cuatro', 'normal', 'casaca', 'verde', 'corto', 'negro', { blood: 1 }],
+  ['cuatro', 'normal', 'seleccion', 'verde', 'corto', 'negro', { blood: 1 }],
   ['cuatro', 'bajo', 'short', 'gris', 'calvo', 'negro', { faceBlood: 1 }],
   ['cuatro', 'altoFlaco', 'buzo', 'morado', 'largo', 'negro', {}],
   // skate
@@ -1330,7 +1349,7 @@ var SKINS = [
   // cantor
   ['cantor', 'alto', 'floreada', 'verde', 'largo', 'casta', { blood: 1 }],
   ['cantor', 'normal', 'terno', 'palido', 'cana', 'gris', { faceBlood: 1 }],
-  ['cantor', 'bajo', 'casaca', 'gris', 'grena', 'negro', {}],
+  ['cantor', 'bajo', 'seleccion', 'gris', 'grena', 'negro', {}],
   ['cantor', 'normalAncho', 'enfermera', 'amarillo', 'largo', 'rubio', { blood: 2 }]
 ];
 var PROP_CACHE = {};

@@ -54,7 +54,7 @@
     escolar: { camina: 1, cojo: 1, gusano: 1, cuatro: 1, skate: 1, cantor: 1 },
     ciego: { camina: 1, cojo: 1, muletas: 1, gusano: 1, silla: 1, carretilla: 1, cantor: 1 }
   };
-  var OUTFITS = ['reflectivo', 'enfermera', 'cocinero', 'buzo', 'delivery', 'casaca', 'floreada', 'estibador', 'terno', 'bividi'];
+  var OUTFITS = ['reflectivo', 'enfermera', 'cocinero', 'buzo', 'delivery', 'casaca', 'floreada', 'estibador', 'terno', 'bividi', 'seleccion'];
   var HEIGHTS = ['bajo', 'normal', 'alto'];
   var LOWVEH = /^(car|tico|combi|custer|mototaxi|trailer|tracto)/;   // el gusano pasa por debajo
 
