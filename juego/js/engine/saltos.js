@@ -20,7 +20,9 @@
     { id: 'costaverde', label: 'COSTA VERDE', sub: 'Malecón' },
     { id: 'barranco', label: 'BARRANCO', sub: null },
     { id: 'jesusmaria', label: 'JESÚS MARÍA', sub: 'Colegio y feria' },
-    { id: 'sanfelipe', label: 'JESÚS MARÍA', sub: 'San Felipe' }
+    { id: 'sanfelipe', label: 'JESÚS MARÍA', sub: 'San Felipe' },
+    { id: 'pueblolibre', label: 'PUEBLO LIBRE', sub: 'La Magdalena y la Queirolo' },
+    { id: 'loreto', label: 'PUEBLO LIBRE', sub: 'Colegio, cuartel y mercado' }
   ];
   var over = null, rows = [], sel = 0, from = null, busy = false;
 

@@ -171,10 +171,11 @@
     },
     lines: [
       { quien: 'guardia', cara: 'triste', texto: 'Gracias, joven… Estuve de guardia tanto tiempo que olvidé por qué.' },
-      { quien: 'guardia', cara: 'habla', texto: 'Los voluntarios se llevaron las muestras al Morro Solar. Allá arriba hay un laboratorio. Ahí están terminando la cura.' },
+      { quien: 'guardia', cara: 'habla', texto: 'Los voluntarios van al Morro Solar: allá arriba hay un laboratorio. Pero antes pasaron por Pueblo Libre.' },
+      { quien: 'guardia', cara: 'habla', texto: 'Necesitaban alcohol puro para conservar las muestras… y en la vieja bodega de los Queirolo todavía destilaban.' },
       { quien: 'guardia', cara: 'habla', texto: 'Toma mi tarjeta. Diles que te mandó el jefe de guardia… y que cumplí con mi turno.' },
       { quien: 'alexander', cara: 'triste', texto: 'Cumplió, doctor. Descanse.' },
-      { quien: 'alexander', cara: 'serio', texto: 'El Morro Solar. Chorrillos. Ahora sí, ¡allá voy!' }],
+      { quien: 'alexander', cara: 'serio', texto: 'Pueblo Libre, entonces. El Morro puede esperar un ratito.' }],   // PUEBLOLIBRE.md §1
     music: { bpm: 66, root: 57, prog: [[0, 3, 7], [-4, 0, 3], [-7, -4, 0], [-5, -1, 2]], mel: [7, 3, 5, 2, 3, 0, 2, -2], tone: 'piano', amb: 'monitor' },
     exitDir: 1
   };

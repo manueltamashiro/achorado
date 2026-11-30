@@ -1,6 +1,6 @@
 # ACHORADO — Pueblo Libre (plan y contrato)
 
-Estado: **PLAN** (2026-11-29). Nada de código todavía. Investigación: `../diseno/investigacion-pueblolibre.md`
+Estado: **P1 hecho** (2026-11-30): las dos páginas, los dos mapas con su arte propio, zombies nuevos y el viaje completo (§11). Investigación: `../diseno/investigacion-pueblolibre.md`
 (cada dato con su fuente; lo marcado ⚠ se confirma antes de entrar al juego). **Ningún dato presentado como real es inventado.**
 
 ## 0. Lo que se pidió (2026-11-29)
@@ -32,12 +32,12 @@ Hoy el Dr. Guardia manda a Alexander directo al Morro Solar (Chorrillos). Cambia
   jarana** (como Don Jaranón), y al vencerlo queda **dormido** y se despide con cariño; no se muestra beber a Alexander.
 
 ## 2. Arquitectura (igual que Jesús María)
-- **Dos páginas:** `pueblolibre.html` (subnivel 1) y `lamarina.html` (subnivel 2). Cada una pone `window.ACH_PL_SUB = 1 | 2` antes de
-  `js/pueblolibre/nivel.js`. `sh build-pueblolibre.sh` → `dist/pueblolibre.html`, `dist/lamarina.html`.
+- **Dos páginas:** `pueblolibre.html` (subnivel 1) y `loreto.html` (subnivel 2). Cada una pone `window.ACH_PL_SUB = 1 | 2` antes de
+  `js/pueblolibre/nivel.js`. `sh build-pueblolibre.sh` → `dist/pueblolibre.html`, `dist/loreto.html`.
 - Scripts: la lista de `jesusmaria.html` cambiando `js/jesusmaria/*` por `js/pueblolibre/*`; se queda `js/jesusmaria/arte-ciudad.js`
   (casas limeñas, faroles, postes, bancas, setos: se reutiliza) y `js/engine/tirables.js`.
 - `ACH.pl` = el mismo objeto que `ACH.jm` / `ACH.br` (así corren `objetos.js`, `juguetes.js`, `tirables.js`).
-- Ids de nivel: `pueblolibre` y `lamarina`. Banderas `pueblolibre.*`, `lamarina.*`. Clave de cine `achorado.cine.<id>.v1`.
+- Ids de nivel: `pueblolibre` y `loreto`. Banderas `pueblolibre.*`, `loreto.*`. Clave de cine `achorado.cine.<id>.v1`.
 
 | Archivo nuevo | Qué hace |
 |---|---|
@@ -52,8 +52,8 @@ Hoy el Dr. Guardia manda a Alexander directo al Morro Solar (Chorrillos). Cambia
 | `js/engine/rodables.js` | **Botijas y barricas que ruedan** (motor) — §6.2 |
 
 **Ediciones fuera de la carpeta** (mínimas): `viaje.js` (PAGES), `partida.js` (PAGEOF, punto de control, `carry.perro`), `saltos.js`
-(PROBAR NIVEL), `cine/cima.js` (distrito `pueblo-libre` con 2 niveles; `TRAS.sanfelipe = ['pueblo-libre']`, `TRAS.lamarina = ['chorrillos']`,
-`ULTIMO['pueblo-libre'] = 'lamarina'`), `jesusmaria/nivel.js` (al ganar San Felipe: ENTER va a `pueblolibre.html`), `jesusmaria/jefe.js`
+(PROBAR NIVEL), `cine/cima.js` (distrito `pueblo-libre` con 2 niveles; `TRAS.sanfelipe = ['pueblo-libre']`, `TRAS.loreto = ['chorrillos']`,
+`ULTIMO['pueblo-libre'] = 'loreto'`), `jesusmaria/nivel.js` (al ganar San Felipe: ENTER va a `pueblolibre.html`), `jesusmaria/jefe.js`
 (texto de `cura-12`) y `cine/despedida.js` (líneas del Dr. Guardia + fichas `tinajon` y `general`), `tools/smoke-test.js`, `.github/workflows/pages.yml`,
 `js/idiomas/` (en/ja de todo lo nuevo, IDIOMAS.md).
 
@@ -206,7 +206,7 @@ diálogo · salida. Primera vez sin saltar; después ENTER salta. Retratos nuevo
 | Pasada | Qué | Listo cuando |
 |---|---|---|
 | **P0** | Confirmar las preguntas de §10; fotos de la iglesia y la taberna | respuestas |
-| **P1** | Esqueleto: 2 páginas, build, viaje San Felipe → Pueblo Libre → La Marina → mapa, PROBAR NIVEL, humo | se cruza todo con `skip` |
+| **P1** | Esqueleto: 2 páginas, build, viaje San Felipe → Pueblo Libre → Calle Loreto → mapa, PROBAR NIVEL, humo | se cruza todo con `skip` |
 | **P2** | Mapa del subnivel 1 + interiores (iglesia, taberna, bodega) con `ACH.puertas` + arte de la iglesia y la taberna | `routeCheck` limpio |
 | **P3** | Mapa del subnivel 2 + arte del colegio, parque, cuartel y el mercado de pasadizos | `routeCheck` y `spawnCheck` limpios |
 | **P4** | Zombies, sobrevivientes con datos, tiendas y comidas | humo sin errores |
@@ -223,3 +223,31 @@ diálogo · salida. Primera vez sin saltar; después ENTER salta. Retratos nuevo
 4. **Fotos:** llegaron 2 de la taberna (fachada y comedor) → §3. **Falta:** la fachada y el interior de la **Iglesia Santa María Magdalena**
    (y, si se puede, el interior del mercado). Sin ellas se dibuja con la descripción de las fuentes.
 5. **Después:** Chorrillos (Morro Solar), como estaba.
+
+## 11. Hecho en P1 (2026-11-30)
+- **Páginas:** `pueblolibre.html` (sub 1) y `loreto.html` (sub 2; se llamaba «lamarina» en el plan, pero el mercado confirmado está en la Calle
+  Loreto). `sh build-pueblolibre.sh`. Ids `pueblolibre` y `loreto`.
+- **Archivos:** `js/pueblolibre/nivel.js` (copia adaptada de Jesús María; `ACH.pl` = `ACH.jm`), `mundo.js` (los dos mapas, 170 × 62),
+  `arte.js` (arte propio, envuelve `ACH.jm.art.ensure`), `zombis.js` (7 tipos nuevos). Reusa el arte de `js/jesusmaria/arte*.js`.
+- **Interiores** sin cambio de página: la iglesia, la taberna y el mercado tienen muros (`I`, `U`) y su **techo con fachada** entra al orden
+  por y en el borde de abajo del edificio (`ACH.drawHooks.ysort`): desde la vereda se ve la fachada (Alexander y los faroles delante) y al entrar
+  el techo se aparta. La fachada de la Queirolo sigue las fotos (muro ocre, zócalo marrón, cornisa blanca, letrero crema, puerta de dos hojas,
+  ventana enrejada con botellas, toldos negros, pizarra «DE SIEMPRE», farol de tres globos). La iglesia según las fuentes (§2 de la investigación).
+- **Sub 1:** Jr. San Martín → Plaza Bolívar (pileta de 1742, busto de Bolívar, jardines) → la Magdalena (nave, retablo mayor dorado, retablos
+  laterales, bancas, confesionario, puerta lateral al callejón) → el museo → la Queirolo: comedor (mesas de mármol, sillas de Viena, mostrador
+  con caja registradora, estanterías, mampara), el privado, la cocina (fogones), la bodega (barricas, botijas, alambique) y el patio de la parra
+  (arena). Tarde → anochece al llegar a la taberna.
+- **Sub 2:** Av. General Vivanco → I.E. 1073 Hermann Buse de la Guerra → Parque 3 de Octubre (monumento ecuestre, muro del Cuartel Bolívar con
+  portón y garita, sacos de arena, camiones) → Calle Loreto → Mercado de Pueblo Libre (54 puestos, pasadizos de 1 tile, pasadizo de juguerías,
+  ala de cachina) → patio de carga (arena). De mañana.
+- **Zombies:** `pl_beata` (llama a los de alrededor), `pl_mozo` (platos), `pl_cocinero` (aceite), `pl_bodeguero` (embiste con la barrica),
+  `pl_recluta` (filas de 4 detrás de un cabo; si cae el cabo se dispersan), `pl_cachinero` (escondido, sale de sorpresa), `pl_juguero` (jugo pegajoso).
+- **Historia y viaje:** el Dr. Guardia ahora dice que antes del Morro los voluntarios pasaron por Pueblo Libre (jefe.js + despedida.js;
+  `cura-12` cambió de texto). San Felipe → `pueblolibre.html` → `loreto.html` → mapa. En el mapa: San Felipe abre Pueblo Libre; la Calle Loreto
+  abre Chorrillos (y Breña por orden). PROBAR NIVEL tiene los dos. `routeCheck` y `spawnCheck` limpios en los dos; prueba de humo sin errores.
+- **Debug:** `ACH.debug.pl.{tp, skip, god, give, hora, routeCheck, spawnCheck, state}` (también `ACH.debug.jm`) y `?pl=<lugar>|jefe|final`.
+
+**Falta (siguientes pasadas):** P4 sobrevivientes con sus datos y tiendas (la carta de la taberna); P5 perros compañeros; P6 rodables,
+agacharse/esconderse, persecución, recetas; P7 los dos jefes (hoy la arena está vacía: `skip('final')` gana el subnivel); P8 cinemáticas;
+P9 música/sonidos (`pl.grito`, `pl.sorpresa` hoy en silencio), `ACH.puertas` en las puertas de la iglesia y la taberna, traducciones en/ja de los
+textos nuevos **y de las líneas cambiadas del Dr. Guardia** (hoy salen en español en en/ja). Fotos de la iglesia pendientes.
