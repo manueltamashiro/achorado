@@ -170,6 +170,41 @@ out['cloud'] = svg([
   out['skyline-far'] = svg(g2.map(r => r.join('')), { b: '#4a2a5a' });
 })();
 
+// Lima reconocible detrás del horizonte (240×64, una sola vez, a todo el ancho: el cerro a la izquierda, la Catedral y la bandera a la derecha, el medio libre para el menú): el cerro San Cristóbal con su cruz encendida,
+// antenas y casitas prendidas en las laderas; la Catedral de la Plaza de Armas (dos torres con cúpula) y la bandera del Perú.
+(function limaHitos() {
+  const W = 240, H = 64, g = Array.from({ length: H }, () => Array(W).fill('.'));
+  let seed = 23; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const set = (x, y, c) => { if (x >= 0 && x < W && y >= 0 && y < H) g[y][x] = c; };
+  const rect = (x, y, w, h, c) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) set(xx, yy, c); };
+  // cerro San Cristóbal (izquierda): ladera ancha, cima en x=44
+  const hill = (cx, top, half, c) => { for (let x = cx - half; x <= cx + half; x++) { const d = Math.abs(x - cx) / half; const y = Math.round(top + (H - top) * Math.pow(d, 1.6)); for (let yy = y; yy < H; yy++) set(x, yy, c); } };
+  hill(40, 12, 58, 'h');
+  hill(206, 40, 40, 'h');   // cerro chico a la derecha (las laderas de El Agustino)
+  // casitas encendidas en las laderas (asentamientos humanos): ventanitas sueltas
+  for (let i = 0; i < 110; i++) {
+    const x = Math.floor(rnd() * W), y = 18 + Math.floor(rnd() * (H - 22));
+    if (g[y][x] === 'h' && g[y - 1] && g[y - 1][x] === 'h') set(x, y, rnd() < 0.7 ? 'y' : 'c');
+  }
+  // la cruz del San Cristóbal (encendida) y dos antenas con su lucecita roja
+  rect(40, 1, 1, 11, 'c'); rect(38, 4, 5, 1, 'c');
+  rect(46, 5, 1, 9, 'k'); set(46, 4, 'r'); rect(33, 7, 1, 7, 'k'); set(33, 6, 'r');
+  // la Catedral de Lima (al centro): dos torres con cúpula, fachada y la nave
+  const cat = 176;
+  rect(cat, 38, 30, 26, 'k');                                // nave y fachada
+  [cat - 2, cat + 25].forEach(tx => {
+    rect(tx, 24, 7, 40, 'k');                                // torre
+    rect(tx + 1, 21, 5, 3, 'k'); rect(tx + 2, 19, 3, 2, 'k'); set(tx + 3, 17, 'k'); set(tx + 3, 18, 'k');   // cúpula y linterna
+    set(tx + 2, 28, 'y'); set(tx + 4, 28, 'y'); set(tx + 3, 33, 'y');   // campanario encendido
+  });
+  rect(cat + 11, 35, 8, 3, 'k'); set(cat + 14, 34, 'k'); set(cat + 15, 34, 'k');   // frontón
+  set(cat + 14, 44, 'y'); set(cat + 15, 44, 'y'); set(cat + 10, 47, 'y'); set(cat + 19, 47, 'y');
+  // la bandera del Perú en su asta (rojo · blanco · rojo)
+  const fx = 222; rect(fx, 14, 1, 50, 'k');
+  rect(fx + 1, 14, 4, 7, 'f'); rect(fx + 5, 14, 4, 7, 'w'); rect(fx + 9, 14, 4, 7, 'f');
+  out['lima-hitos'] = svg(g.map(r => r.join('')), { h: '#3a2152', k: '#2a1840', y: '#ffd36a', c: '#ffe9d6', r: '#ff5a4a', f: '#d8202c', w: '#f4efe6' });
+})();
+
 // ---------- escritura ----------
 let css = '/* ACHORADO — css/pixel-sprites.css: GENERADO por tools/pixel-sprites.js (no editar a mano; ver PIXEL-UI.md). */\n:root {\n';
 for (const k of Object.keys(out)) css += `  --px-${k}: ${out[k]};\n`;
