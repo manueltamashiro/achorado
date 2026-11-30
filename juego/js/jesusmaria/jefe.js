@@ -254,8 +254,9 @@
         setTimeout(function () { if (JM.finish) JM.finish({ jefe: FICHA.id }); }, 1200);
       };
       // 2026-11-29: en San Felipe (último nivel de Jesús María) la despedida es una cinemática corta (js/cine/despedida.js) con el mismo diálogo
-      var DS = SUB === 2 && ACH.despedida;
-      if (DS && typeof DS.play === 'function') { try { if (DS.play('guardia', { lines: FICHA.fin, onEnd: end }) !== false) return; } catch (eD) { console.warn('[ACHORADO jm] despedida', eD); } }
+      // 2026-11-30: Doña Caserita (subnivel 1) también tiene la suya (js/cine/despedida-jefes.js, ficha 'caserita')
+      var DS = ACH.despedida, cine = SUB === 2 ? 'guardia' : 'caserita';
+      if (DS && typeof DS.play === 'function' && DS.FICHAS && DS.FICHAS[cine]) { try { if (DS.play(cine, { lines: FICHA.fin, onEnd: end }) !== false) return; } catch (eD) { console.warn('[ACHORADO jm] despedida', eD); } }
       if (JM.talk) JM.talk(FICHA.fin, end, { id: 'jm.fin.' + FICHA.id }); else end();
     }, 900);
   }

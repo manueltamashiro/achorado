@@ -518,12 +518,16 @@
     }
     if (!N || typeof N.talk !== 'function') { premio(); return; }
     var c = function (t, k) { return N.line('chancaca', t, k || null, 'DOÑA CHANCACA'); };
-    N.talk([
+    var lines = [
       c('Ay, mi masa… mi carretilla… me has dejado sin esquina, joven.', 'triste'),
       N.line('alexander', 'Doña, ¿usted sabe quién anda repartiendo la cura? Dicen que salió de por aquí.', 'serio'),
       c('Ese laboratorio se mudó a la costa. A Larcomar… o más abajo. Yo solo vendo picarones, criatura.'),
       c('Ah, y llévate el micrófono de mi hijo, el que cantaba en las peñas. Ya no lo va a necesitar.', 'feliz'),
-      N.line('alexander', 'Larcomar, entonces. Gracias por los picarones, doña. Los de miel estaban ricos.', 'picaro')], premio);
+      N.line('alexander', 'Larcomar, entonces. Gracias por los picarones, doña. Los de miel estaban ricos.', 'picaro')];
+    // 2026-11-30: la despedida es una cinemática corta (js/cine/despedida-jefes.js, ficha 'chancaca') con este mismo diálogo
+    var DS = ACH.despedida;
+    if (DS && typeof DS.play === 'function' && DS.FICHAS && DS.FICHAS.chancaca) { try { if (DS.play('chancaca', { lines: lines, onEnd: premio }) !== false) return; } catch (eD) { console.warn('[ACHORADO mira] despedida', eD); } }
+    N.talk(lines, premio);
   }
   // v0.11 (V011.md §2.3): nunca es inmune en la pelea; mientras fríe el daño va ×1.5. Devuelve el daño aplicado.
   function hitJefa(G, dmg, fromX, fromY) {

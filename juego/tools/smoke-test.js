@@ -59,6 +59,15 @@ server.listen(0, async () => {
       await page.evaluate(() => { try { ACH.debug.vx.win(); } catch (e) { /* no debug API */ } });
       await page.waitForTimeout(800);
     }
+    // Boss farewell cutscenes (js/cine/despedida*.js): play each one this page has, frozen, through its three shots
+    const cines = { 'index.html': ['chofer', 'presidenta'], 'miraflores.html': ['chancaca'], 'costaverde.html': ['wantan'], 'jesusmaria.html': ['caserita'],
+      'sanfelipe.html': ['guardia'], 'pueblolibre.html': ['tinajon'], 'loreto.html': ['general'] }[p.split('?')[0]] || [];
+    for (const id of cines) {
+      const ok = await page.evaluate(id => { try { return !!(ACH.despedida && ACH.despedida.FICHAS[id] && ACH.despedida.play(id, { freeze: true, t: 2 })); } catch (e) { return String(e); } }, id);
+      if (ok !== true) { errors.push(`${p}: despedida '${id}' did not play (${ok})`); continue; }
+      for (const t of [2, 4.5, 7, 11, 13]) { await page.evaluate(t => ACH.despedida.debug.render(t), t); await page.waitForTimeout(120); }
+      await page.evaluate(() => ACH.despedida.stop());
+    }
     console.log(`ok  ${p}  (${await page.title()})`);
   }
   await browser.close();
