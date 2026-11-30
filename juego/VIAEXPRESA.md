@@ -99,3 +99,9 @@ Al vencerlo: explosiones, diálogo final, cartel «¡SALISTE DEL ZANJÓN!» (tie
 **Hecho:** página, pista con 9 puentes y estaciones, 4 vehículos zombies + autos, zombies que caen de los puentes, 3 armas, bocina, turbo,
 jefe con 4 ataques, 7 puntos de control, 6 datos reales, HUD, táctil, en/ja, viaje San Felipe → Vía Expresa → mapa, PROBAR NIVEL, prueba de humo.
 **Pendiente:** música propia (hoy suena la persecución de `musica.js`); retrato de Don Lucho; soporte de mando (gamepad); balance fino en táctil.
+
+## Después de Pueblo Libre (2026-11-30)
+Ya hay nivel de Pueblo Libre (`PUEBLOLIBRE.md`), así que la Vía Expresa quedó donde se pidió: **San Felipe → Pueblo Libre → Calle Loreto →
+Vía Expresa → mapa (Chorrillos abierto)**. Se hizo lo de §0: San Felipe va a `pueblolibre`, la Calle Loreto (`js/pueblolibre/nivel.js`) va a
+`viaexpresa`. En el mapa la Vía Expresa es el tercer nivel del distrito Pueblo Libre (`cima.js`: `NIVELES['pueblo-libre']`, `ULTIMO`,
+`TRAS.viaexpresa = ['chorrillos']`). La primera línea de Alexander ahora habla del General («el último camión se fue al Morro Solar»).

@@ -7,7 +7,7 @@ const path = require('path');
 const { chromium } = require('playwright');
 
 const root = path.join(__dirname, '..', 'dist');
-const pages = ['index.html', 'miraflores.html', 'costaverde.html', 'barranco.html', 'jesusmaria.html', 'sanfelipe.html', 'viaexpresa.html', 'cima.html',
+const pages = ['index.html', 'miraflores.html', 'costaverde.html', 'barranco.html', 'jesusmaria.html', 'sanfelipe.html', 'pueblolibre.html', 'loreto.html', 'pueblolibre.html?lang=en', 'loreto.html?lang=ja', 'viaexpresa.html', 'cima.html',
   'index.html?lang=en', 'index.html?lang=ja'];   // v0.16: idioma.js (IDIOMAS.md)
 
 const server = http.createServer((req, res) => {
@@ -39,6 +39,14 @@ server.listen(0, async () => {
       const places = p === 'jesusmaria.html' ? ['patio', 'fray', 'feria', 'etelvina', 'pancho', 'jefe'] : ['aurelio', 'hipodromo', 'gladys', 'avenida', 'marisol', 'jefe'];
       for (const place of places) {
         await page.evaluate(pl => { try { ACH.debug.jm.tp(pl); } catch (e) { /* no debug API */ } }, place);
+        await page.waitForTimeout(400);
+      }
+    }
+    // Pueblo Libre: walk the route (the roofs, facades and interiors only draw on screen)
+    if (p === 'pueblolibre.html' || p === 'loreto.html') {
+      const places = p === 'pueblolibre.html' ? ['plaza', 'iglesiaPuerta', 'iglesia', 'tabernaPuerta', 'salon', 'bodega', 'jefe'] : ['patio', 'caballo', 'cuartel', 'mercadoPuerta', 'pasadizo', 'jefe'];
+      for (const place of places) {
+        await page.evaluate(pl => { try { ACH.debug.pl.tp(pl); } catch (e) { /* no debug API */ } }, place);
         await page.waitForTimeout(400);
       }
     }

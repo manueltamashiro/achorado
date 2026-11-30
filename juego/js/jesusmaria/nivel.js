@@ -173,7 +173,7 @@
   /* ---------------- El cartel de victoria ---------------- */
   var WIN = SUB === 1
     ? { title: '¡LA FERIA SE QUEDÓ EN PAZ!', next: 'sanfelipe', goTxt: 'ENTER — SIGUE A SAN FELIPE' }
-    : { title: '¡JESÚS MARÍA SE QUEDÓ EN PAZ!', next: 'viaexpresa', goTxt: 'ENTER — A LA VÍA EXPRESA' };   // VIAEXPRESA.md: Don Lucho los lleva por el Zanjón
+    : { title: '¡JESÚS MARÍA SE QUEDÓ EN PAZ!', next: 'pueblolibre', goTxt: 'ENTER — SIGUE A PUEBLO LIBRE' };   // PUEBLOLIBRE.md: después del Dr. Guardia viene Pueblo Libre
   function wrapWin() {
     var H = ACH.hud; if (!H || !H.showWin || H.showWin._jm) return;
     var orig = H.showWin;

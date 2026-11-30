@@ -1,6 +1,6 @@
 /* ACHORADO — js/viaexpresa/textos.js → ACH.vx.textos (VIAEXPRESA.md §5).
    Lo que se dice en la Vía Expresa. Los DATOS (marcados con dato: n) salen de ../diseno/investigacion-viaexpresa.md, cada uno con su fuente.
-   Don Lucho es ficción del juego (un chofer de combi que se salvó en San Felipe). Los nombres de las avenidas de los puentes son reales. */
+   Don Lucho es ficción del juego (un chofer de combi que los recoge en Pueblo Libre, después del General; PUEBLOLIBRE.md). Los nombres de las avenidas de los puentes son reales. */
 (function () {
   'use strict';
   var ACH = window.ACH = window.ACH || {};
@@ -9,7 +9,7 @@
   VX.textos = {
     // al empezar (caja de diálogo, ENTER para pasar)
     intro: [
-      ['Alexander', 'El doctor dijo que el laboratorio está en el Morro Solar. A pie no llegamos nunca.'],
+      ['Alexander', 'El General dijo que el último camión se fue al Morro Solar. A pie no llegamos nunca.'],
       ['Don Lucho', '¡Sube, causa! Combi de la ruta, chofer de treinta años. Por el Zanjón te dejo en Barranco en un toque.'],
       ['Alexander', '¿Y esos de atrás? ¿Vienen en mototaxi?'],
       ['Don Lucho', 'Mototaxis, combis, micros… hasta el articulado. Todos manejados por los fans. Tú tira cosas, yo manejo. ¡Pie al fondo!']

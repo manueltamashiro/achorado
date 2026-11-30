@@ -42,11 +42,12 @@
     lines: { wind: ['¡Respire hondo!', '¡Esto no le va a doler!', '¡Siguiente paciente!'], dash: '¡Abran paso, camilla, camilla!', slam: '¡Anestesia general!', summon: '¡Enfermería, a la sala!', dizzy: '¡Ay! ¡Me di contra la reja!' },
     fin: [
       { quien: 'guardia', nombre: 'EL DR. GUARDIA', cara: 'triste', texto: 'Gracias, joven… Estuve de guardia tanto tiempo que olvidé por qué.' },
-      { quien: 'guardia', nombre: 'EL DR. GUARDIA', cara: 'habla', texto: 'Los voluntarios se llevaron las muestras al Morro Solar. Allá arriba hay un laboratorio. Ahí están terminando la cura.' },
+      { quien: 'guardia', nombre: 'EL DR. GUARDIA', cara: 'habla', texto: 'Los voluntarios van al Morro Solar: allá arriba hay un laboratorio. Pero antes pasaron por Pueblo Libre.' },
+      { quien: 'guardia', nombre: 'EL DR. GUARDIA', cara: 'habla', texto: 'Necesitaban alcohol puro para conservar las muestras… y en la vieja bodega de los Queirolo todavía destilaban.' },
       { quien: 'guardia', nombre: 'EL DR. GUARDIA', cara: 'habla', texto: 'Toma mi tarjeta. Diles que te mandó el jefe de guardia… y que cumplí con mi turno.' },
       { quien: 'alexander', cara: 'triste', texto: 'Cumplió, doctor. Descanse.' },
-      { quien: 'alexander', cara: 'serio', texto: 'El Morro Solar. Chorrillos. Ahora sí, ¡allá voy!' }],
-    cura: ['cura-12', 'Un laboratorio en el Morro Solar', 'El Dr. Guardia, jefe de guardia: «Los voluntarios se llevaron las muestras al Morro Solar. Allá arriba hay un laboratorio. Ahí están terminando la cura.»'],
+      { quien: 'alexander', cara: 'serio', texto: 'Pueblo Libre, entonces. El Morro puede esperar un ratito.' }],   // PUEBLOLIBRE.md §1: Pueblo Libre va antes de Chorrillos
+    cura: ['cura-12', 'Un laboratorio en el Morro Solar… pero antes, Pueblo Libre', 'El Dr. Guardia, jefe de guardia: «Los voluntarios van al Morro Solar: allá arriba hay un laboratorio. Pero antes pasaron por Pueblo Libre a buscar alcohol puro, en la vieja bodega de los Queirolo.»'],
     drops: [{ id: 'sencillo', n: 12 }, { id: 'suero', n: 1 }, { id: 'curitas', n: 1 }]
   };
 
