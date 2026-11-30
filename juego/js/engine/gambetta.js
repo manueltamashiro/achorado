@@ -443,9 +443,16 @@
     sfx('gb.choque', { x: z.x, y: z.y }); sfx('vehicle.fall', { x: z.x, y: z.y });
     St.cal = 'cae'; St.calT = 0;
     call(Wd(), 'setEscalera', true);
-    talk([L('alexander', 'cansado', 'Uff... Última parada, compadre.'),
+    var lines = [L('chofer', 'triste', 'Ruta cincuenta y dos… treinta años sin faltar un solo día. Y hoy me quedé sin combi.'),
+      L('alexander', 'cansado', 'Uff... Última parada, compadre.'),
+      L('chofer', 'habla', 'Sube nomás por la escalera, joven. Arriba manda la Presidenta del Comité… y esa no cobra pasaje: cobra cuota.'),
       L('alexander', 'picaro', 'Y sin pagar pasaje. ¡La escalera está libre!'),
-      L('titina', 'feliz', '¡Grrú!')], function () { objective(); call(ACH.game, 'autoSave'); });
+      L('titina', 'feliz', '¡Grrú!')];
+    var after = function () { objective(); call(ACH.game, 'autoSave'); };
+    // 2026-11-30: la despedida es una cinemática corta (js/cine/despedida-jefes.js, ficha 'chofer') con este mismo diálogo
+    var DS = ACH.despedida;
+    if (DS && typeof DS.play === 'function' && DS.FICHAS && DS.FICHAS.chofer) { try { if (DS.play('chofer', { lines: lines, onEnd: after }) !== false) return; } catch (eD) { warn('despedida', eD); } }
+    talk(lines, after);
   }
 
   /* ---------------- B5: pasajes, azotea, la lata y la noche ---------------- */

@@ -6,6 +6,8 @@
      'guardia' · San Felipe (último nivel de Jesús María): el Dr. Guardia, sentado en una camilla, le da a Alexander su tarjeta y le
                  señala el Morro Solar, donde parpadea la luz verde de la cura. → lo dispara js/jesusmaria/jefe.js (subnivel 2).
    (Barranco ya tiene la suya, más larga: js/barranco/final.js, «La última jarana».)
+   Los demás jefes (El Chofer, La Presidenta, Doña Chancaca, Doña Caserita) tienen sus fichas en js/cine/despedida-jefes.js
+   (con register / portrait / kit, más abajo).
 
      ACH.despedida.play(id, {onEnd, lines, skippable, t, freeze})   montaje (~13,6 s, 3 planos) → diálogo con retrato sobre el plano
                                                                      general → salida (4 s) → fundido → onEnd()
@@ -654,7 +656,7 @@
   // plano general: tb = tiempo del plano; phase: 'in' (montaje), 'hold' (diálogo), 'out' (salida, u de 0 a 1)
   function drawWide(F, tb, phase, u, tAbs) {
     dr(ART.bg, 0, 0);
-    if (F.live) F.live(tAbs, phase === 'out' && u > .4); else if (F === FICHAS.guardia) liveGuardia(tAbs, phase === 'out' && u > .4); else liveWantan(tAbs);
+    if (F.live) F.live(tAbs, phase === 'out' && u > .4, G); else if (F === FICHAS.guardia) liveGuardia(tAbs, phase === 'out' && u > .4); else liveWantan(tAbs);
     // el jefe: cae, se sienta, respira
     var bx = F.bossX, by = F.bossY, pose = 'sit', shake = 0, drop = F.sitDrop;
     if (phase === 'in' && tb < 1.1) { pose = (Math.floor(tb / .12) % 2) ? 'cae' : 'sit'; shake = Math.round(Math.sin(tb * 40) * (1 - tb / 1.1) * 2); drop = 0; }
@@ -697,6 +699,7 @@
     if (as) spr(G, as, ax, ay, 2, flip); else rc(G, '#c0562f', ax - 14, ay - 48, 28, 48);
     // el perro compañero, al lado de Alexander (lo sigue al salir)
     if (F.dog && (phase !== 'in' || tb > 2.2)) { var dk = phase === 'in' ? ramp(tb, 2.2, 4.2) : 1, dxp = phase === 'in' ? lerp(-40, ax - 34, eout(dk)) : ax - 34; perrito(dxp, ay + 2, Math.floor(tAbs * 8), F.dog === 'machu'); }
+    if (F.extra) F.extra(phase, u, tAbs, G, bx, by, ax, ay);   // despedida-jefes.js: efectos propios de la ficha (encima de todo)
     // el General hace el saludo; el Tinajón ronca
     if (phase === 'out' && F.sleeps) { G.fillStyle = '#f3efe2'; G.font = '10px monospace'; for (var zz = 0; zz < 3; zz++) { var zt = (tAbs * .8 + zz / 3) % 1; G.globalAlpha = 1 - zt; G.fillText('z', bx + 14 + zz * 6 + zt * 10, by - 90 - zt * 30); } G.globalAlpha = 1; }
     // el doctor descansa: lucecitas que suben (en paz)
@@ -731,7 +734,7 @@
   function drawVista(F, tb, tAbs) {
     var pan = eio(ramp(tb, 0, 4.4)), camX = Math.round(lerp(0, 160, pan));
     dr(ART.vista, -camX, 0);
-    if (F.vistaAnim) F.vistaAnim(camX, tAbs);
+    if (F.vistaAnim) F.vistaAnim(camX, tAbs, G);
     else if (F === FICHAS.guardia) {
       // la luz verde del laboratorio, en la ladera del Morro (la misma de la cima del cerro)
       var lx = 532 - camX, ly = 98, on = (Math.sin(tAbs * 4) > 0) ? 1 : .35;
@@ -916,6 +919,7 @@
 
   function dlgLines(F) {
     var src = (L.opts.lines && L.opts.lines.length) ? L.opts.lines : F.lines, bossQ = { guardia: 'drguardia', chef: 'wantan', wantan: 'wantan', drguardia: 'drguardia', tinajon: 'tinajon', general: 'general' };
+    if (F.alias) F.alias.forEach(function (a) { bossQ[a] = F.quien; });   // despedida-jefes.js: el id del diálogo del nivel → el retrato de la ficha
     var withP = installPortraits();
     return src.map(function (l) {
       if (!l || typeof l !== 'object') return l;
@@ -1040,6 +1044,11 @@
 
   ACH.despedida = {
     play: play, stop: stop, isOn: function () { return !!L; }, FICHAS: FICHAS, T: T,
+    // 2026-11-30: js/cine/despedida-jefes.js agrega las fichas de los demás jefes con esto (mismas herramientas de dibujo)
+    register: function (id, F) { FICHAS[id] = F; return F; },
+    portrait: function (id, spec) { PJ_NEW[id] = spec; },
+    kit: { Buf: Buf, RNG: RNG, bay: bay, mk: mk, ctx2: ctx2, rc: rc, spr: spr, anch: anch, pick: pick, okSpr: okSpr, shade: shade, mix: mix,
+      clamp: clamp, lerp: lerp, ramp: ramp, eio: eio, eout: eout, perrito: function (g, x, y, f, calato) { var o = G; G = g; try { perrito(x, y, f, calato); } finally { G = o; } }, GW: GW, GH: GH },
     debug: {
       render: function (t) { if (L) { L.frozen = true; L.ft = t; } },
       state: function () { return L ? { id: (function () { for (var k in FICHAS) if (FICHAS[k] === L.F) return k; return '?'; })(), mode: L.mode, t: curT(), paused: L.paused, skippable: L.skippable, ms: ART && ART.ms } : null; },
