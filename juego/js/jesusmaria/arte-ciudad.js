@@ -152,8 +152,15 @@
     roofTop(g, w, top, seed);
     R(g, 0, top, w, h - top, K); R(g, 1, top + 1, w - 2, h - top - 1, wall);
     for (var q = 0; q < Math.floor(w * (h - top) / 90); q++) { var hh = hs(seed + 3, q); R(g, 2 + hh % (w - 6), top + 3 + (hh >>> 8) % Math.max(1, h - top - 8), 3, 2, shade(wall, 0.93)); }   // tarrajeo gastado
-    R(g, 1, top + 1, w - 2, 3, acc); R(g, 1, top + 4, w - 2, 1, shade(acc, 0.7));
     var floors = Math.max(1, Math.min(3, Math.floor((h - top - 6) / 24))), fh = Math.floor((h - top - 6) / floors);
+    // la casa limeña que «sigue creciendo»: el último piso de ladrillo pandereta sin tarrajear y los fierros esperando el siguiente
+    var obra = floors > 1 && hs(seed, 91) % 3 === 0;
+    if (obra) {
+      R(g, 1, top + 1, w - 2, fh + 4, '#a8583a');
+      for (var by = top + 1; by < top + fh + 5; by += 3) { R(g, 1, by + 2, w - 2, 1, '#c8b8a0'); for (var bx = ((by / 3) % 2) * 4 + 1; bx < w - 1; bx += 8) R(g, bx, by, 1, 2, '#c8b8a0'); }
+      for (var fx = 3; fx < w - 2; fx += Math.max(12, Math.floor(w / 6))) { R(g, fx, top - 7, 1, 8, '#5a3a2a'); R(g, fx + 1, top - 7, 1, 1, '#7a5040'); R(g, fx - 1, top, 4, 2, '#9a958a'); }   // fierros y columnitas
+    } else { R(g, 1, top + 1, w - 2, 3, acc); R(g, 1, top + 4, w - 2, 1, shade(acc, 0.7)); }
+    var flagDone = hs(seed, 93) % 2 === 1;
     for (var fl = 0; fl < floors; fl++) {
       var y = top + 6 + fl * fh, ground = fl === floors - 1;
       if (ground && f.tienda) continue;
@@ -163,6 +170,9 @@
         if (hs(seed + fl, x) % 3 === 0) lights.push({ x: x + 6, y: y + 7, w: 12, h: 11, kind: 'ventana' });
         if (ground || hs(seed, x + fl) % 2) { for (var rx = x; rx < x + 12; rx += 3) R(g, rx, y + 2, 1, 11, '#2a2a30'); }          // reja
         else { R(g, x - 2, y + 13, 16, 2, K); R(g, x - 2, y + 13, 16, 1, shade(acc, 1.2)); for (rx = x - 1; rx < x + 14; rx += 2) R(g, rx, y + 15, 1, 3, '#2a2a30'); if (hs(seed, x * 3 + fl) % 2) { R(g, x + 1, y + 11, 4, 3, '#4f8a46'); R(g, x + 2, y + 10, 2, 1, '#e0457b'); } }   // balcón con maceta
+        if (!ground && !flagDone && x > 20) { flagDone = true; var fx2 = x + 13, fy2 = y + 4;   // la bandera del Perú asomada por la ventana
+          for (var fi = 0; fi < 6; fi++) R(g, fx2 + fi, fy2 - (fi >> 1), 1, 1, '#3a3a40');
+          R(g, fx2 + 4, fy2 - 11, 13, 9, K); R(g, fx2 + 5, fy2 - 10, 4, 7, '#d8202c'); R(g, fx2 + 9, fy2 - 10, 3, 7, '#f4efe6'); R(g, fx2 + 12, fy2 - 10, 4, 7, '#d8202c'); }
       }
       if (!ground) R(g, 1, y + fh - 2, w - 2, 1, shade(wall, 0.8));
     }

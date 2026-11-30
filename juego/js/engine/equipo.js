@@ -222,7 +222,7 @@
     if (R.dashBuf > 0) R.dashBuf -= dt;
     if (I && I.pressed && I.pressed(KEYS.dash)) R.dashBuf = CFG.dash.buf;
     if (R.rmb) { R.rmb = false; R.dashBuf = CFG.dash.buf; }
-    if (!(p.dashT > 0) && R.dashBuf > 0 && p.dashCD <= 0 && canDash(G, p)) {
+    if (!(p.dashT > 0) && R.dashBuf > 0 && !(p.dashCD > 0) && canDash(G, p)) {   // v0.18: !(>0): un Alexander recién hecho trae dashCD sin definir y el quite no salía
       R.dashBuf = 0;
       if (!startDash(G, p, ax || { x: 0, y: 0 }, len || 0)) return false;
     }
@@ -529,6 +529,23 @@
       ctx.beginPath(); ctx.ellipse(Math.round(R.ring.x - cx), Math.round(R.ring.y - cy), rr, rr * 0.55, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.globalAlpha = 1; ctx.lineWidth = 1;
     }
+  });
+  // v0.18 (COMBATE.md): la racha del REMATE se ve. Puntitos bajo los pies (uno por guitarrazo que conectó) y, con la racha lista,
+  // el tercero parpadea en amarillo: el próximo guitarrazo es el remate.
+  if (!Array.isArray(DH.air)) DH.air = [];
+  DH.air.push(function (ctx, G, cx, cy) {
+    var p = G && G.player; if (!p || G.state !== 'playing' || !(R.combo > 0) || !(p.hp > 0)) return;
+    var left = CFG.combo.win - ((G.clock || 0) - R.comboT); if (left <= 0) return;
+    var w = call(ent(), 'curWeapon', p); if (!w || w.kind !== 'guitar') return;
+    var n = Math.min(R.combo, CFG.combo.need), x = Math.round(p.x) - cx - 7, y = Math.round(p.y) - cy + 4, ready = n >= CFG.combo.need;
+    var fade = left < 0.35 && (Math.floor((G.clock || 0) * 16) & 1);
+    for (var i = 0; i <= CFG.combo.need; i++) {
+      var lit = i < n, last = i === CFG.combo.need;
+      ctx.fillStyle = '#131015'; ctx.fillRect(x + i * 5 - 1, y - 1, 5, 4);
+      ctx.fillStyle = lit ? (fade ? '#806a10' : '#ffe500') : last && ready ? ((Math.floor((G.clock || 0) * 10) & 1) ? '#ff2e88' : '#ffffff') : 'rgba(255,255,255,0.3)';
+      ctx.fillRect(x + i * 5, y, 3, 2);
+    }
+    if (ready && !R.remateHint) { R.remateHint = 1; hint('remate', '¡Racha! El próximo guitarrazo seguido es el REMATE (pega casi el doble).'); }
   });
   DH.ysort.push(function (G) {
     if (!R.ghosts.length || !G || G.state === 'base') return null;
