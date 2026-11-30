@@ -60,13 +60,30 @@ Por dónde pasa cada cosa:
   `M.label` de cada nivel): son parte de Lima, como en una película subtitulada. La letra pixelada tampoco tiene kanji.
 - **La voz** (`speechSynthesis` de `voces.js`) sigue diciendo el español; el globo de texto sale traducido.
 
+## Comprobar la cobertura: `tools/i18n-check.js`
+    node juego/tools/i18n-check.js            # en y ja, las 7 páginas del juego
+    node juego/tools/i18n-check.js --lang ja --page viaexpresa.html -v
+Por cada página toma el texto del HTML y las cadenas de **los scripts que esa página carga** (salta `sprites/`, `arte-*`, audio
+y los diccionarios), junta las frases pegadas (`'¡' + x + ' a la mochila!'` → `¡{x} a la mochila!`) y las pasa por el
+`idioma.js` de verdad con **los diccionarios que esa página carga**. Falla (código 1) si algo sale en español: sin traducción,
+o traducido a medias (`+2 points · K para el árbol`: busca palabras como *de, la, para, causa, mochila* en el resultado).
+Una clave que se traduce a sí misma (`'Miraflores': 'Miraflores'`) cuenta como traducida.
+- Lo que se queda en español a propósito (letreros, nombres, mensajes de `ACH.debug`, selectores CSS) va en
+  `tools/i18n-keep.txt`, una línea por cadena tal como la imprime el chequeo. Las líneas que empiezan con `# ` son comentarios.
+- Las cadenas con `{x}` son trozos que el código pega: el chequeo no adivina los valores. Si una sale en la lista, probarla con
+  valores reales y agregar la plantilla entera (`'Guardaste {a} cosas en tus baúles. (No entró todo: arma otro baúl.)'`).
+
+Cierre (2026-11-30): el chequeo quedó en 0 para en y ja en las 7 páginas. Se completó el japonés de `v017.js` (faltaban ~70
+claves: armaduras, linterna, baúles, onomatopeyas), las plantillas del árbol de melodías (`Bloquea el frente {a}° · {b} s`…),
+del viaje (`Viajando a {a}…`), de la tienda, la mesa de trabajo y los baúles. `caseLike` ya no pasa a minúsculas un resultado en
+japonés (`(H)` salía `(h)`). `equipo.js`: «¡Se rompió **el** machete!».
+
 ## Qué falta
-- Frases pegadas que todavía no tienen plantilla: se agregan como clave con `{huecos}` en `en.js` / `ja.js` (sección
-  «Revisión final») — no hace falta tocar el código. Para encontrarlas: jugar con `?lang=en` y buscar español en pantalla.
 - Revisión del japonés por alguien nativo.
+- Los números con coma decimal (`0,5 s`) se quedan así en inglés y japonés.
 
 Para traducir más: agregar las frases en español exactas a `en-contenido.js` / `ja-contenido.js` (o `en.js` / `ja.js` si son
-de menú).
+de menú; `v017.js` para el equipo) y correr `tools/i18n-check.js`.
 
 Notas de tono: «causa» → *pal* en inglés; en japonés, 相棒 o la terminación 〜ぜ. Nombres de lugares y personajes no se traducen
 (en japonés van en katakana cuando se leen como texto corrido). `ACHORADO` (título y dificultad) no se traduce.
