@@ -535,6 +535,24 @@ var A = ACH.audio = ACH.audio || {};
   };
   R['zombie.bite'].cooldown = 0.2;
 
+  // v0.18 (COMBATE.md): el amago antes de morder (inhalación ronca que sube) y la mordida al aire (dientes que chocan solos)
+  R['zombie.windup'] = function (ctx, out, d, L) {
+    d = d || {}; L = L || lib;
+    var t = ctx.currentTime + 0.005, type = d.type || 'caminante', o = L.bus(ctx, out, 0.16), f = (type === 'escolar' ? 210 : 95) * vary(1, 0.08);
+    L.noiseHit(ctx, o, t, { type: 'bandpass', f: vary(1100, 0.1), f1: vary(2600, 0.1), q: 1.1, a: 0.12, d: 0.14, gain: 0.35 });   // aire que entra
+    L.voice(ctx, o, t + 0.04, { dur: 0.3, f0: [[0, f * 0.8], [1, f * 1.4]], vowels: [[0, 'uh'], [1, 'a']], amp: [[0, 0], [0.3, 0.8], [1, 0.2]],
+      fscale: type === 'escolar' ? 1.25 : 0.95, bw: 1.5, breath: 0.6, rasp: 0.55, raspHz: 34, jitter: 0.04, gain: type === 'escolar' ? 1.6 : 2.4, drive: 0.4 });
+  };
+  R['zombie.windup'].cooldown = 0.12;
+  R['zombie.whiff'] = function (ctx, out, d, L) {
+    L = L || lib;
+    var t = ctx.currentTime + 0.005, o = L.bus(ctx, out, 0.18);
+    L.noiseHit(ctx, o, t, { type: 'bandpass', f: vary(3600, 0.1), q: 3, d: 0.01, gain: 0.6 });               // clac
+    L.noiseHit(ctx, o, t + 0.05, { type: 'bandpass', f: vary(3000, 0.1), q: 3, d: 0.01, gain: 0.4 });
+    L.noiseHit(ctx, o, t, { kind: 'pink', type: 'bandpass', f: 500, f1: 1400, q: 0.8, a: 0.02, d: 0.12, gain: 0.25 });   // el cuerpo que se va de largo
+  };
+  R['zombie.whiff'].cooldown = 0.1;
+
   /* --- cobrador: «¡al FON-do HAY SI-tio!» con melodía de grito, solo ritmo y entonación --- */
   R['cobrador.shout'] = function (ctx, out, d, L) {
     L = L || lib;

@@ -158,18 +158,18 @@ html.px .ttl-btn, html.px .pz-btn, html.px .cm-btn { position: relative; overflo
 html.px #title, html.px #win {
   background-color: #2a1a44;
   background-image:
-    var(--px-skyline), var(--px-skyline-far), var(--px-cloud), var(--px-cloud), var(--px-cloud),
+    var(--px-skyline), var(--px-skyline-far), var(--px-lima-hitos), var(--px-cloud), var(--px-cloud), var(--px-cloud),
     linear-gradient(180deg, #2a1a44 0 14%, #3b2156 14% 26%, #56296a 26% 38%, #7a3474 38% 50%, #a8466f 50% 60%, #d0606a 60% 69%, #ec8662 69% 77%, #f7b26a 77% 84%, #ffd98a 84% 100%);
-  background-size: calc(var(--u) * 192) calc(var(--u) * 68), calc(var(--u) * 192) calc(var(--u) * 68), calc(var(--u) * 64) calc(var(--u) * 14), calc(var(--u) * 96) calc(var(--u) * 21), calc(var(--u) * 48) calc(var(--u) * 10.5), 100% 100%;
-  background-repeat: repeat-x, repeat-x, no-repeat, no-repeat, no-repeat, no-repeat;
-  background-position: 0 100%, calc(var(--u) * -40) calc(100% - var(--u) * 10), calc(var(--u) * 10) calc(var(--u) * 8), calc(var(--u) * 360) calc(var(--u) * 4), calc(var(--u) * 400) calc(var(--u) * 118), 0 0;
+  background-size: calc(var(--u) * 192) calc(var(--u) * 68), calc(var(--u) * 192) calc(var(--u) * 68), calc(var(--u) * 480) calc(var(--u) * 128), calc(var(--u) * 64) calc(var(--u) * 14), calc(var(--u) * 96) calc(var(--u) * 21), calc(var(--u) * 48) calc(var(--u) * 10.5), 100% 100%;
+  background-repeat: repeat-x, repeat-x, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+  background-position: 0 100%, calc(var(--u) * -40) calc(100% - var(--u) * 10), 50% calc(100% - var(--u) * 16), calc(var(--u) * 10) calc(var(--u) * 8), calc(var(--u) * 360) calc(var(--u) * 4), calc(var(--u) * 400) calc(var(--u) * 118), 0 0;
   animation: px-sky 90s steps(150) infinite alternate;
   justify-content: center; align-items: center;
 }
 html.px #title { padding: calc(var(--u) * 8); }
 @keyframes px-sky {
-  from { background-position: 0 100%, calc(var(--u) * -40) calc(100% - var(--u) * 10), calc(var(--u) * -70) calc(var(--u) * 8), calc(var(--u) * 340) calc(var(--u) * 4), calc(var(--u) * 380) calc(var(--u) * 118), 0 0; }
-  to { background-position: 0 100%, calc(var(--u) * -40) calc(100% - var(--u) * 10), calc(var(--u) * 80) calc(var(--u) * 8), calc(var(--u) * 420) calc(var(--u) * 4), calc(var(--u) * 470) calc(var(--u) * 118), 0 0; }
+  from { background-position: 0 100%, calc(var(--u) * -40) calc(100% - var(--u) * 10), 50% calc(100% - var(--u) * 16), calc(var(--u) * -70) calc(var(--u) * 8), calc(var(--u) * 340) calc(var(--u) * 4), calc(var(--u) * 380) calc(var(--u) * 118), 0 0; }
+  to { background-position: 0 100%, calc(var(--u) * -40) calc(100% - var(--u) * 10), 50% calc(100% - var(--u) * 16), calc(var(--u) * 80) calc(var(--u) * 8), calc(var(--u) * 420) calc(var(--u) * 4), calc(var(--u) * 470) calc(var(--u) * 118), 0 0; }
 }
 html.px #title .poster {
   background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; padding: 0 !important; width: 100%; max-width: calc(var(--u) * 400);

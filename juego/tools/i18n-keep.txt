@@ -200,3 +200,16 @@ salpicón
 THE MORRO SOLAR
 # fragment chain, template '¡{a} ahora te acompaña! {b}' in en.js / ja.js (checked with the three real reasons)
 ¡{x} ahora te acompaña!{x}
+
+# Vía Expresa: avisos de los paneles y pintas del muro del Zanjón (letreros pintados, se quedan como en Lima)
+POLLO A LA BRASA
+CHIFA
+SE VENDE ESTE TERRENO
+TODO A S/ 5
+ANTICUCHOS
+VOTA
+¡NO AL ALZA!
+ALIANZA
+LA U
+PERÚ
+CHALACO
