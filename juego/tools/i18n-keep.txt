@@ -1,0 +1,181 @@
+# tools/i18n-keep.txt — strings that tools/i18n-check.js may skip. One per line, exactly as the checker prints them (without quotes).
+# Anything NOT listed here and still in Spanish under ?lang=en / ?lang=ja makes the checker fail.
+
+# Street signs, road paint, place/brand names and gamepad button names: stay as in Lima (IDIOMAS.md «Qué se queda en español»)
+AV. 28 DE JULIO
+AV. ANGAMOS
+AV. ARAMBURÚ
+AV. BENAVIDES
+AV. CANADÁ
+AV. CANAVAL Y MOREYRA
+AV. JAVIER PRADO
+AV. MÉXICO
+AV. RICARDO PALMA
+BENAVIDES
+BIBLIO
+CAPILLA
+CLINICA
+CRUZ
+ENTER
+ESTACIÓN {x}
+IGLESIA
+KENNEDY
+LEFT
+LOSA
+MENU
+MUNI
+OLLA
+PLACENCIA
+PORRAS
+RIGHT
+SALIDA BARRANCO ↗
+SOLO BUS
+VIEW
+
+# Fragment chains ('a' + x + 'b'): the checker cannot guess the values. Each was checked with real values; the full sentence has a template in en.js / ja.js / v017.js
+→  a la mochila
+→  al baúl
+· pesa
+· quite más barato
+RANGO {x}
++{x} BOTELLA{x}
++{x} punto{x}
+Bloquea el frente {x}° · {x} s{x}
+E agarra {x} · mantén F y suelta para tirar{x}
+Empuja {x} px · radio {x} · aturde {x} s{x}
+Guardaste {x} cosas en tus baúles.{x}
+Guardaste {x} materiales.{x}
+Tienes {x}
+{x} PARA GASTAR
+{x} en la mochila)
+{x} reparado al cien!
+{x} · −{x} % daño · aguanta {x} golpes{x}
+{x} · ☰ pausa ▸ CONTROLES
+¡Se rompió {x}!
+¡{x} a la mochila!{x}
+🎮 Control conectado{x}
+
+# Debug API (ACH.debug.*), console messages and internal ids: never shown to players
+CANVAS
+peña
+señoras
++{x} XP
+FPS {x} · {x} · x {x} y {x} · zombies {x}
+Falta ACH.armas.equip.
+Falta ACH.armas.stow.
+La percha todavía no engancha con las armas (falta ACH.armas.stow/equip).
+VIDA {x}  JEFE {x}  ALT {x}m  {x}
+aquí hay: {x}
+arte-caida falló; uso bloques
+atascado en {x},{x}
+callback {x}
+carril {x} cruza {x}
+criolla: no arrancó
+emb {x}/{x} choques
+ficha desconocida: {x}
+ids: {x}
+inicio bloqueado
+jefa {x}
+jefe vencido
+lugar desconocido
+lugar {x}
+lugares: {x}
+no aprendida
+no está en pelea
+no existe
+no hay pelota delante
+no hay perro cerca
+no pude hornear el arte
+onBack lanzó un error
+onChoose lanzó un error
+onDone lanzó un error
+perros {x}
+punto de control
+punto de control {x}
+rock: no arrancó
+sin guitarra
+sin inventario
+sin jefe
+sin juego
+sin mochila
+sin motor
+sin puntos
+sin tienda
+skip: chef | caida | chorrillos
+skip: jefe | final
+vendedor {x}
+vendedores: {x}
+viaje a Barranco
+viaje a {x}
+voz del Tablazo
+{x} / {x} XP
+{x} ms
+{x}px {x}
+
+# CSS selectors / class names
+float hw = smoothstep(uHd.x, uHd.y, max(bd, nb));
+float k = smoothstep(uThr, uThr + uKnee, mx) * (0.30 + 0.70 * clamp((mx - mn) * 2.5, 0.0, 1.0));
+float lw = uLowSoft * (1.0 - smoothstep(uMinC.x, uMinC.y, lc));
+float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
+col = clamp(col, 0.0, 1.0);
+col = mix(col, col * col * (3.0 - 2.0 * col), 0.16 * uGrade);
+float hz = uHaze * pow(1.0 - smoothstep(0.0, uHazeH, s.y), 1.6);
+float m = 0.0;
+float t = uWarp; float y = s.y * (1.0 + t) / (1.0 + t * s.y);
+float z = 1.0 + t * (1.0 - y);
+if (uDofT > 0.0) m = uDofT * smoothstep(uDofTH, 0.0, s.y) + uDofB * smoothstep(1.0 - uDofBH, 1.0, s.y);
+if (uLowSoft > 0.0 && uMinC.y > 0.0) {
+if (uThr >= 0.0) {
+"Bungee","Arial Black",Impact,sans-serif
+#jefaBar .jb i, #chefBar .jb i, .jb i
+.cm-cv, .bz-cv
+.dlgx-frame canvas:not(.ui-sm)
+.dlgx[data-quien="{x}"] .dlgx-frame
+.islot, .qs.qo, .tienda-it, .mshop-it, .rrow, .habnode.can, .ttl-btn, .pz-btn, .invbtns button, .invtabs button, .lvlbtn, .rgo, .tienda-close, .habfoot button, .bz-btn, .bz-slot, .bz-it, .cm-btn, .pvbtn, button.go, .pz-darr
+.poster h1, .poster h2, .invhead h2, .tienda-t, .mshop-t, .habnvbig, h2.big, .cm-card h2, .bz-h2
+.tienda.on, .mshop.on, .dlgx.on
+button, #inv, #eqBench, [data-ui], .screen
+button, a, input, select, .pz, #pausa, #muteBtn, #fsBtn
+button, input, select, textarea, a, #inv, .vol, #tcRotate, .pz-diario, [data-scroll]
+button, input, select, textarea, label, a, [data-ui], .inv, #inv, #inventario, #mochila
+bz-btn bz-mi{x}
+bz-row bz-hand{x}
+chip {x}
+criolla.js: nota mal escrita {x}
+ft {x}
+himno.{x} falló
+música cv.caida
+prop {x}#{x} pisa sólido
+puerta {x}#{x}
+pz-dent {x}
+qs qo
+rock.js: nota mal escrita {x}
+surf.js: nota mal escrita {x}
+ui-gh ui-gh-{x}
+ui-sm {x}
+use strict
+zombie {x}#{x}
+
+# Pixel masks
+XXXX...
+XXXXXX.
+XXXXXXX
+XYXXXYX
+XYXYYYX
+XYYYYYX
+
+# GLSL source (postfx.js)
+float lc = max(max(abs(lE - lF), abs(lE - lD)), max(abs(lE - lH), abs(lE - lB)));
+outc = mix(outc, bil, lw);
+col += n * uGrain;
+col = mix(col, hc, hz);
+col = mix(col, qb, m);
+float l = dot(col, Yw);
+float lA0=dot(A0,Yw), lA1=dot(A1,Yw), lB1=dot(B1,Yw), lC1=dot(C1,Yw), lC4=dot(C4,Yw), lD0=dot(D0,Yw), lF4=dot(F4,Yw);
+float lA=dot(A,Yw), lB=dot(B,Yw), lC=dot(C,Yw), lD=dot(D,Yw), lE=dot(E,Yw), lF=dot(F,Yw), lG=dot(G,Yw), lH=dot(H,Yw), lI=dot(I,Yw);
+float lG0=dot(G0,Yw), lG5=dot(G5,Yw), lH5=dot(H5,Yw), lI4=dot(I4,Yw), lI5=dot(I5,Yw);
+contexto perdido
+link: {x}
+shader: {x}
+sin WebGL
+upload: {x}

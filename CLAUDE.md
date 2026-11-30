@@ -14,6 +14,10 @@ After building, run the headless smoke test (loads every page, fails on JS error
 
     node juego/tools/smoke-test.js
 
+Translation coverage (English / Japanese, see `juego/IDIOMAS.md`; exits 1 if any Spanish string is left untranslated):
+
+    node juego/tools/i18n-check.js
+
 To play manually: `cd juego && python3 -m http.server 8000`.
 
 ## Deploy
