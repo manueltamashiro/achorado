@@ -130,7 +130,7 @@
       h.kind = id; h.arc = w.hold.arc * D2R; h.hitText = [[w.txt[0]], w.txt];
       var d = A.define(id, { name: w.name.toLowerCase(), spr: w.spr, mode: 'hand', lift: w.lift, hold: h,
         fly: { sp: 220, fric: 2.2, dmg: Math.max(1, w.hold.dmg), knock: 50, slow: 0.7, pierce: 2 },
-        breakSfx: 'skate.break', breakText: '¡Se rompió ' + (id === 'comba' || id === 'machete' ? 'la ' : 'el ') + w.short.toLowerCase() + '!' });
+        breakSfx: 'skate.break', breakText: '¡Se rompió ' + (id === 'comba' ? 'la ' : 'el ') + w.short.toLowerCase() + '!' });
       d._eq = true;
       ensureWeaponArt(id);
     }
