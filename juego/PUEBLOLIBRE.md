@@ -272,3 +272,7 @@ diálogo · salida. Primera vez sin saltar; después ENTER salta. Retratos nuevo
 **No se hizo (decisión):** sin órdenes al perro con una tecla (Z ya es una melodía) ni nodos de habilidad para el perro; sin música propia
 (suena la chicha de siempre, como en Jesús María); sin agacharse por debajo de los mostradores; `ACH.puertas` no se usa (se entra caminando y
 el techo se aparta). Fotos de la iglesia: siguen pendientes; el arte de la Magdalena sale de las fuentes.
+
+## 13. Y después, la Vía Expresa (2026-11-30)
+Al ganar la Calle Loreto, ENTER va a `viaexpresa.html` (la persecución en combi con Don Lucho, `VIAEXPRESA.md`), y al salir de la Vía Expresa
+se vuelve al mapa con Chorrillos abierto. En el mapa, el distrito Pueblo Libre tiene tres niveles: `pueblolibre`, `loreto`, `viaexpresa`.

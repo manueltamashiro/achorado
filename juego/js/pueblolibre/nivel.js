@@ -173,7 +173,7 @@
   /* ---------------- El cartel de victoria ---------------- */
   var WIN = SUB === 1
     ? { title: '¡LA TABERNA SE QUEDÓ EN PAZ!', next: 'loreto', goTxt: 'ENTER — SIGUE AL COLEGIO Y AL MERCADO' }
-    : { title: '¡PUEBLO LIBRE SE QUEDÓ EN PAZ!', next: 'main', goTxt: 'ENTER — VOLVER AL MAPA' };
+    : { title: '¡PUEBLO LIBRE SE QUEDÓ EN PAZ!', next: 'viaexpresa', goTxt: 'ENTER — A LA VÍA EXPRESA' };   // VIAEXPRESA.md: Don Lucho los recoge y baja por el Zanjón
   function wrapWin() {
     var H = ACH.hud; if (!H || !H.showWin || H.showWin._pl) return;
     var orig = H.showWin;

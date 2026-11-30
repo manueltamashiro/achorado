@@ -32,6 +32,7 @@ jobs:
           sh build-jesusmaria.sh
           sh build-pueblolibre.sh
           sh build-cima.sh
+          sh build-viaexpresa.sh
           ls -la dist
 
       - uses: actions/configure-pages@v5

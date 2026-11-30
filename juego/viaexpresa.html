@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#131015">
+<title>ACHORADO · Vía Expresa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Patrick+Hand&family=Silkscreen&display=swap">
+<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/idioma.css">
+<link rel="stylesheet" href="css/viaexpresa.css">
+</head>
+<body data-state="title">
+<div id="stage">
+  <canvas id="world" width="480" height="270"></canvas>
+  <div id="hurt"></div>
+  <!-- HUD de la persecución -->
+  <div id="vxHud">
+    <div class="vx-box">
+      <div class="vx-row"><span class="vx-lbl">CARROCERÍA</span><div class="vx-bar hp"><i id="vxHp"></i></div></div>
+      <div class="vx-row"><span class="vx-lbl">TURBO</span><div class="vx-bar tb"><i id="vxTurbo"></i></div></div>
+      <div class="vx-row"><span class="vx-fans">FANS: <b id="vxFans">0</b></span></div>
+    </div>
+    <div class="vx-speed"><b id="vxKmh">90</b><span>km/h</span></div>
+    <div class="vx-ammo">
+      <div id="vxW0" class="vx-w sel"><b>1</b><span>PIEDRAS</span><em>∞</em></div>
+      <div id="vxW1" class="vx-w"><b>2</b><span>BOTELLAS</span><em id="vxBot">6</em></div>
+      <div id="vxW2" class="vx-w"><b>3</b><span>LLANTAS</span><em id="vxLlan">3</em></div>
+    </div>
+    <div class="vx-prog"><span class="vx-from">SAN FELIPE</span><div id="vxTrack" class="vx-track"><i id="vxMe" class="vx-me"></i></div><span class="vx-to">BARRANCO</span></div>
+  </div>
+  <div id="vxBoss" class="vx-boss"><span>EL ARTICULADO</span><div class="vx-bar boss"><i id="vxBossHp"></i></div></div>
+  <div id="vxSay" class="vx-say"><b id="vxSayWho"></b><p id="vxSayTxt"></p></div>
+  <button type="button" tabindex="-1" id="vxPauseBtn" class="vx-pbtn" aria-label="Pausa">II</button>
+  <!-- Táctil -->
+  <div class="vx-touch left">
+    <button type="button" tabindex="-1" data-t="up">▲</button>
+    <button type="button" tabindex="-1" data-t="down">▼</button>
+    <button type="button" tabindex="-1" data-t="left">FRENO</button>
+    <button type="button" tabindex="-1" data-t="right">ACELERA</button>
+  </div>
+  <div class="vx-touch right">
+    <button type="button" tabindex="-1" data-t="fw" class="big">TIRAR ▶</button>
+    <button type="button" tabindex="-1" data-t="bk" class="big">◀ TIRAR</button>
+    <button type="button" tabindex="-1" data-t="turbo">TURBO</button>
+    <button type="button" tabindex="-1" data-t="horn">BOCINA</button>
+    <button type="button" tabindex="-1" data-t="weap">ARMA</button>
+  </div>
+  <div id="toasts"></div>
+  <!-- Título -->
+  <div id="title" class="screen">
+    <div class="poster" data-ttl="menu">
+      <p class="kicker">LIMA · VÍA EXPRESA · «EL ZANJÓN»</p>
+      <h1>ACHORADO</h1>
+      <p class="sub">Canciones para el fin del mundo</p>
+      <div class="row"><span>W S / ▲▼ carril</span><span>D acelerar</span><span>A frenar</span><span>SHIFT turbo</span><span>J tirar adelante</span><span>K tirar atrás</span><span>MOUSE apuntar y tirar</span><span>1-3 · Q arma</span><span>ESPACIO bocina</span><span>ESC pausa</span></div>
+      <p class="lvl">Nivel: la Vía Expresa, en combi hasta Barranco</p>
+      <p class="go blink">ENTER para empezar</p>
+    </div>
+  </div>
+  <!-- Diálogo -->
+  <div id="intro" class="screen dialogwrap">
+    <div class="chicha dlg">
+      <div class="tag" id="introWho">Alexander</div>
+      <p id="introText"></p>
+      <div class="tip">ENTER</div>
+    </div>
+  </div>
+  <!-- Pausa -->
+  <div id="pause" class="screen dim">
+    <div class="poster small"><h2>PAUSA</h2>
+      <p class="mhint"><b>M</b> silencio</p>
+      <div class="vx-pmenu">
+        <button type="button" tabindex="-1" id="vxResume">SEGUIR</button>
+        <button type="button" tabindex="-1" id="vxToMap" class="alt">VOLVER AL MAPA</button>
+      </div>
+      <p class="go">ESC para seguir</p></div>
+  </div>
+  <!-- Muerte -->
+  <div id="death" class="screen dim red">
+    <h2 class="big">¡TE CHANCARON, CAUSA!</h2>
+  </div>
+  <!-- Victoria -->
+  <div id="win" class="screen">
+    <div class="poster">
+      <h1 class="mid" id="winTitle">¡SALISTE DEL ZANJÓN!</h1>
+      <div class="stats">
+        <div><span>Tiempo</span><b id="winTime">0:00</b></div>
+        <div><span>Fans tumbados</span><b id="winFans">0</b></div>
+        <div><span>Muertes</span><b id="winDeaths">0</b></div>
+        <div><span>Datos de la Vía Expresa escuchados</span><b id="winDatos">0</b></div>
+      </div>
+      <button type="button" tabindex="-1" class="go blink" id="winGo" data-ui>ENTER — VOLVER AL MAPA</button>
+    </div>
+  </div>
+  <button type="button" tabindex="-1" id="fsBtn" class="fsbtn" data-ui aria-label="Pantalla completa" title="Pantalla completa">⛶</button>
+</div>
+<script src="js/engine/lienzo.js"></script>
+<script src="js/engine/idioma.js"></script>
+<script src="js/idiomas/en.js"></script>
+<script src="js/idiomas/ja.js"></script>
+<script src="js/viaexpresa/idiomas.js"></script>
+<script>window.ACH = window.ACH || {}; ACH.nivel = { id: 'viaexpresa', name: 'Vía Expresa' };</script>
+<script src="js/audio/sfx.js"></script>
+<script src="js/audio/musica.js"></script>
+<script src="js/audio/motor.js"></script>
+<script src="js/engine/viaje.js"></script>
+<script src="js/engine/partida.js"></script>
+<script src="js/viaexpresa/arte.js"></script>
+<script src="js/viaexpresa/textos.js"></script>
+<script src="js/viaexpresa/persecucion.js"></script>
+</body>
+</html>

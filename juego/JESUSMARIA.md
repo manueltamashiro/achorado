@@ -153,4 +153,4 @@ el plano general · salida (el doctor descansa, Alexander se va). El doctor tien
 ## 9. Después de San Felipe viene Pueblo Libre (2026-11-30)
 El Dr. Guardia ahora dice que los voluntarios pasaron por **Pueblo Libre** antes del Morro (alcohol puro de la bodega de los Queirolo):
 líneas nuevas en `jefe.js` (`fin`, `cura-12`) y en `despedida.js` (ficha `guardia`). Al ganar San Felipe, ENTER va a `pueblolibre.html`;
-en el mapa, San Felipe abre Pueblo Libre y Chorrillos se abre al terminar la Calle Loreto. Ver `PUEBLOLIBRE.md`.
+en el mapa, San Felipe abre Pueblo Libre; Chorrillos se abre al salir de la Vía Expresa (que va después de la Calle Loreto). Ver `PUEBLOLIBRE.md`.
