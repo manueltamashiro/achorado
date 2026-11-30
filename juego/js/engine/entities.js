@@ -10,6 +10,14 @@
     atkCD: 0.30, atkCost: 8, atkNoise: 90, runNoise: 80, runNoiseEvery: 0.3,
     atkBuffer: 0.25, qBuffer: 0.25, noAirEvery: 0.6,     // pulsación recordada (s) si llega en pleno golpe o enfriamiento; aviso «¡sin aire!» máx. cada 0,6 s
     zRadius: 5, zAttackRange: 10, zAttackCD: 1, zWindup: 0.3, zStun: 0.25, corpse: 10,
+    // ---- v0.18 (COMBATE.md, iteración 1): la mordida se ve venir y se puede esquivar ----
+    zTell: 0.38,         // s de amago visible (el zombie se planta, se marca «!» y suena) antes de morder
+    zTellJit: 0.08,      // ± s al azar: una mancha no muerde toda en el mismo cuadro
+    zBiteReach: 4,       // al cerrar el amago muerde si Alexander sigue a zAttackRange + esto; si no, muerde aire
+    zWhiffRec: 0.6,      // s que el zombie queda abierto después de morder aire (ventana para castigarlo)
+    mercyT: 0.6,         // s tras recibir un golpe en que otra mordida o muletazo común no entra (Alexander parpadea)
+    mercyMinDmg: 4,      // daño mínimo que da esa gracia (el fuego, que pica de a poquito, no la da)
+    lungeTell: 0.16,     // s agachado antes de la embestida (se ve y se oye)
     respawnEvery: 12, respawnBelow: 26,
     titinaAway: 6, qDur: 4, qCD: 15, qRange: 400,
     exhaustResume: 20,                                   // aliento mínimo para volver a correr tras agotarse
@@ -106,6 +114,8 @@
   var PHRASES = ['¡Gracias por su atención!', 'Que Dios lo bendiga',
     'Por fin alguien se queda hasta el final', 'Su colaboración es voluntaria'];
 
+  // v0.18: golpes cuerpo a cuerpo de zombies comunes: tras un golpe, la gracia (CFG.mercyT) los deja pasar de largo
+  var MERCY_SRC = { bite: 1, muleta: 1 };
   var DIRV = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] };
   function dirFromVec(x, y) {
     var ax = Math.abs(x), ay = Math.abs(y);
@@ -316,7 +326,8 @@
     if (hdmg < 0.5 && z.punch3 && z.hpMax) hdmg = Math.max(hdmg, z.hpMax / 3 + 0.001);   // QA v0.8: el puñete mata skate/bici/moto/cuatro en 3
     if (zr === 'parry') hdmg *= 2;
     var dz = +difCall(isBossZ(z) ? 'bossDmgMul' : 'zDmgMul'); if (dz > 0 && dz !== 1 && isFinite(dz)) hdmg *= dz;   // v0.16 PAPAYA
-    z.hp -= hdmg; z.lungeT = 0;
+    z.hp -= hdmg; z.lungeT = 0; z.lungeTell = 0;
+    if (z.tell > 0) { z.tell = 0; z.atkCD = Math.max(z.atkCD, CFG.zStun); }   // v0.18: el golpe le corta el amago
     // empuje: velocidad inicial fuerte que decae rápido (la distancia total es atkKnock; el cadáver solo se desliza killKnock)
     var dead = z.hp <= 0, k = CFG.knockDecay, dd = dead ? CFG.killKnock : ((opts && opts.knock !== undefined) ? opts.knock : CFG.atkKnock);
     var v0 = dd * (1 - Math.exp(-k / 60)) * 60; // suma geométrica a 60 Hz = dd px
@@ -349,11 +360,13 @@
     var p = G.player;
     if (p.hp <= 0) return false;
     if (opts && !opts.ignoreAir && (p.z || 0) > JUMP.safeZ) return false;
+    if (opts && MERCY_SRC[opts.src] && p.mercyT > 0) return false;   // v0.18: gracia tras un golpe (una mancha no te borra en un cuadro)
     if (ACH.hab) { var fd = habCall('filterHurt', G, dmg, opts, curZ || (inZvar ? zvarSrc(G) : null)); if (typeof fd === 'number' && isFinite(fd)) { if (fd <= 0) return false; dmg = fd; } }   // v0.11: escudo frontal y zombies debilitados
     var dm = difMul(); if (dm !== 1) dmg = Math.round(dmg * dm * 10) / 10;   // v0.13 (A2): dificultad (ACH.dif.dmgMul: 1 / 1.3 / 1.6)
     if (ACH.equipo && ACH.equipo.filterHurt) { var eqd = dmg; try { eqd = ACH.equipo.filterHurt(G, dmg, opts); } catch (eF) { hookWarn('equipo.filterHurt', eF); } if (typeof eqd === 'number' && isFinite(eqd)) { if (eqd <= 0) return false; dmg = eqd; } }   // v0.17: quite (invulnerable) y armadura
     var before = p.hp;
     p.hp = Math.max(0, p.hp - dmg); p.hurtT = 0.4;
+    if (dmg >= CFG.mercyMinDmg) { p.mercyT = CFG.mercyT; p.hurtT = Math.max(p.hurtT, CFG.mercyT); }
     if (opts && opts.push && opts.push.f) {
       var px = opts.push.x || 0, py = opts.push.y || 0, pl = Math.sqrt(px * px + py * py) || 1;
       var v0 = opts.push.f * (1 - Math.exp(-CFG.knockDecay / 60)) * 60;   // misma suma geométrica que el empuje de los zombies
@@ -485,6 +498,7 @@
       if (p.restT >= CFG.regenDelay) p.stamina = Math.min(CFG.staminaMax, p.stamina + CFG.staminaRegen * (mods ? mods.regen : 1) * dt);
     }
     if (p.hurtT > 0) p.hurtT -= dt;
+    if (p.mercyT > 0) p.mercyT -= dt;
 
     // Q = vista de paloma
     if (G.qCD > 0) G.qCD -= dt;
@@ -678,6 +692,7 @@
       var bs = d.speed * 1.2 * nightMul(z);
       if (moveZombie(G, z, z.bwx * bs, z.bwy * bs, dt)) z.burnDirT = 0;
       if (z.state === 'atacar') z.state = 'perseguir';
+      z.tell = 0; z.lungeTell = 0;
       return;
     }
     // v0.9: comportamiento propio (senoras.js): true = ya lo manejó este paso
@@ -688,7 +703,7 @@
     // v0.8: invisible: sueltan el objetivo y deambulan; si uno lo toca, lo descubre
     if (alive && invisible(G)) {
       if (dist(z.x, z.y, p.x, p.y) <= CFG.zAttackRange && ACH.armas && ACH.armas.breakInvis) ACH.armas.breakInvis(G, 'touch');
-      else if (z.state === 'perseguir' || z.state === 'atacar') { z.state = 'deambular'; z.wT = 0; z.lungeT = 0; }
+      else if (z.state === 'perseguir' || z.state === 'atacar') { z.state = 'deambular'; z.wT = 0; z.lungeT = 0; z.tell = 0; z.lungeTell = 0; }
     }
     var sees = alive && canSee(G, z);
     if (sees) {
@@ -709,24 +724,51 @@
     pd = dist(z.x, z.y, p.x, p.y);
 
     if (z.state === 'perseguir' || z.state === 'atacar') {
-      if (!alive) { z.state = 'deambular'; return; }
+      if (!alive) { z.state = 'deambular'; z.tell = 0; z.lungeTell = 0; return; }
+      // v0.18: amago de mordida. El zombie se planta y se marca; al cerrarse muerde solo si Alexander sigue al alcance.
+      if (z.tell > 0) {
+        z.tell -= dt; z.moving = false;
+        if (p.x < z.x - 0.5) z.flip = true; else if (p.x > z.x + 0.5) z.flip = false;
+        if (z.tell <= 0) {
+          z.tell = 0;
+          if (pd <= CFG.zAttackRange + CFG.zBiteReach) {
+            z.atkCD = CFG.zAttackCD; sfx('zombie.bite', { x: z.x, y: z.y, type: z.type });
+            hurtPlayer(G, d.dmg, { src: 'bite', from: { x: z.x, y: z.y } });
+          } else {   // mordió aire: queda abierto
+            z.atkCD = CFG.zWhiffRec; z.whiffT = CFG.zWhiffRec;
+            sfx('zombie.whiff', { x: z.x, y: z.y, type: z.type });
+          }
+        }
+        return;
+      }
+      if (z.whiffT > 0) z.whiffT -= dt;
       if (pd <= CFG.zAttackRange) {
-        if (z.state !== 'atacar') { z.state = 'atacar'; if (z.atkCD < CFG.zWindup) z.atkCD = CFG.zWindup; }
+        z.state = 'atacar'; z.lungeTell = 0;
         z.moving = false;
         if (p.x < z.x - 0.5) z.flip = true; else if (p.x > z.x + 0.5) z.flip = false;
-        if (z.atkCD <= 0) { z.atkCD = CFG.zAttackCD; sfx('zombie.bite', { x: z.x, y: z.y, type: z.type }); hurtPlayer(G, d.dmg); }
+        if (z.atkCD <= 0) {
+          z.tell = Math.max(0.12, CFG.zTell + rand(-CFG.zTellJit, CFG.zTellJit)) / Math.max(1, Math.sqrt(nightMul(z)));   // de noche amagan más rápido
+          z.tellMax = z.tell;
+          sfx('zombie.windup', { x: z.x, y: z.y, type: z.type });
+        }
         return;
       }
       if (z.state === 'atacar' && pd > CFG.zAttackRange + 4) z.state = 'perseguir';
       if (z.state === 'atacar') { z.moving = false; return; }
       if (!sees) {
         z.lostT += dt;
-        if (z.lostT >= 3) { z.state = 'investigar'; z.tx = z.lastX; z.ty = z.lastY; return; }
+        if (z.lostT >= 3) { z.state = 'investigar'; z.tx = z.lastX; z.ty = z.lastY; z.lungeTell = 0; return; }
       }
       var gx = sees ? p.x : z.lastX, gy = sees ? p.y : z.lastY;
       var dx = gx - z.x, dy = gy - z.y, l = Math.sqrt(dx * dx + dy * dy);
-      // salto: a 28 px de verlo, ×1.8 por 0.35 s y luego 1.5 s de espera
-      if (d.lunge && sees && z.lungeT <= 0 && z.lungeCD <= 0 && pd <= CFG.lungeRange) { z.lungeT = CFG.lungeDur; sfx('zombie.lunge', { x: z.x, y: z.y, type: z.type }); }
+      // salto: a 28 px de verlo se agacha lungeTell s (se ve y se oye), luego ×1.8 por 0.35 s y 1.5 s de espera
+      if (z.lungeTell > 0) {
+        z.lungeTell -= dt; z.moving = false;
+        if (dx < -0.5) z.flip = true; else if (dx > 0.5) z.flip = false;
+        if (z.lungeTell <= 0) { z.lungeTell = 0; z.lungeT = CFG.lungeDur; sfx('zombie.lunge', { x: z.x, y: z.y, type: z.type }); }
+        return;
+      }
+      if (d.lunge && sees && z.lungeT <= 0 && z.lungeCD <= 0 && pd <= CFG.lungeRange) { z.lungeTell = CFG.lungeTell; z.lungeTellMax = CFG.lungeTell; z.moving = false; return; }
       var spd = d.speed * (z.lungeT > 0 ? CFG.lungeMult : 1) * nightMul(z);
       if (l > 1) moveZombie(G, z, dx / l * spd, dy / l * spd, dt); else z.moving = false;
       return;
@@ -983,6 +1025,35 @@
       if (G.noises[i].t > 0.6) G.noises.splice(i, 1);
     }
   }
+
+  /* ---------------- v0.18: amagos visibles (COMBATE.md) ----------------
+     Sobre cada zombie que va a morder o a embestir: un «!» que se llena mientras dura el amago (amarillo → rojo al final).
+     Se dibuja en la capa de aire (encima de todo el mundo), así se lee aunque haya una mancha encima. */
+  function drawTells(ctx, G, cx, cy) {
+    var zs = G && G.zombies; if (!zs || !zs.length) return;
+    var V = (ACH.render && ACH.render.VIEW) || { w: 480, h: 270 }, blink = Math.floor((G.clock || 0) * 20) & 1;
+    for (var i = 0; i < zs.length; i++) {
+      var z = zs[i], T, f;
+      if (z.state === 'muerto') continue;
+      if (z.tell > 0) { T = z.tellMax || CFG.zTell; f = 1 - z.tell / T; }
+      else if (z.lungeTell > 0) { T = z.lungeTellMax || CFG.lungeTell; f = 1 - z.lungeTell / T; }
+      else continue;
+      var x = Math.round(z.x) - cx, y = Math.round(z.y) - cy - 29 - (z.height === 'alto' ? 3 : z.height === 'bajo' ? -3 : 0);
+      if (x < -8 || y < -12 || x > V.w + 8 || y > V.h + 12) continue;
+      var late = f > 0.62, ink = late ? (blink ? '#ffffff' : '#ff2e4d') : '#ffe500', fill = Math.round(6 * Math.min(1, f + 0.15));
+      ctx.fillStyle = '#131015';                   // contorno
+      ctx.fillRect(x - 2, y - 1, 5, 10);
+      ctx.fillStyle = 'rgba(255,255,255,0.25)';    // el palito vacío
+      ctx.fillRect(x - 1, y, 3, 6);
+      ctx.fillStyle = ink;                         // se llena de abajo hacia arriba
+      ctx.fillRect(x - 1, y + 6 - fill, 3, fill);
+      ctx.fillRect(x - 1, y + 7, 3, 1);            // el punto
+      if (z.lungeTell > 0) { ctx.fillRect(x - 4, y + 2, 2, 1); ctx.fillRect(x + 3, y + 2, 2, 1); }   // embestida: rayitas a los lados
+    }
+  }
+  var DHk = ACH.drawHooks = ACH.drawHooks || { ground: [], ysort: [], air: [], screen: [] };
+  if (!Array.isArray(DHk.air)) DHk.air = [];
+  DHk.air.push(drawTells);
 
   ACH.ent = {
     CFG: CFG, ZT: ZT, PHRASES: PHRASES, DIRV: DIRV,
