@@ -25,6 +25,10 @@
     zYieldT: 0.7,        // s que el que acaba de morder (o morder aire) cede su turno
     zFlank: 0.55,        // fuerza máxima del abanico al acercarse (componente lateral, 0 = en fila india)
     zFlankR: [22, 110],  // px entre los que se abre en abanico
+    // ---- v0.18 (iteración 3): puntería suave, contragolpe y quite a tiempo ----
+    aimCone: 65 * Math.PI / 180, aimExtra: 8, // el golpe se tuerce hacia el zombie más cercano dentro de ±65° de la mirada (alcance + 8 px)
+    counterMul: 1.5, counterStun: 0.6, counterHitstop: 0.05, // pegarle a uno que amaga, embiste o acaba de morder aire
+    dodgeRefund: 10, dodgeWin: 0.35,        // quite a tiempo: un zombie muerde aire con el quite en curso o recién terminado
     respawnEvery: 12, respawnBelow: 26,
     titinaAway: 6, qDur: 4, qCD: 15, qRange: 400,
     exhaustResume: 20,                                   // aliento mínimo para volver a correr tras agotarse
@@ -200,7 +204,8 @@
       // v0.8: guitarra que se gasta, lo que lleva en la mano y los efectos de comida y bebida (G2 pone invisT, sickT y boostT)
       guitar: { dur: 60, max: 60 }, held: null, atkW: null, invisT: 0, sickT: 0, boostT: 0, kickT: 0, throwT: 0,
       // v0.9: salto (z en px sobre el suelo), empuje y aturdimiento de golpes (ollazo, carretilla)
-      z: 0, jumpT: -1, jumpCD: 0, jumpBuf: 0, kbx: 0, kby: 0, stunT: 0, airborne: airborne
+      z: 0, jumpT: -1, jumpCD: 0, jumpBuf: 0, kbx: 0, kby: 0, stunT: 0, airborne: airborne,
+      dashT: 0, dashI: 0, dashCD: 0, mercyT: 0   // v0.18: el quite (equipo.js) y la gracia tras un golpe
     };
   }
 
@@ -249,9 +254,28 @@
     return true;
   }
 
+  // v0.18: puntería suave. El golpe va a 4 lados (el dibujo), pero el arco se tuerce hacia el zombie vivo más cercano que esté
+  // dentro de ±aimCone de la mirada y a alcance + aimExtra. Devuelve el ángulo o null (sin nadie: el arco de siempre).
+  function aimAssist(G, p, facing, range) {
+    var best = null, bs = 1e9;
+    for (var i = 0; i < G.zombies.length; i++) {
+      var z = G.zombies[i]; if (z.state === 'muerto' || z.social) continue;
+      var dx = z.x - p.x, dy = z.y - p.y, d = Math.sqrt(dx * dx + dy * dy);
+      if (d > range + CFG.aimExtra || d < 2) continue;
+      var a = Math.atan2(dy, dx), da = a - facing;
+      while (da > Math.PI) da -= 2 * Math.PI;
+      while (da < -Math.PI) da += 2 * Math.PI;
+      if (Math.abs(da) > CFG.aimCone) continue;
+      var sc = d + Math.abs(da) * 12;   // cerca y de frente pesa más
+      if (sc < bs) { bs = sc; best = a; }
+    }
+    return best;
+  }
   function swingHit(G) {
     var p = G.player, v = DIRV[p.dir], facing = Math.atan2(v[1], v[0]), w = p.atkW || curWeapon(p) || {};
     var range = w.range || CFG.atkRange, arcW = w.arc || CFG.atkArc, kind = w.kind || 'guitar';
+    if (arcW < 6) { var aim = aimAssist(G, p, facing, range); if (aim !== null) { facing = aim; v = [Math.cos(aim), Math.sin(aim)]; } }
+    p.aimAng = facing;
     var hits = 0, blocked = 0, anyKill = false, txt = w.hitText || HIT_TXT[kind], FXc = ACH.fx.FX, oh, ok;
     if (txt && FXc) { oh = FXc.hitText; ok = FXc.killText; FXc.hitText = txt[0]; FXc.killText = txt[1]; }
     try {
@@ -335,6 +359,15 @@
     var hdmg = (opts && opts.dmg !== undefined) ? opts.dmg : CFG.atkDmg;
     if (hdmg < 0.5 && z.punch3 && z.hpMax) hdmg = Math.max(hdmg, z.hpMax / 3 + 0.001);   // QA v0.8: el puñete mata skate/bici/moto/cuatro en 3
     if (zr === 'parry') hdmg *= 2;
+    // v0.18: contragolpe. Le pegas mientras amaga, se agacha para embestir o acaba de morder aire: más daño y lo aturde más
+    var counter = !opts || !opts.noCounter ? (z.tell > 0 || z.lungeTell > 0 || z.whiffT > 0) : false;
+    if (counter) {
+      hdmg *= CFG.counterMul; z.whiffT = 0;
+      G.hitstop = Math.max(G.hitstop || 0, CFG.counterHitstop);
+      if (ACH.fx && ACH.fx.text) ACH.fx.text(z.x, z.y - 34, '¡CONTRA!', '#3ad6ff');
+      sfx('hab.clang', { x: z.x, y: z.y });
+      if (G.stats) G.stats.contras = (G.stats.contras || 0) + 1;
+    }
     var dz = +difCall(isBossZ(z) ? 'bossDmgMul' : 'zDmgMul'); if (dz > 0 && dz !== 1 && isFinite(dz)) hdmg *= dz;   // v0.16 PAPAYA
     z.hp -= hdmg; z.lungeT = 0; z.lungeTell = 0;
     if (z.tell > 0) { z.tell = 0; z.atkCD = Math.max(z.atkCD, CFG.zStun); }   // v0.18: el golpe le corta el amago
@@ -349,7 +382,7 @@
       if (ACH.inv && ACH.inv.dropFor) { try { ACH.inv.dropFor(z); } catch (e) { console.warn('[ACHORADO] inv.dropFor', e); } }
       habCall('onKill', G, z, (opts && opts.src) || (opts && opts.from ? 'stone' : 'guitar'));   // v0.11: XP y sabor
     } else {
-      z.state = 'golpeado'; z.stunT = CFG.zStun;
+      z.state = 'golpeado'; z.stunT = counter ? CFG.counterStun : CFG.zStun;
     }
     return dead;
   }
@@ -494,7 +527,7 @@
     if (p.atkT >= 0) {
       var aw = p.atkW || wNow || {}, aFrame = aw.frame || CFG.atkFrame, aDur = aw.dur || CFG.atkDur;
       p.atkT += dt; p.restT = 0;
-      if (!p.atkHit && p.atkT >= aFrame) { p.atkHit = true; if (aw.kind !== 'punch') ACH.fx.swing(G, p); swingHit(G); }
+      if (!p.atkHit && p.atkT >= aFrame) { p.atkHit = true; p.aimAng = null; swingHit(G); if (aw.kind !== 'punch') ACH.fx.swing(G, p); }   // v0.18: el golpe primero, así la estela sigue a la puntería
       // paso al frente durante el cuadro activo
       if (p.atkT >= aFrame && p.atkT < aFrame * 2) {
         var lv = DIRV[p.dir], ls = CFG.lungeStep / aFrame * dt * (aw.kind === 'punch' ? 0.5 : 1);
@@ -747,6 +780,12 @@
           } else {   // mordió aire: queda abierto
             z.atkCD = CFG.zWhiffRec; z.whiffT = CFG.zWhiffRec; z.yieldT = CFG.zYieldT;
             sfx('zombie.whiff', { x: z.x, y: z.y, type: z.type });
+            // v0.18: quite a tiempo (lo esquivaste con el quite): devuelve aliento para el castigo
+            if ((p.dashT > 0 || (G.clock || 0) - (p.dashEnd || -9) <= CFG.dodgeWin) && G.clock - (p.dodgeAt || -9) > 0.3) {
+              p.dodgeAt = G.clock; p.stamina = Math.min(CFG.staminaMax, p.stamina + CFG.dodgeRefund);
+              if (ACH.fx && ACH.fx.text) ACH.fx.text(p.x, p.y - 30, '¡QUITE A TIEMPO!', '#3ad6ff');
+              if (G.stats) G.stats.quitesATiempo = (G.stats.quitesATiempo || 0) + 1;
+            }
           }
         }
         return;

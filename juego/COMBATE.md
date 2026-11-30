@@ -85,3 +85,42 @@ la carretilla, cojo vulnerable en la pausa, cantor que agrupa), señoras y jefes
 | `dodge-bot-mob-4` daño recibido | 13 | **0** |
 
 **Nota tras la iteración 2: 7,4 / 10** (enemigos 6,8 → 7,8; justicia 7,0 → 7,6; balance 6,0 → 6,8).
+
+## Iteración 3 — control y profundidad (`entities.js`, `equipo.js`, `fx.js`)
+- **Bug arreglado: el quite no salía.** `equipo.js` pedía `p.dashCD <= 0`, pero un Alexander recién hecho
+  (`makePlayer`) traía `dashCD` sin definir (`undefined <= 0` es falso): solo funcionaba si algo había llamado
+  antes a `ACH.equipo.reset()`. Ahora `makePlayer` lo inicia y la condición es `!(dashCD > 0)`.
+- **Puntería suave:** el dibujo sigue en 4 direcciones, pero el arco del golpe se tuerce hacia el zombie más
+  cercano dentro de ±65° de la mirada (alcance + 8 px). La estela sigue al golpe. No toca la escoba de 360°.
+- **¡CONTRA!:** pegarle a un zombie mientras amaga, se agacha para embestir o acaba de morder aire: daño ×1,5,
+  aturdido 0,6 s (en vez de 0,25), hitstop extra, «¡CONTRA!» y `G.stats.contras`. Leer el «!» ahora paga.
+- **¡QUITE A TIEMPO!:** si un zombie muerde aire con el quite en curso o recién terminado (0,35 s), devuelve
+  10 de aliento para castigarlo (`G.stats.quitesATiempo`).
+- **La racha del REMATE se ve:** puntitos bajo los pies (uno por guitarrazo seguido que conectó); con la racha
+  lista, el tercero parpadea. La primera vez, una pista explica el remate.
+
+| escenario | iteración 2 | iteración 3 |
+|---|---|---|
+| `fight-mob-5` guitarrazos para limpiar | 12 | **9** (7 contragolpes) |
+| `fight-mob-8` tiempo / guitarrazos | 9,6 s / 16 | **7,3 s / 14** |
+| `dodge-only-1` quites que salen / quites a tiempo | 0 / 0 (el bug) | **2 / 2**, 0 de daño |
+| `dodge-bot-mob-4` quites a tiempo | 0 | 1 |
+
+## Nota final: **7,9 / 10** (desde 6,1)
+
+| criterio | inicio | it. 1 | it. 2 | it. 3 |
+|---|---|---|---|---|
+| 1. Control del personaje | 7,0 | 7,0 | 7,0 | **8,2** (quite que funciona, puntería suave) |
+| 2. Profundidad del combate | 7,0 | 7,2 | 7,4 | **8,3** (contragolpe, quite a tiempo, racha visible) |
+| 3. Enemigos e IA | 6,5 | 6,8 | 7,8 | **7,9** |
+| 4. Justicia y lectura | 4,5 | 7,0 | 7,6 | **7,9** |
+| 5. Balance y dificultad | 5,5 | 6,0 | 6,8 | **7,0** |
+| **Total** | **6,1** | **6,8** | **7,4** | **7,9** |
+
+## Pendiente (lo que falta para pasar de 8)
+- **Balance contra jugador activo:** el caminante sigue muriendo en 2 guitarrazos y el empuje lo saca del alcance:
+  el bot simple limpia 8 caminantes sin recibir daño. Falta un enemigo común que castigue el pegar a ciegas
+  (p. ej. uno que aguante el empuje) y probar BRAVAZO de noche.
+- Los zombies de los niveles nuevos (`costaverde/`, `barranco/`, `jesusmaria/`, `pueblolibre/zombis.js`) tienen
+  golpes propios sin amago dibujado ni gracia: conviene pasarles `{src:'bite'}` y `z.tell`.
+- Animación propia del amago en los sprites (hoy es el «!» y el zombie plantado).

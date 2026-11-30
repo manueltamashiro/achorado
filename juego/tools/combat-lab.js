@@ -42,6 +42,7 @@ function scenario(opts) {
       G.zombies.push(z); zs.push(z); return z;
     }
     opts.spawn.forEach(function (s) { spawn(s.type || 'caminante', s.ang, s.r, s.loco); });
+    G.stats = G.stats || {}; var c0 = G.stats.contras || 0, q0 = G.stats.quitesATiempo || 0;
     var t = 0, lastHp = p.hp, dmgEv = [], swings = 0, whiffs = 0, dashes = 0, kills0 = G.fans, warned = 0, warnedHits = 0;
     var maxTells = 0, cov = 0, covN = 0, trace = [], finished = false, deaths0 = G.deaths, deathPoll = setInterval(function () { if (G.state === 'dead' || G.deaths > deaths0) { if (lastHp > 0) dmgEv.push({ t: t, d: lastHp }); lastHp = 0; finish(); } }, 10);
     function finish() {
@@ -56,7 +57,7 @@ function scenario(opts) {
       if (G.state === 'dead') ACH.debug.start(); p.hp = 100; G.deaths = deaths0;
       resolve({ name: opts.name, time: +t.toFixed(2), died: dead, dmg: Math.round(tot), hitsTaken: dmgEv.length, burst03: Math.round(burst),
         kills: G.fans - kills0, left: live.length, swings: swings, whiffs: whiffs,
-        whiffPct: swings ? Math.round(100 * whiffs / swings) : 0, dashes: dashes, telegraphs: warned, maxTells: maxTells, surround: covN ? +(cov / covN).toFixed(2) : undefined, trace: opts.debug ? JSON.stringify(trace) : undefined, zs: opts.debug ? G.zombies.map(function (z) { return z.state + ':' + z.atkCD.toFixed(2) + ':' + Math.round(Math.hypot(z.x - p.x, z.y - p.y)) + ':' + z.loco; }).join(' ') : undefined });
+        whiffPct: swings ? Math.round(100 * whiffs / swings) : 0, dashes: dashes, telegraphs: warned, maxTells: maxTells, counters: (G.stats.contras || 0) - c0, goodDodges: (G.stats.quitesATiempo || 0) - q0, surround: covN ? +(cov / covN).toFixed(2) : undefined, trace: opts.debug ? JSON.stringify(trace) : undefined, zs: opts.debug ? G.zombies.map(function (z) { return z.state + ':' + z.atkCD.toFixed(2) + ':' + Math.round(Math.hypot(z.x - p.x, z.y - p.y)) + ':' + z.loco; }).join(' ') : undefined });
     }
     var origUpd = E.updatePlayer, origAfter = ACH.armas && ACH.armas.afterSwing;
     if (ACH.armas) ACH.armas.afterSwing = function (G2, r) { if (r && r.kind) { swings++; if (!(r.hits > 0)) whiffs++; } return origAfter.apply(this, arguments); };
@@ -67,11 +68,14 @@ function scenario(opts) {
       if (G.deaths > deaths0) { if (lastHp > 0) dmgEv.push({ t: t, d: lastHp }); lastHp = 0; finish(); return origUpd.apply(this, arguments); }
       if (p.hp < lastHp) dmgEv.push({ t: t, d: lastHp - p.hp });
       if (finished) return origUpd.apply(this, arguments);
-      if (opts.debug && Math.floor(t * 4) !== Math.floor((t - dt) * 4)) trace.push([+t.toFixed(2), Math.round(p.x), Math.round(p.y), Math.round(p.hp), G2.state]);
+      if (opts.debug && Math.floor(t * 20) !== Math.floor((t - dt) * 20)) trace.push([+t.toFixed(2), Math.round(p.x), Math.round(p.hp), +(p.dashT || 0).toFixed(2), p.dashEnd, +(G2.clock).toFixed(2)].concat(G2.zombies.map(function (z) { return z.state[0] + (z.tell || 0).toFixed(2) + '/' + Math.round(z.x); })));
       ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyY'].forEach(function (k) { I.release(k); });
       I.release('Space');
       var live = G2.zombies.filter(function (z) { return z.state !== 'muerto'; });
-      if (opts.bot !== 'afk' && live.length && p.hp > 0) {
+      if (opts.bot === 'dodgeonly' && p.hp > 0) {   // stands still; dashes away only when a visible wind-up is about to close
+        var thr = null; live.forEach(function (z) { if (z.tell > 0 && z.tell < 0.2) thr = z; });
+        if (thr && !(p.dashCD > 0) && !(p.dashT > 0)) { I.press(thr.x > p.x ? 'KeyA' : 'KeyD'); I.press('KeyY'); dashes++; }
+      } else if (opts.bot !== 'afk' && live.length && p.hp > 0) {
         var best = null, bd = 1e9;
         live.forEach(function (z) { var d = Math.hypot(z.x - p.x, z.y - p.y); if (d < bd) { bd = d; best = z; } });
         var dx = best.x - p.x, dy = best.y - p.y;
@@ -89,7 +93,7 @@ function scenario(opts) {
           // a human on a keyboard: tap the dominant direction to turn toward the closest zombie
           p.dir = E.dirFromVec(dx, dy);
         }
-        if (bd <= 26 && p.stamina > 10) I.press('Space');
+        if (bd <= 24 && p.stamina > 10 && p.atkT < 0 && !(p.atkCD > 0)) I.press('Space');   // one tap per swing, only when it can come out
       }
       var nt = 0, near = [];
       live.forEach(function (z) { if (z.tell > 0) nt++; var dd = Math.hypot(z.x - p.x, z.y - p.y); if (dd < 40) near.push(Math.atan2(z.y - p.y, z.x - p.x)); });
@@ -120,6 +124,8 @@ const SCEN = [
   { name: 'fight-escolares-6', bot: 'fight', aware: true, maxT: 25, seed: 3, spawn: [0, 1.05, 2.1, 3.14, 4.19, 5.24].map(a => ({ type: 'escolar', ang: a, r: 80 })) },
   // a big mob of 8 for a longer fight: do they take turns and surround, or pile on?
   { name: 'fight-mob-8', bot: 'fight', aware: true, maxT: 30, seed: 21, spawn: [0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4, 2.8].map(a => ({ ang: a, r: 90 })) },
+  // one walker, a player who only dodges what the game telegraphs: every bite should miss
+  { name: 'dodge-only-1', bot: 'dodgeonly', aware: true, maxT: 6, seed: 17, spawn: [{ ang: 0, r: 30 }] },
   // a player who watches for the wind-up and dodges (only possible if the game shows one)
   { name: 'dodge-bot-mob-4', bot: 'dodge', aware: true, maxT: 25, seed: 13, spawn: [0, 1.57, 3.14, 4.71].map(a => ({ ang: a, r: 60 })) }
 ];
