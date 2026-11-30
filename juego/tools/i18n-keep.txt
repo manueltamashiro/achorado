@@ -202,3 +202,16 @@ THE MORRO SOLAR
 ¡{x} ahora te acompaña!{x}
 # personaje.js: CSS of the two-stripe colour swatch
 linear-gradient(90deg, {x} 0 50%, {x} 50% 100%)
+
+# Vía Expresa: avisos de los paneles y pintas del muro del Zanjón (letreros pintados, se quedan como en Lima)
+POLLO A LA BRASA
+CHIFA
+SE VENDE ESTE TERRENO
+TODO A S/ 5
+ANTICUCHOS
+VOTA
+¡NO AL ALZA!
+ALIANZA
+LA U
+PERÚ
+CHALACO

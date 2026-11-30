@@ -47,7 +47,7 @@
   function swing(G, p) {
     var w = p.atkW;
     if (w && w.arc >= 6) { spin(p, w.range || 26, w.dur || 0.4); return; }   // v0.9: la escoba gira 360°: estela circular de polvo
-    trails.push({ x: p.x, y: p.y - FX.trailY, dir: p.dir, t: 0 });
+    trails.push({ x: p.x, y: p.y - FX.trailY, dir: p.dir, ang: typeof p.aimAng === 'number' ? p.aimAng : null, t: 0 });   // v0.18: con puntería suave, la estela sigue al golpe
   }
 
   function burst(x, y, ang, nSpark, nSplint) {
@@ -264,7 +264,7 @@
   }
 
   function drawTrail(ctx, tr, ox, oy) {
-    var DIRV = ACH.ent.DIRV[tr.dir], CFG = ACH.ent.CFG, f = Math.atan2(DIRV[1], DIRV[0]);
+    var DIRV = ACH.ent.DIRV[tr.dir], CFG = ACH.ent.CFG, f = tr.ang !== null && tr.ang !== undefined ? tr.ang : Math.atan2(DIRV[1], DIRV[0]);
     var prog = Math.min(1, tr.t / FX.trailSweepT), a0 = f - CFG.atkArc / 2, span = CFG.atkArc * prog;
     var fade = 1 - tr.t / FX.trailT, R = FX.trailReach, cx = tr.x - ox, cy = tr.y - oy;
     ctx.globalAlpha = Math.max(0, fade);

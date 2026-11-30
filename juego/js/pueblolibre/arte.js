@@ -201,16 +201,32 @@
     R(g, 0, 0, w, top, '#a8583a'); for (var y = 0; y < top; y += 4) for (var x = (y / 4 % 2) * 3; x < w; x += 6) R(g, x, y, 5, 3, hs(seed + x, y) % 5 ? '#b8664a' : '#985032');
     R(g, 0, top - 2, w, 2, '#6a3020'); R(g, 0, top - 1, w, 1, K);
   }
-  function balcon(g, x, y, ww) {   // balcón limeño de madera con celosía
-    O(g, x, y, ww, 18, '#5a3620'); R(g, x, y, ww, 2, '#7a4a2a'); for (var bx = x + 2; bx < x + ww - 2; bx += 3) R(g, bx, y + 4, 2, 12, '#3a2414'); R(g, x - 1, y + 18, ww + 2, 2, K);
-    for (var k = x + 3; k < x + ww - 3; k += 8) { R(g, k, y + 20, 1, 3, '#5a3620'); }
+  function balcon(g, x, y, ww) {   // balcón limeño de cajón: tejadillo, celosía de madera arriba, tableros tallados abajo, ménsulas
+    R(g, x - 3, y - 4, ww + 6, 3, K); R(g, x - 2, y - 4, ww + 4, 1, '#8a5a34'); R(g, x - 2, y - 3, ww + 4, 1, '#6a4024');   // tejadillo
+    O(g, x, y, ww, 18, '#5a3620'); R(g, x, y, ww, 1, '#8a5a34');
+    for (var cy = y + 1; cy < y + 10; cy++) for (var cx = x + 1; cx < x + ww - 1; cx++) {                                 // celosía en rombos
+      var d1 = (cx - x + cy - y) % 4, d2 = (cx - x - (cy - y) + 40) % 4;
+      R(g, cx, cy, 1, 1, d1 === 0 || d2 === 0 ? '#3a2414' : '#7a4a2a');
+    }
+    for (var px = x + 4; px < x + ww - 2; px += 6) R(g, px, y + 1, 1, 16, '#2a1a10');                                    // parantes
+    R(g, x, y + 10, ww, 1, '#8a5a34');
+    for (var tx = x + 1; tx + 4 <= x + ww - 1; tx += 6) { R(g, tx, y + 12, 4, 5, '#6e4428'); R(g, tx + 1, y + 13, 2, 3, '#4a2c18'); }   // tableros
+    R(g, x - 1, y + 18, ww + 2, 2, K);
+    for (var k = x + 2; k < x + ww - 2; k += 7) { R(g, k, y + 20, 3, 1, '#5a3620'); R(g, k + 1, y + 21, 1, 2, '#5a3620'); }  // ménsulas
+  }
+  function banderaPeru(g, x, y, flip) {   // la bandera del Perú colgada de la fachada (asta inclinada, rojo · blanco · rojo)
+    var d = flip ? -1 : 1;
+    for (var i = 0; i < 8; i++) R(g, x + d * i, y - (i >> 1), 1, 1, '#3a3a40');
+    var fx = flip ? x - 17 : x + 6, fy = y - 9;
+    R(g, fx - 1, fy - 1, 13, 9, K); R(g, fx, fy, 4, 7, '#d8202c'); R(g, fx + 4, fy, 3, 7, '#f4efe6'); R(g, fx + 7, fy, 4, 7, '#d8202c');
   }
   function lotCasona(f) {
     var w = (f.c1 - f.c0 + 1) * 16, h = (f.r1 - f.r0 + 1) * 16, c = mk(w, h), g = c.getContext('2d'), face = Math.min(f.face || 5, f.r1 - f.r0 + 1), top = h - face * 16, lights = [];
     roofTejas(g, w, top, f.seed || 3);
     var col = ['#e8d8b0', '#f0c8a8', '#c8d8d0', '#e0b890', '#d8c0d8'][(f.seed || 0) % 5];
     R(g, 0, top, w, h - top, K); R(g, 1, top + 1, w - 2, h - top - 1, col); R(g, 1, top + 1, w - 2, 4, '#f6eedc'); R(g, 1, h - 12, w - 2, 11, '#7a5a40');
-    for (var x = 8; x + 20 < w; x += 34) { balcon(g, x, top + 10, 22); lights.push({ x: x + 11, y: top + 18, w: 18, h: 10, kind: 'ventana' }); }
+    for (var x = 8; x + 20 < w; x += 34) { balcon(g, x, top + 12, 22); lights.push({ x: x + 11, y: top + 20, w: 18, h: 10, kind: 'ventana' }); }
+    if (hs(f.seed || 3, 77) % 2 === 0 && w > 60) banderaPeru(g, w - 14, top + 14, true);
     O(g, (w >> 1) - 8, h - 30, 16, 29, '#5a3620'); R(g, w >> 1, h - 30, 1, 29, '#3a2414');
     if (f.name) { O(g, 8, top + 2, w - 16, 7, '#2a2a30'); sign(g, f.name, w / 2, top + 2, '#f2d480'); }
     return { canvas: c, lights: lights, face: face };
