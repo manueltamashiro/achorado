@@ -7,7 +7,7 @@ const path = require('path');
 const { chromium } = require('playwright');
 
 const root = path.join(__dirname, '..', 'dist');
-const pages = ['index.html', 'miraflores.html', 'costaverde.html', 'barranco.html', 'jesusmaria.html', 'sanfelipe.html', 'pueblolibre.html', 'loreto.html', 'cima.html',
+const pages = ['index.html', 'miraflores.html', 'costaverde.html', 'barranco.html', 'jesusmaria.html', 'sanfelipe.html', 'pueblolibre.html', 'loreto.html', 'pueblolibre.html?lang=en', 'loreto.html?lang=ja', 'cima.html',
   'index.html?lang=en', 'index.html?lang=ja'];   // v0.16: idioma.js (IDIOMAS.md)
 
 const server = http.createServer((req, res) => {
