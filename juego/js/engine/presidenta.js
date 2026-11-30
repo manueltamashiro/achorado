@@ -112,6 +112,12 @@
     lines.forEach(function (l) { toast(l.texto); });
     setTimeout(once, 30);
   }
+  // 2026-11-30: al vencerla, cinemática corta de despedida (js/cine/despedida-jefes.js, ficha 'presidenta') con el mismo diálogo
+  function farewell() {
+    var DS = ACH.despedida, done = function () { rewards(ACH.G); };
+    if (DS && typeof DS.play === 'function' && DS.FICHAS && DS.FICHAS.presidenta) { try { if (DS.play('presidenta', { lines: DLG_DEAD, onEnd: done }) !== false) return; } catch (e) { console.warn('[ACHORADO] presidenta despedida', e); } }
+    playDlg(DLG_DEAD, done);
+  }
   function encounter(G) {
     if (J.st !== 'espera') return;
     var z = J.z;
@@ -293,7 +299,7 @@
         restoreCyl(); setBoss(false);
       }
     }
-    if (J.st === 'muriendo') { J.deathT -= dt; if (J.deathT <= 0) { J.st = 'final'; playDlg(DLG_DEAD, function () { rewards(ACH.G); }); } }
+    if (J.st === 'muriendo') { J.deathT -= dt; if (J.deathT <= 0) { J.st = 'final'; farewell(); } }
     if (z && !J.dead) {
       if (J.st === 'pelea') {
         J.fightT += dt;

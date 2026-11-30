@@ -28,10 +28,40 @@
     R(g, '#d8263a', 15, 21, 3, 3); R(g, '#3a3040', 10, 30, 4, 9); R(g, '#3a3040', 16, 30, 4, 9);
     c.ax = 15; c.ay = 39; return c;
   }
+  // escalar 1,25× al vecino más cercano duplica el contorno y la luz de borde de forma despareja (se veía borrosa): se le quita el contorno
+  // a la señora, se escala solo el relleno y se le vuelve a poner un contorno limpio de 1 px (con la luz de borde fría arriba/izquierda)
+  var INKC = '#141216', RIMC = '#b8c2cc';
+  function fillOnly(src) {
+    var w = src.width, h = src.height, c = mk(w, h), g = c.getContext('2d'), id, d, x, y, i, keep;
+    g.drawImage(src, 0, 0);
+    try { id = g.getImageData(0, 0, w, h); } catch (e) { return null; }
+    d = id.data; keep = new Uint8Array(w * h);
+    function op(xx, yy) { return xx >= 0 && yy >= 0 && xx < w && yy < h && d[(yy * w + xx) * 4 + 3] > 127; }
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      i = (y * w + x) * 4; if (d[i + 3] <= 127) continue;
+      var edge = !op(x - 1, y) || !op(x + 1, y) || !op(x, y - 1) || !op(x, y + 1), lum = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+      var rim = d[i + 2] > d[i] + 8 && lum > 140;
+      keep[y * w + x] = edge && (lum < 40 || rim) ? 0 : 1;
+    }
+    for (i = 0; i < w * h; i++) if (!keep[i]) d[i * 4 + 3] = 0; else d[i * 4 + 3] = 255;
+    g.putImageData(id, 0, 0);
+    return c;
+  }
+  function reOutline(c) {
+    var w = c.width, h = c.height, g = c.getContext('2d'), id = g.getImageData(0, 0, w, h), d = id.data, add = [], x, y;
+    function op(xx, yy) { return xx >= 0 && yy >= 0 && xx < w && yy < h && d[(yy * w + xx) * 4 + 3] > 127; }
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (!op(x, y) && (op(x - 1, y) || op(x + 1, y) || op(x, y - 1) || op(x, y + 1))) add.push(x, y, (op(x + 1, y) || op(x, y + 1)) && !op(x - 1, y) && !op(x, y - 1));
+    for (var k = 0; k < add.length; k += 3) R(g, INKC, add[k], add[k + 1], 1, 1);
+    // luz de borde: el primer píxel de relleno junto al contorno de arriba
+    for (x = 0; x < w; x++) for (y = 0; y < h; y++) if (op(x, y)) { var j = (y * w + x) * 4; if (d[j] + d[j + 1] + d[j + 2] > 60 && y > 0) R(g, RIMC, x, y, 1, 1); break; }
+  }
   function scaled(src, overlay) {
     if (!src || !src.width) return placeholder();
     var w = Math.round(src.width * SC), h = Math.round(src.height * SC), c = mk(w, h), g = c.getContext('2d');
-    g.drawImage(src, 0, 0, w, h);
+    var fo = null; try { fo = fillOnly(src); } catch (e) { fo = null; }
+    g.imageSmoothingEnabled = false;
+    if (fo) { g.drawImage(fo, 0, 0, w, h); try { reOutline(c); } catch (e2) { g.clearRect(0, 0, w, h); g.drawImage(src, 0, 0, w, h); } }
+    else g.drawImage(src, 0, 0, w, h);
     var ax = src.ax === undefined ? src.width >> 1 : src.ax, ay = src.ay === undefined ? src.height - 1 : src.ay;
     c.ax = Math.round(ax * SC); c.ay = Math.round(ay * SC);
     if (overlay) dress(c, g);
