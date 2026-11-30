@@ -200,3 +200,5 @@ salpicón
 THE MORRO SOLAR
 # fragment chain, template '¡{a} ahora te acompaña! {b}' in en.js / ja.js (checked with the three real reasons)
 ¡{x} ahora te acompaña!{x}
+# personaje.js: CSS of the two-stripe colour swatch
+linear-gradient(90deg, {x} 0 50%, {x} 50% 100%)

@@ -78,6 +78,8 @@
   var scratch = null, sctx = null;
   function read(c) {
     var w = c.width, h = c.height, g = null;
+    var p0 = ACH.aspecto && ACH.aspecto.pristine(c);   // personaje (aspecto.js): los pintores leen los colores de siempre
+    if (p0 && p0.length === w * h) return new Uint32Array(p0);
     try { g = c.getContext('2d'); } catch (e) { g = null; }
     if (!g) {                                         // lienzo sin 2d (raro): se copia a uno de trabajo
       if (!scratch) { scratch = document.createElement('canvas'); sctx = scratch.getContext('2d', { willReadFrequently: true }); }
@@ -366,6 +368,8 @@
         break;
       }
     }
+    // aspecto.js: los colores que escogió el jugador para Alexander y Titina, ya con el detalle HD (antes del retro)
+    if (nc >= 3 && ACH.aspecto) { try { ACH.aspecto.hdPaint(tk); } catch (e4) { /* nada */ } }
     // F7: píxeles semitransparentes del 1× (sombras suaves, p. ej. bajo la bici) se copian tal cual: la huella HD = la 1×
     var s1 = tk.s, d1 = tk.d, W1 = tk.W;
     for (var q = 0; q < s1.length; q++) {
@@ -414,6 +418,7 @@
   }
   function tag(c, key, info) {
     if (!c || !(c.width > 0)) return c;
+    if (key && ACH.aspecto) { try { ACH.aspecto.onTag(c, key); } catch (e0) { /* nada */ } }   // personaje: Alexander y Titina se recolorean
     if (c.__hd) { if (key && c.__hd.key !== key && c.__hd.weak) { c.__hd.key = key; c.__hd.info = info || c.__hd.info; c.__hd.e = []; } return c; }
     try { Object.defineProperty(c, '__hd', { value: { key: key || '', info: info || null, e: [], bad: 0 }, writable: true, configurable: true, enumerable: false }); }
     catch (e) { c.__hd = { key: key || '', info: info || null, e: [], bad: 0 }; }

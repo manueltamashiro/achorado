@@ -22,9 +22,10 @@
     ['hud', 'hp', 'st', 'fans', 'titinaBox', 'titinaLbl', 'titinaCv', 'hint', 'toasts', 'hurt', 'dbg',
       'hpIcon', 'stIcon', 'title', 'intro', 'introText', 'pause', 'death', 'win', 'winTime', 'winFans', 'winDeaths', 'winTitle', 'winGo', 'winGallRow', 'winGall', 'winCartRow', 'winCart'].forEach(function (k) { el[k] = $(k); });
     // ícono de Titina: el primer cuadro de vuelo, escalado pixelado por CSS
-    var spr = ACH.gfx.titina(0), cv = el.titinaCv;
-    cv.width = spr.width; cv.height = spr.height;
-    var g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(spr, 0, 0);
+    var cv = el.titinaCv;
+    function titIcon() { var spr = ACH.gfx.titina(0); cv.width = spr.width; cv.height = spr.height; var g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, cv.width, cv.height); g.drawImage(spr, 0, 0); }
+    titIcon();
+    if (ACH.aspecto) ACH.aspecto.on(titIcon);   // personaje: las plumas de Titina cambian de color
     titinaIcon = cv;
     if (ACH.inv && ACH.inv.init) ACH.inv.init();   // v0.6: casillas de la mochila y de la barra rápida
     drawIcon(el.hpIcon, ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'], '#ff2e88', '#ffd0e4');   // corazón: vida

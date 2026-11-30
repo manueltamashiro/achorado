@@ -198,17 +198,30 @@
       el('p', 'ttl-kick', host, 'ESCOGE TU DIFICULTAD');
       var cards = el('div', 'ttl-cards', host), cur = 'achorado';
       modos().forEach(function (m) {
-        var b = tBtn(difName(m), m === 'achorado' ? 'recomendado' : null, function () { newGame(m); }, 'ttl-card', cards);
+        var b = tBtn(difName(m), m === 'achorado' ? 'recomendado' : null, function () { if (ACH.personaje) { T.mode = m; tGo('lookNew'); } else newGame(m); }, 'ttl-card', cards);   // PERSONAJE.md: después, el personaje
         b.setAttribute('data-mode', m); T.rows[T.rows.length - 1].mode = m;
       });
       el('p', 'ttl-ddesc', host, '');
       tBtn('◀ VOLVER', null, function () { tGo('menu'); }, 'alt ttl-back', host);
-      T.sel = Math.max(0, modos().indexOf(cur));
+      T.sel = Math.max(0, modos().indexOf(T.mode || cur));
+    } else if ((T.view === 'look' || T.view === 'lookNew') && ACH.personaje) {
+      // PERSONAJE.md: ARMA A TU ALEXANDER (personaje.js arma las filas con estos mismos botones)
+      var nuevo = T.view === 'lookNew';
+      ACH.personaje.render(host, {
+        nuevo: nuevo,
+        btn: function (label, sub, fn, cls, parent) { return tBtn(label, sub, fn, cls, parent); },
+        rowOf: function (b) { for (var i = 0; i < T.rows.length; i++) if (T.rows[i].b === b) return T.rows[i]; return null; },
+        focus: function (b) { for (var i = 0; i < T.rows.length; i++) if (T.rows[i].b === b) { tFocus(i); return; } },
+        done: function () { if (nuevo) newGame(T.mode || difGet()); else tGo('menu'); },
+        back: function () { tGo(nuevo ? 'dif' : 'menu'); }
+      });
+      T.sel = 0;
     } else {
       var inf = info();
       if (inf) tBtn('CONTINUAR', inf.label, function () { if (!call(GM, 'continuar')) { renderTitle(); } }, 'ttl-main', host, 'ttlCont');
       tBtn('PARTIDA NUEVA', null, function () { if (has()) tGo('confirm'); else tGo('dif'); }, inf ? '' : 'ttl-main', host, 'ttlNew');
       if (call(GM, 'mapReady')) keyHint(tBtn('MAPA DE LIMA', 'tecla 3', function () { call(GM, 'titleMap'); }, '', host, 'ttlMap'));
+      if (ACH.personaje) tBtn('PERSONAJE', 'cómo se ve Alexander', function () { tGo('look'); }, '', host, 'ttlLook');
       if (ACH.saltos && fnOk(ACH.saltos, 'on') && ACH.saltos.on()) tBtn('PROBAR NIVEL', 'prueba', function () { call(ACH.saltos, 'open', 'titulo'); }, 'alt', host, 'ttlSaltos');   // TEMPORAL: saltos.js (ACH.cfg.saltos)
       if (debugOn() && ACH.levels && ACH.levels.cerro) keyHint(tBtn('NIVEL 2: EL CERRO', 'tecla 2 · prueba', function () { call(GM, 'titleLevel', 'cerro'); }, 'alt', host, 'ttlLvl2'));
       langBtn(host);
@@ -236,7 +249,12 @@
     if (e.code === 'F3') { setTimeout(function () { if (titleState() && T.view === 'menu') renderTitle(); }, 60); return; }
     if (ACH.cima && fnOk(ACH.cima, 'active') && ACH.cima.active()) return;
     if (!T.rows.length) renderTitle();
-    var c = e.code || e.key, used = true, horiz = T.view !== 'menu';
+    var c = e.code || e.key, used = true, look = T.view === 'look' || T.view === 'lookNew', horiz = T.view !== 'menu' && !look;
+    if (look) {   // PERSONAJE.md: ←/→ cambian la fila de opción; en la fila de botones de abajo mueven el foco
+      var row = T.rows[T.sel];
+      if (row && row.opt && ACH.personaje && ACH.personaje.key(c, row)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+      if (!(row && row.opt)) horiz = true;
+    }
     if (!horiz && T.rows[T.sel] && T.rows[T.sel].lang && (c === 'ArrowLeft' || c === 'ArrowRight' || c === 'KeyA' || c === 'KeyD')) {   // v0.16: ←/→ en IDIOMA
       if (!e.repeat) { sfx('ui.ok'); langStep(c === 'ArrowLeft' || c === 'KeyA' ? -1 : 1); }
       e.preventDefault(); e.stopImmediatePropagation(); return;
@@ -244,7 +262,7 @@
     if (c === 'ArrowUp' || c === 'KeyW' || (horiz && (c === 'ArrowLeft' || c === 'KeyA'))) tFocus(T.sel - 1);
     else if (c === 'ArrowDown' || c === 'KeyS' || c === 'Tab' || (horiz && (c === 'ArrowRight' || c === 'KeyD'))) tFocus(T.sel + 1);
     else if (c === 'Enter' || c === 'NumpadEnter' || c === 'Space') { if (!e.repeat) { try { if (ACH.audio && ACH.audio.unlock) ACH.audio.unlock(); } catch (x) { /* nada */ } tAct(T.sel); } }
-    else if (c === 'Escape' && T.view !== 'menu') { if (!e.repeat) { sfx('ui.back'); tGo('menu'); } }
+    else if (c === 'Escape' && T.view !== 'menu') { if (!e.repeat) { sfx('ui.back'); tGo(T.view === 'lookNew' ? 'dif' : 'menu'); } }
     else used = false;
     if (used) { e.preventDefault(); e.stopImmediatePropagation(); }
   }

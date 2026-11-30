@@ -695,7 +695,10 @@ function norm(quien, cara, boca, ojos) {
 }
 function get(q, c, b, o) {
   var k = q + '|' + c + '|' + b + '|' + o, v = cache[k];
-  if (!v) v = cache[k] = (q === 'titina' ? buildT(c, b, o) : buildA(c, b, o));
+  if (!v) {
+    v = cache[k] = (q === 'titina' ? buildT(c, b, o) : buildA(c, b, o));
+    if (ACH.aspecto) { try { ACH.aspecto.retrato(v, q); } catch (e) { /* nada */ } }   // personaje (aspecto.js): piel, pelo, polo, guitarra, plumas
+  }
   return v;
 }
 var isReady = false;

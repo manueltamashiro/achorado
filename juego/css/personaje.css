@@ -1,0 +1,45 @@
+/* ACHORADO — css/personaje.css: «ARMA A TU ALEXANDER» en el título (js/engine/personaje.js, PERSONAJE.md).
+   Va después de pixel-ui.css. --u = 1 píxel lógico. El afiche del título lleva data-ttl="look" | "lookNew" mientras se arma. */
+
+/* sin el título grande ni la chuleta: la pantalla entera es del personaje */
+#title .poster[data-ttl^="look"] > .kicker, #title .poster[data-ttl^="look"] > h1, #title .poster[data-ttl^="look"] > .sub,
+#title .poster[data-ttl^="look"] > .row, #title .poster[data-ttl^="look"] > .ttl-hint { display: none !important; }
+#title .poster[data-ttl^="look"] .ttl-menu { margin-top: 0 !important; align-items: stretch; }
+
+.pj { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 4); padding: calc(var(--u) * 6) calc(var(--u) * 8);
+  background: rgba(21, 12, 28, .92); border: calc(var(--u) * 2) solid var(--pink, #ff2e88); box-shadow: calc(var(--u) * 2) calc(var(--u) * 2) 0 var(--yellow, #ffe500); }
+html.px .pj { background: none; border: calc(var(--u) * 6) solid transparent; border-image: var(--px-frame-pink) 6 fill / calc(var(--u) * 6) stretch; box-shadow: 0 calc(var(--u) * 3) 0 rgba(0, 0, 0, .5);
+  padding: calc(var(--u) * 2) calc(var(--u) * 6) calc(var(--u) * 3); gap: calc(var(--u) * 3); }
+#title .pj .pj-kick { margin: 0; font-size: calc(var(--u) * 11) !important; color: var(--yellow, #ffe500); letter-spacing: .08em; }
+html.px #title .pj .pj-kick { font-family: var(--hand); font-weight: 700; color: var(--c-yellow); text-shadow: var(--px-outline); }
+
+.pj-body { display: flex; align-items: center; gap: calc(var(--u) * 8); }
+.pj-prev { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 2); }
+.pj-prev canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+.pj-ret { width: calc(var(--u) * 64); height: calc(var(--u) * 64); background: #2a1a44; border: calc(var(--u) * 2) solid #4a2a66; }
+.pj-cv { width: calc(var(--u) * 72); height: calc(var(--u) * 72); background: linear-gradient(180deg, #3b2156 0 40%, #56296a 40% 70%, #7a3474 70% 100%); border: calc(var(--u) * 2) solid #4a2a66; }
+
+.pj-opts { display: flex; flex-direction: column; gap: calc(var(--u) * 1.5); }
+/* fila de opción: rótulo a la izquierda, ◀ muestra VALOR ▶ a la derecha */
+#title .pj .ttl-btn.pj-row { width: calc(var(--u) * 196) !important; min-width: 0; justify-content: space-between; padding: calc(var(--u) * 1) calc(var(--u) * 5) !important;
+  font-size: calc(var(--u) * 7) !important; gap: calc(var(--u) * 3); }
+#title .pj .pj-row .ttl-l { flex: none; text-align: left; }
+.pj-v { display: inline-flex; align-items: center; gap: calc(var(--u) * 2); font-style: normal; }
+.pj-ar { font-style: normal; font-size: .8em; opacity: .75; cursor: pointer; padding: 0 calc(var(--u) * 1); }
+.pj-row.f .pj-ar { opacity: 1; }
+.pj-sw { display: inline-block; width: calc(var(--u) * 7); height: calc(var(--u) * 7); border: var(--u) solid #150c1c; box-shadow: 0 0 0 var(--u) rgba(255, 244, 224, .55); }
+.pj-val { font-weight: 700; min-width: calc(var(--u) * 74); text-align: center; white-space: nowrap; }
+
+.pj-bot { flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * 3) !important; }
+#title .pj .pj-bot .ttl-btn { width: auto !important; min-width: calc(var(--u) * 52); padding: calc(var(--u) * 1) calc(var(--u) * 5) !important; font-size: calc(var(--u) * 7) !important; }
+#title .pj .pj-bot .ttl-btn.pj-go .ttl-l { font-size: calc(var(--u) * 8); }
+.pj-hint { margin: 0; font-family: var(--pixel); font-size: calc(var(--u) * 4); letter-spacing: .08em; color: #9a96a2; }
+html.px .pj-hint { color: var(--px-cream); }
+body.touch .pj-hint { display: none; }
+body.touch #title .pj .ttl-btn.pj-row { min-height: 0; }
+
+/* pantalla angosta (celular de pie / ventanas chicas): la vista previa arriba, chiquita */
+@media (max-aspect-ratio: 4/3) {
+  .pj-body { flex-direction: column; gap: calc(var(--u) * 3); }
+  .pj-prev { flex-direction: row; }
+}

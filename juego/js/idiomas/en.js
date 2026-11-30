@@ -7,6 +7,7 @@
   ACH.i18n.add('en', {
     /* ---- Idioma ---- */
     'IDIOMA': 'LANGUAGE',
+    'PERSONAJE': 'CHARACTER', 'cómo se ve Alexander': 'how Alexander looks',   // PERSONAJE.md (título)
 
     /* ---- HUD y franja de controles ---- */
     'FANS:': 'FANS:',

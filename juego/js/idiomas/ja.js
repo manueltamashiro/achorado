@@ -8,6 +8,7 @@
   ACH.i18n.add('ja', {
     /* ---- Idioma ---- */
     'IDIOMA': '言語',
+    'PERSONAJE': 'キャラクター', 'cómo se ve Alexander': 'アレクサンダーの見た目',   // PERSONAJE.md (título)
 
     /* ---- HUD y franja de controles ---- */
     'FANS:': 'ファン:',
