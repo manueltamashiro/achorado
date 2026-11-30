@@ -713,19 +713,27 @@
         cx.fillStyle = '#d8202c'; cx.fillRect(sx + cell - 7, ty - 1, 2, 5); cx.fillStyle = '#f4efe6'; cx.fillRect(sx + cell - 5, ty - 1, 2, 5); cx.fillStyle = '#d8202c'; cx.fillRect(sx + cell - 3, ty - 1, 2, 5);
       }
     }
-    // ficus, postes y paneles publicitarios encima de los techos
+    // paneles publicitarios (uno cada tanto, sin pisarse) y, en lo que queda libre, ficus y postes
+    cx.font = '6px Silkscreen, monospace';
+    var cb = 190, b0 = Math.floor(G.cam / cb), boards = [];
+    for (var bj = b0 - 1; bj < b0 + W / cb + 2; bj++) {
+      var hb = hash(bj * 4.1 + k + 13); if (hb > 0.5) continue;
+      var txt = AVISOS[(hb * 1000 | 0) % AVISOS.length], aw = Math.min(cb - 30, Math.ceil(cx.measureText(txt).width) + 12);
+      var bx0 = Math.round(bj * cb - G.cam + 10 + (hb * 60 | 0)), ay = top ? y1 - 12 : y0 + 2;
+      boards.push([bx0 - 18, bx0 + aw + 4]);
+      cx.fillStyle = '#131015'; cx.fillRect(bx0 - 1, ay - 1, aw + 2, 11); cx.fillStyle = '#ffe500'; cx.fillRect(bx0, ay, aw, 9);
+      cx.fillStyle = '#d8202c'; cx.fillRect(bx0, ay + 7, aw, 2);
+      cx.fillStyle = '#131015'; cx.textAlign = 'center'; cx.fillText(txt, bx0 + aw / 2, ay + 6); cx.textAlign = 'left';
+    }
     var c2 = 72, j0 = Math.floor(G.cam / c2);
     for (var j = j0 - 2; j < j0 + W / c2 + 2; j++) {
       var hj = hash(j * 1.7 + k + 31), px = Math.round(j * c2 - G.cam);
-      if (hj < 0.22) {        // panel publicitario sobre dos patas, de cara a la pista
-        var aw = 78, ay = top ? y1 - 12 : y0 + 2, txt = AVISOS[(hj * 1000 | 0) % AVISOS.length];
-        cx.fillStyle = '#131015'; cx.fillRect(px - 1, ay - 1, aw + 2, 11); cx.fillStyle = '#ffe500'; cx.fillRect(px, ay, aw, 9);
-        cx.fillStyle = '#d8202c'; cx.fillRect(px, ay + 7, aw, 2);
-        cx.font = '6px Silkscreen, monospace'; cx.fillStyle = '#131015'; cx.textAlign = 'center'; cx.fillText(txt, px + aw / 2, ay + 6); cx.textAlign = 'left';
-      } else if (hj < 0.5) {  // ficus visto de arriba
+      var free = boards.every(function (q) { return px + 16 < q[0] || px > q[1]; });
+      if (!free) continue;
+      if (hj < 0.4) {         // ficus visto de arriba
         var fy = top ? y0 + 4 : y0 + 5;
         cx.fillStyle = '#131015'; cx.fillRect(px - 1, fy - 1, 16, 14); cx.fillStyle = '#2f5a2a'; cx.fillRect(px, fy, 14, 12); cx.fillStyle = '#4a8a3a'; cx.fillRect(px + 2, fy + 1, 7, 5);
-      } else if (hj < 0.62) { // poste de luz
+      } else if (hj < 0.55) { // poste de luz
         var py = top ? y1 - 4 : y0 + 1; cx.fillStyle = '#6b6570'; cx.fillRect(px, py, 3, 3); cx.fillStyle = '#fff3b0'; cx.fillRect(px + 1, py + 1, 1, 1);
       }
     }
