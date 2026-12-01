@@ -19,6 +19,18 @@
     'Q Titina': 'Q Titina',
     'E agarrar': 'E grab',
     'F lanzar': 'F throw',
+    // aviso flotante sobre lo que se agarra / lanza / patea (armas.js, tirables.js): 'E agarrar ' + nombre
+    'E agarrar {a}': 'E grab {a}',
+    'F lanzar {a}': 'F throw {a}',
+    'F mantener: tirar {a}': 'Hold F: throw {a}',
+    'F patear {a}': 'F kick {a}',
+    'E agarra la {a} · mantén F y suelta para tirarla': 'E grab the {a} · hold F and release to throw it',
+    'E agarra el {a} · mantén F y suelta para tirarlo': 'E grab the {a} · hold F and release to throw it',
+    // nombres que arman los niveles para ese aviso (inflables.js, juguetes.js)
+    'espada inflable': 'balloon sword',
+    'guante inflable': 'inflatable glove',
+    'barra verde': 'green glow stick', 'barra rosado': 'pink glow stick', 'barra amarillo': 'yellow glow stick', 'barra celeste': 'sky-blue glow stick',
+    'verde': 'green', 'rosado': 'pink', 'amarillo': 'yellow', 'celeste': 'sky-blue',
     'I mochila': 'I backpack',
     'L recetario': 'L recipes',
     'H mi cuarto': 'H my room',

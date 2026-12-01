@@ -20,6 +20,18 @@
     'Q Titina': 'Q ティティナ',
     'E agarrar': 'E つかむ',
     'F lanzar': 'F 投げる',
+    // aviso flotante sobre lo que se agarra / lanza / patea (armas.js, tirables.js): 'E agarrar ' + nombre
+    'E agarrar {a}': 'E {a}をつかむ',
+    'F lanzar {a}': 'F {a}を投げる',
+    'F mantener: tirar {a}': 'F長押し：{a}を投げる',
+    'F patear {a}': 'F {a}をキック',
+    'E agarra la {a} · mantén F y suelta para tirarla': 'E {a}をつかむ · Fを長押しして離すと投げる',
+    'E agarra el {a} · mantén F y suelta para tirarlo': 'E {a}をつかむ · Fを長押しして離すと投げる',
+    // nombres que arman los niveles para ese aviso (inflables.js, juguetes.js)
+    'espada inflable': '風船ソード',
+    'guante inflable': 'ビニールのグローブ',
+    'barra verde': '緑のケミライト', 'barra rosado': 'ピンクのケミライト', 'barra amarillo': '黄のケミライト', 'barra celeste': '水色のケミライト',
+    'verde': '緑', 'rosado': 'ピンク', 'amarillo': '黄', 'celeste': '水色',
     'I mochila': 'I リュック',
     'L recetario': 'L レシピ',
     'H mi cuarto': 'H 自分の部屋',
