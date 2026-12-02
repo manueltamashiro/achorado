@@ -510,7 +510,7 @@
   var LU = new Float32Array(NL * 4), LC = new Float32Array(NL * 3), AMB = [1, 1, 1];
   function lightsFor(G) {
     var R = ACH.render.iso, nt = R.nightT(), N = ACH.noche, na = (N && N.CFG && N.CFG.nightAmbient) || [70, 82, 124];
-    var day = [1, 1, 1], nightA = [na[0] / 255 * 1.25, na[1] / 255 * 1.2, na[2] / 255 * 1.1];
+    var day = [1, 1, 1], nightA = [na[0] / 255 * 0.92, na[1] / 255 * 0.92, na[2] / 255 * 0.9];
     AMB = [day[0] + (nightA[0] - day[0]) * nt, day[1] + (nightA[1] - day[1]) * nt, day[2] + (nightA[2] - day[2]) * nt];
     var L = R.lights() || [], pick = [], i, t = G.clock || 0;
     for (i = 0; i < L.length; i++) {
@@ -538,7 +538,8 @@
     if (U.u_amb) gl.uniform3f(U.u_amb, AMB[0], AMB[1], AMB[2]);
     if (U.u_L) gl.uniform4fv(U.u_L, LU);
     if (U.u_LC) gl.uniform3fv(U.u_LC, LC);
-    if (U.u_fogCol) gl.uniform3f(U.u_fogCol, P.fogCol[0], P.fogCol[1], P.fogCol[2]);
+    var fk = 1 - 0.45 * ACH.render.iso.nightT();   // de noche la niebla también se oscurece
+    if (U.u_fogCol) gl.uniform3f(U.u_fogCol, P.fogCol[0] * fk, P.fogCol[1] * fk, P.fogCol[2] * fk);
     if (U.u_fog) gl.uniform3f(U.u_fog, P.fogNear * C.zoom, P.fogFar * C.zoom, 1);
     if (U.u_target) gl.uniform2f(U.u_target, C.tx, C.ty);
   }
