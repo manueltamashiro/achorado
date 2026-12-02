@@ -253,6 +253,10 @@
     if (look) {   // PERSONAJE.md: ←/→ cambian la fila de opción; en la fila de botones de abajo mueven el foco
       var row = T.rows[T.sel];
       if (row && row.opt && ACH.personaje && ACH.personaje.key(c, row)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+      if (row && row.opt && (c === 'Enter' || c === 'NumpadEnter') && !e.repeat) {   // v0.19: ENTER en una fila de opción salta a ¡A LA CALLE! / LISTO (antes ciclaba la opción)
+        for (var gi = 0; gi < T.rows.length; gi++) if (T.rows[gi].b.classList.contains('pj-go')) { sfx('ui.move'); tFocus(gi); break; }
+        e.preventDefault(); e.stopImmediatePropagation(); return;
+      }
       if (!(row && row.opt)) horiz = true;
     }
     if (!horiz && T.rows[T.sel] && T.rows[T.sel].lang && (c === 'ArrowLeft' || c === 'ArrowRight' || c === 'KeyA' || c === 'KeyD')) {   // v0.16: ←/→ en IDIOMA

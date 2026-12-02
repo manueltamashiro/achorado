@@ -553,3 +553,13 @@ body.touch.opt-txtbig .tuto { font-size: 17px; }
 body.touch[data-tcmode="menu"] #tcRec, body.touch[data-tcmode="menu"] #tcCasa { display: none; }
 body.touch #win .poster .go, body.touch #win .lvlbtn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 6px 16px; }
 body.touch .habback, body.touch .habrefund { min-height: 44px !important; min-width: 120px; font-size: 13px !important; }
+
+/* v0.19 (REVISION-JUEGO.md, it. 1): pantalla de muerte con lo que se cayó y un consejo */
+#death { flex-direction: column; }
+.death-sub { max-width: min(92vw, 720px); margin-top: calc(var(--u, 4px) * 4); text-align: center; font-family: var(--hand); line-height: 1.3; }
+.death-sub p { margin: calc(var(--u, 4px) * 1.5) 0; }
+.death-lost { color: #ffe500; font-size: clamp(14px, 2.4vw, 22px); text-shadow: 0 2px 0 #131015; }
+.death-tip { color: #fff3d6; font-size: clamp(13px, 2vw, 19px); background: rgba(19, 16, 21, .78); border: 2px solid #ff2e88; padding: calc(var(--u, 4px) * 2) calc(var(--u, 4px) * 3); }
+.death-tip::before { content: "CONSEJO · "; color: #1fe07a; font-family: var(--pixel); font-size: .8em; }
+/* v0.19 (it. 1): en el celu la pista va arriba, bajo la fila de botones, y ya no tapa QUITE / SALTAR */
+body.touch .tuto { bottom: auto; top: calc(env(safe-area-inset-top) + 66px); }

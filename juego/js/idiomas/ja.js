@@ -364,6 +364,19 @@
     'Deseo del Puente de los Suspiros': 'ため息橋の願いごと',
     'ENTER para empezar de nuevo': 'ENTERで最初から',
     'ENTER para jugar de nuevo': 'ENTERでもう一度',
-    'ENTER — BAJAR AL MALECÓN': 'ENTER — 遊歩道へ下りる'
+    'ENTER — BAJAR AL MALECÓN': 'ENTER — 遊歩道へ下りる',
+    /* ---- v0.19 (REVISION-JUEGO.md) ---- */
+    'ESC pausa · todos los controles': "ESC ポーズ・すべての操作",
+    'todos los controles': "すべての操作",
+    'ENTER listo': "ENTER 決定",
+    'SE TE CAYÓ: {a}': "落とした物: {a}",
+    'Cuando sale el «!» sobre un zombi, va a morder: aléjate o pégale primero (¡CONTRA!).': "ゾンビの上に「!」が出たら噛みつく合図：離れるか先に叩け（カウンター！）。",
+    'Y = quite: pasas entre los dientes sin que te toquen.': "Y＝かわし：歯のあいだを無傷ですり抜ける。",
+    'Tres guitarrazos seguidos que conectan = REMATE. Mira los puntitos bajo tus pies.': "ギター打ちを3回続けて当てると＝トドメ。足元の点を見よう。",
+    'Correr hace bulla y trae a la mancha. Caminando pasas piola.': "走ると音で群れが寄ってくる。歩けば気づかれにくい。",
+    'Los que esperan su turno rondan: pégale al que amaga, no al que ronda.': "順番待ちのゾンビは周りを回る：回っている奴より、構えている奴を叩け。",
+    'Con poca vida y el sabor lleno, G toca El Último Rasgueo.': "体力が少なく味ゲージが満タンなら、Gで「最後のかき鳴らし」。",
+    'Arma casco y chaleco en la mesa de tu cuarto (H): aguantan golpes por ti.': "部屋（H）の作業台でヘルメットとベストを作ろう：攻撃を肩代わりしてくれる。",
+    'Come algo de la mochila (1-4) antes de meterte a la mancha.': "群れに突っ込む前に、リュック（1-4）の食べ物を食べよう。"
   });
 })();

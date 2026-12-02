@@ -34,7 +34,7 @@
   }
 
   /* ---- v0.8: guitarra (ícono de 4 estados + barrita de durabilidad) (las cuentas atrás de subidón, invisible y empacho las pone inventario.js) ---- */
-  var GT_COL = ['#1fe07a', '#ffe500', '#ff3b3b', '#5a5662'];
+  var GT_COL = ['#e0913a', '#ffe500', '#ff3b3b', '#5a5662'];   // v0.19: sana = color madera (antes verde, igual que el aliento)
   function buildGuitarRow() {
     var hud = el.hud; if (!hud || el.gtRow) return;
     var row = document.createElement('div');

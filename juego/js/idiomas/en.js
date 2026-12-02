@@ -363,6 +363,19 @@
     'Deseo del Puente de los Suspiros': 'Wish on the Bridge of Sighs',
     'ENTER para empezar de nuevo': 'ENTER to start over',
     'ENTER para jugar de nuevo': 'ENTER to play again',
-    'ENTER — BAJAR AL MALECÓN': 'ENTER — DOWN TO THE BOARDWALK'
+    'ENTER — BAJAR AL MALECÓN': 'ENTER — DOWN TO THE BOARDWALK',
+    /* ---- v0.19 (REVISION-JUEGO.md) ---- */
+    'ESC pausa · todos los controles': "ESC pause · all controls",
+    'todos los controles': "all controls",
+    'ENTER listo': "ENTER done",
+    'SE TE CAYÓ: {a}': "YOU DROPPED: {a}",
+    'Cuando sale el «!» sobre un zombi, va a morder: aléjate o pégale primero (¡CONTRA!).': "When a «!» pops over a zombie it is about to bite: back off or hit it first (COUNTER!).",
+    'Y = quite: pasas entre los dientes sin que te toquen.': "Y = dodge: you slip between the teeth untouched.",
+    'Tres guitarrazos seguidos que conectan = REMATE. Mira los puntitos bajo tus pies.': "Three guitar smashes in a row that land = FINISHER. Watch the dots under your feet.",
+    'Correr hace bulla y trae a la mancha. Caminando pasas piola.': "Running is noisy and draws the mob. Walk and you slip by unnoticed.",
+    'Los que esperan su turno rondan: pégale al que amaga, no al que ronda.': "The ones waiting their turn circle you: hit the one winding up, not the one circling.",
+    'Con poca vida y el sabor lleno, G toca El Último Rasgueo.': "Low on health with full flavor? G plays The Last Strum.",
+    'Arma casco y chaleco en la mesa de tu cuarto (H): aguantan golpes por ti.': "Craft a helmet and vest at the workbench in your room (H): they take hits for you.",
+    'Come algo de la mochila (1-4) antes de meterte a la mancha.': "Eat something from your backpack (1-4) before wading into the mob."
   });
 })();
