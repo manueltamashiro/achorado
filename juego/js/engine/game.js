@@ -230,6 +230,7 @@
     if (ACH.nivel && ACH.nivel.reset) ACH.nivel.reset(G);
     tryCall(ACH.gambetta, 'reset', G);   // v0.13 T2 (GB): sobrevivientes, Don Lucho, El Chofer y la calamina (solo en la Gambetta)
     if (keep) restoreState(keep);
+    G.fans0 = G.fans; G.calorLv = 0;   // v0.19 it. 5: el calor del nivel (ACH.dif.calor) cuenta desde aquí
     snapCamera();
   }
 

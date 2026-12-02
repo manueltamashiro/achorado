@@ -21,7 +21,11 @@ function scenario(opts) {
     var G = ACH.G, E = ACH.ent, I = ACH.input, W = ACH.world;
     var seed = opts.seed || 1;
     Math.random = function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-    try { ACH.dif.set('achorado'); } catch (e) { /* sin dificultad */ }
+    try { ACH.dif.set(opts.dif || 'achorado'); } catch (e) { /* sin dificultad */ }
+    // v0.19 it. 5: opts.night = noche cerrada (zombis al doble persiguiendo, amagos más cortos, +1 mordedor a la vez)
+    try { if (ACH.noche) ACH.noche.force(!!opts.night); } catch (e) { /* sin noche */ }
+    // it. 5: el calor del nivel queda fijo (opts.calor, 0 por defecto) para que el orden de los escenarios no cambie nada
+    var origCalor = ACH.dif && ACH.dif.calor; if (origCalor) ACH.dif.calor = function () { return opts.calor || 0; };
     try { ACH.debug.hab({ pista: true, jefaPremio: true }); } catch (e) { /* sin habilidades */ }
     var closer = setInterval(function () { try { if (ACH.dialogo && ACH.dialogo.active && ACH.dialogo.active()) ACH.dialogo.close(); } catch (e) { /* nada */ } }, 50);
     G.safeT = 0; G.hitstop = 0;
@@ -56,6 +60,7 @@ function scenario(opts) {
       var tot = dmgEv.reduce(function (s, a) { return s + a.d; }, 0);
       var dead = G.deaths > deaths0;
       if (G.state === 'dead') ACH.debug.start(); p.hp = 100; G.deaths = deaths0;
+      try { if (opts.night && ACH.noche) ACH.noche.force(false); ACH.dif.set('achorado'); if (origCalor) ACH.dif.calor = origCalor; } catch (e) { /* nada */ }
       resolve({ name: opts.name, time: +t.toFixed(2), died: dead, dmg: Math.round(tot), hitsTaken: dmgEv.length, burst03: Math.round(burst),
         kills: G.fans - kills0, left: live.length, swings: swings, whiffs: whiffs,
         whiffPct: swings ? Math.round(100 * whiffs / swings) : 0, dashes: dashes, telegraphs: warned, maxTells: maxTells, counters: (G.stats.contras || 0) - c0, goodDodges: (G.stats.quitesATiempo || 0) - q0, surround: covN ? +(cov / covN).toFixed(2) : undefined, trace: opts.debug ? JSON.stringify(trace) : undefined, zs: opts.debug ? G.zombies.map(function (z) { return z.state + ':' + z.atkCD.toFixed(2) + ':' + Math.round(Math.hypot(z.x - p.x, z.y - p.y)) + ':' + z.loco; }).join(' ') : undefined });
@@ -65,7 +70,7 @@ function scenario(opts) {
     E.updatePlayer = function (G2, dt) {
       t += dt;
       G2.respawnT = -1e9;
-      if (ACH.noche) { try { ACH.noche.t = 0; } catch (e) { /* nada */ } }
+      if (ACH.noche && !opts.night) { try { ACH.noche.t = 0; } catch (e) { /* nada */ } }
       if (G.deaths > deaths0) { if (lastHp > 0) dmgEv.push({ t: t, d: lastHp }); lastHp = 0; finish(); return origUpd.apply(this, arguments); }
       if (p.hp < lastHp) dmgEv.push({ t: t, d: lastHp - p.hp });
       if (finished) return origUpd.apply(this, arguments);
@@ -144,7 +149,11 @@ const SCEN = [
   // v0.19 (REVISION-JUEGO.md, it. 3): the sturdy «macizo» walker punishes blind mashing and pays the player who reads the «!»
   { name: 'mash-macizos-4', bot: 'fight', aware: true, maxT: 30, seed: 31, spawn: [0, 1.57, 3.14, 4.71].map(a => ({ ang: a, r: 60, macizo: true })) },
   { name: 'reader-macizos-4', bot: 'reader', aware: true, maxT: 30, seed: 31, spawn: [0, 1.57, 3.14, 4.71].map(a => ({ ang: a, r: 60, macizo: true })) },
-  { name: 'fight-mob-8-mix', bot: 'fight', aware: true, mix: true, maxT: 30, seed: 21, spawn: [0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4, 2.8].map(a => ({ ang: a, r: 90 })) }
+  { name: 'fight-mob-8-mix', bot: 'fight', aware: true, mix: true, calor: 0.5, maxT: 30, seed: 21, spawn: [0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4, 2.8].map(a => ({ ang: a, r: 90 })) },
+  // v0.19 it. 5: lo más duro del juego (BRAVAZO de noche): ¿leer el «!» todavía alcanza?
+  { name: 'bravazo-night-fight-6', bot: 'fight', aware: true, mix: true, calor: 1, dif: 'bravazo', night: true, maxT: 30, seed: 41, spawn: [0, 1.05, 2.1, 3.14, 4.19, 5.24].map(a => ({ ang: a, r: 80 })) },
+  { name: 'bravazo-night-reader-6', bot: 'reader', aware: true, mix: true, calor: 1, dif: 'bravazo', night: true, maxT: 40, seed: 41, spawn: [0, 1.05, 2.1, 3.14, 4.19, 5.24].map(a => ({ ang: a, r: 80 })) },
+  { name: 'bravazo-night-reader-3m', bot: 'reader', aware: true, dif: 'bravazo', night: true, maxT: 40, seed: 43, spawn: [0, 2.1, 4.19].map(a => ({ ang: a, r: 80, macizo: true })) }
 ];
 
 server.listen(0, async () => {
@@ -158,7 +167,8 @@ server.listen(0, async () => {
   await page.evaluate(() => { ACH.debug.start(); });
   await page.waitForTimeout(800);
   const out = [];
-  for (const s of SCEN) {
+  const only = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7);   // --only=bravazo → solo esos escenarios
+  for (const s of SCEN.filter(x => !only || x.name.includes(only))) {
     const r = await page.evaluate(scenario, s);
     out.push(r);
   }

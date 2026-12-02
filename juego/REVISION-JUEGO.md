@@ -108,6 +108,24 @@ pantalla de personaje, la muralla de teclas, morir sin entender por qué y un cr
 - **HUD más liviano al empezar**: en la compu, la barra rápida vacía no ocupa lugar. Aparece con el primer objeto que se
   pone ahí solo.
 
+## Iteración 5: dificultad dentro del nivel
+- **El CALOR del nivel** (`dificultad.js` → `ACH.dif.calor/rampa`, `entities.js`): va de 0 a 1 con los zombis que tumbas en
+  el nivel (36) o con el tiempo que llevas en él (10 min), lo que llegue antes. Con el nivel encendido, los zombis reaparecen
+  hasta un 40 % más seguido, el tope de la población sube un 25 % y los macizos pasan de ×0,6 a ×1,4 (en Achorado, del 9 % al
+  21 %). Pesa ×0,6 en Tranqui, ×1,2 en Bravazo y nada en Papaya.
+- **Se avisa**: a la mitad suena el golpe de la mancha y sale «¡La mancha se está calentando! Ahora reaparecen más seguido y
+  salen más macizos.». Al llenarse sale «¡Se armó la mancha completa! Ya no se enfría: lee el «!» y contragolpea.».
+- **BRAVAZO de noche, probado** (`combat-lab.js`, con `dif`, `night` y `calor` por escenario y `--only=`): pegar sin parar a 6
+  zombis te mata en 8 s; el bot lector sale sin daño (8 contragolpes). Es duro, pero se lee: no hay ráfagas injustas (el
+  máximo es 16 en 0,3 s, una sola mordida).
+
+| escenario | resultado |
+|---|---|
+| `bravazo-night-fight-6` (pegar a ciegas, noche, calor 1) | **muere a los 8 s** (7 mordidas, 3 tumbados) |
+| `bravazo-night-reader-6` (leer el «!», noche, calor 1) | **0 de daño** en 40 s, 8 contragolpes |
+| `bravazo-night-reader-3m` (3 macizos de noche) | **0 de daño**, 4 contragolpes (lento: el bot no remata) |
+| `fight-mob-8-mix` con calor 0,5 | 39 de daño (antes, sin calor: 26) |
+
 ## Cómo se verificó
 - `for s in build*.sh; do sh "$s"; done` → `node tools/smoke-test.js` (las 14 cargas sin errores de JS) →
   `node tools/i18n-check.js` (0 sin traducir: todos los textos nuevos están en `en.js` / `ja.js`).
@@ -116,8 +134,6 @@ pantalla de personaje, la muralla de teclas, morir sin entender por qué y un cr
   4 direcciones y victoria.
 
 ## Lo que queda para pasar de 8
-- **Dificultad (7,6):** la curva dentro de cada nivel sigue plana: los macizos y la densidad no suben a medida que avanzas.
-  Falta probar BRAVAZO de noche con el bot lector.
 - **Interfaz:** «PROBAR NIVEL · prueba» sigue en el menú del título (`ACH.cfg.saltos`, temporal). Para quien juega por
   primera vez parece una opción a medio hacer.
 - **Crafteo:** la mochila (L) y la mesa siguen siendo dos pantallas con estilos distintos. La mochila arma con lo de la

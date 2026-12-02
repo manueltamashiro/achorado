@@ -409,6 +409,9 @@
     'Estilo': "スタイル",
     'NOVATO': "新人",
     'CAUSA': "ダチ",
-    'BRAVO': "強者"
+    'BRAVO': "強者",
+    /* ---- v0.19 (REVISION-JUEGO.md) ---- */
+    '¡La mancha se está calentando! Ahora reaparecen más seguido y salen más macizos.': "群れが熱くなってきた！ 復活が早くなり、ヘルメットの奴も増えるぞ。",
+    '¡Se armó la mancha completa! Ya no se enfría: lee el «!» y contragolpea.': "群れが全開だ！ もう冷めない。「！」を読んでカウンターしろ。"
   });
 })();

@@ -170,6 +170,16 @@
   function habCall(fn, a, b, c, d) { var H = ACH.hab; if (H && typeof H[fn] === 'function') { try { return H[fn](a, b, c, d); } catch (e) { hookWarn('hab.' + fn, e); } } return undefined; }
   // v0.13 (A2): dificultad. Sin dificultad.js todo queda como antes.
   function difCall(fn, a) { var D = ACH.dif; if (D && typeof D[fn] === 'function') { try { return D[fn](a); } catch (e) { hookWarn('dif.' + fn, e); } } return undefined; }
+  // v0.19 it. 5: calor del nivel × peso de la dificultad (0 = recién llegas o Papaya; 1,2 = Bravazo con el nivel encendido)
+  function heat() { var c = +difCall('calor', ACH.G), r = +difCall('rampa'); if (!(c > 0)) return 0; if (!(r >= 0)) r = 1; return c * r; }
+  var CALOR_MSG = ['', '¡La mancha se está calentando! Ahora reaparecen más seguido y salen más macizos.',
+    '¡Se armó la mancha completa! Ya no se enfría: lee el «!» y contragolpea.'];
+  function calorStage(G) {
+    if (!(+difCall('rampa') > 0)) return;
+    var c = +difCall('calor', G) || 0, st = c >= 1 ? 2 : c >= 0.5 ? 1 : 0;
+    if (G.calorLv === undefined) G.calorLv = st;
+    if (st > G.calorLv) { G.calorLv = st; if (ACH.hud && ACH.hud.toast) ACH.hud.toast(CALOR_MSG[st]); stinger('horde'); }
+  }
   function difMul() { var m = +difCall('dmgMul'); return m > 0 && isFinite(m) ? m : 1; }
   function isBossZ(z) { return !!(z && (z.boss || z.jefe || z.dronBoss || z.presi)); }
   function difHp(z) {   // +vida de Bravazo, una sola vez y en el primer paso (otros módulos fijan z.hp justo después de makeZombie)
@@ -627,6 +637,7 @@
     // casi no los mueve y el golpe común apenas los aturde. Castigan pegar a ciegas: hay que leer el «!» y contragolpear (¡CONTRA!).
     if (z.type === 'caminante' && (!z.loco || z.loco === 'camina') && !(opts && opts.noMacizo)) {
       var mc = +difCall('macizoChance'); if (!(mc >= 0)) mc = 0.15;
+      mc = Math.min(0.4, mc * (0.6 + 0.8 * heat()));   // it. 5: al empezar el nivel hay menos macizos; al final, más
       if ((opts && opts.macizo) || rng() < mc) z.macizo = true;   // la vida extra se suma en el primer paso (difHp)
     }
     var zb = zbehOf(z);
@@ -924,12 +935,14 @@
   // Cada 12 s, si hay menos de 26 vivos: un caminante en vereda o callejón, lejos y fuera de cámara.
   function updateRespawn(G, dt) {
     G.respawnT += dt;
+    calorStage(G);
     var pm = +difCall('popMul'); if (!(pm > 0 && pm <= 1)) pm = 1;   // v0.16 PAPAYA: reaparecen menos y más despacio
-    if (G.respawnT < CFG.respawnEvery / pm) return;
+    var hm = 1 + 0.6 * heat();   // it. 5: con el nivel encendido, hasta ~40 % menos de espera y +25 % de tope
+    if (G.respawnT < CFG.respawnEvery / pm / hm) return;
     G.respawnT = 0;
     var alive = 0;
     for (var i = 0; i < G.zombies.length; i++) if (G.zombies[i].state !== 'muerto') alive++;
-    if (alive >= Math.round(CFG.respawnBelow * pm)) return;
+    if (alive >= Math.round(CFG.respawnBelow * pm * (1 + (hm - 1) * 0.42))) return;
     var W = ACH.world, p = G.player, cam = G.cam, V = ACH.render.VIEW;
     for (var tries = 0; tries < 60; tries++) {
       var c = Math.floor(Math.random() * W.COLS), r = 3 + Math.floor(Math.random() * (W.ROWS - 3));

@@ -408,6 +408,9 @@
     'Estilo': "Style",
     'NOVATO': "ROOKIE",
     'CAUSA': "PAL",
-    'BRAVO': "TOUGH"
+    'BRAVO': "TOUGH",
+    /* ---- v0.19 (REVISION-JUEGO.md) ---- */
+    '¡La mancha se está calentando! Ahora reaparecen más seguido y salen más macizos.': "The mob is heating up! They come back faster now, and more hard-hats show up.",
+    '¡Se armó la mancha completa! Ya no se enfría: lee el «!» y contragolpea.': "The whole mob is out! It won't cool down now: read the «!» and counter."
   });
 })();
