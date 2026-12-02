@@ -70,7 +70,9 @@
   function G0() { return ACH.G || null; }
   function mainPage() { return !(ACH.nivel && ACH.nivel.id); }
   function levelOk() { var W = ACH.world; return !!(W && W.id === 'gambetta' && mainPage() && ACH.render && ACH.render.fp); }
-  function active() { return S.on && levelOk(); }
+  // la vista 3D isométrica (iso3d.js, ISO3D.md) y esta no van juntas: si la 3D está prendida, manda ella
+  function isoOn() { try { return !!(ACH.iso3d && ACH.iso3d.on && ACH.iso3d.on()); } catch (e) { return false; } }
+  function active() { return S.on && levelOk() && !isoOn(); }
   function dlgOn() { try { return !!(ACH.dialogo && ACH.dialogo.active && ACH.dialogo.active()); } catch (e) { return false; } }
   // ventanas con mouse: mochila / tienda / recetario (inv.isOpen), árbol de melodías, mesa de trabajo → el mouse se suelta
   function invOpen() {
@@ -84,8 +86,9 @@
   function canLook() { var G = G0(); return !!(G && (G.state === 'playing' || G.state === 'intro') && !invOpen()); }
   function hud(msg) { try { if (ACH.hud && ACH.hud.toast) ACH.hud.toast(msg); } catch (e) { /* nada */ } }
 
-  function set(b) {
+  function set(b, quiet) {
     b = !!b;
+    if (b) { try { if (ACH.iso3d && ACH.iso3d.want && ACH.iso3d.want()) ACH.iso3d.set(false); } catch (e) { /* nada */ } }
     var was = active();
     S.on = b; lsSet(KEY, b ? '1p' : 'arriba');
     var G = G0(), p = G && G.player;
@@ -94,6 +97,7 @@
     if (!b) releaseLock();
     syncPostfx();
     document.body && document.body.classList.toggle('vista-1p', active());
+    if (quiet) { syncHint(); return S.on; }
     if (active() !== was) {
       if (active()) hud(touchOn() ? 'VISTA EN PRIMERA PERSONA · joystick: avanzar y girar' : 'VISTA EN PRIMERA PERSONA · clic: capturar el mouse · J: volver');
       else if (b && !levelOk()) hud('La primera persona es solo para la Gambetta, causa.');
@@ -102,7 +106,7 @@
     syncHint();
     return S.on;
   }
-  function toggle() { return set(!S.on); }
+  function toggle() { return set(!active()); }   // si la 3D isométrica manda, J igual pasa a primera persona
   function yawFromDir(d) { return d === 'left' ? Math.PI : d === 'up' ? -Math.PI / 2 : d === 'down' ? Math.PI / 2 : 0; }
   function touchOn() { return !!(ACH.touch && ACH.touch.on); }
 
@@ -1532,6 +1536,7 @@
   /* ---------------- Instalar ---------------- */
   function install() {
     wrapInput(); wrapFx();
+    if (S.on && /[?&]vista=(1p|1|fp|primera)\b/i.test(location.search || '')) { try { if (ACH.iso3d && ACH.iso3d.want && ACH.iso3d.want() && !/[?&]iso=/.test(location.search || '')) ACH.iso3d.set(false); } catch (e) { /* nada */ } }
     if (ACH.levelHooks) ACH.levelHooks.push(function (id) {
       B = null;
       var G = G0(); if (G && G.player) { if (active()) { S.yaw = yawFromDir(G.player.dir); G.player.fpYaw = S.yaw; } else delete G.player.fpYaw; }
@@ -1548,7 +1553,7 @@
   window.addEventListener('load', function () { wrapInput(); wrapFx(); syncPostfx(); });
 
   function stats() { return { on: S.on, active: active(), yaw: +(S.yaw / DEG).toFixed(1), pitch: +S.pitch.toFixed(1), q: STAT.q, ms: +STAT.ms.toFixed(2), msAvg: +STAT.msAvg.toFixed(2), bills: STAT.bills, scratch: STAT.scr, locked: isLocked(), buildMs: B ? B.ms : null, walls: B ? B.walls.length : 0, prof: STAT.prof ? JSON.parse(JSON.stringify(STAT.prof, function (k, v) { return typeof v === 'number' ? +v.toFixed(2) : v; })) : null }; }
-  ACH.primera = { on: function () { return S.on; }, active: active, set: set, toggle: toggle, step: step, render: render, P: P, S: S, stats: stats,
+  ACH.primera = { on: function () { return S.on; }, active: active, levelOk: levelOk, set: set, toggle: toggle, step: step, render: render, P: P, S: S, stats: stats,
     look: function (yawDeg, pitch) { var G = G0(); if (G && G.player) { S.lpx = G.player.x; S.lpy = G.player.y; } if (typeof yawDeg === 'number') S.yaw = yawDeg * DEG; if (typeof pitch === 'number') S.pitch = pitch; return stats(); } };
   ACH.primera._tex = function (c) { return sprCache ? sprCache.get(c) : null; };   // QA
   ACH.debug = ACH.debug || {};

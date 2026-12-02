@@ -6,7 +6,9 @@ de siempre y la de los demás niveles.
 
 ## Cómo se prende
 - **J** en el juego (también en la pausa y en el título). `KeyJ` quedó reservada en `input.js` (no se puede remapear encima).
-- **Pausa ▸ Opciones ▸ VISTA: DESDE ARRIBA / PRIMERA PERSONA** (`pausa.js`, última fila antes de VOLVER: índice 9; no mueve las de arriba).
+- **Pausa ▸ Opciones ▸ VISTA: 2D → 3D (EXPERIMENTO) → PRIMERA PERSONA** (`pausa.js`, índice 9, después de IDIOMA): una sola fila para
+  las dos vistas de la Gambetta. **No van juntas**: prender una apaga la otra (`primera.set(true)` apaga `iso3d`, `iso3d.set(true)` apaga
+  esta), y si las dos quedaron guardadas manda la 3D (`ACH.primera.active()` es falso mientras `ACH.iso3d.on()`); `?vista=1p` gana.
 - **`?vista=1p`** en la URL la fuerza (`?vista=0` la apaga) sin tocar lo guardado.
 - Se guarda en `localStorage['achorado.vista.v1']` = `'1p' | 'arriba'`.
 - Solo dibuja en la Gambetta de `index.html` (`ACH.world.id === 'gambetta'` y sin `ACH.nivel`). En el Cerro y en las otras páginas

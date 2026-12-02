@@ -1,0 +1,65 @@
+# ACHORADO v0.18 — Vista 3D isométrica (EXPERIMENTO, solo la Gambetta)
+
+Pedido del usuario (2026-12-02): probar, **solo en el primer nivel**, pasar de la vista 2D a una vista **3D isométrica**
+«como Diablo / Diablo 3», donde se vea más del entorno en 3D. Es un experimento: la vista 2D sigue siendo la de siempre y
+la 3D se prende a mano.
+
+## Cómo se prende
+- **Pausa ▸ OPCIONES ▸ VISTA: 2D → 3D (EXPERIMENTO) → PRIMERA PERSONA** (`pausa.js`, índice 9, después de IDIOMA; la primera persona es
+  `primera.js`, PRIMERA-PERSONA.md, y no va junto con la 3D: prender una apaga la otra). Fuera de la Gambetta dice
+  `2D (SOLO EN LA GAMBETTA)` y no cambia.
+- **F4** en cualquier momento (en la Gambetta) prende/apaga, con un aviso.
+- `?iso=1` / `?iso=0` en la URL lo fuerza sin guardarlo (QA). Se guarda en `localStorage['ach.iso3d']` (`'1' | '0'`).
+- Por defecto: **apagada**. Sin WebGL (o con el contexto perdido) queda siempre en 2D, sin romper nada.
+- Al pasar al Cerro (u otra página) vuelve sola a 2D; al volver a la Gambetta, otra vez 3D si estaba prendida.
+
+## Controles en 3D
+- **WASD / flechas / joystick siguen a la pantalla** (W = hacia arriba de la pantalla), no al mapa: `ACH.input.axis()` se gira
+  con la cámara. La lógica sigue recibiendo un vector de mundo; nada más cambia.
+- **El clic apunta al suelo bajo el cursor** (rayo de la cámara contra z = 0): `mouse.wx/wy` son ese punto.
+- **`,` y `.`** (mantener) giran la cámara (±60°). **`-` y `=`** alejan/acercan.
+
+## Qué es y qué no es (solo presentación)
+`js/engine/iso3d.js` hace lo mismo que `postfx.js`: **no toca lógica, colisiones ni la cámara 2D (`G.cam`)**. Con la 3D prendida,
+`ACH.render.render` no pinta `#world`; en su lugar se dibuja el mismo mundo con WebGL 1 (sin librerías) en `<canvas id="world3d">`,
+encima de `#world` (que se esconde con `visibility:hidden` y sigue midiendo el rectángulo para el mouse y el DOM).
+
+| Capa | De dónde sale |
+|---|---|
+| Suelo | el suelo horneado de `render.js` (`layers().ground`) como textura de un plano, + la capa alta (toldos, letreros bandera) recortada a los lotes de la manzana norte |
+| Edificios | una caja por lote de `ACH.world.LOTS`. **Norte**: alto = `faceEff` filas × 16 × `P.hs`; techo = la parte de arriba del lote horneado, fachada sur = sus últimas `faceEff` filas paradas como pared. **Sur**: alto según `floors` (1→3, 2→5, 3→7 filas), techo = el lote entero. El cerro (K1) es una caja baja; la escalera (ESC) queda plana y caminable. Costados y fondos: pared procedural del color de la fachada (ventanas por piso, parapeto, zócalo); el costado pegado a un vecino empieza a la altura del vecino |
+| Relleno | edificios procedurales detrás del borde norte y a los costados (la ciudad sigue); debajo, un plano de asfalto oscuro que se pierde en la niebla |
+| Props | tarjetas con su sprite (`curSpr`), paradas a lo largo de la calle (`P.propAlign` = 0,35 entre la calle y la pantalla) |
+| Personajes y objetos sueltos | tarjetas de frente a la cámara. Cada cuadro se dibujan con el **mismo código de `render.js`** en un atlas de 1024² (ranuras de 128², pies en 64,104) que se sube como textura |
+| Capa del suelo | cadáveres, botín, vidrios, fuego, charcos (`render.iso.ground`): un lienzo de mundo (768×704 alrededor de la cámara) pegado al suelo |
+| Capa de efectos | golpes, chispas, puntería, humo, objetos en el aire (`render.iso.top`): igual, pero encima de todo |
+| Pantalla | ganchos `drawHooks.screen` (barra del jefe, avisos) en `<canvas id="world3dui">` lógico, con la cámara 2D equivalente que pone a Alexander donde se ve |
+
+Detalles que importan:
+- **Profundidad de los pies.** Toda tarjeta usa la profundidad de su punto de apoyo (el vértice la reemplaza en el shader), así que
+  ordena igual que el orden por y del 2D y nunca se mete en una pared que tiene detrás. Corte de alfa 0,5 (pixel art).
+- **Lo que tapa a Alexander se desvanece** (a `P.fadeTo` = 0,32): cajas del lado de la cámara cuyo rectángulo en pantalla cubre a
+  Alexander, y props altos (postes, árboles) delante de él. Bajo cada lote hay un piso oscuro: al desvanecer no se repite el arte.
+- **Textos derechos.** Lo que cae en las capas planas corre en diagonal con la cámara girada. Ahí cada texto, rectángulo e imagen
+  chica gira con la cámara y se estira lo que el suelo se acorta, **alrededor de su propio centro** (queda en su sitio, de frente):
+  los avisos «E agarrar…», globos y números se leen derechos. Los trazos (puntería, arcos) no se tocan.
+- **Sprites de 4 direcciones**: con giros de más de 45° la dirección del sprite se rota de a 90° para que siga a la pantalla.
+- **Luz**: ambiente de día → noche (`ACH.noche.t`, el azul de `nightAmbient`), y hasta 12 luces de `render.js` (postes, locales,
+  brasas) como pozos de luz cálida en el suelo, paredes y personajes (con su parpadeo). De noche los personajes se aclaran un poco
+  (`P.entLift`, como `entityLift`). Niebla por distancia al centro de la cámara.
+- **Textos flotantes del DOM** (`inventario.js`, «+1 piedra»): con la 3D prendida se ubican con `ACH.iso3d.toView`.
+- La noche la sigue empujando el cuadro (`render.iso.tick` llama `ACH.noche.update`, como `render()`).
+
+## Lo que en 3D no está (a propósito, por ser experimento)
+Cables entre postes, niebla baja de callejón, garúa, mapa de luz por multiplicación y emisivos del 2D, la lente de `postfx.js`
+(xBR, bloom, tilt‑shift), siluetas detrás de props, el modo F3, ganchos `ysort` sin `x` (van pegados al suelo), personajes HD
+(el atlas va a K = 1). Los zombies que reaparecen «fuera de cámara» usan la cámara 2D, que ve otra zona: alguno puede aparecer a la vista.
+
+## API
+`ACH.iso3d = { on(), want(), set(b), toggle(), available(), toView(x, y, z), pick(lx, ly), rebuild(), P, C, stats() }`
+- `P`: parámetros en vivo (`elev` 50°, `yaw` 35°, `fov` 28°, `viewW` 470, `hs` 1,3, niebla, luces, desvanecido…). `C`: cámara.
+- `stats()` → `{on, want, failed, yaw, zoom, boxes, cards, slots, faded, draws, frames, ms, canvas}`.
+- `render.js` expone para esto `ACH.render.iso = { scene, draw, ground, top, fliers, screen, tick, curSpr, propSpr, arrow, nightT, invisible, flick, lights, emit }`.
+
+## QA
+`node juego/tools/smoke-test.js` carga `index.html?iso=1`, juega un momento en 3D por las dos veredas, la salida y el cerro, y vuelve a 2D.

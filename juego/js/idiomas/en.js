@@ -231,6 +231,16 @@
     'Caras y ropa con el doble de detalle.': 'Faces and clothes with twice the detail.',
     'El píxel de siempre (más liviano).': 'The good old pixels (lighter).',
 
+    /* ---- v0.18: vista 3D isométrica (ISO3D.md) ---- */
+    'VISTA': 'VIEW',
+    '3D (EXPERIMENTO)': '3D (EXPERIMENT)',
+    '2D (SOLO EN LA GAMBETTA)': '2D (GAMBETTA ONLY)',
+    'Cámara 3D como en los juegos de antes. Coma y punto giran; menos e igual acercan.': 'A 3D camera like the classics. Comma and period rotate; minus and equals zoom.',
+    'Prueba la cámara 3D isométrica (también con F4).': 'Try the isometric 3D camera (also with F4).',
+    'Prueba la cámara 3D isométrica (F4) o la primera persona (J).': 'Try the isometric 3D camera (F4) or first person (J).',
+    'VISTA 3D (EXPERIMENTO) · , . girar · - = zoom': '3D VIEW (EXPERIMENT) · , . rotate · - = zoom',
+    'VISTA 2D': '2D VIEW',
+
     /* ---- Teclas ---- */
     'TECLAS': 'KEYS',
     'En el celu se juega con los botones; esto es para el teclado.': 'On your phone you play with the buttons; this is for the keyboard.',

@@ -197,16 +197,29 @@
     // v0.16: idioma (idioma.js). Va después de PERSONAJES (índice 8). La etiqueta y el valor los traduce ACH.i18n en el DOM.
     var I18 = ACH.i18n;
     if (I18) optRow('IDIOMA', I18.nombre(), function () { I18.cycle(1); render(); }, function (d) { I18.cycle(d); render(); });
-    // Vista en primera persona (primera.js, PRIMERA-PERSONA.md): solo la Gambetta. Va al final (índice 9) para no mover los de arriba.
-    var FP = ACH.primera, fpIdx = rows.length;
-    if (FP) optRow('VISTA', FP.on() ? 'PRIMERA PERSONA' : 'DESDE ARRIBA', function () { FP.toggle(); render(); }, function () { FP.toggle(); render(); });
+    // VISTA (índice 9, después de IDIOMA): una sola fila para las vistas de la Gambetta, que no van juntas.
+    // 2D (la de siempre) → 3D (EXPERIMENTO) (iso3d.js, ISO3D.md) → PRIMERA PERSONA (primera.js, PRIMERA-PERSONA.md). Fuera de la Gambetta: 2D.
+    var I3 = ACH.iso3d, FP = ACH.primera, isoOk = !!(I3 && I3.available()), fpOk = !!(FP && FP.levelOk && FP.levelOk()), vIdx = rows.length;
+    var vistas = ['2d'].concat(isoOk ? ['3d'] : [], fpOk ? ['1p'] : []), VNAME = { '2d': '2D', '3d': '3D (EXPERIMENTO)', '1p': 'PRIMERA PERSONA' };
+    function vistaCur() { return FP && FP.active() ? '1p' : I3 && I3.on() ? '3d' : '2d'; }
+    function vistaSet(v) {
+      if (v === '1p') { if (FP) FP.set(true); return; }
+      if (FP && FP.on()) FP.set(false, true);
+      if (I3) { if (v === '3d') I3.set(true); else if (I3.want()) I3.set(false); }
+    }
+    function vistaStep(d) { var i = vistas.indexOf(vistaCur()); vistaSet(vistas[((i < 0 ? 0 : i) + (d < 0 ? -1 : 1) + vistas.length) % vistas.length]); render(); }
+    if (I3 || FP) optRow('VISTA', vistas.length < 2 ? '2D (SOLO EN LA GAMBETTA)' : VNAME[vistaCur()], function () { vistaStep(1); }, function (d) { vistaStep(d); });
     btn('◀ VOLVER', function () { go('menu', backSel()); }, true, 'alt');
     var f = rows[sel] && rows[sel].b; el('p', 'pz-note pz-msg', box, '');
     if (sel === 4) msgSoft(difDesc(difCur()));
     if (sel === 6 && PF) msgSoft({ alto: 'Suave, con profundidad y brillos.', medio: 'Suave y más liviano.', clasico: 'El píxel de siempre.' }[PF.level()] || '');
     if (sel === 7) msgSoft(!hdOk ? 'Sin el arte HD: el píxel de siempre.' : RH.on() ? 'Caras y ropa con el doble de detalle.' : 'El píxel de siempre (más liviano).');
     if (sel === 8 && I18) msgSoft('Idioma · Language · 言語');
-    if (FP && sel === fpIdx) msgSoft(FP.on() && !FP.active() ? 'Solo en la Gambetta: en los otros niveles se ve desde arriba.' : 'Desde los ojos de Alexander (solo la Gambetta). Tecla J.');
+    if ((I3 || FP) && sel === vIdx) {
+      var vc = vistaCur();
+      msgSoft(vistas.length < 2 ? 'Solo en la Gambetta: en los otros niveles se ve desde arriba.' : vc === '1p' ? 'Desde los ojos de Alexander (solo la Gambetta). Tecla J.'
+        : vc === '3d' ? 'Cámara 3D como en los juegos de antes. Coma y punto giran; menos e igual acercan.' : 'Prueba la cámara 3D isométrica (F4) o la primera persona (J).');
+    }
     void f;
   }
   function msgSoft(t) { var m = box && box.querySelector('.pz-msg'); if (m) m.textContent = t || ''; }

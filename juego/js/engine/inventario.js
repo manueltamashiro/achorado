@@ -262,8 +262,9 @@
     for (var i = 0; i < texts.length; i++) {
       var f = texts[i], k = f.t / CFG.textLife, a = k < 0.6 ? 1 : Math.max(0, 1 - (k - 0.6) / 0.4);
       var pop = f.t < 0.12 ? 1 + (1 - f.t / 0.12) * 0.35 : 1;
-      f.el.style.left = Math.round((f.x - cx) * u) + 'px';
-      f.el.style.top = Math.round((f.y - cy - CFG.textRise * Math.min(1, k * 1.4)) * u) + 'px';
+      var rise = CFG.textRise * Math.min(1, k * 1.4), I3 = ACH.iso3d && ACH.iso3d.on() ? ACH.iso3d.toView(f.x, f.y, 0) : null;   // v0.18: vista 3D
+      f.el.style.left = Math.round((I3 ? I3.x : f.x - cx) * u) + 'px';
+      f.el.style.top = Math.round((I3 ? I3.y - rise : f.y - cy - rise) * u) + 'px';
       f.el.style.opacity = a;
       f.el.style.transform = 'translate(-50%, -100%) scale(' + pop + ')';
     }

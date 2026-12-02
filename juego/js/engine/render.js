@@ -1916,7 +1916,96 @@
     phCache = {}; propCache = {};
     buildGround();
   });
-  ACH.render = { VIEW: VIEW, resize: resize, render: render, buildGround: buildGround, DIRS: DIRS, rot90: rot90,
+  /* ---------------- v0.18 (ISO3D.md): internos para la vista 3D isométrica (js/engine/iso3d.js) ----------------
+     iso3d.js no pinta #world: pide aquí la escena en el mismo orden y formato que render() (así los ganchos ysort ven la lista de siempre)
+     y dibuja cada cosa con el código de aquí, en lienzos propios (tarjetas y capas planas). */
+  function isoReset() { volOn = false; volE = null; hdVar = 0; }
+  // → lista de {y, prop|z|player|loose|dog|cat, ghost?} (sin ordenar, sin recorte por cámara: iso3d.js recorta con su propia cámara)
+  function isoScene(G) {
+    isoReset();
+    var W = ACH.world, list = [], i, z, p = G.player, FX7 = ACH.ent.CFG.fx;
+    for (i = 0; i < G.zombies.length; i++) {
+      z = G.zombies[i];
+      if (z.state !== 'muerto') { list.push({ y: z.y, z: z }); continue; }
+      if (z.deadT < FX7.killFlashT) list.push({ y: z.y, z: z, ghost: true });
+    }
+    for (i = 0; i < W.props.length; i++) { var pr = W.props[i]; propSpr(pr); list.push({ y: pr.y + (pr.sortDy || 0), prop: pr }); }
+    list.push({ y: p.y, player: p });
+    var looseList = armasCall('ysortItems', G);
+    if (looseList && typeof looseList.length === 'number') for (i = 0; i < looseList.length; i++) { var li = looseList[i]; if (li && typeof li.y === 'number') list.push({ y: li.y + (li.sortDy || 0), loose: li }); }
+    if (ACH.nivel && ACH.nivel.drawables) { var nvl = []; ACH.nivel.drawables(G, nvl); for (i = 0; i < nvl.length; i++) if (nvl[i] && typeof nvl[i].y === 'number') list.push({ y: nvl[i].y, loose: nvl[i] }); }
+    if (DH.ysort.length) ysortHooks(G, list);
+    if (G.npcs) for (i = 0; i < G.npcs.dogs.length; i++) list.push({ y: G.npcs.dogs[i].y, dog: G.npcs.dogs[i] });
+    if (G.cats && ACH.inter) for (i = 0; i < G.cats.length; i++) list.push({ y: G.cats[i].sortY !== undefined ? G.cats[i].sortY : G.cats[i].y, cat: G.cats[i] });
+    return list;
+  }
+  // una entrada de isoScene con los pies en (cx, cy) del lienzo g → dibujada como la dibuja render()
+  function isoDraw(g, e, G, cx, cy) {
+    isoReset();
+    try {
+      if (e.loose) drawLooseItem(g, e.loose, cx, cy, G);
+      else drawEnt(g, e, G, cx, cy);
+    } catch (eD) { if (!isoDraw.err) { isoDraw.err = 1; console.warn('[ACHORADO] iso3d.draw', eD); } }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  }
+  // capa plana «suelo»: cadáveres, botín, vidrios, charcos, fuego (lo que render() pinta antes del orden por y)
+  function isoGround(g, G, cx, cy) {
+    isoReset();
+    var FX7 = ACH.ent.CFG.fx, i, z;
+    if (ACH.fx && ACH.fx.drawAmbient) ACH.fx.drawAmbient(g, cx, cy, 'ground');
+    for (i = 0; i < G.zombies.length; i++) {
+      z = G.zombies[i];
+      if (z.state !== 'muerto' || z.deadT < FX7.killFlashT) continue;
+      g.globalAlpha = z.deadT > 9 ? Math.max(0, 10 - z.deadT) : 1;
+      drawSpr(g, (ACH.zvar && ACH.zvar.frame(z)) || zombie(skinType(z, 'dead'), 'dead', 0), Math.round(z.x) - cx, Math.round(z.y) - cy, z.flip);
+      g.globalAlpha = 1;
+    }
+    if (ACH.inter && ACH.inter.drawGround) ACH.inter.drawGround(g, cx, cy);
+    if (ACH.inv && ACH.inv.drawGround) { try { ACH.inv.drawGround(g, cx, cy); } catch (e2) { /* nada */ } }
+    if (DH.ground.length) runHooks('ground', g, G, cx, cy);
+  }
+  // capa plana «efectos»: lo que render() pinta después de la luz (golpes, chispas, puntería, humo, objetos en el aire)
+  function isoTop(g, G, cx, cy) {
+    isoReset();
+    if (DH.air.length) runHooks('air', g, G, cx, cy);
+    ACH.fx.drawSmoke(g, cx, cy);
+    if (ACH.nivel && ACH.nivel.drawTop) ACH.nivel.drawTop(g, G, cx, cy);
+    if (ACH.inv && ACH.inv.drawCarts) { try { ACH.inv.drawCarts(g, cx, cy, G); } catch (eC) { /* nada */ } }
+    ACH.fx.draw(g, G, cx, cy);
+    if (ACH.inter) { ACH.inter.drawFx(g, G, cx, cy); ACH.inter.drawAim(g, G, cx, cy); }
+  }
+  // gallinazos y Titina en vuelo: {x, y, draw(g, cx, cy)} con los pies (la sombra) en x, y
+  function isoFliers(G) {
+    var out = [], i;
+    if (G.npcs) for (i = 0; i < G.npcs.birds.length; i++) (function (b, i) {
+      if (b.state === 'gone') return;
+      out.push({ x: b.x, y: b.y, draw: function (g, cx, cy) {
+        isoReset();
+        var x = Math.round(b.x) - cx, y = Math.round(b.y - b.z) - cy, CF = ACH.ent.CFG;
+        if (b.state === 'perch') drawSpr(g, gallinazo('perch', (Math.floor((b.anim + i * 1.7) / 1.3) % 4) === 3 ? 1 : 0), x, y, false);
+        else drawSpr(g, gallinazo('fly', Math.floor(b.anim * CF.gallFlapFps)), x, y, b.flip);
+      } });
+    })(G.npcs.birds[i], i);
+    var ti = G.titina, p = G.player;
+    if (ti && ti.state !== 'hombro') out.push({ x: ti.x, y: ti.y, draw: function (g, cx, cy) {
+      isoReset();
+      if (invisible(p)) g.globalAlpha = 0.25 + 0.1 * Math.abs(Math.sin((G.clock || 0) * 9));
+      drawSpr(g, titina(Math.floor(ti.anim * 10)), Math.round(ti.x) - cx, Math.round(ti.y - ti.z) - cy, ti.state === 'volando' ? Math.sin(ti.ang) > 0 : (p.x < ti.x));
+      g.globalAlpha = 1;
+    } });
+    return out;
+  }
+  // la noche se maneja sola desde render(): sin render() 2D, iso3d.js la empuja con esto
+  function isoTick(G) {
+    if (ACH.noche && ACH.noche.update) { try { ACH.noche.update(G); } catch (eN) { /* nada */ } }
+    if (!ground) buildGround();
+  }
+  // ganchos de pantalla (barras de jefe, avisos): en px lógicos, como siempre
+  function isoScreen(g, G, cx, cy) { isoReset(); if (DH.screen.length) runHooks('screen', g, G, cx, cy); }
+  var ISO = { scene: isoScene, draw: isoDraw, ground: isoGround, top: isoTop, fliers: isoFliers, tick: isoTick, screen: isoScreen, curSpr: curSpr, propSpr: propSpr,
+    arrow: arrow, nightT: nightT, invisible: invisible, flick: flickAt, lights: function () { return LIGHTS; }, emit: function () { return EMIT; } };
+
+  ACH.render = { VIEW: VIEW, resize: resize, render: render, buildGround: buildGround, DIRS: DIRS, rot90: rot90, iso: ISO,
     // v0.15 (A): motor en K× (ver arriba). K() = píxeles de #world por píxel lógico ahora; wrap(g) envuelve drawImage de otro contexto del mundo
     K: function () { return KK; }, wantK: wantK, hdWrap: hdWrap, hdDerive: hdDerive,
     hd: { on: hdOn, set: hdSet, user: function () { return hdUser; }, forced: function () { return hdForced; }, available: function () { return !!hdApi(); },
