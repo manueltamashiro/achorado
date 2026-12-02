@@ -1,0 +1,125 @@
+# ACHORADO v0.19 — Revisión del juego: interfaz, mecánicas, dificultad, crafteo y disfrute (2026-12-02)
+
+Jugué en Chromium sin ventana (1280×720 y un iPhone 13 en horizontal): el título y sus pantallas (partida nueva, dificultad,
+ARMA A TU ALEXANDER), el prólogo, la Gambetta con el HUD, la mochila, el recetario, la mesa de trabajo, el árbol de melodías, la
+pausa (controles, opciones), la muerte y la victoria. El combate lo medí con `tools/combat-lab.js`, y el botín y las recetas los
+revisé en el código (`inventario.js`, `catalogo.js`, `equipo.js`, `dificultad.js`).
+
+## Criterios (0–10 cada uno)
+1. **Interfaz y menús.** Que se lea, que se llegue rápido a jugar y que ninguna pantalla tape a otra.
+2. **Mecánicas.** Que mover, pelear, esquivar, las armas, la armadura y las melodías respondan y se entiendan.
+3. **Dificultad.** Que la curva sea pareja, que no sea ni trivial ni injusta, y que las 4 dificultades se noten.
+4. **Crafteo.** Que se sepa qué armar, de dónde salen los materiales, que valga la pena armar y que se note lo armado.
+5. **Disfrute en general.** Las ganas de seguir jugando: lo que te enseña, lo que te premia y lo que te frustra.
+
+## Puntajes
+
+| Criterio | Antes | It. 1 (UI) | It. 2 (crafteo) | It. 3 (dificultad) | It. 4 (mecánicas y disfrute) |
+|---|---|---|---|---|---|
+| 1. Interfaz y menús | 7,0 | 8,0 | 8,2 | 8,2 | **8,4** |
+| 2. Mecánicas | 7,6 | 7,6 | 7,6 | 8,0 | **8,2** |
+| 3. Dificultad | 6,3 | 6,3 | 6,3 | 7,6 | **7,6** |
+| 4. Crafteo | 6,0 | 6,0 | 7,6 | 7,6 | **8,0** |
+| 5. Disfrute en general | 7,2 | 7,5 | 7,7 | 7,9 | **8,3** |
+| **Promedio** | **6,8** | **7,1** | **7,5** | **7,9** | **8,1** |
+
+## La revisión (antes)
+
+**Lo que está muy bien.** El arte pixel y el estilo de afiche chicha son coherentes en todas las pantallas (título, pausa,
+árbol, mochila). El prólogo en la combi es una gran primera escena. Hay muchísimo contenido: 11 niveles, jefes con
+despedida, cuarto propio, tiendas, 3 idiomas y táctil. El combate ya tenía amagos visibles, turnos, ¡CONTRA! y quite (COMBATE.md).
+
+**1. Interfaz y menús (7,0)**
+- En ARMA A TU ALEXANDER, ENTER sobre una fila **cambiaba la opción** en vez de aceptar. Para llegar a «¡A LA CALLE!» había
+  que apretar 9 teclas, y si caías en AL AZAR cada ENTER te volvía a sortear el personaje.
+- El título mostraba **20 controles** en una franja. Nadie los lee, y las teclas ya se enseñan jugando (`tutorial.js`).
+- La barra de la guitarra y la del aliento eran **del mismo verde**, una encima de la otra.
+- Con un diálogo en pantalla se podía abrir la mochila o el árbol por debajo, y quedaban dos ventanas encimadas.
+- En el celu, la pista del tutorial (p. ej. «¡Subiste de nivel!») salía **encima del botón QUITE**.
+- La pantalla de muerte no decía qué se perdió ni enseñaba nada.
+- La mesa de trabajo usaba letra Silkscreen de 4,5u: era la pantalla más difícil de leer del juego.
+
+**2. Mecánicas (7,6).** Hay muchas herramientas y responden bien. Pero la armadura no se veía puesta (solo en el HUD), y los
+golpes cuerpo a cuerpo de Costa Verde y del jaranero de Barranco tenían su propio aviso, sin el «!» ni el ¡CONTRA! del resto.
+
+**3. Dificultad (6,3).** Era bimodal, como ya decía COMBATE.md. Si pegas primero, el empuje y el aturdimiento encadenan al
+caminante hasta que muere: el bot simple limpiaba 8 caminantes con **13 de daño** y 5 con **0**. Pegar sin parar cortaba
+cualquier amago, así que nada obligaba a leer el «!». Solo te mataban cuando te rodeaban.
+
+**4. Crafteo (6,0)**
+- Las recetas no dicen **de dónde sale** cada material: solo «TE FALTA: 1 jebe».
+- Los zombis comunes, que es lo que más se pelea, **casi no sueltan materiales** (solo la carretilla y la bici). Los
+  materiales salen de romper cosas, y el juego no lo cuenta.
+- No hay forma de **fijarse una meta** («quiero el machete»): para ver cuánto te falta hay que abrir el recetario.
+- Lo armado (cascos, chalecos) no se ve en el personaje.
+
+**5. Disfrute (7,2).** El encanto, el humor y los lugares de Lima enganchan. Lo que bajaba la nota era la fricción: la
+pantalla de personaje, la muralla de teclas, morir sin entender por qué y un crafteo que no se sabía cómo alimentar.
+
+## Iteración 1: interfaz y menús
+- **ARMA A TU ALEXANDER** (`partida.js`, `personaje.js`): ENTER sobre una fila de opción salta a «¡A LA CALLE!» (o LISTO), y
+  otro ENTER empieza. ←/→ siguen cambiando la opción y el clic también. La pista dice «ENTER listo».
+- **Título** (`index.html`): 7 controles esenciales y «ESC pausa · todos los controles». La lista completa sigue en PAUSA ▸ CONTROLES.
+- **Pantalla de muerte** (`game.js`, `game.css`): debajo de «¡TE COMIERON, CAUSA!» dice **qué se te cayó** («SE TE CAYÓ: 4
+  sencillos, 1 anticucho») y da un **CONSEJO** de pelea que va rotando: el «!», el quite, el remate, la bulla, los que rondan,
+  El Último Rasgueo, la armadura, comer antes y el macizo (iteración 3). Dura 3 s en vez de 2,5 s.
+- **HUD** (`hud.js`): la barra de la guitarra sana ahora es color madera, distinta del verde del aliento.
+- **Diálogos** (`dialogo.js`): mientras hay un diálogo, I, L, K, H y P no abren nada por debajo.
+- **Táctil** (`game.css`): la pista del tutorial va arriba, bajo la fila de botones, y ya no tapa QUITE ni SALTAR.
+
+## Iteración 2: crafteo
+- **DÓNDE** (`inventario.js` → `ACH.inv.matSource/whereText`): cada receta incompleta dice dónde se consigue lo que falta,
+  en el recetario y en la mesa. Por ejemplo, «DÓNDE: CHATARRA: rompe carros, postes, refris y teles · JEBE: llantas, mototaxis
+  y bicis».
+- **SEGUIR una receta** (T o el botón SEGUIR, en el recetario y en la mesa): el HUD muestra la receta con lo que llevas de cada
+  material. En las recetas de la mesa también cuentan los baúles. Cuando ya tienes todo, avisa una vez: «¡Ya tienes todo
+  para PALO CON CLAVOS! Ármalo en la mesa de tu cuarto (H).» Al armarla, deja de seguirse.
+  Se guarda en `localStorage['achorado.seguir.v1']`.
+- **Pelear da materiales**: caminantes, escolares, ciegos y cobradores sueltan un material el **14 %** de las veces (chatarra
+  35 %, trapo 30 %, tablas 20 %, jebe 15 %).
+- **Mesa de trabajo más legible**: nombres a 7u, datos y materiales en la letra de mano a 6,5u, y las filas que no se pueden
+  armar menos apagadas.
+
+## Iteración 3: dificultad
+- **El caminante MACIZO** (`entities.js`, `dificultad.js` → `macizoChance`), con **casco de obra amarillo**: 8 % en Tranqui,
+  15 % en Achorado y 25 % en Bravazo (nunca en Papaya). Tiene +2 de vida, el empuje lo mueve al 30 % y el golpe común lo
+  aturde al 40 %. Además, su **amago es blindado**: pegarle mientras amaga no se lo corta ni cuenta como contragolpe
+  («¡AGUANTA!», con ruido de lata). Se le gana esquivando la mordida y pegándole cuando muerde aire: eso sí es ¡CONTRA!, con
+  el aturdimiento completo. La primera vez que pasa, una pista lo explica. Da 15 XP y suelta 1–2 chatarras.
+- **Amagos parejos en todos los niveles**: los golpes cuerpo a cuerpo de Costa Verde (surfista, seguridad) y el zapateo del
+  jaranero de Barranco muestran el mismo «!» y aceptan el ¡CONTRA!. Pegarles durante el aviso les corta el golpe
+  (`z.xTell` / `z.xTellCut`).
+- **combat-lab**: tres escenarios nuevos (`mash-macizos-4`, `reader-macizos-4`, `fight-mob-8-mix`) y un bot «lector» que se
+  aparta del amago, hace el quite al final y castiga cuando el zombi muerde aire.
+
+| escenario | antes | iteración 3 |
+|---|---|---|
+| `mash-macizos-4` (pegar sin parar a 4 macizos) | — (sin macizos: 0 de daño) | **39 de daño**, 3 mordidas |
+| `reader-macizos-4` (leer el «!» y castigar el aire) | — | **0 de daño**, 9 quites a tiempo, 7 contragolpes |
+| `fight-mob-8-mix` (8 caminantes con el sorteo de Achorado) | 13 de daño (`fight-mob-8`) | **26 de daño** |
+| escenarios de siempre (sin macizos) | iguales | iguales (`afk-surrounded-5` 65, `fight-mob-5` 0, `dodge-only-1` 2 quites) |
+
+## Iteración 4: mecánicas y disfrute
+- **La armadura se ve puesta** (`equipo.js`, gancho `ysort`): casco de obra o de moto (con visor) en la cabeza, chaleco de
+  cartón, de llanta o peto de lata en el pecho, y rodilleras o canilleras. Se dibujan en las 4 direcciones y en el aire, y el
+  color se apaga a medida que se gastan.
+- **La victoria cuenta cómo peleaste** (`hud.js`): contragolpes, quites a tiempo y un **ESTILO** (NOVATO, CAUSA, BRAVO o
+  ACHORADO) según tus contras, tus quites, los fans y las muertes.
+- **HUD más liviano al empezar**: en la compu, la barra rápida vacía no ocupa lugar. Aparece con el primer objeto que se
+  pone ahí solo.
+
+## Cómo se verificó
+- `for s in build*.sh; do sh "$s"; done` → `node tools/smoke-test.js` (las 14 cargas sin errores de JS) →
+  `node tools/i18n-check.js` (0 sin traducir: todos los textos nuevos están en `en.js` / `ja.js`).
+- `node tools/combat-lab.js` antes y después de cada cambio de combate (la tabla de arriba).
+- Capturas de cada pantalla tocada: título, personaje, muerte, HUD, recetario, mesa, pista táctil, armadura en las
+  4 direcciones y victoria.
+
+## Lo que queda para pasar de 8
+- **Dificultad (7,6):** la curva dentro de cada nivel sigue plana: los macizos y la densidad no suben a medida que avanzas.
+  Falta probar BRAVAZO de noche con el bot lector.
+- **Interfaz:** «PROBAR NIVEL · prueba» sigue en el menú del título (`ACH.cfg.saltos`, temporal). Para quien juega por
+  primera vez parece una opción a medio hacer.
+- **Crafteo:** la mochila (L) y la mesa siguen siendo dos pantallas con estilos distintos. La mochila arma con lo de la
+  mochila; la mesa, con la mochila y los baúles.
+- **Mecánicas:** las armas nuevas de la correa (machete, comba…) todavía usan la pose de la guitarra.
