@@ -503,7 +503,7 @@
   }
   function followHeld(G, L) {
     var p = G.player, v = ACH.ent.DIRV[p.dir] || [1, 0], m = L.def.mode;
-    if (m === 'hand') { L.x = p.x + (v[0] !== 0 ? v[0] * 5 : 5); L.y = p.y + 0.5 + (v[1] > 0 ? 1 : 0); }
+    if (m === 'hand') { L.x = p.x + (v[0] !== 0 ? v[0] * 5 : 5); L.y = p.y + 0.5 + (v[1] > 0 ? 1 : 0); if (L.def.swingArt && v[1] < 0) L.y = p.y - 0.5; }   // de espaldas, el arma va detrás
     else if (m === 'carry') { L.x = p.x; L.y = p.y + 0.5; }
     else { L.x = p.x + v[0] * 10; L.y = p.y + v[1] * 6 + 1; }
     L.flip = v[0] < 0;
@@ -830,7 +830,11 @@
     // v0.9: prender y tirar el molotov (interaccion.js) → alex.<v>.throwMolotov[dir] = [prender, estirar, soltar]
     var mp = ACH.inter && ACH.inter.molotovPose && ACH.G ? ACH.inter.molotovPose(ACH.G) : -1;
     if (mp >= 0 && p.atkT < 0) return 'throwMolotov';
-    if (p.atkT >= 0 && w) { if (w.pose) return w.pose; if (hd && hd.hold === w && hd.poses) return hd.poses.swing || null; return null; }
+    if (p.atkT >= 0 && w) {
+      if (w.pose) return w.pose; if (hd && hd.hold === w && hd.poses) return hd.poses.swing || null;
+      if (hd && hd.hold === w && hd.swingArt) return 'punch';   // v0.19 it. 7: armas de la correa: el brazo del puñete (sin guitarra) y el arma barre (drawSwingArt)
+      return null;
+    }
     var ltd = p.throwT > 0 && p.held === null ? defOf(p.lastThrow) : null;   // v0.11: los cargables traen sus poses (o ninguna): no se dibuja la tele
     if (ltd && ltd.mode === 'carry' && ltd.poses) return ltd.poses.swing || ltd.poses.hold || null;
     if (hd && hd.mode === 'carry' && hd.poses) return (p.carryCharging ? hd.poses.swing : hd.poses.hold) || null;
@@ -911,12 +915,39 @@
     if (L.state === 'broken' || L.state === 'wrecked') { var b = s.broken; if (b && b.getContext) { if (b.ax === undefined) { b.ax = s.ax; b.ay = s.ay; } return b; } }
     return s;
   }
+  /* v0.19 it. 7 (REVISION-JUEGO.md): el golpe de las armas de la correa (def.swingArt; el arte apunta arriba-derecha, ancla en el mango).
+     Tres tiempos: se echa atrás (30 %), barre el arco del golpe rápido (32 %) y se queda en el remate. Pivote: la mano de Alexander. */
+  var FACE = { right: 0, left: Math.PI, down: Math.PI / 2, up: -Math.PI / 2 };
+  function swingArtAng(p, w) {
+    var t = Math.max(0, Math.min(1, p.atkT / (w.dur || 0.3))), k, u;
+    if (t < 0.3) k = -0.2 * (t / 0.3);
+    else if (t < 0.62) { u = (t - 0.3) / 0.32; k = -0.2 + 1.2 * u * u * (3 - 2 * u); }
+    else k = 1;
+    var arc = Math.min(w.arc || 1.6, 2.4), side = p.dir === 'left' || p.dir === 'up' ? -1 : 1;   // de espaldas: por encima de la cabeza, de derecha a izquierda
+    return (FACE[p.dir] || 0) + side * (-arc / 2 + arc * k);
+  }
+  function swingArtOn(L) {
+    var G = ACH.G, p = G && G.player;
+    return !!(L.state === 'held' && L.def.swingArt && p && p.held && p.held.L === L && p.atkT >= 0 && p.atkW && p.atkW === L.def.hold) && p;
+  }
+  // el puño en cada cuadro del puñete (medido en alex.<v>.punch[dir][f], respecto del ancla): el mango va donde está la mano
+  var FIST = { right: [[0, -14], [12, -13], [7, -14]], left: [[0, -14], [-12, -13], [-7, -14]], down: [[-6, -9], [-1, -5], [1, -8]], up: [[9, -10], [6, -26], [5, -20]] };
+  function drawSwingArt(g, L, p, s, cx, cy) {
+    var a = swingArtAng(p, p.atkW), fs = FIST[p.dir] || FIST.right, h = fs[Math.max(0, Math.min(2, poseFrame(p) | 0))];
+    var hx = p.x + h[0], hy = p.y + h[1] - (p.z || 0);
+    g.save();
+    g.translate(Math.round(hx - cx), Math.round(hy - cy));
+    g.rotate(a + Math.PI / 4);
+    g.drawImage(s, -s.ax, -s.ay);
+    g.restore();
+  }
   function drawOne(g, L, cx, cy) {
     if (L.def.flySpr && L.thrown && L.z > 0) {   // v0.9: la tele girando en el aire (fx.teleVuelo[4])
       var FS = ACH.sprites && ACH.sprites.fx && ACH.sprites.fx[L.def.flySpr], fc = Array.isArray(FS) ? FS[Math.floor(L.t * 12) % FS.length] : null;
       if (fc && fc.getContext) { if (fc.ax === undefined) { fc.ax = fc.width >> 1; fc.ay = fc.height >> 1; } blit(g, fc, Math.round(L.x) - cx, Math.round(L.y - L.z) - cy, false); return; }
     }
     var s = curSprite(L); if (!s) return;
+    var sp = swingArtOn(L); if (sp) { drawSwingArt(g, L, sp, s, cx, cy); return; }
     if (!heldPlaceholderVisible(L)) return;
     var lift = liftOf(L);
     if ((L.state === 'broken' || L.state === 'wrecked') && s.placeholder) g.globalAlpha = 0.7;

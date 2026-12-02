@@ -14,14 +14,16 @@ revisé en el código (`inventario.js`, `catalogo.js`, `equipo.js`, `dificultad.
 
 ## Puntajes
 
-| Criterio | Antes | It. 1 (UI) | It. 2 (crafteo) | It. 3 (dificultad) | It. 4 (mecánicas y disfrute) |
-|---|---|---|---|---|---|
-| 1. Interfaz y menús | 7,0 | 8,0 | 8,2 | 8,2 | **8,4** |
-| 2. Mecánicas | 7,6 | 7,6 | 7,6 | 8,0 | **8,2** |
-| 3. Dificultad | 6,3 | 6,3 | 6,3 | 7,6 | **7,6** |
-| 4. Crafteo | 6,0 | 6,0 | 7,6 | 7,6 | **8,0** |
-| 5. Disfrute en general | 7,2 | 7,5 | 7,7 | 7,9 | **8,3** |
-| **Promedio** | **6,8** | **7,1** | **7,5** | **7,9** | **8,1** |
+| Criterio | Antes | It. 1 (UI) | It. 2 (crafteo) | It. 3 (dificultad) | It. 4 (mecánicas y disfrute) | It. 5 (calor del nivel) | It. 6 (crafteo e interfaz) | It. 7 (armas de la correa) |
+|---|---|---|---|---|---|---|---|---|
+| 1. Interfaz y menús | 7,0 | 8,0 | 8,2 | 8,2 | 8,4 | 8,4 | 8,6 | **8,6** |
+| 2. Mecánicas | 7,6 | 7,6 | 7,6 | 8,0 | 8,2 | 8,2 | 8,2 | **8,6** |
+| 3. Dificultad | 6,3 | 6,3 | 6,3 | 7,6 | 7,6 | 8,2 | 8,2 | **8,2** |
+| 4. Crafteo | 6,0 | 6,0 | 7,6 | 7,6 | 8,0 | 8,0 | 8,5 | **8,5** |
+| 5. Disfrute en general | 7,2 | 7,5 | 7,7 | 7,9 | 8,3 | 8,4 | 8,5 | **8,6** |
+| **Promedio** | **6,8** | **7,1** | **7,5** | **7,9** | **8,1** | **8,2** | **8,4** | **8,5** |
+
+Las iteraciones 5 a 7 (la segunda tanda) atacan la lista «Lo que queda para pasar de 8» de la primera.
 
 ## La revisión (antes)
 
@@ -139,12 +141,33 @@ pantalla de personaje, la muralla de teclas, morir sin entender por qué y un cr
   tienes una partida guardada (quien juega por primera vez ve PARTIDA NUEVA, PERSONAJE e IDIOMA). Sigue en la pausa, con un
   texto que explica lo que hace: «Vuelve al inicio de un distrito con tu mochila. No cuenta como nivel ganado ni abre el mapa.».
 
+## Iteración 7: las armas de la correa
+- **Golpe propio** (`armas.js` → `def.swingArt`, `drawSwingArt`): con el palo, el machete, el fierro o la comba en la mano,
+  Alexander ya no hace el guitarrazo (con la guitarra) al lado de un arma quieta. Usa el brazo del puñete y el arma barre su
+  propio arco desde la mano: se echa atrás, corta rápido y se queda en el remate. El mango sigue al puño cuadro a cuadro, el
+  ancho del barrido es el `arc` del arma (el fierro casi pincha, la comba hace un arco grande por encima) y de espaldas el
+  arma pasa por encima de la cabeza.
+- **El peso se siente** (`equipo.js` → `WEAPONS[id].peso`): al conectar, la comba congela 0,13 s, sacude la cámara 5 px y
+  levanta polvo; el fierro congela 0,09 s y sacude 3 px. El machete y el palo se quedan livianos (0,07 s, lo de siempre).
+
 ## Cómo se verificó
 - `for s in build*.sh; do sh "$s"; done` → `node tools/smoke-test.js` (las 14 cargas sin errores de JS) →
   `node tools/i18n-check.js` (0 sin traducir: todos los textos nuevos están en `en.js` / `ja.js`).
-- `node tools/combat-lab.js` antes y después de cada cambio de combate (la tabla de arriba).
-- Capturas de cada pantalla tocada: título, personaje, muerte, HUD, recetario, mesa, pista táctil, armadura en las
-  4 direcciones y victoria.
+- `node tools/combat-lab.js` antes y después de cada cambio de combate (las tablas de arriba). Con `--only=bravazo` corre
+  solo los escenarios de Bravazo de noche.
+- Capturas de cada pantalla tocada: título (con y sin partida guardada), personaje, muerte, HUD, recetario (en la calle y en
+  el cuarto), mesa, pista táctil, armadura en las 4 direcciones, victoria y el golpe del machete y la comba (5 momentos × 4
+  direcciones).
+- Pruebas en la página: el calor sube los macizos de 8 % a 20 % en Achorado (41 % en Bravazo, 0 en Papaya) y los dos avisos
+  salen una vez; A LA MESA abre la mesa con la receta y armarla gasta la chatarra del baúl; la comba conecta con 0,13 s de
+  congelado y sacudida.
 
-## Lo que queda para pasar de 8
-- **Mecánicas:** las armas nuevas de la correa (machete, comba…) todavía usan la pose de la guitarra.
+## Lo que queda (después de la iteración 7)
+- **Mecánicas:** con el arma en la mano y sin pegar, el arma todavía flota al lado de Alexander (no hay pose de «sostener»), y
+  el barrido es el arte del ícono girado: un cuadro dibujado a mano por arma se vería mejor.
+- **Dificultad:** los números del calor (36 zombis o 10 min, ×0,6–×1,4 de macizos) salen del laboratorio. Hay que probarlos
+  jugando de verdad, sobre todo en los niveles largos (el Cerro).
+- **Interfaz:** ELEGIR DISTRITO sigue dependiendo de `ACH.cfg.saltos` (la herramienta de la dueña). Si se queda como función
+  del juego, conviene que solo ofrezca los distritos que ya ganaste.
+- **Crafteo:** el recetario y la mesa ya cuentan igual y se ven parecidos, pero siguen siendo dos paneles. Unirlos en uno
+  (con la pestaña REPARAR solo en el cuarto) sería el paso siguiente.

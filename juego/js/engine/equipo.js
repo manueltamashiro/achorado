@@ -34,9 +34,11 @@
       desc: 'Del tío de la chacra. Corto, rápido y bien afilado.' },
     fierro: { name: 'FIERRO CORRUGADO', short: 'FIERRO', spr: 'eq_fierro', lift: 4, txt: ['¡TONG!', '¡TONG!', '¡CLANG!'],
       hold: { dmg: 1.4, range: 32, arc: 60, knock: 60, cd: 0.40, cost: 10, noise: 100, dur: 0.30, frame: 0.10, hits: 40 },
+      peso: { stop: 0.09, shake: 3, shakeT: 0.14 },
       desc: 'Fierro de construcción con cinta en el mango. Llega lejos: pega antes de que te agarren.' },
     comba: { name: 'COMBA', short: 'COMBA', spr: 'eq_comba', lift: 6, txt: ['¡BUUM!', '¡BUUM!', '¡CATAPLÚN!'],
       hold: { dmg: 3, range: 24, arc: 140, knock: 120, cd: 0.80, cost: 16, noise: 140, dur: 0.42, frame: 0.16, hits: 35 },
+      peso: { stop: 0.13, shake: 5, shakeT: 0.22, dust: 6 },
       desc: 'La comba del maestro de obra. Lenta, pesada y manda a volar a todos.' }
   };
   var SLOTS = ['cabeza', 'cuerpo', 'piernas'], SLOT_NAME = { cabeza: 'CABEZA', cuerpo: 'CUERPO', piernas: 'PIERNAS' };
@@ -128,7 +130,7 @@
       var w = WEAPONS[id], h = {}, k;
       for (k in w.hold) h[k] = w.hold[k];
       h.kind = id; h.arc = w.hold.arc * D2R; h.hitText = [[w.txt[0]], w.txt];
-      var d = A.define(id, { name: w.name.toLowerCase(), spr: w.spr, mode: 'hand', lift: w.lift, hold: h,
+      var d = A.define(id, { name: w.name.toLowerCase(), spr: w.spr, mode: 'hand', lift: w.lift, hold: h, swingArt: true,   // v0.19 it. 7: golpe propio (armas.js)
         fly: { sp: 220, fric: 2.2, dmg: Math.max(1, w.hold.dmg), knock: 50, slow: 0.7, pierce: 2 },
         breakSfx: 'skate.break', breakText: '¡Se rompió ' + (id === 'comba' ? 'la ' : 'el ') + w.short.toLowerCase() + '!' });
       d._eq = true;
@@ -179,6 +181,13 @@
           if (r && r.kind === 'guitar') {
             if (R.remate) { R.remate = false; R.combo = 0; }
             else if (r.hits > 0) { R.combo++; R.comboT = G.clock || 0; }   // fallar uno no corta la racha (el empuje los aleja); la corta el tiempo
+          }
+          // v0.19 it. 7 (REVISION-JUEGO.md): el peso de cada arma de la correa al conectar (la comba sacude, el fierro retumba)
+          var pw = r && r.hits > 0 && WEAPONS[r.kind] && WEAPONS[r.kind].peso;
+          if (pw) {
+            G.hitstop = Math.max(G.hitstop || 0, pw.stop);
+            if (ACH.fx && ACH.fx.shake) ACH.fx.shake(G, pw.shake, pw.shakeT);
+            if (pw.dust && ACH.fx && ACH.fx.dust && G.player) { var v = (ACH.ent.DIRV && ACH.ent.DIRV[G.player.dir]) || [1, 0]; ACH.fx.dust(G.player.x + v[0] * 18, G.player.y + v[1] * 14 + 1, pw.dust); }
           }
         } catch (e) { warn('combo', e); }
         return as.apply(A, arguments);
