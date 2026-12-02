@@ -563,3 +563,6 @@ body.touch .habback, body.touch .habrefund { min-height: 44px !important; min-wi
 .death-tip::before { content: "CONSEJO · "; color: #1fe07a; font-family: var(--pixel); font-size: .8em; }
 /* v0.19 (it. 1): en el celu la pista va arriba, bajo la fila de botones, y ya no tapa QUITE / SALTAR */
 body.touch .tuto { bottom: auto; top: calc(env(safe-area-inset-top) + 66px); }
+/* v0.19 (it. 4): HUD más liviano al empezar: la barra rápida vacía no se muestra (en la compu; en el celu sigue arriba) */
+body:not(.touch) #hud.q-empty #qbar { display: none; }
+.win-skill.win-estilo b { color: var(--pink, #ff2e88); }

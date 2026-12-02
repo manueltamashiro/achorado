@@ -401,6 +401,13 @@
     '¡AGUANTA!': "TOUGH!",
     /* ---- v0.19 (REVISION-JUEGO.md) ---- */
     'El del casco aguanta: esquiva su mordida y pégale cuando muerda aire': "The one in the hard hat takes it: dodge his bite and hit him when he bites air",
-    'Al del casco amarillo no lo paras a golpes: esquiva su mordida y pégale cuando muerda aire.': "You can't stop the yellow hard hat by mashing: dodge his bite and hit him when he bites air."
+    'Al del casco amarillo no lo paras a golpes: esquiva su mordida y pégale cuando muerda aire.': "You can't stop the yellow hard hat by mashing: dodge his bite and hit him when he bites air.",
+    /* ---- v0.19 (REVISION-JUEGO.md) ---- */
+    'Contragolpes': "Counters",
+    'Quites a tiempo': "Perfect dodges",
+    'Estilo': "Style",
+    'NOVATO': "ROOKIE",
+    'CAUSA': "PAL",
+    'BRAVO': "TOUGH"
   });
 })();

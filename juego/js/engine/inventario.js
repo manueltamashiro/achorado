@@ -1245,6 +1245,8 @@
         }
       });
     }
+    var hudEl = document.getElementById('hud');   // v0.19 (it. 4): sin nada en la barra rápida, la barra no ocupa el HUD (sale con el primer objeto)
+    if (hudEl) hudEl.classList.toggle('q-empty', quick.every(function (q) { return !q; }));
     var coins = count('sencillo');
     if (el.coinN) el.coinN.textContent = coins;
     if (el.invCoinN) el.invCoinN.textContent = coins;

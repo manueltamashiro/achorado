@@ -166,6 +166,22 @@
     if (el.winGallRow) el.winGallRow.classList.toggle('hide', !R);
     if (el.winCartRow) el.winCartRow.classList.toggle('hide', !R);
     if (R) { if (el.winGall) el.winGall.textContent = R.gallinazos | 0; if (el.winCart) el.winCart.textContent = R.carretillas | 0; }
+    winSkill(G);
+  }
+  /* v0.19 (REVISION-JUEGO.md, it. 4): la victoria también cuenta cómo peleaste (contragolpes, quites a tiempo) y te pone un ESTILO */
+  var SKILL_ROWS = null;
+  function winSkill(G) {
+    var box = el.winFans && el.winFans.parentNode && el.winFans.parentNode.parentNode; if (!box) return;
+    if (!SKILL_ROWS) {
+      SKILL_ROWS = {};
+      [['contras', 'Contragolpes'], ['quites', 'Quites a tiempo'], ['estilo', 'Estilo']].forEach(function (r) {
+        var d = document.createElement('div'), sp = document.createElement('span'), b = document.createElement('b');
+        sp.textContent = r[1]; d.appendChild(sp); d.appendChild(b); d.className = 'win-skill'; d.classList.add('win-' + r[0]); box.appendChild(d); SKILL_ROWS[r[0]] = b;
+      });
+    }
+    var st = (G && G.stats) || {}, c = st.contras | 0, q = st.quitesATiempo | 0, pts = c * 2 + q * 3 + Math.min(20, (G.fans | 0) / 5) - (G.deaths | 0) * 5;
+    SKILL_ROWS.contras.textContent = c; SKILL_ROWS.quites.textContent = q;
+    SKILL_ROWS.estilo.textContent = pts >= 40 ? 'ACHORADO' : pts >= 20 ? 'BRAVO' : pts >= 8 ? 'CAUSA' : 'NOVATO';
   }
 
   function debug(on, text) {

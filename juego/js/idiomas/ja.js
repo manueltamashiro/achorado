@@ -402,6 +402,13 @@
     '¡AGUANTA!': "耐えた！",
     /* ---- v0.19 (REVISION-JUEGO.md) ---- */
     'El del casco aguanta: esquiva su mordida y pégale cuando muerda aire': "ヘルメットの奴は耐える：噛みつきをかわし、空振りした所を叩け",
-    'Al del casco amarillo no lo paras a golpes: esquiva su mordida y pégale cuando muerda aire.': "黄色いヘルメットの奴は連打では止まらない：噛みつきをかわし、空振りした所を叩け。"
+    'Al del casco amarillo no lo paras a golpes: esquiva su mordida y pégale cuando muerda aire.': "黄色いヘルメットの奴は連打では止まらない：噛みつきをかわし、空振りした所を叩け。",
+    /* ---- v0.19 (REVISION-JUEGO.md) ---- */
+    'Contragolpes': "カウンター",
+    'Quites a tiempo': "ジャストかわし",
+    'Estilo': "スタイル",
+    'NOVATO': "新人",
+    'CAUSA': "ダチ",
+    'BRAVO': "強者"
   });
 })();

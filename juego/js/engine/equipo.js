@@ -934,6 +934,57 @@
   var tries = 0, tm = setInterval(function () { if (init() || ++tries > 20) clearInterval(tm); }, 300);
   (ACH.levelHooks = ACH.levelHooks || []).push(function () { R.ghosts.length = 0; R.dust.length = 0; R.slam = false; R.combo = 0; R.luzAngSet = false; hudDirty(); });
 
+  /* ---------------- v0.19 (REVISION-JUEGO.md, it. 4): la armadura se ve puesta en Alexander ----------------
+     Casco sobre la cabeza, chaleco sobre el pecho y canilleras/rodilleras en las piernas, dibujados justo después de Alexander
+     (gancho ysort: lo que pasa por delante lo tapa igual que a él). Se gasta: con poco aguante, el color se apaga. */
+  function shade(hex, k) { var n = parseInt(hex.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255; return 'rgb(' + Math.round(r * k) + ',' + Math.round(g * k) + ',' + Math.round(b * k) + ')'; }
+  function drawArmorOn(g, p, G, cx, cy) {
+    if (!p || !(p.hp > 0) || (p.invisT > 0)) return;
+    var x = Math.round(p.x) - cx, y = Math.round(p.y) - cy - Math.round(p.z || 0), dir = p.dir || 'down', side = dir === 'left' ? -1 : dir === 'right' ? 1 : 0;
+    var hx = x + (side < 0 ? -1 : 0);
+    if (p.hurtT > 0 && Math.floor(p.hurtT * 20) % 2 === 0) g.globalAlpha = 0.45;
+    var ink = '#131015';
+    SLOTS.forEach(function (sl) {
+      var a = S.armor[sl]; if (!a || !ARMOR[a.id]) return;
+      var A = ARMOR[a.id], k = a.max ? 0.65 + 0.35 * clamp(a.dur / a.max, 0, 1) : 1, c = shade(A.tint, k), hi = shade(A.tint, Math.min(1.35, k + 0.35));
+      if (sl === 'cabeza') {
+        var ty = y - 24;
+        if (a.id === 'cascoMoto') {
+          ty = y - 25;
+          g.fillStyle = ink; g.fillRect(hx - 5, ty - 1, 10, 9);
+          g.fillStyle = c; g.fillRect(hx - 4, ty, 8, 7);
+          g.fillStyle = '#c8303a'; g.fillRect(hx - 4, ty + 1, 8, 1);   // franja
+          if (dir !== 'up') { g.fillStyle = '#7fd0ff'; g.fillRect(side > 0 ? hx : side < 0 ? hx - 4 : hx - 3, ty + 4, side ? 4 : 6, 2); g.fillStyle = '#ffffff'; g.fillRect(side > 0 ? hx + 1 : hx - 2, ty + 4, 1, 1); }
+        } else {
+          g.fillStyle = ink; g.fillRect(hx - 4, ty - 1, 8, 4); g.fillRect(hx - 5, ty + 2, 10, 3);
+          g.fillStyle = c; g.fillRect(hx - 3, ty, 6, 3); g.fillRect(hx - 4, ty + 3, 8, 1);
+          g.fillStyle = hi; g.fillRect(hx - 2, ty, 2, 1);
+        }
+      } else if (sl === 'cuerpo') {
+        var by = y - 15, bw = side ? 6 : 8, bx = x - (bw >> 1) + (side < 0 ? -1 : 0);
+        g.fillStyle = ink; g.fillRect(bx - 1, by - 1, bw + 2, 7);
+        g.fillStyle = c; g.fillRect(bx, by, bw, 5);
+        g.fillStyle = hi;
+        if (a.id === 'petoLata') { g.fillRect(bx + 1, by + 1, 1, 1); g.fillRect(bx + bw - 2, by + 1, 1, 1); g.fillRect(bx + 1, by + 3, 1, 1); g.fillRect(bx + bw - 2, by + 3, 1, 1); }
+        else if (a.id === 'chalecoLlanta') { g.fillStyle = '#4a4a52'; g.fillRect(bx, by + 1, bw, 1); g.fillRect(bx, by + 3, bw, 1); }
+        else { g.fillStyle = '#d8c090'; g.fillRect(bx + 1, by + 2, bw - 2, 1); }   // cinta de embalaje
+      } else if (sl === 'piernas') {
+        var ly = y - 6;
+        [-3, 1].forEach(function (o) { var lx = x + o + (side < 0 ? -1 : 0); g.fillStyle = ink; g.fillRect(lx - 1, ly - 1, 4, 4); g.fillStyle = c; g.fillRect(lx, ly, 2, 2); g.fillStyle = hi; g.fillRect(lx, ly, 1, 1); });
+      }
+    });
+    g.globalAlpha = 1;
+  }
+  (function () {
+    var DHa = ACH.drawHooks = ACH.drawHooks || { ground: [], ysort: [], air: [], screen: [] };
+    if (!Array.isArray(DHa.ysort)) DHa.ysort = [];
+    DHa.ysort.push(function (G) {
+      var p = G && G.player; if (!p || !(p.hp > 0)) return null;
+      if (!S.armor.cabeza && !S.armor.cuerpo && !S.armor.piernas) return null;
+      return [{ y: p.y + 0.05, draw: function (g, cx, cy, G2) { drawArmorOn(g, p, G2 || G, cx, cy); } }];
+    });
+  })();
+
   ACH.equipo = {
     CFG: CFG, WEAPONS: WEAPONS, ARMOR: ARMOR, SLOTS: SLOTS, KEYS: KEYS,
     playerStep: playerStep, filterHurt: filterHurt, update: update, carry: carry, restore: restore, reset: reset,
