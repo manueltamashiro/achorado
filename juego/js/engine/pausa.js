@@ -197,12 +197,17 @@
     // v0.16: idioma (idioma.js). Va después de PERSONAJES (índice 8). La etiqueta y el valor los traduce ACH.i18n en el DOM.
     var I18 = ACH.i18n;
     if (I18) optRow('IDIOMA', I18.nombre(), function () { I18.cycle(1); render(); }, function (d) { I18.cycle(d); render(); });
+    // v0.18 (ISO3D.md): vista 3D isométrica, experimento solo de la Gambetta. Va después de IDIOMA (índice 9).
+    var I3 = ACH.iso3d, isoOk = !!(I3 && I3.available());
+    if (I3) optRow('VISTA', !isoOk ? '2D (SOLO EN LA GAMBETTA)' : I3.on() ? '3D (EXPERIMENTO)' : '2D', function () { if (isoOk) { I3.toggle(); render(); } },
+      function () { if (isoOk) { I3.toggle(); render(); } });
     btn('◀ VOLVER', function () { go('menu', backSel()); }, true, 'alt');
     var f = rows[sel] && rows[sel].b; el('p', 'pz-note pz-msg', box, '');
     if (sel === 4) msgSoft(difDesc(difCur()));
     if (sel === 6 && PF) msgSoft({ alto: 'Suave, con profundidad y brillos.', medio: 'Suave y más liviano.', clasico: 'El píxel de siempre.' }[PF.level()] || '');
     if (sel === 7) msgSoft(!hdOk ? 'Sin el arte HD: el píxel de siempre.' : RH.on() ? 'Caras y ropa con el doble de detalle.' : 'El píxel de siempre (más liviano).');
     if (sel === 8 && I18) msgSoft('Idioma · Language · 言語');
+    if (sel === 9 && I3) msgSoft(isoOk && I3.on() ? 'Cámara 3D como en los juegos de antes. Coma y punto giran; menos e igual acercan.' : 'Prueba la cámara 3D isométrica (también con F4).');
     void f;
   }
   function msgSoft(t) { var m = box && box.querySelector('.pz-msg'); if (m) m.textContent = t || ''; }

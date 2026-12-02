@@ -231,6 +231,15 @@
     'Caras y ropa con el doble de detalle.': '顔と服のディテールが2倍。',
     'El píxel de siempre (más liviano).': 'いつものドット絵（軽め）。',
 
+    /* ---- v0.18: vista 3D isométrica (ISO3D.md) ---- */
+    'VISTA': 'ビュー',
+    '3D (EXPERIMENTO)': '3D（実験中）',
+    '2D (SOLO EN LA GAMBETTA)': '2D（ガンベッタのみ）',
+    'Cámara 3D como en los juegos de antes. Coma y punto giran; menos e igual acercan.': '往年の名作みたいな3Dカメラ。コンマとピリオドで回転、マイナスとイコールでズーム。',
+    'Prueba la cámara 3D isométrica (también con F4).': 'アイソメトリック3Dカメラを試してみな（F4でも切り替え）。',
+    'VISTA 3D (EXPERIMENTO) · , . girar · - = zoom': '3Dビュー（実験中）・ , . 回転 ・ - = ズーム',
+    'VISTA 2D': '2Dビュー',
+
     /* ---- Teclas ---- */
     'TECLAS': 'キー設定',
     'En el celu se juega con los botones; esto es para el teclado.': 'スマホではボタンで遊ぶ。これはキーボード用だぜ。',

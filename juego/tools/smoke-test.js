@@ -8,7 +8,8 @@ const { chromium } = require('playwright');
 
 const root = path.join(__dirname, '..', 'dist');
 const pages = ['index.html', 'miraflores.html', 'costaverde.html', 'barranco.html', 'jesusmaria.html', 'sanfelipe.html', 'pueblolibre.html', 'loreto.html', 'pueblolibre.html?lang=en', 'loreto.html?lang=ja', 'viaexpresa.html', 'cima.html',
-  'index.html?lang=en', 'index.html?lang=ja'];   // v0.16: idioma.js (IDIOMAS.md)
+  'index.html?lang=en', 'index.html?lang=ja',   // v0.16: idioma.js (IDIOMAS.md)
+  'index.html?iso=1'];   // v0.18: vista 3D isométrica (ISO3D.md)
 
 const server = http.createServer((req, res) => {
   const f = path.join(root, decodeURIComponent(req.url.split('?')[0].split('#')[0]));
@@ -27,6 +28,17 @@ server.listen(0, async () => {
   for (const p of pages) {
     await page.goto(`http://localhost:${port}/${p}`);
     await page.waitForTimeout(1500);
+    // 3D view (ISO3D.md): play the Gambetta in 3D for a moment, walk past the buildings of both sidewalks, then switch back to 2D
+    if (p === 'index.html?iso=1') {
+      const iso = await page.evaluate(() => { try { ACH.debug.start(); return ACH.iso3d.on(); } catch (e) { return String(e); } });
+      if (iso !== true) errors.push(`${p}: 3D view did not turn on (${iso}; ${await page.evaluate(() => JSON.stringify(ACH.iso3d && ACH.iso3d.stats()))})`);
+      for (const [x, y] of [[30, 12], [14, 37], [100, 25], [122, 12]]) {
+        await page.evaluate(([x, y]) => { ACH.debug.teleport(x * 16, y * 16); }, [x, y]);
+        await page.waitForTimeout(400);
+      }
+      await page.evaluate(() => ACH.iso3d.set(false));
+      await page.waitForTimeout(300);
+    }
     // Barranco: visit the bridges and the peña (their drawing code only runs when they are on screen)
     if (p === 'barranco.html') {
       for (const place of ['bajadaPie', 'bajoPuente', 'puenteMedio', 'penaPuerta']) {
