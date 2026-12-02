@@ -377,6 +377,26 @@
     'Los que esperan su turno rondan: pégale al que amaga, no al que ronda.': "順番待ちのゾンビは周りを回る：回っている奴より、構えている奴を叩け。",
     'Con poca vida y el sabor lleno, G toca El Último Rasgueo.': "体力が少なく味ゲージが満タンなら、Gで「最後のかき鳴らし」。",
     'Arma casco y chaleco en la mesa de tu cuarto (H): aguantan golpes por ti.': "部屋（H）の作業台でヘルメットとベストを作ろう：攻撃を肩代わりしてくれる。",
-    'Come algo de la mochila (1-4) antes de meterte a la mancha.': "群れに突っ込む前に、リュック（1-4）の食べ物を食べよう。"
+    'Come algo de la mochila (1-4) antes de meterte a la mancha.': "群れに突っ込む前に、リュック（1-4）の食べ物を食べよう。",
+    /* ---- v0.19 (REVISION-JUEGO.md) ---- */
+    'rompe carretillas, sillas y mesas': "屋台・椅子・テーブルを壊す",
+    'rompe carros, postes, refris y teles': "車・電柱・冷蔵庫・テレビを壊す",
+    'llantas, mototaxis y bicis': "タイヤ・モトタクシー・自転車",
+    'basura, tachos y señoras': "ゴミ・ゴミ箱・おばさんゾンビ",
+    'basura, señoras y bodegas': "ゴミ・おばさんゾンビ・商店",
+    'el basural y los carros del Cerro': "ゴミ捨て場と丘の車",
+    'ciegos, basura y vendedores': "盲目ゾンビ・ゴミ・露店",
+    'zombis de noche y tiendas': "夜のゾンビと店",
+    'escolares y la berma': "学生ゾンビと中央分離帯",
+    'DÓNDE: {a}': "入手先: {a}",
+    'SEGUIR': "追跡",
+    'SIGUIENDO': "追跡中",
+    'seguir': "追跡",
+    'T seguir': "T 追跡",
+    '¡Ya tienes todo para {a}! Ármalo en la mesa de tu cuarto (H).': "{a}の材料がそろった！部屋（H）の作業台で作ろう。",
+    '¡Ya tienes todo para {a}! L para armarlo.': "{a}の材料がそろった！Lで作ろう。",
+    'SIGUIENDO: {a}. LO VES EN EL HUD.': "追跡中: {a}。HUDに表示。",
+    'Siguiendo la receta: la ves en el HUD.': "レシピを追跡中：HUDに表示。",
+    'Ya no sigues esa receta.': "そのレシピの追跡をやめた。"
   });
 })();

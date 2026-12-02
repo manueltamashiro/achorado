@@ -749,7 +749,7 @@
     var root = document.createElement('div'); root.id = 'eqBench'; root.setAttribute('data-ui', '');
     root.innerHTML = '<div class="eb-box"><h2>MESA DE TRABAJO</h2><p class="eb-sub">Usa lo de tu mochila y lo de tus baúles.</p>' +
       '<div class="eb-tabs"><button type="button" tabindex="-1" data-t="armar">ARMAR</button><button type="button" tabindex="-1" data-t="reparar">REPARAR</button><button type="button" tabindex="-1" data-t="guardar">GUARDAR</button></div>' +
-      '<div class="eb-list"></div><p class="eb-msg"></p><p class="eb-help">↑↓ elegir · ←→ pestaña · ENTER armar / reparar · ESC o E cerrar</p>' +
+      '<div class="eb-list"></div><p class="eb-msg"></p><p class="eb-help">↑↓ elegir · ←→ pestaña · ENTER armar / reparar · T seguir · ESC o E cerrar</p>' +
       '<button type="button" tabindex="-1" class="eb-x">✕</button></div>';
     var stage = document.getElementById('stage') || document.body;
     stage.appendChild(root);
@@ -786,6 +786,7 @@
     if (B.tab === 'armar') {
       var list = benchRecipes().map(function (r) { return { r: r, st: recStatus(r) }; });
       list.sort(function (a, b) { return (b.st.ok ? 1 : 0) - (a.st.ok ? 1 : 0); });
+      B.recs = list.map(function (o) { return o.r; });   // v0.19: T sigue la receta elegida
       list.forEach(function (o, i) {
         var r = o.r, k = kindOf(r), row = el('div', 'eb-row' + (o.st.ok ? ' ok' : ' dim'), L);
         row.appendChild(iconCanvas(r.out.id, k));
@@ -794,8 +795,13 @@
         el('div', 'eb-st', m, statsOf(r));
         var ing = el('div', 'eb-ing', m);
         o.st.parts.forEach(function (q, j) { if (j) ing.appendChild(document.createTextNode(' · ')); el('i', q.ok ? '' : 'no', ing, String(q.n) + ' ' + unitOf(q.id, q.n) + ' (' + q.have + ')'); });
+        if (!o.st.ok && ACH.inv && ACH.inv.whereText) {   // v0.19 (REVISION-JUEGO.md, it. 2): dónde se consigue lo que falta
+          var wt = ACH.inv.whereText(o.st.parts.filter(function (q) { return !q.ok; }).map(function (q) { return q.id; }));
+          if (wt) el('div', 'eb-where', m, 'DÓNDE: ' + wt);
+        }
+        if (ACH.inv && ACH.inv.tracked && ACH.inv.tracked() === r.id) row.classList.add('trk');
         var go = el('button', 'eb-go', row, 'ARMAR'); go.type = 'button'; go.tabIndex = -1; go.disabled = !o.st.ok;
-        B.rows.push({ el: row, act: function () { var res = craft(r); B.msg = res.msg; sfx(res.ok ? 'craft' : 'shop.nomoney', { id: r.out.id }); if (res.ok) sfx('grab', {}); renderBench(); } });
+        B.rows.push({ el: row, rid: r.id, act: function () { var res = craft(r); if (res.ok) call(ACH.inv, 'trackDone', r.id); B.msg = res.msg; sfx(res.ok ? 'craft' : 'shop.nomoney', { id: r.out.id }); if (res.ok) sfx('grab', {}); renderBench(); } });
       });
       if (!list.length) el('p', 'eb-sum', L, 'No hay recetas para la mesa.');
     } else if (B.tab === 'reparar') {
@@ -853,6 +859,12 @@
       case 'ArrowLeft': case 'KeyA': setTab(TABS[(ti + 2) % 3]); break;
       case 'ArrowRight': case 'KeyD': case 'Tab': setTab(TABS[(ti + 1) % 3]); break;
       case 'Enter': case 'NumpadEnter': case 'Space': case 'KeyF': if (!e.repeat && B.rows[B.i]) B.rows[B.i].act(); break;
+      case 'KeyT':   // v0.19: seguir la receta (HUD)
+        if (!e.repeat && B.tab === 'armar' && B.rows[B.i] && B.rows[B.i].rid && ACH.inv && ACH.inv.track) {
+          var rid = B.rows[B.i].rid, on = ACH.inv.tracked() !== rid; ACH.inv.track(on ? rid : null);
+          B.msg = on ? 'Siguiendo la receta: la ves en el HUD.' : 'Ya no sigues esa receta.'; sfx(on ? 'ui.ok' : 'ui.back'); renderBench();
+        }
+        break;
     }
   }
   window.addEventListener('keydown', benchKey, true);

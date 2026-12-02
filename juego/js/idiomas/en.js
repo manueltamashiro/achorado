@@ -376,6 +376,26 @@
     'Los que esperan su turno rondan: pégale al que amaga, no al que ronda.': "The ones waiting their turn circle you: hit the one winding up, not the one circling.",
     'Con poca vida y el sabor lleno, G toca El Último Rasgueo.': "Low on health with full flavor? G plays The Last Strum.",
     'Arma casco y chaleco en la mesa de tu cuarto (H): aguantan golpes por ti.': "Craft a helmet and vest at the workbench in your room (H): they take hits for you.",
-    'Come algo de la mochila (1-4) antes de meterte a la mancha.': "Eat something from your backpack (1-4) before wading into the mob."
+    'Come algo de la mochila (1-4) antes de meterte a la mancha.': "Eat something from your backpack (1-4) before wading into the mob.",
+    /* ---- v0.19 (REVISION-JUEGO.md) ---- */
+    'rompe carretillas, sillas y mesas': "smash carts, chairs and tables",
+    'rompe carros, postes, refris y teles': "smash cars, poles, fridges and TVs",
+    'llantas, mototaxis y bicis': "tires, mototaxis and bikes",
+    'basura, tachos y señoras': "trash, bins and the señoras",
+    'basura, señoras y bodegas': "trash, señoras and corner shops",
+    'el basural y los carros del Cerro': "the dump and the cars on the Cerro",
+    'ciegos, basura y vendedores': "blind zombies, trash and vendors",
+    'zombis de noche y tiendas': "zombies at night and shops",
+    'escolares y la berma': "schoolkids and the median strip",
+    'DÓNDE: {a}': "WHERE: {a}",
+    'SEGUIR': "TRACK",
+    'SIGUIENDO': "TRACKING",
+    'seguir': "track",
+    'T seguir': "T track",
+    '¡Ya tienes todo para {a}! Ármalo en la mesa de tu cuarto (H).': "You have everything for {a}! Craft it at the workbench in your room (H).",
+    '¡Ya tienes todo para {a}! L para armarlo.': "You have everything for {a}! L to craft it.",
+    'SIGUIENDO: {a}. LO VES EN EL HUD.': "TRACKING: {a}. IT'S ON YOUR HUD.",
+    'Siguiendo la receta: la ves en el HUD.': "Tracking the recipe: it's on your HUD.",
+    'Ya no sigues esa receta.': "No longer tracking that recipe."
   });
 })();
