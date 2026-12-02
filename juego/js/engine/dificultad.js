@@ -27,6 +27,8 @@
   // v0.16 PAPAYA: población (fracción de zombis comunes que quedan al cargar un nivel y tope de reaparición), daño a zombis y a jefes
   var POP = { papaya: 0.5 }, ZDMG = { papaya: 1.5 }, BOSSDMG = { papaya: 2 };
   var CHASE_R = 140;
+  var MACIZO = { papaya: 0, tranqui: 0.08, achorado: 0.15, bravazo: 0.25 };   // v0.19 (REVISION-JUEGO.md, it. 3): caminantes macizos (entities.js)
+  function macizoChance() { var m = MACIZO[get()]; return m === undefined ? 0.15 : m; }
   var MSG = {
     jefe: '¡Con la jefa encima no hay cuarto que valga!',
     chef: '¡Con el chef encima no hay cuarto que valga!',
@@ -181,6 +183,6 @@
     MODOS: MODOS, get: get, set: set, nombre: nombre, desc: desc,
     dmgMul: dmgMul, zHpBonus: zHpBonus, foodMul: foodMul, easy: easy, popMul: popMul, zDmgMul: zDmgMul, bossDmgMul: bossDmgMul, isBoss: isBoss, cullStart: cullStart, armCull: armCull,
     canEnterBase: canEnterBase, bossFight: bossFight, chased: chased, camaCura: camaCura, usarCama: usarCama, MSG: MSG,
-    onDeath: onDeath, state: state, restore: restore, resetRun: resetRun
+    onDeath: onDeath, state: state, restore: restore, resetRun: resetRun, macizoChance: macizoChance
   };
 })();

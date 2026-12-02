@@ -34,14 +34,15 @@ function scenario(opts) {
     G.zombies.length = 0;
     G.qCD = 99;
     var zs = [];
-    function spawn(type, ang, r, loco) {
+    function spawn(type, ang, r, loco, macizo) {
       var x = sx + Math.cos(ang) * r, y = sy + Math.sin(ang) * r;
-      var z = E.makeZombie(type, x, y, { loco: loco || 'camina' });
+      // v0.19: macizo:true fuerza el caminante macizo; opts.mix deja el sorteo de la dificultad; si no, ninguno (escenarios de siempre)
+      var z = E.makeZombie(type, x, y, { loco: loco || 'camina', macizo: !!macizo, noMacizo: !macizo && !opts.mix });
       if (ACH.zvar && ACH.zvar.assign) ACH.zvar.assign(z, Math.random, loco || 'camina');
       z.state = opts.aware ? 'perseguir' : z.state; z.lastX = sx; z.lastY = sy;
       G.zombies.push(z); zs.push(z); return z;
     }
-    opts.spawn.forEach(function (s) { spawn(s.type || 'caminante', s.ang, s.r, s.loco); });
+    opts.spawn.forEach(function (s) { spawn(s.type || 'caminante', s.ang, s.r, s.loco, s.macizo); });
     G.stats = G.stats || {}; var c0 = G.stats.contras || 0, q0 = G.stats.quitesATiempo || 0;
     var t = 0, lastHp = p.hp, dmgEv = [], swings = 0, whiffs = 0, dashes = 0, kills0 = G.fans, warned = 0, warnedHits = 0;
     var maxTells = 0, cov = 0, covN = 0, trace = [], finished = false, deaths0 = G.deaths, deathPoll = setInterval(function () { if (G.state === 'dead' || G.deaths > deaths0) { if (lastHp > 0) dmgEv.push({ t: t, d: lastHp }); lastHp = 0; finish(); } }, 10);
@@ -93,7 +94,19 @@ function scenario(opts) {
           // a human on a keyboard: tap the dominant direction to turn toward the closest zombie
           p.dir = E.dirFromVec(dx, dy);
         }
-        if (bd <= 24 && p.stamina > 10 && p.atkT < 0 && !(p.atkCD > 0)) I.press('Space');   // one tap per swing, only when it can come out
+        if (opts.bot === 'reader') {   // v0.19: steps out of a sturdy zombie's wind-up and punishes the whiff (or hits non-sturdy ones normally)
+          var danger = null, tgt = null;
+          live.forEach(function (z) { var d2 = Math.hypot(z.x - p.x, z.y - p.y); if (z.macizo && z.tell > 0 && d2 < 30) danger = z; if (d2 <= 26 && (z.whiffT > 0 || (!z.macizo && !(z.tell > 0.25)) || (z.macizo && !(z.tell > 0) && z.state === 'golpeado'))) tgt = z; });
+          if (danger) {
+            var ex = p.x - danger.x, ey = p.y - danger.y;
+            if (ex < -1) I.press('KeyA'); else if (ex > 1) I.press('KeyD');
+            if (ey < -1) I.press('KeyW'); else if (ey > 1) I.press('KeyS');
+            if (danger.tell < 0.18 && !(p.dashCD > 0) && p.stamina > 20 && Math.hypot(ex, ey) < 22) { I.press('KeyY'); dashes++; }
+          } else if (tgt) {
+            p.dir = E.dirFromVec(tgt.x - p.x, tgt.y - p.y);
+            if (p.stamina > 10 && p.atkT < 0 && !(p.atkCD > 0)) I.press('Space');
+          }
+        } else if (bd <= 24 && p.stamina > 10 && p.atkT < 0 && !(p.atkCD > 0)) I.press('Space');   // one tap per swing, only when it can come out
       }
       var nt = 0, near = [];
       live.forEach(function (z) { if (z.tell > 0) nt++; var dd = Math.hypot(z.x - p.x, z.y - p.y); if (dd < 40) near.push(Math.atan2(z.y - p.y, z.x - p.x)); });
@@ -127,7 +140,11 @@ const SCEN = [
   // one walker, a player who only dodges what the game telegraphs: every bite should miss
   { name: 'dodge-only-1', bot: 'dodgeonly', aware: true, maxT: 6, seed: 17, spawn: [{ ang: 0, r: 30 }] },
   // a player who watches for the wind-up and dodges (only possible if the game shows one)
-  { name: 'dodge-bot-mob-4', bot: 'dodge', aware: true, maxT: 25, seed: 13, spawn: [0, 1.57, 3.14, 4.71].map(a => ({ ang: a, r: 60 })) }
+  { name: 'dodge-bot-mob-4', bot: 'dodge', aware: true, maxT: 25, seed: 13, spawn: [0, 1.57, 3.14, 4.71].map(a => ({ ang: a, r: 60 })) },
+  // v0.19 (REVISION-JUEGO.md, it. 3): the sturdy «macizo» walker punishes blind mashing and pays the player who reads the «!»
+  { name: 'mash-macizos-4', bot: 'fight', aware: true, maxT: 30, seed: 31, spawn: [0, 1.57, 3.14, 4.71].map(a => ({ ang: a, r: 60, macizo: true })) },
+  { name: 'reader-macizos-4', bot: 'reader', aware: true, maxT: 30, seed: 31, spawn: [0, 1.57, 3.14, 4.71].map(a => ({ ang: a, r: 60, macizo: true })) },
+  { name: 'fight-mob-8-mix', bot: 'fight', aware: true, mix: true, maxT: 30, seed: 21, spawn: [0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4, 2.8].map(a => ({ ang: a, r: 90 })) }
 ];
 
 server.listen(0, async () => {

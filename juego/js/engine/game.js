@@ -19,8 +19,9 @@
     'Los que esperan su turno rondan: pégale al que amaga, no al que ronda.',
     'Con poca vida y el sabor lleno, G toca El Último Rasgueo.',
     'Arma casco y chaleco en la mesa de tu cuarto (H): aguantan golpes por ti.',
-    'Come algo de la mochila (1-4) antes de meterte a la mancha.'
-  ], deathTipI = Math.floor(Math.random() * 8);
+    'Come algo de la mochila (1-4) antes de meterte a la mancha.',
+    'Al del casco amarillo no lo paras a golpes: esquiva su mordida y pégale cuando muerda aire.'
+  ], deathTipI = Math.floor(Math.random() * 9);
   function deathCard(bag) {
     var box = document.getElementById('death'); if (!box) return;
     var sub = document.getElementById('deathSub');

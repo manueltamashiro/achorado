@@ -396,6 +396,11 @@
     '¡Ya tienes todo para {a}! L para armarlo.': "You have everything for {a}! L to craft it.",
     'SIGUIENDO: {a}. LO VES EN EL HUD.': "TRACKING: {a}. IT'S ON YOUR HUD.",
     'Siguiendo la receta: la ves en el HUD.': "Tracking the recipe: it's on your HUD.",
-    'Ya no sigues esa receta.': "No longer tracking that recipe."
+    'Ya no sigues esa receta.': "No longer tracking that recipe.",
+    /* ---- v0.19 (REVISION-JUEGO.md) ---- */
+    '¡AGUANTA!': "TOUGH!",
+    /* ---- v0.19 (REVISION-JUEGO.md) ---- */
+    'El del casco aguanta: esquiva su mordida y pégale cuando muerda aire': "The one in the hard hat takes it: dodge his bite and hit him when he bites air",
+    'Al del casco amarillo no lo paras a golpes: esquiva su mordida y pégale cuando muerda aire.': "You can't stop the yellow hard hat by mashing: dodge his bite and hit him when he bites air."
   });
 })();

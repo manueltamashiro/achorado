@@ -402,7 +402,8 @@
       out.push({ id: 'sencillo', n: irnd(5, 15) });
       if (Math.random() < 0.10 && !owned('llavesCombi')) out.push({ id: 'llavesCombi', n: 1 });
     }
-    if ((t === 'caminante' || t === 'escolar' || t === 'ciego' || t === 'cobrador') && !z.boss && Math.random() < CFG.matLoot) {   // v0.19: pelear también llena el recetario
+    if (z.macizo) out.push({ id: 'chatarra', n: irnd(1, 2) });   // v0.19: el macizo de construcción civil suelta fierros
+    else if ((t === 'caminante' || t === 'escolar' || t === 'ciego' || t === 'cobrador') && !z.boss && Math.random() < CFG.matLoot) {   // v0.19: pelear también llena el recetario
       var mr = Math.random(); out.push({ id: mr < 0.35 ? 'chatarra' : mr < 0.65 ? 'trapo' : mr < 0.85 ? 'tablas' : 'jebe', n: 1 });
     }
     if (z.loco === 'carretilla' || z.lootCart) {   // carretilla de mercado: se suma a la tabla del tipo

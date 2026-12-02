@@ -397,6 +397,11 @@
     '¡Ya tienes todo para {a}! L para armarlo.': "{a}の材料がそろった！Lで作ろう。",
     'SIGUIENDO: {a}. LO VES EN EL HUD.': "追跡中: {a}。HUDに表示。",
     'Siguiendo la receta: la ves en el HUD.': "レシピを追跡中：HUDに表示。",
-    'Ya no sigues esa receta.': "そのレシピの追跡をやめた。"
+    'Ya no sigues esa receta.': "そのレシピの追跡をやめた。",
+    /* ---- v0.19 (REVISION-JUEGO.md) ---- */
+    '¡AGUANTA!': "耐えた！",
+    /* ---- v0.19 (REVISION-JUEGO.md) ---- */
+    'El del casco aguanta: esquiva su mordida y pégale cuando muerda aire': "ヘルメットの奴は耐える：噛みつきをかわし、空振りした所を叩け",
+    'Al del casco amarillo no lo paras a golpes: esquiva su mordida y pégale cuando muerda aire.': "黄色いヘルメットの奴は連打では止まらない：噛みつきをかわし、空振りした所を叩け。"
   });
 })();
