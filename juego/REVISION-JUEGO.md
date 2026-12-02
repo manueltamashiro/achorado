@@ -118,15 +118,17 @@ pantalla de personaje, la muralla de teclas, morir sin entender por qué y un cr
 - **Se avisa**: a la mitad suena el golpe de la mancha y sale «¡La mancha se está calentando! Ahora reaparecen más seguido y
   salen más macizos.». Al llenarse sale «¡Se armó la mancha completa! Ya no se enfría: lee el «!» y contragolpea.».
 - **BRAVAZO de noche, probado** (`combat-lab.js`, con `dif`, `night` y `calor` por escenario y `--only=`): pegar sin parar a 6
-  zombis te mata en 8 s; el bot lector sale sin daño (8 contragolpes). Es duro, pero se lee: no hay ráfagas injustas (el
-  máximo es 16 en 0,3 s, una sola mordida).
+  zombis te mata o te deja al borde (96–100 de daño); el bot lector suele salir con 0–16 de daño. Es duro, pero se lee: no
+  hay ráfagas injustas (el máximo es 16 en 0,3 s, una sola mordida). **Ojo:** de noche el nivel suelta zombis extra según el
+  estado del mundo, así que estos escenarios varían mucho entre corridas (en una corrida completa el lector murió); hay que
+  mirarlos varias veces, no una.
 
-| escenario | resultado |
+| escenario | resultado (4 corridas) |
 |---|---|
-| `bravazo-night-fight-6` (pegar a ciegas, noche, calor 1) | **muere a los 8 s** (7 mordidas, 3 tumbados) |
-| `bravazo-night-reader-6` (leer el «!», noche, calor 1) | **0 de daño** en 40 s, 8 contragolpes |
-| `bravazo-night-reader-3m` (3 macizos de noche) | **0 de daño**, 4 contragolpes (lento: el bot no remata) |
-| `fight-mob-8-mix` con calor 0,5 | 39 de daño (antes, sin calor: 26) |
+| `bravazo-night-fight-6` (pegar a ciegas, noche, calor 1) | muere a los 8 s, o sobrevive con 96 de daño |
+| `bravazo-night-reader-6` (leer el «!», noche, calor 1) | 0, 16 y 16 de daño (los tumba a todos en ~14 s); una vez murió |
+| `bravazo-night-reader-3m` (3 macizos de noche) | **0 de daño** siempre (lento: el bot no remata) |
+| `fight-mob-8-mix` con calor 0,5 | 39–52 de daño (antes, sin calor: 26) |
 
 ## Iteración 6: crafteo e interfaz
 - **Una sola regla para contar** (`inventario.js`, `equipo.js`): siempre cuenta lo de la mochila; las recetas de la mesa y
