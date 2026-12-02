@@ -222,7 +222,8 @@
       tBtn('PARTIDA NUEVA', null, function () { if (has()) tGo('confirm'); else tGo('dif'); }, inf ? '' : 'ttl-main', host, 'ttlNew');
       if (call(GM, 'mapReady')) keyHint(tBtn('MAPA DE LIMA', 'tecla 3', function () { call(GM, 'titleMap'); }, '', host, 'ttlMap'));
       if (ACH.personaje) tBtn('PERSONAJE', 'cómo se ve Alexander', function () { tGo('look'); }, '', host, 'ttlLook');
-      if (ACH.saltos && fnOk(ACH.saltos, 'on') && ACH.saltos.on()) tBtn('PROBAR NIVEL', 'prueba', function () { call(ACH.saltos, 'open', 'titulo'); }, 'alt', host, 'ttlSaltos');   // TEMPORAL: saltos.js (ACH.cfg.saltos)
+      // saltos.js (ACH.cfg.saltos). v0.19 it. 6: solo con una partida guardada (quien juega por primera vez ve un menú limpio)
+      if (inf && ACH.saltos && fnOk(ACH.saltos, 'on') && ACH.saltos.on()) tBtn('ELEGIR DISTRITO', 'salto rápido', function () { call(ACH.saltos, 'open', 'titulo'); }, 'alt', host, 'ttlSaltos');
       if (debugOn() && ACH.levels && ACH.levels.cerro) keyHint(tBtn('NIVEL 2: EL CERRO', 'tecla 2 · prueba', function () { call(GM, 'titleLevel', 'cerro'); }, 'alt', host, 'ttlLvl2'));
       langBtn(host);
       T.sel = 0;

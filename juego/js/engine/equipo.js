@@ -437,6 +437,7 @@
     if (WEAPONS[id]) return WEAPONS[id].name;
     if (ARMOR[id]) return ARMOR[id].name;
     var D = ACH.inv && ACH.inv.defs; if (D && D[id]) return D[id].name;
+    var CB = ACH.base && ACH.base.CATALOGO; if (CB && CB[id] && CB[id].name) return CB[id].name;   // v0.19 it. 6: muebles con su nombre (BAÚL DE LATA)
     var d = weaponDef(id); return d ? String(d.name).toUpperCase() : String(id).toUpperCase();
   }
   // un arma nueva (mesa de trabajo): a la correa; si está llena, a la percha del cuarto
@@ -665,7 +666,8 @@
   }
 
   /* ---------------- MESA DE TRABAJO (panel dentro del cuarto) ---------------- */
-  function benchRecipes() { var L = ACH.RECETAS || []; return L.filter(function (r) { return r && r.banco; }); }
+  // v0.19 it. 6 (REVISION-JUEGO.md): la mesa lista TODAS las recetas (las suyas primero): en tu cuarto todo se arma con mochila + baúles
+  function benchRecipes() { var L = ACH.RECETAS || []; return L.filter(function (r) { return r && r.banco; }).concat(L.filter(function (r) { return r && !r.banco && r.out; })); }
   function chestCount(id) { return (ACH.base && typeof ACH.base.chestCount === 'function') ? (ACH.base.chestCount(id) | 0) : 0; }
   function have(id) { return invCount(id) + chestCount(id); }
   function spend(id, n) {
@@ -679,9 +681,9 @@
     if (WEAPONS[id]) return 'arma';
     if (ARMOR[id]) return 'armadura';
     if (ACH.base && ACH.base.CATALOGO && ACH.base.CATALOGO[id] && !(ACH.inv && ACH.inv.defs && ACH.inv.defs[id])) return 'mueble';
-    return 'objeto';
+    return r.banco ? 'objeto' : 'calle';
   }
-  var TAG = { arma: 'ARMA → CORREA', armadura: 'ARMADURA → MOCHILA', mueble: 'MUEBLE → CUARTO', objeto: 'HERRAMIENTA → MOCHILA' };
+  var TAG = { arma: 'ARMA → CORREA', armadura: 'ARMADURA → MOCHILA', mueble: 'MUEBLE → CUARTO', objeto: 'HERRAMIENTA → MOCHILA', calle: 'DEL RECETARIO → MOCHILA' };
   function statsOf(r) {
     var id = r.out.id, w = WEAPONS[id], a = ARMOR[id], dm = (ACH.cfg && ACH.cfg.durMul) || 1;
     if (w) { var h = w.hold; return 'Daño ' + fmt(h.dmg) + ' · alcance ' + h.range + ' · ' + Math.round(h.hits * dm) + ' golpes'; }
@@ -762,10 +764,13 @@
     ['mousedown', 'click', 'pointerdown', 'touchstart', 'wheel'].forEach(function (t) { root.addEventListener(t, function (e) { e.stopPropagation(); }, t === 'touchstart' || t === 'wheel' ? { passive: true } : false); });
   }
   function setTab(t) { B.tab = t; B.i = 0; B.msg = ''; sfx('ui.move'); renderBench(); }
-  function openBench() {
-    buildBench(); B.open = true; B.i = 0; B.msg = '';
+  function openBench(rid) {   // v0.19 it. 6: rid = receta a elegir (ARMAR → A LA MESA desde el recetario)
+    buildBench(); B.open = true; B.i = 0; B.msg = ''; B.tab = 'armar';
     B.el.classList.add('on'); sfx('ui.open', {});
     renderBench();
+    if (typeof rid === 'string') {
+      for (var i = 0; i < B.rows.length; i++) if (B.rows[i].rid === rid) { B.i = i; B.msg = 'ENTER para armarlo.'; renderBench(); break; }
+    }
     return true;
   }
   function closeBench() { if (!B.open) return; B.open = false; if (B.el) B.el.classList.remove('on'); sfx('ui.back', {}); call(ACH.input, 'reset'); }
@@ -785,7 +790,8 @@
     var L = B.list; L.innerHTML = ''; B.rows = [];
     if (B.tab === 'armar') {
       var list = benchRecipes().map(function (r) { return { r: r, st: recStatus(r) }; });
-      list.sort(function (a, b) { return (b.st.ok ? 1 : 0) - (a.st.ok ? 1 : 0); });
+      list.forEach(function (o, k) { o.k = k; });
+      list.sort(function (a, b) { return ((b.st.ok ? 2 : 0) + (b.r.banco ? 1 : 0)) - ((a.st.ok ? 2 : 0) + (a.r.banco ? 1 : 0)) || a.k - b.k; });
       B.recs = list.map(function (o) { return o.r; });   // v0.19: T sigue la receta elegida
       list.forEach(function (o, i) {
         var r = o.r, k = kindOf(r), row = el('div', 'eb-row' + (o.st.ok ? ' ok' : ' dim'), L);
@@ -794,7 +800,8 @@
         el('span', 'eb-n', top, r.name || nameOf(r.out.id)); el('span', 'eb-tag', top, TAG[k]);
         el('div', 'eb-st', m, statsOf(r));
         var ing = el('div', 'eb-ing', m);
-        o.st.parts.forEach(function (q, j) { if (j) ing.appendChild(document.createTextNode(' · ')); el('i', q.ok ? '' : 'no', ing, String(q.n) + ' ' + unitOf(q.id, q.n) + ' (' + q.have + ')'); });
+        // v0.19 it. 6: las mismas fichas que el recetario (MATERIAL lo-que-tienes/lo-que-pide)
+        o.st.parts.forEach(function (q) { el('i', q.ok ? 'ok' : 'no', ing, nameOf(q.id) + ' ' + Math.min(q.have, 99) + '/' + q.n); });
         if (!o.st.ok && ACH.inv && ACH.inv.whereText) {   // v0.19 (REVISION-JUEGO.md, it. 2): dónde se consigue lo que falta
           var wt = ACH.inv.whereText(o.st.parts.filter(function (q) { return !q.ok; }).map(function (q) { return q.id; }));
           if (wt) el('div', 'eb-where', m, 'DÓNDE: ' + wt);
@@ -813,7 +820,7 @@
         var st = el('div', 'eb-st', m, Math.max(0, Math.round(t.dur)) + ' / ' + Math.round(t.max)), bar = el('span', 'eb-bar', st), bi = el('i', '', bar);
         bi.style.width = Math.round(clamp(t.max ? t.dur / t.max : 0, 0, 1) * 100) + '%';
         var cost = repairCost(t.id), ing = el('div', 'eb-ing', m);
-        cost.forEach(function (q, j) { if (j) ing.appendChild(document.createTextNode(' · ')); var h = have(q[0]); el('i', h >= q[1] ? '' : 'no', ing, String(q[1]) + ' ' + unitOf(q[0], q[1]) + ' (' + h + ')'); });
+        cost.forEach(function (q) { var h = have(q[0]); el('i', h >= q[1] ? 'ok' : 'no', ing, nameOf(q[0]) + ' ' + Math.min(h, 99) + '/' + q[1]); });
         var go = el('button', 'eb-go', row, 'REPARAR'); go.type = 'button'; go.tabIndex = -1;
         go.disabled = !(t.dur < t.max - 0.01) || !cost.every(function (q) { return have(q[0]) >= q[1]; });
         B.rows.push({ el: row, act: function () { var res = doRepair(t); B.msg = res.msg; sfx(res.ok ? 'craft' : 'shop.nomoney', {}); renderBench(); } });

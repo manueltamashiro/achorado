@@ -889,19 +889,36 @@
     cuerdas: 'ciegos, basura y vendedores', pilas: 'zombis de noche y tiendas', piedras: 'escolares y la berma'
   };
   function whereText(ids) { return ids.filter(function (id) { return MATSRC[id]; }).map(function (id) { return defName(id) + ': ' + MATSRC[id]; }).join(' · '); }
+  /* v0.19 it. 6 (REVISION-JUEGO.md): UNA regla para contar, igual que la mesa: siempre lo de la mochila; las recetas de la mesa y todo
+     lo que armas dentro de tu cuarto suman además lo de tus baúles (y lo gastan después de la mochila). */
+  function inRoom() { var B = ACH.base; try { return !!(B && typeof B.isOpen === 'function' && B.isOpen()); } catch (e) { return false; } }
+  function chestN(id) { var B = ACH.base; if (!(B && typeof B.chestCount === 'function')) return 0; try { return B.chestCount(id) | 0; } catch (e) { return 0; } }
+  function useChests(r) { return !!(r && (r.banco || inRoom())); }
+  function spend(id, n, chests) {
+    var a = Math.min(n, count(id)); if (a > 0) take(id, a);
+    if (chests && n - a > 0 && ACH.base && typeof ACH.base.chestTake === 'function') { try { ACH.base.chestTake(id, n - a); } catch (e) { /* nada */ } }
+  }
+  function refund(id, n) {   // devolver lo gastado: a la mochila y, si no entra, a los baúles
+    var left = add(id, n);
+    if (left > 0 && ACH.base && typeof ACH.base.chestAdd === 'function') { try { ACH.base.chestAdd(id, left); } catch (e) { /* nada */ } }
+  }
   function recStatus(r) {
-    var parts = [], miss = [], missIds = [], ok = true;
+    var parts = [], miss = [], missIds = [], ok = true, ch = useChests(r);
     for (var i = 0; i < r.need.length; i++) {
-      var id = r.need[i][0], need = r.need[i][1], hv = count(id), enough = hv >= need;
+      var id = r.need[i][0], need = r.need[i][1], hv = count(id) + (ch ? chestN(id) : 0), enough = hv >= need;
       if (!enough) { ok = false; miss.push((need - hv) + ' ' + unitOf(id, need - hv)); missIds.push(id); }
       parts.push({ id: id, need: need, have: hv, ok: enough, name: DEFS[id] ? defName(id) : String(id).toUpperCase() });
     }
     var furn = !!furniture(r.out.id);
     if (furn && !(ACH.base && typeof ACH.base.give === 'function')) ok = false;
     var mt = miss.length ? 'TE FALTA: ' + miss.join(', ') : (furn && !(ACH.base && ACH.base.give) ? 'Primero consigue un cuarto' : '');
-    if (r.banco) { mt = (miss.length ? mt + ' · ' : '') + 'SE ARMA EN LA MESA DE TRABAJO (H)'; ok = false; }   // v0.17: solo en el cuarto (equipo.js; allí también cuentan los baúles)
+    var allHave = !miss.length, room = inRoom();
+    if (r.banco) {   // v0.17: solo en la mesa (equipo.js). v0.19 it. 6: si estás en tu cuarto y tienes todo, ARMAR te lleva a la mesa
+      mt = miss.length ? mt + ' · SE ARMA EN LA MESA DE TRABAJO' : room ? 'TIENES TODO · ARMAR TE LLEVA A LA MESA' : 'TIENES TODO · ÁRMALO EN LA MESA DE TU CUARTO (H)';
+      ok = false;
+    }
     return { id: r.id, out: r.out.id, n: r.out.n || 1, name: r.name || outName(r.out.id), furniture: furn, banco: !!r.banco, canCraft: ok, parts: parts, missing: miss,
-      missText: mt, where: whereText(missIds) };
+      missText: mt, where: whereText(missIds), allHave: allHave, toBench: !!r.banco && allHave && room, chests: ch };
   }
   function recById(rid) { var L = recipes(); for (var i = 0; i < L.length; i++) if (L[i].id === rid) return L[i]; return null; }
   function canCraft(rid) {
@@ -915,14 +932,17 @@
   }
   function craftRecipe(r) {
     var G = getG(), p = G && G.player, i, st = recStatus(r), n = r.out.n || 1;
+    if (st.toBench && ACH.equipo && typeof ACH.equipo.openBench === 'function') {   // v0.19 it. 6: de la mochila a la mesa, con la receta elegida
+      close(); try { ACH.equipo.openBench(r.id); } catch (e) { /* nada */ } return false;
+    }
     if (st.furniture && !(ACH.base && typeof ACH.base.give === 'function')) { notice('Primero consigue un cuarto, causa.'); sfx('shop.nomoney'); return false; }
     if (!st.canCraft) { notice((st.missText || 'Te falta algo, causa.') + '.'); sfx('shop.nomoney'); return false; }
     var d = DEFS[r.out.id];
     if (!st.furniture && d && d.stack === 1 && has(r.out.id)) { notice('Ya tienes tu ' + d.unit + ', causa.'); return false; }
-    for (i = 0; i < r.need.length; i++) take(r.need[i][0], r.need[i][1]);
+    for (i = 0; i < r.need.length; i++) spend(r.need[i][0], r.need[i][1], st.chests);
     if (st.furniture) {
       var okB = false; try { okB = ACH.base.give(r.out.id, n) !== false; } catch (e) { okB = false; }
-      if (!okB) { for (i = 0; i < r.need.length; i++) add(r.need[i][0], r.need[i][1]); notice('No se pudo llevar al cuarto, causa.'); return false; }
+      if (!okB) { for (i = 0; i < r.need.length; i++) refund(r.need[i][0], r.need[i][1]); notice('No se pudo llevar al cuarto, causa.'); return false; }
       sfx('grab', p ? { x: p.x, y: p.y } : undefined); sfx('craft', { id: r.out.id });
       if (p) floatText(p.x, p.y - 24, '¡' + st.name.toLowerCase() + ' al cuarto!', 'rare');
       flashMsg('¡LISTO! TE LO LLEVASTE A TU CUARTO (H): ' + st.name + '.');
@@ -933,7 +953,7 @@
     var left = add(r.out.id, n);
     if (left > 0) {   // no entra: se devuelve todo
       if (left < n) take(r.out.id, n - left);
-      for (i = 0; i < r.need.length; i++) add(r.need[i][0], r.need[i][1]);
+      for (i = 0; i < r.need.length; i++) refund(r.need[i][0], r.need[i][1]);
       notice('¡Ya no entra nada, causa!'); return false;
     }
     sfx('grab', p ? { x: p.x, y: p.y } : undefined); sfx('craft', { id: r.out.id });
@@ -972,7 +992,7 @@
   try { trk = window.localStorage.getItem(TRK_KEY) || null; } catch (e) { trk = null; }
   function trackHave(id, banco) {
     var n = count(id);
-    if (banco && ACH.base && typeof ACH.base.chestCount === 'function') { try { n += ACH.base.chestCount(id) || 0; } catch (e) { /* sin baúles */ } }
+    if (banco || inRoom()) n += chestN(id);   // la misma regla que el recetario y la mesa (it. 6)
     return n;
   }
   function track(rid) {
@@ -1030,10 +1050,10 @@
     });
     el.invTabs = tabs;
     var rec = document.createElement('div'); rec.id = 'invRec'; rec.className = 'invrec';
-    rec.innerHTML = '<div class="rlist"></div><div class="rbar"><p class="rdesc"></p><p class="invmsg rmsg"></p></div>' +
+    rec.innerHTML = '<p class="rnote"></p><div class="rlist"></div><div class="rbar"><p class="rdesc"></p><p class="invmsg rmsg"></p></div>' +
       '<div class="invfoot rfoot"><span><b>↑↓</b> elegir</span><span><b>ENTER</b> · <b>F</b> armar</span><span><b>T</b> seguir</span><span><b>I</b> mochila</span><span><b>L</b> · <b>ESC</b> cerrar</span></div>';
     if (body && body.parentNode) body.parentNode.insertBefore(rec, body.nextSibling); else el.invPanel.appendChild(rec);
-    el.invRec = rec; el.recList = rec.querySelector('.rlist'); el.recDesc = rec.querySelector('.rdesc'); el.recMsg = rec.querySelector('.rmsg');
+    el.invRec = rec; el.recNote = rec.querySelector('.rnote'); el.recList = rec.querySelector('.rlist'); el.recDesc = rec.querySelector('.rdesc'); el.recMsg = rec.querySelector('.rmsg');
     recipes().forEach(function (r) {
       var row = document.createElement('div'); row.className = 'rrow';
       row.innerHTML = '<canvas width="24" height="24"></canvas><div class="rmain"><div class="rtop"><span class="rn"></span><span class="rtag">VA A TU CUARTO</span></div>' +
@@ -1053,7 +1073,7 @@
   }
   function sortedRecipes() {
     var L = recipes(), a = [], b = [];
-    for (var i = 0; i < L.length; i++) { var s = recStatus(L[i]); (s.canCraft ? a : b).push({ r: L[i], s: s }); }
+    for (var i = 0; i < L.length; i++) { var s = recStatus(L[i]); (s.canCraft || s.allHave ? a : b).push({ r: L[i], s: s }); }
     return a.concat(b);
   }
   function renderRecipes() {
@@ -1063,7 +1083,7 @@
     if (!recSel || !recRows[recSel]) recSel = list.length ? list[0].r.id : null;
     list.forEach(function (q) {
       var rr = recRows[q.r.id]; if (!rr) return;
-      var s = q.s, key = s.canCraft + '|' + s.parts.map(function (p) { return p.have; }).join(',') + '|' + (recIcons[s.out] ? 1 : 0) + '|' + (trk === q.r.id ? 1 : 0);
+      var s = q.s, key = s.canCraft + '|' + s.allHave + s.toBench + '|' + s.parts.map(function (p) { return p.have; }).join(',') + '|' + (recIcons[s.out] ? 1 : 0) + '|' + (trk === q.r.id ? 1 : 0);
       rr.el.classList.toggle('sel', q.r.id === recSel);
       if (rr.key === key) return;
       rr.key = key;
@@ -1077,12 +1097,14 @@
         rr.ing.appendChild(c);
       });
       rr.miss.textContent = s.canCraft ? '¡LISTO PARA ARMAR!' : s.missText;
-      rr.miss.classList.toggle('ok', s.canCraft);
+      rr.miss.classList.toggle('ok', s.canCraft || s.allHave);
       if (rr.where) rr.where.textContent = !s.canCraft && s.where ? 'DÓNDE: ' + s.where : '';
       if (rr.trk) { rr.trk.textContent = trk === q.r.id ? 'SIGUIENDO' : 'SEGUIR'; rr.trk.classList.toggle('on', trk === q.r.id); }
-      rr.el.classList.toggle('can', s.canCraft);
-      rr.go.disabled = !s.canCraft;
+      rr.el.classList.toggle('can', s.canCraft || s.toBench);
+      rr.go.disabled = !(s.canCraft || s.toBench);
+      rr.go.textContent = s.toBench ? 'A LA MESA' : 'ARMAR';
     });
+    if (el.recNote) el.recNote.textContent = inRoom() ? 'EN TU CUARTO: CUENTA LO DE TU MOCHILA Y LO DE TUS BAÚLES.' : 'CUENTA LO DE TU MOCHILA. LAS DE LA MESA TAMBIÉN CUENTAN TUS BAÚLES.';
     var cur = recById(recSel);
     if (el.recDesc) el.recDesc.textContent = cur ? (cur.name || outName(cur.out.id)) + ': ' + (cur.desc || '') : '';
   }

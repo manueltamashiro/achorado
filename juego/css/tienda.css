@@ -52,6 +52,9 @@ body.touch .tienda-it { padding: calc(var(--u) * 3) calc(var(--u) * 3); }
 
 /* ---------- Recetario ---------- */
 .invrec { margin-top: calc(var(--u) * 6); }
+/* v0.19 it. 6: la regla de qué cuenta, la misma que dice la mesa de trabajo */
+.rnote { margin: 0 0 calc(var(--u) * 3); font-family: var(--hand); font-size: calc(var(--u) * 6.5); line-height: 1.1; color: #ffe500; }
+.rnote:empty { display: none; }
 .rlist { display: flex; flex-direction: column; gap: calc(var(--u) * 3); max-height: calc(var(--u) * 132); overflow-y: auto; padding-right: calc(var(--u) * 2);
   scrollbar-width: thin; scrollbar-color: var(--pink, #ff2e88) #221d28; }
 .rrow { display: grid; grid-template-columns: calc(var(--u) * 26) 1fr auto; column-gap: calc(var(--u) * 5); align-items: center; padding: calc(var(--u) * 2) calc(var(--u) * 3);
@@ -118,3 +121,11 @@ html #eqBench .eb-where { font-family: var(--hand); font-size: calc(var(--u) * 6
 html #eqBench .eb-help { font-size: calc(var(--u) * 5); color: #b0aab8; }
 html #eqBench .eb-row.trk { border-color: #3ad6ff; }
 html #eqBench .eb-row.dim { opacity: .78; }
+/* v0.19 it. 6 (REVISION-JUEGO.md): la mesa habla como el recetario: fichas de material, ARMAR naranja, fila lista en verde */
+html #eqBench .eb-ing { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 2); margin-top: var(--u); }
+html #eqBench .eb-ing i { font-style: normal; font-family: var(--pixel); font-size: calc(var(--u) * 4.5); line-height: 1; padding: var(--u) calc(var(--u) * 1.5); border: var(--u) solid currentColor; }
+html #eqBench .eb-ing i.ok { color: var(--green, #1fe07a); }
+html #eqBench .eb-ing i.no { color: var(--pink, #ff2e88); }
+html #eqBench .eb-row.ok { border-color: var(--green, #1fe07a); background: #1e2620; }
+html #eqBench .eb-row.sel { border-color: var(--yellow, #ffe500); background: #2e2836; box-shadow: calc(var(--u) * 2) calc(var(--u) * 2) 0 var(--pink, #ff2e88); }
+html #eqBench .eb-go:not(:disabled) { background: #ff8a30; color: var(--ink, #131015); border-color: var(--ink, #131015); box-shadow: calc(var(--u) * 1.5) calc(var(--u) * 1.5) 0 var(--pink, #ff2e88); }

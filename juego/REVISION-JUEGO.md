@@ -126,6 +126,19 @@ pantalla de personaje, la muralla de teclas, morir sin entender por qué y un cr
 | `bravazo-night-reader-3m` (3 macizos de noche) | **0 de daño**, 4 contragolpes (lento: el bot no remata) |
 | `fight-mob-8-mix` con calor 0,5 | 39 de daño (antes, sin calor: 26) |
 
+## Iteración 6: crafteo e interfaz
+- **Una sola regla para contar** (`inventario.js`, `equipo.js`): siempre cuenta lo de la mochila; las recetas de la mesa y
+  todo lo que armas dentro de tu cuarto suman además lo de tus baúles (y lo gastan después de la mochila). El recetario lo
+  dice arriba de la lista. Antes el recetario decía «TE FALTA: 1 chatarra» aunque la tuvieras en el baúl.
+- **Del recetario a la mesa**: una receta de la mesa con todo listo dice «TIENES TODO · ÁRMALO EN LA MESA DE TU CUARTO (H)».
+  En tu cuarto, el botón dice **A LA MESA** y abre la mesa de trabajo con esa receta elegida (ENTER para armarla).
+- **La mesa lista todas las recetas** (las suyas primero): en tu cuarto puedes armar vendas o molotovs con lo de los baúles.
+- **Mismo estilo**: la mesa usa las fichas de material del recetario («TABLAS 2/2» en verde o rosado), el botón ARMAR
+  naranja, la fila lista en verde y los muebles con su nombre («BAÚL DE LATA», no «BAULLATA»).
+- **«PROBAR NIVEL · prueba» → «ELEGIR DISTRITO · salto rápido»** (`saltos.js`, `partida.js`): en el título solo sale si ya
+  tienes una partida guardada (quien juega por primera vez ve PARTIDA NUEVA, PERSONAJE e IDIOMA). Sigue en la pausa, con un
+  texto que explica lo que hace: «Vuelve al inicio de un distrito con tu mochila. No cuenta como nivel ganado ni abre el mapa.».
+
 ## Cómo se verificó
 - `for s in build*.sh; do sh "$s"; done` → `node tools/smoke-test.js` (las 14 cargas sin errores de JS) →
   `node tools/i18n-check.js` (0 sin traducir: todos los textos nuevos están en `en.js` / `ja.js`).
@@ -134,8 +147,4 @@ pantalla de personaje, la muralla de teclas, morir sin entender por qué y un cr
   4 direcciones y victoria.
 
 ## Lo que queda para pasar de 8
-- **Interfaz:** «PROBAR NIVEL · prueba» sigue en el menú del título (`ACH.cfg.saltos`, temporal). Para quien juega por
-  primera vez parece una opción a medio hacer.
-- **Crafteo:** la mochila (L) y la mesa siguen siendo dos pantallas con estilos distintos. La mochila arma con lo de la
-  mochila; la mesa, con la mochila y los baúles.
 - **Mecánicas:** las armas nuevas de la correa (machete, comba…) todavía usan la pose de la guitarra.

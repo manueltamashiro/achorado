@@ -412,6 +412,21 @@
     'BRAVO': "強者",
     /* ---- v0.19 (REVISION-JUEGO.md) ---- */
     '¡La mancha se está calentando! Ahora reaparecen más seguido y salen más macizos.': "群れが熱くなってきた！ 復活が早くなり、ヘルメットの奴も増えるぞ。",
-    '¡Se armó la mancha completa! Ya no se enfría: lee el «!» y contragolpea.': "群れが全開だ！ もう冷めない。「！」を読んでカウンターしろ。"
+    '¡Se armó la mancha completa! Ya no se enfría: lee el «!» y contragolpea.': "群れが全開だ！ もう冷めない。「！」を読んでカウンターしろ。",
+    /* ---- v0.19 (REVISION-JUEGO.md) ---- */
+    'ELEGIR DISTRITO': "地区を選ぶ",
+    'salto rápido': "クイックジャンプ",
+    'Vuelve al inicio de un distrito con tu mochila. No cuenta como nivel ganado ni abre el mapa.': "リュックを持って地区のスタートに戻る。クリア扱いにはならず、地図も開かない。",
+    'SE ARMA EN LA MESA DE TRABAJO': "作業台で作る",
+    'TIENES TODO': "材料はそろった",
+    'ARMAR TE LLEVA A LA MESA': "「作る」で作業台へ",
+    'ÁRMALO EN LA MESA DE TU CUARTO (H)': "部屋（H）の作業台で作ろう",
+    'TIENES TODO · ARMAR TE LLEVA A LA MESA': "材料はそろった · 「作る」で作業台へ",
+    'TIENES TODO · ÁRMALO EN LA MESA DE TU CUARTO (H)': "材料はそろった · 部屋（H）の作業台で作ろう",
+    'A LA MESA': "作業台へ",
+    'EN TU CUARTO: CUENTA LO DE TU MOCHILA Y LO DE TUS BAÚLES.': "部屋では：リュックとトランクの中身を数える。",
+    'CUENTA LO DE TU MOCHILA. LAS DE LA MESA TAMBIÉN CUENTAN TUS BAÚLES.': "リュックの中身を数える。作業台のレシピはトランクも数える。",
+    'DEL RECETARIO → MOCHILA': "レシピ帳 → リュック",
+    'ENTER para armarlo.': "ENTERで作る。"
   });
 })();

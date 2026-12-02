@@ -85,8 +85,8 @@
     over = el('div', 'screen dim sl-over', st); over.id = 'slOver'; over.setAttribute('data-ui', '');
     over.style.zIndex = '60';
     var p = el('div', 'poster small', over);
-    el('h2', null, p, 'PROBAR NIVEL');
-    el('p', 'pz-note', p, 'Solo para probar: salta al inicio del nivel con tu mochila.');
+    el('h2', null, p, 'ELEGIR DISTRITO');   // v0.19 it. 6 (REVISION-JUEGO.md): antes «PROBAR NIVEL · prueba», parecía a medio hacer
+    el('p', 'pz-note', p, 'Vuelve al inicio de un distrito con tu mochila. No cuenta como nivel ganado ni abre el mapa.');
     var box = el('div', 'pz', p); box.style.marginTop = 'calc(var(--u) * 4)';
     ['mousedown', 'pointerdown', 'touchstart', 'click', 'contextmenu'].forEach(function (t) { over.addEventListener(t, stop, t === 'touchstart' ? { passive: true } : false); });
     return over;
@@ -123,7 +123,7 @@
   /* ---------------- Pausa: «PROBAR NIVEL» ---------------- */
   function hook() {
     if (!on() || !fnOk(ACH.pausa, 'addItem')) return;
-    ACH.pausa.addItem({ id: 'saltos', label: 'PROBAR NIVEL', order: 57, onClick: function () { open('pausa'); } });
+    ACH.pausa.addItem({ id: 'saltos', label: 'ELEGIR DISTRITO', order: 57, onClick: function () { open('pausa'); } });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hook); else setTimeout(hook, 0);
 

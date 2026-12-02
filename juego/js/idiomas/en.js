@@ -411,6 +411,21 @@
     'BRAVO': "TOUGH",
     /* ---- v0.19 (REVISION-JUEGO.md) ---- */
     '¡La mancha se está calentando! Ahora reaparecen más seguido y salen más macizos.': "The mob is heating up! They come back faster now, and more hard-hats show up.",
-    '¡Se armó la mancha completa! Ya no se enfría: lee el «!» y contragolpea.': "The whole mob is out! It won't cool down now: read the «!» and counter."
+    '¡Se armó la mancha completa! Ya no se enfría: lee el «!» y contragolpea.': "The whole mob is out! It won't cool down now: read the «!» and counter.",
+    /* ---- v0.19 (REVISION-JUEGO.md) ---- */
+    'ELEGIR DISTRITO': "CHOOSE DISTRICT",
+    'salto rápido': "quick jump",
+    'Vuelve al inicio de un distrito con tu mochila. No cuenta como nivel ganado ni abre el mapa.': "Go back to the start of a district with your backpack. It doesn't count as a level won and doesn't unlock the map.",
+    'SE ARMA EN LA MESA DE TRABAJO': "CRAFTED AT THE WORKBENCH",
+    'TIENES TODO': "YOU HAVE EVERYTHING",
+    'ARMAR TE LLEVA A LA MESA': "CRAFT TAKES YOU TO THE WORKBENCH",
+    'ÁRMALO EN LA MESA DE TU CUARTO (H)': "CRAFT IT AT THE WORKBENCH IN YOUR ROOM (H)",
+    'TIENES TODO · ARMAR TE LLEVA A LA MESA': "YOU HAVE EVERYTHING · CRAFT TAKES YOU TO THE WORKBENCH",
+    'TIENES TODO · ÁRMALO EN LA MESA DE TU CUARTO (H)': "YOU HAVE EVERYTHING · CRAFT IT AT THE WORKBENCH IN YOUR ROOM (H)",
+    'A LA MESA': "TO BENCH",
+    'EN TU CUARTO: CUENTA LO DE TU MOCHILA Y LO DE TUS BAÚLES.': "IN YOUR ROOM: YOUR BACKPACK AND YOUR CHESTS BOTH COUNT.",
+    'CUENTA LO DE TU MOCHILA. LAS DE LA MESA TAMBIÉN CUENTAN TUS BAÚLES.': "YOUR BACKPACK COUNTS. WORKBENCH RECIPES ALSO COUNT YOUR CHESTS.",
+    'DEL RECETARIO → MOCHILA': "RECIPE BOOK → BACKPACK",
+    'ENTER para armarlo.': "ENTER to craft it."
   });
 })();
