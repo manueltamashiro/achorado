@@ -197,12 +197,16 @@
     // v0.16: idioma (idioma.js). Va después de PERSONAJES (índice 8). La etiqueta y el valor los traduce ACH.i18n en el DOM.
     var I18 = ACH.i18n;
     if (I18) optRow('IDIOMA', I18.nombre(), function () { I18.cycle(1); render(); }, function (d) { I18.cycle(d); render(); });
+    // Vista en primera persona (primera.js, PRIMERA-PERSONA.md): solo la Gambetta. Va al final (índice 9) para no mover los de arriba.
+    var FP = ACH.primera, fpIdx = rows.length;
+    if (FP) optRow('VISTA', FP.on() ? 'PRIMERA PERSONA' : 'DESDE ARRIBA', function () { FP.toggle(); render(); }, function () { FP.toggle(); render(); });
     btn('◀ VOLVER', function () { go('menu', backSel()); }, true, 'alt');
     var f = rows[sel] && rows[sel].b; el('p', 'pz-note pz-msg', box, '');
     if (sel === 4) msgSoft(difDesc(difCur()));
     if (sel === 6 && PF) msgSoft({ alto: 'Suave, con profundidad y brillos.', medio: 'Suave y más liviano.', clasico: 'El píxel de siempre.' }[PF.level()] || '');
     if (sel === 7) msgSoft(!hdOk ? 'Sin el arte HD: el píxel de siempre.' : RH.on() ? 'Caras y ropa con el doble de detalle.' : 'El píxel de siempre (más liviano).');
     if (sel === 8 && I18) msgSoft('Idioma · Language · 言語');
+    if (FP && sel === fpIdx) msgSoft(FP.on() && !FP.active() ? 'Solo en la Gambetta: en los otros niveles se ve desde arriba.' : 'Desde los ojos de Alexander (solo la Gambetta). Tecla J.');
     void f;
   }
   function msgSoft(t) { var m = box && box.querySelector('.pz-msg'); if (m) m.textContent = t || ''; }

@@ -344,6 +344,7 @@
     return true;
   }
   function luzAim(p) {
+    if (typeof p.fpYaw === 'number') return p.fpYaw;   // primera persona: la linterna alumbra adonde miras
     var tx = p.mx, ty = p.my;
     if (!(p.moving && (tx || ty))) { var v = dirv(p); tx = v[0]; ty = v[1]; }
     return Math.atan2(ty, tx);

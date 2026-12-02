@@ -323,7 +323,7 @@
   function item(y, kind, a, b) {
     var it = pool[out.length];
     if (!it) { it = pool[out.length] = { y: 0, k: '', a: null, b: null, draw: null }; it.draw = drawItem.bind(null, it); }
-    it.y = y; it.k = kind; it.a = a; it.b = b; out.push(it);
+    it.y = y; it.k = kind; it.a = a; it.b = b; it.x = a ? a.x + (b && b.dx || 0) : 0; out.push(it);
   }
   function drawItem(it, ctx, cx, cy) {
     var c = clock(), s;

@@ -273,6 +273,7 @@
   }
   function swingHit(G) {
     var p = G.player, v = DIRV[p.dir], facing = Math.atan2(v[1], v[0]), w = p.atkW || curWeapon(p) || {};
+    if (typeof p.fpYaw === 'number') { facing = p.fpYaw; v = [Math.cos(facing), Math.sin(facing)]; }   // primera persona: el golpe va a la mira
     var range = w.range || CFG.atkRange, arcW = w.arc || CFG.atkArc, kind = w.kind || 'guitar';
     if (arcW < 6) { var aim = aimAssist(G, p, facing, range); if (aim !== null) { facing = aim; v = [Math.cos(aim), Math.sin(aim)]; } }
     p.aimAng = facing;
@@ -485,7 +486,7 @@
       spd *= sm; upRun = wantRun && ax.y < 0 && sm < 1;
       var vx = ax.x / len * spd * dt, vy = ax.y / len * spd * dt;
       ACH.world.moveCircle(p, vx, vy, CFG.radius);
-      if (p.atkT < 0 && !slinging) p.dir = analog ? dirHyst(p.dir, ax.x, ax.y) : dirFromVec(ax.x, ax.y);
+      if (p.atkT < 0 && !slinging) p.dir = typeof p.fpYaw === 'number' ? dirFromVec(Math.cos(p.fpYaw), Math.sin(p.fpYaw)) : analog ? dirHyst(p.dir, ax.x, ax.y) : dirFromVec(ax.x, ax.y);   // primera persona: mira adonde mira la cámara
       var f0 = Math.floor(p.animT);
       p.animT += dt * CFG.animFps * spd / CFG.animRefSpeed; // en cuadros: los pasos siguen a la velocidad
       var f1 = Math.floor(p.animT);   // paso: al entrar a los cuadros 1 y 3 del ciclo de 4 (2 por ciclo)
@@ -530,7 +531,7 @@
       if (!p.atkHit && p.atkT >= aFrame) { p.atkHit = true; p.aimAng = null; swingHit(G); if (aw.kind !== 'punch') ACH.fx.swing(G, p); }   // v0.18: el golpe primero, así la estela sigue a la puntería
       // paso al frente durante el cuadro activo
       if (p.atkT >= aFrame && p.atkT < aFrame * 2) {
-        var lv = DIRV[p.dir], ls = CFG.lungeStep / aFrame * dt * (aw.kind === 'punch' ? 0.5 : 1);
+        var lv = typeof p.fpYaw === 'number' ? [Math.cos(p.fpYaw), Math.sin(p.fpYaw)] : DIRV[p.dir], ls = CFG.lungeStep / aFrame * dt * (aw.kind === 'punch' ? 0.5 : 1);
         ACH.world.moveCircle(p, lv[0] * ls, lv[1] * ls, CFG.radius);
       }
       if (p.atkT >= aDur) p.atkT = -1;

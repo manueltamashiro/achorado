@@ -7,6 +7,10 @@
   ACH.i18n.add('en', {
     /* ---- Idioma ---- */
     'IDIOMA': 'LANGUAGE',
+    // Pausa ▸ Opciones ▸ VISTA (primera.js, PRIMERA-PERSONA.md): la fila está en pausa.js, que cargan todas las páginas
+    'VISTA': 'VIEW', 'PRIMERA PERSONA': 'FIRST PERSON', 'DESDE ARRIBA': 'TOP-DOWN',
+    'Desde los ojos de Alexander (solo la Gambetta). Tecla J.': "Through Alexander's eyes (Gambetta only). J key.",
+    'Solo en la Gambetta: en los otros niveles se ve desde arriba.': 'Gambetta only: the other levels stay top-down.',
     'PERSONAJE': 'CHARACTER', 'cómo se ve Alexander': 'how Alexander looks',   // PERSONAJE.md (título)
 
     /* ---- HUD y franja de controles ---- */

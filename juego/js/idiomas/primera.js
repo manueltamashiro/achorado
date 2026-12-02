@@ -1,0 +1,29 @@
+/* ACHORADO — js/idiomas/primera.js: traducciones de la vista en primera persona (js/engine/primera.js, PRIMERA-PERSONA.md).
+   La fila de Pausa ▸ Opciones ▸ VISTA está en en.js / ja.js (pausa.js la cargan todas las páginas). Mismo formato que en.js / ja.js (IDIOMAS.md): la clave es el texto en español tal cual sale en pantalla. */
+(function () {
+  'use strict';
+  var ACH = window.ACH = window.ACH || {};
+  if (!ACH.i18n || typeof ACH.i18n.add !== 'function') return;
+  ACH.i18n.add('en', {
+    'J primera persona': 'J first person',
+    'VISTA DE ARRIBA': 'TOP-DOWN VIEW',
+    'VISTA EN PRIMERA PERSONA · clic: capturar el mouse · J: volver': 'FIRST-PERSON VIEW · click: capture the mouse · J: back',
+    'VISTA EN PRIMERA PERSONA · joystick: avanzar y girar': 'FIRST-PERSON VIEW · joystick: walk and turn',
+    'La primera persona es solo para la Gambetta, causa.': 'First person is only for the Gambetta, bro.',
+    'WASD moverse · MOUSE / ← → girar · CLIC guitarrazo · CLIC DER. quite · CLIC MEDIO resortera · SHIFT correr · C saltar · Q Titina · E agarrar · J vista de arriba':
+      'WASD move · MOUSE / ← → turn · CLICK guitar smash · RIGHT CLICK dodge · MIDDLE CLICK slingshot · SHIFT run · C jump · Q Titina · E grab · J top-down view',
+    'MOUSE / ← → girar': 'MOUSE / ← → turn', 'CLIC guitarrazo': 'CLICK guitar smash', 'CLIC DER. quite': 'RIGHT CLICK dodge',
+    'CLIC MEDIO resortera': 'MIDDLE CLICK slingshot', 'J vista de arriba': 'J top-down view'
+  });
+  ACH.i18n.add('ja', {
+    'J primera persona': 'J 一人称視点',
+    'VISTA DE ARRIBA': '見下ろし視点',
+    'VISTA EN PRIMERA PERSONA · clic: capturar el mouse · J: volver': '一人称視点 · クリック:マウスを固定 · J:戻す',
+    'VISTA EN PRIMERA PERSONA · joystick: avanzar y girar': '一人称視点 · スティック:前進と旋回',
+    'La primera persona es solo para la Gambetta, causa.': '一人称視点はガンベッタ通りだけだぜ、相棒。',
+    'WASD moverse · MOUSE / ← → girar · CLIC guitarrazo · CLIC DER. quite · CLIC MEDIO resortera · SHIFT correr · C saltar · Q Titina · E agarrar · J vista de arriba':
+      'WASD 移動 · マウス / ← → 旋回 · クリック ギター攻撃 · 右クリック 回避 · 中クリック パチンコ · SHIFT ダッシュ · C ジャンプ · Q ティティナ · E つかむ · J 見下ろし視点',
+    'MOUSE / ← → girar': 'マウス / ← → 旋回', 'CLIC guitarrazo': 'クリック ギター攻撃', 'CLIC DER. quite': '右クリック 回避',
+    'CLIC MEDIO resortera': '中クリック パチンコ', 'J vista de arriba': 'J 見下ろし視点'
+  });
+})();

@@ -8,7 +8,8 @@ const { chromium } = require('playwright');
 
 const root = path.join(__dirname, '..', 'dist');
 const pages = ['index.html', 'miraflores.html', 'costaverde.html', 'barranco.html', 'jesusmaria.html', 'sanfelipe.html', 'pueblolibre.html', 'loreto.html', 'pueblolibre.html?lang=en', 'loreto.html?lang=ja', 'viaexpresa.html', 'cima.html',
-  'index.html?lang=en', 'index.html?lang=ja'];   // v0.16: idioma.js (IDIOMAS.md)
+  'index.html?lang=en', 'index.html?lang=ja',   // v0.16: idioma.js (IDIOMAS.md)
+  'index.html?vista=1p'];   // vista en primera persona de la Gambetta (PRIMERA-PERSONA.md)
 
 const server = http.createServer((req, res) => {
   const f = path.join(root, decodeURIComponent(req.url.split('?')[0].split('#')[0]));
@@ -58,6 +59,28 @@ server.listen(0, async () => {
       }
       await page.evaluate(() => { try { ACH.debug.vx.win(); } catch (e) { /* no debug API */ } });
       await page.waitForTimeout(800);
+    }
+    // First-person view of the Gambetta (js/engine/primera.js): play it, look around, walk, swing, go east into the night, use Q
+    if (p === 'index.html?vista=1p') {
+      const r = await page.evaluate(async () => {
+        const wait = ms => new Promise(res => setTimeout(res, ms)), I = ACH.input;
+        try { ACH.debug.start(); } catch (e) { return 'start: ' + e.message; }
+        await wait(400);
+        const shut = async () => { for (let k = 0; k < 6; k++) { try { if (ACH.dialogo.active()) ACH.dialogo.close(); } catch (e) { /* nada */ } await wait(40); } };
+        await shut();
+        if (!ACH.primera || !ACH.primera.active()) return 'first-person view did not turn on';
+        for (const [x, y, yaw] of [[null, null, 0], [null, null, 90], [null, null, 180], [null, null, -90], [680, 230, -90], [1300, 470, 0], [1950, 215, -90]]) {
+          if (x !== null) ACH.debug.teleport(x, y);
+          ACH.primera.look(yaw, 0); await wait(150); await shut();
+        }
+        I.press('KeyW'); await wait(250); I.release('KeyW');
+        I.press('Space'); await wait(60); I.release('Space'); await wait(300);
+        try { ACH.debug.night(true); } catch (e) { /* sin noche */ }
+        ACH.G.qT = 2; await wait(400);
+        const st = ACH.primera.stats();
+        return st.active && st.ms > 0 ? true : 'no first-person frames (' + JSON.stringify(st) + ')';
+      });
+      if (r !== true) errors.push(`${p}: ${r}`);
     }
     // Boss farewell cutscenes (js/cine/despedida*.js): play each one this page has, frozen, through its three shots
     const cines = { 'index.html': ['chofer', 'presidenta'], 'miraflores.html': ['chancaca'], 'costaverde.html': ['wantan'], 'jesusmaria.html': ['caserita'],

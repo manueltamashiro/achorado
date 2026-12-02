@@ -320,7 +320,7 @@
       var z = zs[i];
       if (!z.sb || z.sb.phase !== 'throw' || z.state === 'muerto') continue;
       (function (z) {
-        out.push({ y: z.y + 0.5, draw: function (ctx, cx, cy) {
+        out.push({ y: z.y + 0.5, x: z.x, draw: function (ctx, cx, cy) {
           var t = z.sb.t / K.balde.throwT, f = t < 0.25 ? 0 : (t < 0.5 ? 1 : 2), m = hotPoint(z, 'attack', 1);
           drawCone(ctx, m.x, m.y, z.sb.ang, f, t > 0.75 ? Math.max(0, (1 - t) / 0.25) : 1, cx, cy);
         } });

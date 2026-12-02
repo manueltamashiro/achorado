@@ -8,6 +8,10 @@
   ACH.i18n.add('ja', {
     /* ---- Idioma ---- */
     'IDIOMA': '言語',
+    // Pausa ▸ Opciones ▸ VISTA (primera.js, PRIMERA-PERSONA.md)
+    'VISTA': '視点', 'PRIMERA PERSONA': '一人称', 'DESDE ARRIBA': '見下ろし',
+    'Desde los ojos de Alexander (solo la Gambetta). Tecla J.': 'アレクサンダーの目線で(ガンベッタ通りのみ)。Jキー。',
+    'Solo en la Gambetta: en los otros niveles se ve desde arriba.': 'ガンベッタ通りのみ:ほかのステージは見下ろし視点のまま。',
     'PERSONAJE': 'キャラクター', 'cómo se ve Alexander': 'アレクサンダーの見た目',   // PERSONAJE.md (título)
 
     /* ---- HUD y franja de controles ---- */

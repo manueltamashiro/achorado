@@ -662,7 +662,7 @@
         g.drawImage(c, E.x0 - cx, E.y - cy - c.ay);
       } });
       var Az = gb.azotea, lx = Az.ladder.c * T + 8, ly = Az.ladder.r * T + 14;
-      out.push({ y: ly, draw: function (g, cx, cy) { blit(g, A.escalera(), lx - cx, ly - cy, false); } });
+      out.push({ y: ly, x: lx, draw: function (g, cx, cy) { blit(g, A.escalera(), lx - cx, ly - cy, false); } });
     }
     return out;
   }
