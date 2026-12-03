@@ -128,8 +128,8 @@ Lo que estaba atado a la Gambetta y cómo quedó:
 | Capa del suelo sin sombras de sólidos | `render.js` no la armaba en los mundos con `groundTile` | se arma en todos |
 | Tableros caminables | — | un gancho `ysort` con `flat3d: true` va **pegado al suelo** en vez de tarjeta parada: el Puente de los Suspiros de Barranco (`BR_BODY`, `BR_RAIL`) |
 
-Límites: ver «Relieve (v4)» abajo (el Cerro, la Bajada de Baños, la quebrada de la Costa Verde y los puentes ya tienen altura;
-las terrazas de Larcomar todavía no).
+Límites: ver «Relieve (v4)» abajo (todos los niveles de calles tienen altura: el Cerro, la Bajada de Baños, la quebrada y las
+terrazas de Larcomar, los puentes, la escalera y la azotea de la Gambetta, y los sardineles de todas las calles).
 
 ## Relieve (v4, pedido 2026-12-03)
 Pedido: «la subida del cerro y Barranco se ven aplanadas, y los puentes también: que los objetos tengan su posición vertical de
@@ -168,7 +168,9 @@ verdad; investiga cómo lo hacen otros juegos (Diablo III, V Rising…)».
 |---|---|
 | Cerro | 12 terrazas: cada muro sube 10 + 15 × (cara media del muro) px; abajo 0, la cima ~400. Las filas de cara del muro son un **talud** inclinado (el arte de la cara queda en la pendiente), la corona = la terraza de arriba; las escaleras y rampas (`E e T r`) suben de la terraza de abajo a la de arriba; la roca (`q`, y `R` junto a `q`) es libre; las peñas de la cima, +14 |
 | Barranco | Arriba (plaza, malecón) 120; el mar y la playa 0 (el mar −10). La **Bajada de Baños** baja por su polilínea (`hB(s) = 120 × ((s − 0,06)/0,94)^1,35`), sus muros encalados +7, la escalera lateral sube de la Bajada al malecón; los taludes son libres (roca). **Puente de los Suspiros**: tablero a 120 (arte del 2D, fascia, punta oeste, dos estribos de piedra hasta la Bajada, barandas y faroles en recortes), `both`: Alexander puede pasar por debajo por la Bajada. **Puente peatonal**: rampa desde la vereda, tablero a 30 sobre la pista, baja hasta la Bajada; columnas |
-| Costa Verde | La **quebrada** (`W.quebrada`) a −110 con paredes de roca; los dos puentes de la vía son losas a 0 con viga y dos pilares; debajo de un puente el fondo toma el arte de la fila de quebrada más cercana que no está tapada |
+| Costa Verde | La **quebrada** (`W.quebrada`) a −110 con paredes de roca; los dos puentes de la vía son losas a 0 con viga y dos pilares; debajo de un puente el fondo toma el arte de la fila de quebrada más cercana que no está tapada. **Larcomar** (`W.terr`, pedido 2026-12-03): las cuatro terrazas cuelgan del acantilado, cada una más abajo que la anterior lo que mide la pared de sus tiendas (filas de pared × 16 × `P.hs`: A −80, B −163, C −246, D (Arena, el chifa) −371); la pared de cada nivel (tiendas, roca y escaleras) es un talud del piso de arriba al de abajo, y cada tienda va del piso de su terraza justo hasta la baranda de la de arriba (`lotTop`: su techo es la terraza de arriba). Las barandas de vidrio (G) son un murito de 7 px, el parapeto del malecón (P) uno de 13. La vista al mar (V) y los locales de adentro tallados en ella (W, i) bajan al nivel del mar (−411, bajo la Arena): el malecón queda en lo alto de un acantilado de roca |
+| Gambetta | La **escalera pintada** al cerro (S, cols 120–123) sube 44 px de la vereda a la fila 0; la **azotea de S2** (R, cols 19–26) está 1 px arriba del techo de S2: Alexander camina encima del edificio (antes quedaba adentro de la caja); su primera fila es la escalera improvisada, de la vereda al techo. Además los sardineles (abajo) y la berma central, 5 px |
+| Calles (todos los demás) | `streets(W, tab, def)`: veredas, lotes, plazas, patios, losas e interiores a un **sardinel** (`CURB` = 3 px) sobre la pista; el pasto (parques) 5 px; en Jesús María, San Felipe, Pueblo Libre y Loreto los muros del colegio y del mercado y los muros de adentro (W, U, I: la iglesia, la taberna) son muritos de 10 px. Pista = `. - j` (Gambetta, Miraflores, Costa Verde), `g y Y e h` (Jesús María…: pista, rayas, estacionamiento, pista de tierra). Los lotes se paran en la vereda |
 
 En Barranco, con la 3D prendida y relieve, los ganchos del puente (`deck3d: true` en `BR_BODY`, `BR_RAIL`, `FOOT_RAIL`) **no** se
 dibujan como tarjetas: los arma `iso3d.js` con `ACH.world.bridges3d()` (arte horneado del puente, medidas y estribos). Sin relieve
@@ -177,14 +179,15 @@ dibujan como tarjetas: los arma `iso3d.js` con `ACH.world.bridges3d()` (arte hor
 API nueva: `ACH.iso3d.groundAt(x, y, ent?)` (altura del suelo o del tablero; `ent.brUp` elige la capa en Barranco),
 `decksOn()` (¿la 3D arma los puentes?), `stats().relief` = `[mín, máx, tableros]` y `stats().pz` (altura de Alexander).
 Parámetros: `P.relief` (0 = plano como antes), `P.reliefK` (escala de alturas), `P.slopeK` (sombreado de pendientes), `P.camZSmooth`.
-`world-cerro.js` expone `relief: { wrow, wface, wend, r1Of, tw }` (los muros del cerro).
+`world-cerro.js` expone `relief: { wrow, wface, wend, r1Of, tw }` (los muros del cerro). Cada receta de `RELIEF` puede traer además
+`lotTop(f)` (el techo de un lote a una altura dada; lo usan las tiendas de Larcomar). Miraflores publica su id como `W.level`.
 
-QA: el smoke test falla si el Cerro, Barranco o la Costa Verde en 3D no tienen relieve (`stats().relief`, ≥ 50 px de desnivel) o si
-Barranco y la Costa Verde no arman sus 2 tableros.
+QA: el smoke test falla si un nivel en 3D no tiene su relieve (`stats().relief`): ≥ 50 px de desnivel en el Cerro, Barranco y la
+Gambetta, ≥ 300 en la Costa Verde (Larcomar), ≥ 3 (los sardineles) en los demás; o si Barranco y la Costa Verde no arman sus 2 tableros.
 
-Límites que quedan: las **terrazas de Larcomar** siguen a una altura (bajarlas obliga a tocar la franja de la vista al mar);
-la vista en **primera persona** sigue con el suelo plano; los demás niveles (Gambetta, Miraflores, Jesús María, San Felipe,
-Pueblo Libre, Loreto) son planos de verdad y no llevan relieve.
+Límites que quedan: la vista en **primera persona** sigue con el suelo plano; el relieve es solo de la vista (un zombie que cruza
+un sardinel sube 3 px de golpe; nadie se cae por el acantilado: la lógica sigue siendo 2D); las piletas de Miraflores y Pueblo Libre
+son props (el agua no está hundida); la Vía Expresa y la Cima no tienen 3D.
 
 Fuentes: [war3map.w3e (Hive Workshop)](https://wiki.hiveworkshop.com/index.php/War3map.w3e_-_Terrain) ·
 [openwarcraft3, render del mapa](https://corepunch.github.io/openwarcraft3/architecture/map-renderer/) ·

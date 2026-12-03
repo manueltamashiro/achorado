@@ -41,6 +41,8 @@ server.listen(0, async () => {
         await page.evaluate(([x, y]) => { ACH.debug.teleport(x * 16, y * 16); }, [x, y]);
         await page.waitForTimeout(400);
       }
+      const rl = await page.evaluate(() => ACH.iso3d.stats().relief);   // the painted stairs and the S2 rooftop (ISO3D.md «Relieve»)
+      if (!rl || rl[1] - rl[0] < 50) errors.push(`${p}: no 3D relief on the Gambetta (${JSON.stringify(rl)})`);
       await page.evaluate(() => ACH.iso3d.set(false));
       await page.waitForTimeout(300);
     }
@@ -124,9 +126,11 @@ server.listen(0, async () => {
         }
         const st = iso ? ACH.iso3d.stats() : ACH.primera.stats();
         if (iso && st.stripMiss) return 'walls left out of the 3D atlas (' + JSON.stringify(st) + ')';
-        // relief (ISO3D.md «Relieve»): the hill, the Bajada and the ravine get real heights; Barranco and Costa Verde get bridge decks
-        const RELIEF = { cerro: 0, barranco: 2, costaverde: 2 };
-        if (iso && W.id in RELIEF && (!st.relief || st.relief[1] - st.relief[0] < 50 || st.relief[2] < RELIEF[W.id])) return 'no 3D relief (' + JSON.stringify(st) + ')';
+        // relief (ISO3D.md «Relieve»): [minimum height span in px, bridge decks] per level — the hill, the Bajada, the ravine and
+        // Larcomar, the Gambetta's stairs and rooftop; curbs everywhere else
+        const RELIEF = { cerro: [50, 0], barranco: [50, 2], costaverde: [300, 2], gambetta: [50, 0], miraflores: [3, 0], jesusmaria: [3, 0], sanfelipe: [3, 0], pueblolibre: [3, 0], loreto: [3, 0] };
+        const want = iso && RELIEF[W.id || W.level];
+        if (want && (!st.relief || st.relief[1] - st.relief[0] < want[0] || st.relief[2] < want[1])) return 'no 3D relief (' + JSON.stringify(st) + ')';
         if (!on()) return 'view turned itself off';
         if (iso) ACH.iso3d.set(false); else ACH.primera.set(false);
         return iso ? (st.frames > 0 || 'no 3D frames (' + JSON.stringify(st) + ')') : (st.ms > 0 || 'no first-person frames (' + JSON.stringify(st) + ')');

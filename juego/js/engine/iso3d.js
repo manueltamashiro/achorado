@@ -297,7 +297,51 @@
      Las alturas son SOLO de la vista: la lógica, las colisiones y la cámara 2D siguen en el plano de siempre. */
   var RL = null;
   function clampN(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  /* Calles (todos los niveles): las veredas, plazas, lotes y patios van un sardinel (CURB) sobre la pista; el pasto un poco más
+     (parques con su borde); los muros bajos (W, U, I) son un murito. tab: altura (× CURB) por carácter; def: lo que no está. */
+  var CURB = 3;
+  function streets(W, tab, def) {
+    var C = W.COLS, R = W.ROWS, G = W.grid, K = P.reliefK, N = C * R, th = new Float32Array(N), fx = new Uint8Array(N), r, c;
+    for (r = 0; r < R; r++) for (c = 0; c < C; c++) { var v = tab[G[r][c]]; th[r * C + c] = (v === undefined ? def : v) * CURB * K; fx[r * C + c] = 1; }
+    return { th: th, fixed: fx };
+  }
+  function slopeCorner(info, C, T) {
+    return function (c, r, k) {
+      var q = info[r * C + c]; if (!q) return undefined;
+      var y = (r + (k >= 2 ? 1 : 0)) * T;
+      return q.a + (q.b - q.a) * clampN((y - q.y0) / Math.max(1, q.y1 - q.y0), 0, 1);
+    };
+  }
+  var ROADS_JM = { g: 0, y: 0, Y: 0, e: 0, h: 0, p: 5 / 3, W: 10 / 3, U: 10 / 3, I: 10 / 3 };
   var RELIEF = {
+    /* La Gambetta: veredas y berma central sobre la pista; la escalera pintada (S) sube al cerro (~45 px en sus 11 filas); la azotea
+       de S2 (R, con la escalera improvisada en su primera fila) está arriba del techo de S2: se camina por encima. */
+    gambetta: function (W) {
+      var C = W.COLS, R = W.ROWS, T = W.T, G = W.grid, K = P.reliefK, c, r, cu = CURB * K;
+      var sp = streets(W, { '.': 0, '-': 0, j: 0, a: 0, b: 5 / 3 }, 1), info = new Array(C * R), s0 = 1e9, s1 = -1;
+      for (r = 0; r < R; r++) for (c = 0; c < C; c++) if (G[r][c] === 'S') { s0 = Math.min(s0, r); s1 = Math.max(s1, r); }
+      var top = cu + Math.round(44 * K);
+      for (r = 0; r < R; r++) for (c = 0; c < C; c++) {
+        var i = r * C + c, ch = G[r][c];
+        if (ch === 'S' && s1 >= 0) { info[i] = { a: top, b: cu, y0: s0 * T, y1: (s1 + 1) * T }; sp.th[i] = (top + cu) / 2; }
+        else if (ch === 'R') {
+          var li = W.lotAt && W.lotAt[r] ? W.lotAt[r][c] : -1, f = li >= 0 ? W.LOTS[li] : null; if (!f) continue;
+          var roof = cu + faceOfFloors(f.floors) * T * P.hs + 1;
+          if (r === f.r0) { info[i] = { a: cu, b: roof, y0: r * T, y1: (r + 1) * T }; sp.th[i] = (cu + roof) / 2; }   // la escalera improvisada
+          else sp.th[i] = roof;
+        }
+      }
+      sp.corner = slopeCorner(info, C, T);
+      return sp;
+    },
+    /* Miraflores: veredas, ciclovía, la calle peatonal y los lotes sobre la pista; el parque (Kennedy, Central) un poco más. */
+    miraflores: function (W) { return streets(W, { '.': 0, '-': 0, j: 0, p: 5 / 3 }, 1); },
+    /* Jesús María, San Felipe, Pueblo Libre, Loreto: veredas, plazas, patios, losas e interiores sobre la pista (g y Y, el
+       estacionamiento y la pista de tierra); el pasto con su borde; los muros del colegio y del mercado y los interiores, muritos. */
+    jesusmaria: function (W) { return streets(W, ROADS_JM, 1); },
+    sanfelipe: function (W) { return streets(W, ROADS_JM, 1); },
+    pueblolibre: function (W) { return streets(W, ROADS_JM, 1); },
+    loreto: function (W) { return streets(W, ROADS_JM, 1); },
     /* El Cerro: terrazas. Cada muro t (corona en wrow[t][c], wface[t][c] filas de cara) separa la terraza de arriba (al norte) de la
        de abajo; la cara va en talud (la pirca inclinada, con su arte); las escaleras (E e T) y rampas (r) bajan en pendiente desde la
        corona hasta el rellano; la quebrada (q) y su orilla, libres. El pie (terraza 11) es el 0; cada muro sube según su cara. */
@@ -382,15 +426,47 @@
         } };
     },
     /* Costa Verde: la quebrada de la Bajada Balta (Q) es una quebrada de verdad (110 px de hondo); el Puente Villena Rey y el
-       Puente Mellizo, tableros a la altura del malecón. Debajo de cada puente se pinta la quebrada de al lado (no el puente otra vez). */
+       Puente Mellizo, tableros a la altura del malecón. Debajo de cada puente se pinta la quebrada de al lado (no el puente otra vez).
+       Larcomar (W.terr): cuatro terrazas colgadas del acantilado, cada una más abajo que la anterior; la pared de cada nivel (las
+       fachadas de las tiendas y la roca) es un talud del piso de arriba al de abajo, con las escaleras; las tiendas van del piso de
+       su terraza a la baranda de la de arriba (lotTop). La vista al mar (V, debajo del parapeto) y los locales de adentro (W, i,
+       tallados en la vista) bajan al nivel del mar, bajo la Arena: el malecón queda en lo alto del acantilado. */
     costaverde: function (W) {
       var Q = W.quebrada; if (!Q) return null;
-      var C = W.COLS, R = W.ROWS, T = W.T, N = C * R, K = P.reliefK, D = Math.round(110 * K), c, r;
-      var th = new Float32Array(N), fx = new Uint8Array(N), qc0 = Math.round(Q.x0 / T), qc1 = Math.round(Q.x1 / T) - 1, qr1 = Math.round(Q.y1 / T) - 1;
-      for (r = 0; r < R; r++) for (c = 0; c < C; c++) { fx[r * C + c] = 1; if (c >= qc0 && c <= qc1 && r <= qr1) th[r * C + c] = -D; }
+      var C = W.COLS, R = W.ROWS, T = W.T, N = C * R, K = P.reliefK, D = Math.round(110 * K), G = W.grid, c, r;
+      var th = new Float32Array(N), fx = new Uint8Array(N), info = new Array(N), qc0 = Math.round(Q.x0 / T), qc1 = Math.round(Q.x1 / T) - 1, qr1 = Math.round(Q.y1 / T) - 1;
+      var CVT = { '.': 0, '-': 0, j: 0, p: 5 / 3, P: 13 / 3 }, cu = CURB * K;
+      for (r = 0; r < R; r++) for (c = 0; c < C; c++) {
+        var v0 = CVT[G[r][c]]; fx[r * C + c] = 1;
+        th[r * C + c] = (c >= qc0 && c <= qc1 && r <= qr1) ? -D : (v0 === undefined ? 1 : v0) * cu;
+      }
+      // Larcomar: cada nivel baja lo que mide la pared de sus tiendas (así la tienda llega justo a la baranda de arriba)
+      var TR = (W.terr || []).slice().sort(function (a, b) { return a.wall[0] - b.wall[0]; }), zT = [], z = cu, SEA = 0, VR = W.vista ? W.vista.r0 : 1e9;
+      TR.forEach(function (t, k) { z -= Math.round((t.wall[1] - t.wall[0] + 1) * T * P.hs); zT[k] = z; });
+      if (TR.length) SEA = z - Math.round(40 * K);
+      function terrOf(c, r) { for (var k = 0; k < TR.length; k++) { var t = TR[k]; if (c >= t.c0 && c <= t.c1 && r >= t.wall[0] && r <= t.rail) return k; } return -1; }
+      function upOf(k) { return k > 0 ? zT[k - 1] : cu; }
+      if (TR.length) for (r = VR; r < R; r++) for (c = 0; c < C; c++) {
+        var i = r * C + c, k = terrOf(c, r), t = TR[k];
+        if (k < 0) { th[i] = SEA; continue; }   // la vista al mar y los locales de adentro
+        if (r <= t.wall[1]) { info[i] = { a: upOf(k), b: zT[k], y0: t.wall[0] * T, y1: (t.wall[1] + 1) * T }; th[i] = (upOf(k) + zT[k]) / 2; }   // la pared, en talud
+        else th[i] = zT[k];
+      }
+      // las barandas de vidrio (G): un murito sobre su piso (el parapeto del malecón, P, ya va en CVT)
+      for (r = 0; r < R; r++) for (c = 0; c < C; c++) if (G[r][c] === 'G') th[r * C + c] += Math.round(7 * K);
       var BR = (Q.bridges || []).map(function (b) { return { r0: Math.round(b.y0 / T), r1: Math.round(b.y1 / T) - 1, b: b }; });
       function inBr(r) { for (var k = 0; k < BR.length; k++) if (r >= BR[k].r0 && r <= BR[k].r1) return BR[k]; return null; }
       return { th: th, fixed: fx, rough: 0, rock: [158, 140, 110],
+        corner: function (c, r, k) {
+          var q = info[r * C + c]; if (!q) return undefined;
+          var y = (r + (k >= 2 ? 1 : 0)) * T;
+          return q.a + (q.b - q.a) * clampN((y - q.y0) / Math.max(1, q.y1 - q.y0), 0, 1);
+        },
+        lotTop: function (f) {
+          if (!f.larco) return undefined;
+          for (var k = 0; k < TR.length; k++) if (TR[k].id === f.terr) return upOf(k);
+          return undefined;
+        },
         decks: BR.map(function (q) { return { kind: 'slab', x0: q.b.x0, y0: q.b.y0, x1: q.b.x1, y1: q.b.y1, both: false, z: 0 }; }),
         uvTile: function (c, r) {
           if (c < qc0 || c > qc1) return null;
@@ -402,7 +478,7 @@
   };
   function buildRelief(W) {
     if (!P.relief) return null;
-    var fn = RELIEF[W.id]; if (!fn) return null;
+    var fn = RELIEF[W.id || W.level]; if (!fn) return null;
     var sp = null;
     try { sp = fn(W); } catch (e) { warnOnce('relief', e); return null; }
     if (!sp) return null;
@@ -447,7 +523,7 @@
       else d.zAt = function () { return d.z; };
       return d;
     });
-    return { C: C, R: R, T: W.T, cor: cor, th: th, fixed: fx, decks: decks, rock: sp.rock || null, uvTile: sp.uvTile || null, min: mn, max: mx };
+    return { C: C, R: R, T: W.T, cor: cor, th: th, fixed: fx, decks: decks, rock: sp.rock || null, uvTile: sp.uvTile || null, lotTop: sp.lotTop || null, min: mn, max: mx };
   }
   // altura del suelo en (x, y): la del triángulo del tile (como la malla: no, ne, se | no, se, so)
   function hAt(x, y) {
@@ -877,6 +953,7 @@
     }
     // alto de un lote (px de mundo, ya × HS) y su cara (filas de fachada)
     function lotH(f) {
+      if (RL && RL.lotTop) { var tt = RL.lotTop(f); if (tt !== undefined) return Math.max(8, tt - lotBase(f)); }   // relieve: hasta la terraza de arriba
       if (f.walk) return 0;
       if (f.side === 'N') return Math.max(2, f.faceEff || f.face || faceOfFloors(f.floors)) * T * HS;
       if (f.arch === 'cerro') return 2 * T * HS;
