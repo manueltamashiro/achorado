@@ -1349,7 +1349,7 @@
   }
 
   /* =====================================================================================================
-   *  Capa 2D encima: mano con la guitarra, Titina en el hombro, mira, textos de golpe, vista de paloma, mapita, avisos
+   *  Capa 2D encima: mano con la guitarra, Titina en el hombro, mira, textos de golpe, marcas de Titina, mapita, avisos
    * ===================================================================================================== */
   var FX = { parts: [], texts: [], flash: 0 };
   function wrapFx() {
@@ -1408,8 +1408,8 @@
       ctx.globalAlpha = 1 - q.t / q.life; ctx.fillStyle = q.col; ctx.fillRect(Math.round(s.x - sz / 2), Math.round(s.y - sz / 2), Math.ceil(sz), Math.ceil(sz));
     }
     ctx.globalAlpha = 1;
-    // vista de paloma (Q): flechas rosadas sobre los zombis (también al borde si están a un costado o atrás)
-    if (G.qT > 0) drawQ(ctx, G, o);
+    // v0.19: Titina (titina.js): «!» sobre los zombis distraídos y «?» sobre los mareados (la vista de paloma se quitó)
+    drawTit(ctx, G, o);
     // textos (¡PUM!, avisos de objetos)
     ctx.font = '8px Silkscreen, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (i = FX.texts.length - 1; i >= 0; i--) {
@@ -1449,23 +1449,16 @@
     }
     ctx.globalAlpha = Math.min(1, a); ctx.drawImage(vignC, 0, 0); ctx.globalAlpha = 1;
   }
-  function drawQ(ctx, G, o) {
-    var p = G.player, pink = '#ff2e88', R = 400;
+  function drawTit(ctx, G, o) {
+    var t = G.clock || 0;
     for (var i = 0; i < G.zombies.length; i++) {
-      var z = G.zombies[i]; if (z.state === 'muerto' || z.social) continue;
-      var dx = z.x - p.x, dy = z.y - p.y; if (dx * dx + dy * dy > R * R) continue;
-      var s = proj(o, z.x, z.y, 40), blink = Math.floor((G.clock || 0) * 6) % 2;
-      if (s && s.x > 6 && s.x < o.W - 6) {
-        var yy = Math.max(8, Math.min(o.H - 8, s.y));
-        ctx.fillStyle = blink ? pink : '#ffd0e4';
-        ctx.beginPath(); ctx.moveTo(s.x, yy + 4); ctx.lineTo(s.x - 4, yy - 3); ctx.lineTo(s.x + 4, yy - 3); ctx.closePath(); ctx.fill();
-      } else {
-        var ang = Math.atan2(dy, dx) - Math.atan2(o.sinY, o.cosY); while (ang > Math.PI) ang -= TAU; while (ang < -Math.PI) ang += TAU;
-        var left = ang < 0, ex = left ? 6 : o.W - 6, ey = o.H / 2 + Math.max(-40, Math.min(40, (Math.abs(ang) - Math.PI / 2) * 30));
-        ctx.fillStyle = pink; ctx.beginPath();
-        if (left) { ctx.moveTo(ex - 3, ey); ctx.lineTo(ex + 4, ey - 4); ctx.lineTo(ex + 4, ey + 4); } else { ctx.moveTo(ex + 3, ey); ctx.lineTo(ex - 4, ey - 4); ctx.lineTo(ex - 4, ey + 4); }
-        ctx.closePath(); ctx.fill();
-      }
+      var z = G.zombies[i]; if (z.state === 'muerto' || z.social || (!(z.titDistT > 0) && !(z.titConfT > 0))) continue;
+      var s = proj(o, z.x, z.y, 40); if (!s || s.x < 4 || s.x > o.W - 4) continue;
+      var x = Math.round(s.x), y = Math.round(Math.max(8, Math.min(o.H - 12, s.y))), dist = z.titDistT > 0;
+      ctx.fillStyle = '#131015'; ctx.fillRect(x - 1, y - 8, dist ? 3 : 5, 10);
+      ctx.fillStyle = dist ? '#ffe500' : (Math.floor(t * 6) % 2 ? '#ff2e88' : '#ffd0e4');
+      if (dist) { ctx.fillRect(x, y - 7 - Math.round(Math.abs(Math.sin(t * 7)) * 2), 1, 5); ctx.fillRect(x, y, 1, 1); }
+      else { ctx.fillRect(x, y - 7, 3, 1); ctx.fillRect(x + 2, y - 6, 1, 2); ctx.fillRect(x + 1, y - 4, 1, 2); ctx.fillRect(x + 1, y, 1, 1); }
     }
   }
   function crosshair(ctx, G, V, o) {

@@ -218,7 +218,7 @@
   }
   // Q (Titina) cerca de un gato = retrato
   function checkPortrait(G) {
-    var qt = G.qT || 0, rise = qt > lastQ + 0.3, p = G.player;   // Q = vista de paloma (Titina): G.qT sube de golpe al apretarla
+    var qt = G.qT || 0, rise = qt > lastQ + 0.3, p = G.player;   // Q = ¡alboroto! de Titina (titina.js): G.qT sube de golpe al apretarla
     lastQ = qt;
     if (rise && pintor === 'oferta') {
       var best = null, bd = K.portraitR, L = cats(G), i;

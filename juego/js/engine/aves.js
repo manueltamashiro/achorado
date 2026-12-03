@@ -465,26 +465,9 @@
     }
     ctx.globalAlpha = 1;
   }
-  function arrow(ctx, x, y, s) {   // como la de render.js (Q), apuntando hacia abajo, en celeste
-    ctx.fillStyle = '#131015';
-    ctx.beginPath(); ctx.moveTo(x, y + s + 2); ctx.lineTo(x - s - 1, y - s); ctx.lineTo(x, y - s * 0.4); ctx.lineTo(x + s + 1, y - s); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#3fe0ff';
-    ctx.beginPath(); ctx.moveTo(x, y + s); ctx.lineTo(x - s + 1, y - s + 1); ctx.lineTo(x, y - s * 0.4 + 1); ctx.lineTo(x + s - 1, y - s + 1); ctx.closePath(); ctx.fill();
-  }
   function drawScreen(ctx, G, cx, cy) {
     if (!S.on) return;
     var i, V = ACH.render.VIEW;
-    // vista de paloma (Q): los gallinazos también, en celeste
-    if (G.qT > 0 && G.player) {
-      var R = (ACH.ent.CFG.qRange || 400), bob = Math.round(Math.sin(G.clock * 8) * 2), p = G.player;
-      for (i = 0; i < A.list.length; i++) {
-        var b = A.list[i];
-        if (!alive(b) || dist(b.x, b.y, p.x, p.y) > R) continue;
-        var sx = Math.round(b.x) - cx, sy = Math.round(b.y - b.z) - cy - 14;
-        sx = Math.max(8, Math.min(V.w - 8, sx)); sy = Math.max(8, Math.min(V.h - 24, sy));
-        arrow(ctx, sx, sy + bob, 4);
-      }
-    }
     if (S.texts.length) {
       ctx.font = '8px Silkscreen, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       for (i = 0; i < S.texts.length; i++) {

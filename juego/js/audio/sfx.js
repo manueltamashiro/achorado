@@ -714,6 +714,37 @@ var A = ACH.audio = ACH.audio || {};
   };
   R['titina.grabbed'].cooldown = 0.5;
 
+  // v0.19 (TITINA.md): Titina pelea. Picotazo (más agudo y seco que el del gallinazo), chillido de alarma «¡grrú!» y el «regalito» que cae.
+  R['titina.peck'] = function (ctx, out, d, L) {
+    L = L || lib;
+    var t = ctx.currentTime + 0.003, o = L.bus(ctx, out, 0.7);
+    L.tone(ctx, o, t, { f0: 380, f1: 140, d: 0.045, gain: 0.45 });
+    L.noiseHit(ctx, o, t, { type: 'bandpass', f: vary(3400, 0.1), q: 2, d: 0.01, gain: 0.7 });
+    L.modal(ctx, o, t, { freqs: [vary(1700, 0.08), vary(3600, 0.08)], decays: [0.02, 0.01], gains: [0.25, 0.12] });
+    L.flaps(ctx, o, t + 0.02, [0, 0.05, 0.1], { gain: 0.35, pitch: 1.25 });
+  };
+  R['titina.peck'].cooldown = 0.08; R['titina.peck'].dur = 0.4;
+
+  R['titina.squawk'] = function (ctx, out, d, L) {
+    L = L || lib;
+    var t = ctx.currentTime + 0.005, o = L.bus(ctx, out, 0.45), i;
+    for (i = 0; i < 2; i++) {
+      L.voice(ctx, o, t + i * 0.13, { dur: 0.11, f0: [[0, vary(1100, 0.08)], [0.4, vary(1350, 0.08)], [1, vary(800, 0.08)]], vowels: [[0, 'ae'], [1, 'e']],
+        amp: [[0, 0], [0.15, 1], [1, 0]], bw: 1.2, breath: 0.25, gargle: 0.9, gargleHz: 32, gain: 1.6 });
+    }
+    L.flaps(ctx, o, t, [0, 0.04, 0.08, 0.12, 0.17], { gain: 0.45, pitch: 1.2 });
+  };
+  R['titina.squawk'].cooldown = 0.25; R['titina.squawk'].dur = 0.5;
+
+  R['titina.plop'] = function (ctx, out, d, L) {
+    L = L || lib;
+    var t = ctx.currentTime + 0.003, o = L.bus(ctx, out, 0.35);
+    L.tone(ctx, o, t, { f0: vary(320, 0.1), f1: 90, d: 0.07, gain: 0.5 });                                  // «plop»
+    L.noiseHit(ctx, o, t, { kind: 'brown', type: 'lowpass', f: 900, d: 0.06, gain: 0.4 });
+    L.noiseHit(ctx, o, t + 0.01, { type: 'bandpass', f: vary(1800, 0.15), q: 1.4, d: 0.03, gain: 0.25 });      // salpicón
+  };
+  R['titina.plop'].cooldown = 0.06; R['titina.plop'].dur = 0.3;
+
   R['dog.bark'] = function (ctx, out, d, L) {
     L = L || lib;
     var t = ctx.currentTime + 0.01, o = L.bus(ctx, out, 0.25), n = 2 + ((rnd() * 2) | 0), i, base = vary(470, 0.12), tt = t;

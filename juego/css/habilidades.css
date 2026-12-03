@@ -120,3 +120,21 @@ body.touch .habgrid { margin-top: 8px; }
 .invgrid.big5 .islot { height: calc(var(--u) * 24); }
 .invgrid.big5 .islot canvas { width: calc(var(--u) * 20); height: calc(var(--u) * 20); }
 body.touch .invgrid.big5 .islot { height: max(44px, calc(var(--u) * 24)); }
+
+/* ---------- v0.19 (TITINA.md): pestañas MELODÍAS / TITINA y la rama de Titina ---------- */
+.habtabs { display: flex; gap: calc(var(--u) * 2); margin-left: auto; }
+.habtab { font-family: var(--display); font-size: calc(var(--u) * 5.5); padding: calc(var(--u) * 1.5) calc(var(--u) * 4); background: #131015; color: #8a8692;
+  border: var(--u) solid #2a2630; cursor: pointer; outline: none; }
+.habtab.on { color: var(--yellow); border-color: var(--pink); box-shadow: calc(var(--u) * 1.5) calc(var(--u) * 1.5) 0 var(--yellow); }
+.habtab.learned:not(.on) { color: #f2f2f2; }
+.habtab .habkb { font-size: .8em; color: #9a96a2; }
+#habTree .habnode.tit { display: none; }
+#habTree.tab-tit .habnode:not(.tit) { display: none; }
+#habTree.tab-tit .habnode.tit { display: flex; }
+.habnode.tit.root .disc { font-family: var(--display); }
+.habnode.tit .disc { font-size: calc(var(--u) * 5.5); }
+.habtithelp { cursor: default; align-items: stretch; justify-content: center; text-align: left; gap: calc(var(--u) * 2); border: var(--u) dashed #3a3640; background: rgba(19, 16, 21, .85); }
+.habtithelp p { margin: 0; font-family: var(--hand); font-size: calc(var(--u) * 6); line-height: 1.1; color: #d6d2dc; }
+.habtithelp b { font-family: var(--display); font-weight: 400; font-size: calc(var(--u) * 5); color: var(--yellow); letter-spacing: .02em; }
+body.touch .habtab { min-height: 44px; font-size: max(12px, calc(var(--u) * 5.5)); padding: 0 12px; }
+body.touch .habtithelp p { font-size: max(11px, calc(var(--u) * 6)); }

@@ -30,7 +30,7 @@
     counterMul: 1.5, counterStun: 0.6, counterHitstop: 0.05, // pegarle a uno que amaga, embiste o acaba de morder aire
     dodgeRefund: 10, dodgeWin: 0.35,        // quite a tiempo: un zombie muerde aire con el quite en curso o recién terminado
     respawnEvery: 12, respawnBelow: 26,
-    titinaAway: 6, qDur: 4, qCD: 15, qRange: 400,
+    titinaAway: 6, qCD: 15,   // v0.19: Q ya no marca zombies (qDur/qRange fuera): ¡alboroto! en titina.js
     exhaustResume: 20,                                   // aliento mínimo para volver a correr tras agotarse
     lungeRange: 28, lungeMult: 1.8, lungeDur: 0.35, lungeCD: 1.5, // salto al perseguir (caminante y escolar)
     hordeMin: 3, hordeToastEvery: 10,                    // ruido que jala a 3+ zombies → aviso (máx. 1 cada 10 s)
@@ -168,6 +168,7 @@
   // v0.11: habilidades.js (ACH.hab). Sin el módulo, o si falla, no pasa nada.
   function habCall(fn, a, b, c, d) { var H = ACH.hab; if (H && typeof H[fn] === 'function') { try { return H[fn](a, b, c, d); } catch (e) { hookWarn('hab.' + fn, e); } } return undefined; }
   // v0.13 (A2): dificultad. Sin dificultad.js todo queda como antes.
+  function titCall(fn, a, b, c, d, e) { var T = ACH.titina; if (T && typeof T[fn] === 'function') { try { return T[fn](a, b, c, d, e); } catch (x) { hookWarn('titina.' + fn, x); } } return undefined; }   // v0.19: Titina distrae y pelea (titina.js)
   function difCall(fn, a) { var D = ACH.dif; if (D && typeof D[fn] === 'function') { try { return D[fn](a); } catch (e) { hookWarn('dif.' + fn, e); } } return undefined; }
   function difMul() { var m = +difCall('dmgMul'); return m > 0 && isFinite(m) ? m : 1; }
   function isBossZ(z) { return !!(z && (z.boss || z.jefe || z.dronBoss || z.presi)); }
@@ -295,6 +296,7 @@
         var killed = hitZombie(G, z, nx, ny, { dmg: w.dmg, knock: w.knock, src: kind === 'punch' ? 'fist' : kind });
         if (killed === undefined) { blocked++; continue; }   // la carretilla protegió (zvar): rebote sin daño
         if (kind === 'guitar') habCall('onHit', G, z);   // v0.11: sabor por guitarrazo que conecta
+        titCall('onHit', G, z, killed, kind);   // v0.19: ¡desprevenido! (estaba mirando a Titina) y ALA CON ALA
         ACH.fx.hit(G, z, nx, ny, killed, hits === 0);
         if (killed) anyKill = true;
         hits++;
@@ -420,7 +422,7 @@
     ACH.hud.flashHurt();
     if (p.hp > 0) say(before >= 30 && p.hp < 30 ? 'lowhp' : 'hurt', p.x, p.y);
     sfx('player.hurt', { x: p.x, y: p.y, hp: p.hp }); if (p.hp > 0) stinger('hurt');
-    if (p.bird) launchTitina(G);
+    if (p.bird) launchTitina(G, { z: curZ, from: opts && opts.from });
     return true;
   }
 
@@ -544,26 +546,26 @@
     if (p.hurtT > 0) p.hurtT -= dt;
     if (p.mercyT > 0) p.mercyT -= dt;
 
-    // Q = vista de paloma
-    if (G.qCD > 0) G.qCD -= dt;
-    if (G.qT > 0) G.qT -= dt;
-    if (I.pressed('KeyQ')) p.qBuf = CFG.qBuffer;   // igual que el guitarrazo: la pulsación se recuerda un momento
-    if (p.qBuf > 0 && p.bird && G.qCD <= 0) { p.qBuf = 0; G.qT = CFG.qDur; G.qCD = CFG.qCD; sfx('titina.coo', { x: p.x, y: p.y - 12 }); }
-    if (p.qBuf > 0) p.qBuf -= dt;
+    // v0.19: Q = Titina (titina.js, TITINA.md): ¡alboroto! (distrae y marea), Q otra vez = picotazo al ojo, mantener Q = bombardeo.
+    // La vista de paloma (flechas sobre los zombies) se quitó a pedido del dueño. Sin titina.js, Q no hace nada.
+    if (!titCall('input', G, p, I, dt)) { if (G.qCD > 0) G.qCD -= dt; G.qT = 0; }
   }
 
   /* ---------------- Titina ---------------- */
-  function launchTitina(G) {
+  // info (v0.19): {z: el zombie que pegaba, from: {x, y}} → con DESQUITE, Titina le pica antes de dar vueltas (titina.js)
+  function launchTitina(G, info) {
     var p = G.player, t = G.titina;
     p.bird = false;
-    t.state = 'volando'; t.t = 0;
+    t.state = 'volando'; t.t = 0; t.mode = 'susto';
     t.x = p.x + 3; t.y = p.y - 1; t.z = 16;
     t.ang = Math.random() * Math.PI * 2;
-    t.qLost = G.qT > 0; G.qT = 0; // la vista de paloma se corta
+    G.qT = 0;
     sfx('titina.launch', { x: t.x, y: t.y });
+    titCall('onLaunch', G, info || null);
   }
   function updateTitina(G, dt) {
     var t = G.titina, p = G.player;
+    if (titCall('updateBird', G, dt) === true) return;   // v0.19: alboroto, picada, bombardeo y desquite los vuela titina.js
     if (t.state === 'hombro') return;
     t.t += dt; t.anim += dt;
     if (t.state === 'volando') {
@@ -739,6 +741,8 @@
       z.tell = 0; z.lungeTell = 0;
       return;
     }
+    // v0.19: distraído por Titina (la persigue mirando arriba) o mareado (tambalea y le pega al de al lado): titina.js manda
+    if ((z.titDistT > 0 || z.titConfT > 0) && titCall('zUpdate', G, z, dt) === true) return;
     // v0.9: comportamiento propio (senoras.js): true = ya lo manejó este paso
     var zb = zbehOf(z);
     if (zb && zb.update) { try { if (zb.update(G, z, dt)) return; } catch (eU) { hookWarn('zbeh.update', eU); } }

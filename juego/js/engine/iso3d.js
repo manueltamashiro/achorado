@@ -638,16 +638,6 @@
     // aves y Titina en vuelo
     var fl = ISO.fliers(G);
     for (i = 0; i < fl.length; i++) { if (!near(fl[i].x, fl[i].y)) continue; slotCard(fl[i].x, fl[i].y, fl[i].draw, 0); shadows.push({ x: fl[i].x, y: fl[i].y, w: 7, a: 0.6 }); }
-    // vista de paloma (Q): flechas sobre los zombies
-    if (G.qT > 0) {
-      var QR = ACH.ent.CFG.qRange, bob = Math.round(Math.sin(now * 8) * 2);
-      for (i = 0; i < G.zombies.length; i++) {
-        var z = G.zombies[i]; if (z.state === 'muerto') continue;
-        if ((z.x - p.x) * (z.x - p.x) + (z.y - p.y) * (z.y - p.y) > QR * QR) continue;
-        if (!near(z.x, z.y)) continue;
-        (function (z) { slotCard(z.x, z.y + 1, function (g, cx, cy) { ISO.arrow(g, Math.round(z.x) - cx, Math.round(z.y + 1) - cy - 44 + bob, Math.PI / 2, 5); }, 1); })(z);
-      }
-    }
     stats.slots = slotN;
 
     // --- capas planas (en px de mundo, centradas un poco hacia adelante de la cámara)

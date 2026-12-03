@@ -26,13 +26,23 @@
     rasgueo: { name: 'EL ÚLTIMO RASGUEO', short: 'RASGUEO', key: 'KeyG', k: 'G', cost: 100, cd: 30, col: '#ff8a2e', r: [60, 85, 110], push: [80, 110, 140], stun: [1, 1.5, 2], dmg: [0, 0, 1] }
   };
   // v0.13 T2 (P · G3): rama pasiva «Cuerpo de combi». Cuesta puntos como las melodías, no gasta SABOR y se aplica mutando ACH.ent.CFG (applyStats).
-  var PIDS = ['vida', 'aliento', 'fuerza'], ALL = IDS.concat(PIDS);
+  var PIDS = ['vida', 'aliento', 'fuerza'];
+  // v0.19 (TITINA.md): rama de Titina. Los efectos viven en titina.js (ACH.titina.K); aquí solo los rangos, requisitos y textos del árbol.
+  var TIDS = ['alboroto', 'picotazo', 'alacon', 'nuca', 'desquite', 'bombardeo'], ALL = IDS.concat(PIDS, TIDS);
+  var TDEF = {
+    alboroto: { name: 'ALBOROTO DE PLAZA', k: 'Q', col: '#ff2e88', max: 3, how: 'MEJORA LA Q' },
+    picotazo: { name: 'PICOTAZO AL OJO', k: 'QQ', col: '#ffe500', max: 3, how: 'Q OTRA VEZ' },
+    alacon: { name: 'ALA CON ALA', k: 'PIC', col: '#3ad6ff', max: 3, pas: 1, how: 'PASIVA · EN EL HOMBRO' },
+    nuca: { name: 'OJO EN LA NUCA', k: 'OJO', col: '#1fe07a', max: 3, pas: 1, how: 'PASIVA' },
+    desquite: { name: 'DESQUITE', k: '¡!', col: '#ff8a2e', max: 2, pas: 1, how: 'PASIVA · SI TE PEGAN' },
+    bombardeo: { name: 'BOMBARDEO CHALACO', k: 'Q…', col: '#f2f2ea', max: 3, how: 'MANTÉN Q' }
+  };
   var PDEF = {
     vida: { name: 'LOMO DE COMBI', short: 'VIDA', k: 'HP', col: '#ff5a4a', max: 3, v: [10, 20, 30] },
     aliento: { name: 'PULMÓN DE COBRADOR', short: 'ALIENTO', k: 'AL', col: '#4ad0e0', max: 2, v: [15, 30] },
     fuerza: { name: 'GUITARRAZO CHALACO', short: 'GUITARRAZO', k: '!!', col: '#e0a040', max: 2, v: [1.25, 1.5] }
   };
-  function maxRank(id) { return PDEF[id] ? PDEF[id].max : 3; }
+  function maxRank(id) { return PDEF[id] ? PDEF[id].max : TDEF[id] ? TDEF[id].max : 3; }
   var XP_T = { escolar: 5, caminante: 8, cobrador: 8, ciego: 12, senoraOlla: 15, senoraBalde: 15 };
   var XP_AVE = 3, XP_JEFA = 150;
   // v0.11 (regla del dueño): todo está disponible desde el inicio. La jefa de Miraflores ya no desbloquea: premia (+150 XP, sabor lleno, una vez).
@@ -45,7 +55,7 @@
     { quien: 'alexander', cara: 'habla', texto: 'Aprieta K: creo que me salen canciones con poder.' }];
 
   /* ---------------- Estado ---------------- */
-  function fresh() { return { v: 1, despierta: true, xp: 0, nivel: 1, puntos: 1, rangos: { alivio: 0, mareo: 0, escudo: 0, lamento: 0, rasgueo: 0, contrapunto: 0, vida: 0, aliento: 0, fuerza: 0 }, sabor: 40, pista: false, jefaPremio: false, regalos: {} }; }
+  function fresh() { return { v: 1, despierta: true, xp: 0, nivel: 1, puntos: 1, rangos: { alivio: 0, mareo: 0, escudo: 0, lamento: 0, rasgueo: 0, contrapunto: 0, vida: 0, aliento: 0, fuerza: 0, alboroto: 0, picotazo: 0, alacon: 0, nuca: 0, desquite: 0, bombardeo: 0 }, sabor: 40, pista: false, jefaPremio: false, regalos: {} }; }
   var S = fresh(), mem = null;
   var R = { cd: {}, gcd: 0, heal: null, shieldT: 0, shieldRank: 0, pend: [], sel: null, tree: false, awk: null, saveT: 0, avesK: null, pRef: null,
     msgAt: {}, rasReady: false, rasSaidAt: -99, noSave: false, castN: 0, wantTree: false, pausaItem: false, melT: 0, melId: null };
@@ -107,9 +117,14 @@
     if (id === 'lamento') return rank('mareo') >= 1;
     if (id === 'rasgueo') return rank('escudo') >= 1 || rank('lamento') >= 1;
     if (id === 'contrapunto') return !!(S.regalos && S.regalos.contrapunto) || rank('contrapunto') > 0;   // Barranco: solo la enseña Don Celedonio
+    if (id === 'picotazo') return rank('alboroto') >= 1;
+    if (id === 'nuca') return rank('alacon') >= 1;
+    if (id === 'desquite') return rank('nuca') >= 1;
+    if (id === 'bombardeo') return rank('picotazo') >= 1 || rank('desquite') >= 1;
     return true;
   }
-  var REQ_TXT = { escudo: 'PIDE HUAYNO 1', lamento: 'PIDE CUMBIA 1', rasgueo: 'PIDE VALS O LAMENTO 1', contrapunto: 'TE LA ENSEÑA DON CELEDONIO (BARRANCO)' };
+  var REQ_TXT = { escudo: 'PIDE HUAYNO 1', lamento: 'PIDE CUMBIA 1', rasgueo: 'PIDE VALS O LAMENTO 1', contrapunto: 'TE LA ENSEÑA DON CELEDONIO (BARRANCO)',
+    picotazo: 'PIDE ALBOROTO 1', nuca: 'PIDE ALA CON ALA 1', desquite: 'PIDE OJO EN LA NUCA 1', bombardeo: 'PIDE PICOTAZO O DESQUITE 1' };
   /* Barranco (B1c): reloj del compás para el Landó del Contrapunto. En Barranco manda ACH.br.beat(); en las otras páginas, un reloj propio
      de 100 bpm sobre G.clock (se congela con el juego). offBeat = segundos al pulso más cercano. */
   var METRO_BPM = 100;
@@ -465,12 +480,13 @@
 
   /* ---------------- Árbol: gastar y devolver puntos ---------------- */
   function spend(id) {
-    if ((!DEF[id] && !PDEF[id]) || !S.despierta) return 'no';
+    if ((!DEF[id] && !PDEF[id] && !TDEF[id]) || !S.despierta) return 'no';
     if (points() <= 0) { sfx('ui.back'); flashTree('NO TIENES PUNTOS, CAUSA'); return 'sin puntos'; }
     if (rank(id) >= maxRank(id)) { sfx('ui.back'); flashTree('YA ESTÁ AL MÁXIMO'); return 'max'; }
     if (!reqOk(id)) { sfx('ui.back'); flashTree(REQ_TXT[id]); return 'bloqueada'; }
     S.rangos[id]++; S.puntos = points();
     if (PDEF[id]) { flashTree(PDEF[id].name + (S.rangos[id] > 1 ? ' RANGO ' + S.rangos[id] : '') + ': ' + effTxt(id, S.rangos[id]).toUpperCase()); applyStats(); }
+    else if (TDEF[id]) flashTree(S.rangos[id] === 1 ? '¡TITINA APRENDIÓ ' + TDEF[id].name + '!' : TDEF[id].name + ' RANGO ' + S.rangos[id]);
     else if (S.rangos[id] === 1) { flashTree('¡APRENDISTE ' + DEF[id].name + '! TECLA ' + DEF[id].k); if (!R.sel) R.sel = id; }
     else flashTree(DEF[id].short + ' RANGO ' + S.rangos[id]);
     sfx('ui.ok'); save(); renderTree();
@@ -666,10 +682,22 @@
 
   /* ---------------- Pantalla del árbol (afiche chicha) ---------------- */
   var T = null, flashTO = 0;
-  var LAYOUT = { raiz: [2, 1], contrapunto: [1, 1], alivio: [1, 2], mareo: [3, 2], escudo: [1, 3], rasgueo: [2, 3], lamento: [3, 3], vida: [4, 1], aliento: [4, 2], fuerza: [4, 3] };
-  var LINKS = [['raiz', 'contrapunto'], ['raiz', 'alivio'], ['raiz', 'mareo'], ['alivio', 'escudo'], ['mareo', 'lamento'], ['escudo', 'rasgueo'], ['lamento', 'rasgueo'], ['vida', 'aliento'], ['aliento', 'fuerza']];
+  var LAYOUT = { raiz: [2, 1], contrapunto: [1, 1], alivio: [1, 2], mareo: [3, 2], escudo: [1, 3], rasgueo: [2, 3], lamento: [3, 3], vida: [4, 1], aliento: [4, 2], fuerza: [4, 3],
+    traiz: [2, 1], alboroto: [1, 1], alacon: [3, 1], picotazo: [1, 2], nuca: [3, 2], bombardeo: [2, 3], desquite: [3, 3] };
+  var LINKS = [['raiz', 'contrapunto'], ['raiz', 'alivio'], ['raiz', 'mareo'], ['alivio', 'escudo'], ['mareo', 'lamento'], ['escudo', 'rasgueo'], ['lamento', 'rasgueo'], ['vida', 'aliento'], ['aliento', 'fuerza'],
+    ['traiz', 'alboroto'], ['traiz', 'alacon'], ['alboroto', 'picotazo'], ['alacon', 'nuca'], ['nuca', 'desquite'], ['picotazo', 'bombardeo'], ['desquite', 'bombardeo']];
+  var OR_REQ = { rasgueo: 1, bombardeo: 1 };   // se piden con «una u otra»: la cuerda se prende con que el de arriba tenga rango
+  function TK() { return (ACH.titina && ACH.titina.K) || null; }
+  function tCost(id, r) {   // línea de abajo del nodo de Titina: cómo se usa y la espera del próximo rango (o del último)
+    var d = TDEF[id], k = TK(), n = Math.min(r + 1, d.max), cd = null;
+    if (k && id === 'alboroto') cd = k.alb.cd[n];
+    else if (k && id === 'nuca') cd = k.nuca.cd[n - 1];
+    else if (k && id === 'bombardeo') cd = k.bomb.cd[n - 1];
+    return cd !== null ? d.how + ' · ESPERA ' + cd + ' S' : d.how;
+  }
+  function dec(v) { return String(v).replace('.', ','); }
   function effTxt(id, r) {
-    var d = DEF[id] || PDEF[id], i = clamp(r, 1, maxRank(id)) - 1;
+    var d = DEF[id] || PDEF[id] || TDEF[id], i = clamp(r, 1, maxRank(id)) - 1;
     switch (id) {
       case 'vida': return 'Vida máxima +' + d.v[i];
       case 'aliento': return 'Aliento máximo +' + d.v[i];
@@ -680,6 +708,15 @@
       case 'lamento': return '−' + d.dmg[i] + ' de vida · radio ' + d.r[i] + (d.weak[i] ? ' · pegan 50 % menos' : '');
       case 'contrapunto': return 'Metrónomo ' + d.t[i] + ' s · a tiempo ×' + String(d.mul[i]).replace('.', ',') + ' · ventana ' + String(d.tol[i]).replace('.', ',') + ' s';
       case 'rasgueo': return 'Empuja ' + d.push[i] + ' px · radio ' + d.r[i] + ' · aturde ' + String(d.stun[i]).replace('.', ',') + ' s' + (d.dmg[i] ? ' · −1 vida' : '');
+    }
+    var k = TK(), j = i + 1; if (!k) return '';
+    switch (id) {   // v0.19: rama de Titina (los números salen de titina.js)
+      case 'alboroto': return 'Radio ' + k.alb.r[j] + ' · dura ' + k.alb.t[j] + ' s · mareo ' + dec(k.alb.conf[j]) + ' s';
+      case 'picotazo': return 'Ojos picados: ' + k.pic.n[i] + ' · mareo ' + k.pic.conf[i] + ' s';
+      case 'alacon': return 'Picotazo al ' + Math.round(k.ala.chance[i] * 100) + ' % · daño ×' + dec(k.ala.mul[i]);
+      case 'nuca': return 'Corta mordidas por detrás · aturde ' + dec(k.nuca.stun[i]) + ' s';
+      case 'desquite': return k.desq.conf[i] ? 'Pica al que te pegó · vuelve en ' + dec(k.desq.away[i]) + ' s · lo marea' : 'Pica al que te pegó · vuelve en ' + dec(k.desq.away[i]) + ' s';
+      case 'bombardeo': return i === 2 ? 'Pasada de ' + k.bomb.len[i] + ' px · ciegos ' + k.bomb.blind[i] + ' s · charcos · ¡suerte!' : 'Pasada de ' + k.bomb.len[i] + ' px · ciegos ' + k.bomb.blind[i] + ' s · charcos';
     }
     return '';
   }
@@ -701,7 +738,19 @@
         (L[1] === 1 ? '<em class="habpashead">CUERPO DE COMBI</em>' : '') +
         '<i class="disc">' + PDEF[id].k + '</i><b>' + PDEF[id].name + '</b><span class="dots">' + dots + '</span><small class="eff"></small><small class="cost">PASIVA · SIEMPRE ACTIVA</small></button>';
     });
+    // v0.19: pestaña TITINA (se ve una pestaña a la vez; Q o el botón cambian)
+    nodes += '<div class="habnode root tit" data-n="traiz" style="grid-column:2;grid-row:1"><i class="disc">Q</i><b>TITINA</b><small>la raíz: ¡ALBOROTO! gratis</small></div>';
+    TIDS.forEach(function (id) {
+      var L = LAYOUT[id], d = TDEF[id], dots = ''; for (var k = 0; k < d.max; k++) dots += '<u></u>';
+      nodes += '<button type="button" class="habnode tit' + (d.pas ? ' pas' : '') + '" data-n="' + id + '" style="grid-column:' + L[0] + ';grid-row:' + L[1] + ';--c:' + d.col + '">' +
+        '<i class="disc">' + d.k + '</i><b>' + d.name + '</b><span class="dots">' + dots + '</span><small class="eff"></small><small class="cost">' + d.how + '</small></button>';
+    });
+    nodes += '<div class="habnode tit habtithelp" style="grid-column:4;grid-row:1 / span 3">' +
+      '<p><b>Q · ¡ALBOROTO!</b></p><p>Titina vuela al montón y los distrae. Si le pegas a uno que la está mirando: daño doble.</p>' +
+      '<p>Cuando se va, quedan mareados: no te ven y se pegan entre ellos.</p>' +
+      '<p><b>Q OTRA VEZ · PICOTAZO</b></p><p><b>MANTÉN Q · BOMBARDEO</b></p></div>';
     root.innerHTML = '<div class="habposter"><div class="habhead"><p class="kicker">ÁRBOL DE MELODÍAS</p><h2 class="habnvbig">NV 1</h2>' +
+      '<div class="habtabs"><button type="button" class="habtab on" data-tab="mel">♪ MELODÍAS</button><button type="button" class="habtab" data-tab="tit">TITINA <span class="habkb">(Q)</span></button></div>' +
       '<div class="habxpbig"><div class="bar"><i></i></div><span class="xpt">0 / 60 XP</span></div><p class="habptsbig">0 PUNTOS</p></div>' +
       '<div class="habgrid"><svg class="habstr" preserveAspectRatio="none"></svg>' + nodes + '</div>' +
       '<div class="habfoot"><button type="button" class="habrefund">DEVOLVER PUNTOS</button><span class="habmsg"></span><button type="button" class="habback"><span class="habkb">K / ESC — </span>VOLVER</button></div></div>';
@@ -709,13 +758,15 @@
     var q = function (s) { return root.querySelector(s); };
     T = { root: root, nv: q('.habnvbig'), xpi: q('.habxpbig i'), xpt: q('.xpt'), pts: q('.habptsbig'), grid: q('.habgrid'), svg: q('.habstr'), msg: q('.habmsg'), nodes: {} };
     ALL.forEach(function (id) { T.nodes[id] = root.querySelector('[data-n="' + id + '"]'); });
-    T.nodes.raiz = root.querySelector('[data-n="raiz"]');
+    T.nodes.raiz = root.querySelector('[data-n="raiz"]'); T.nodes.traiz = root.querySelector('[data-n="traiz"]');
+    T.tabs = root.querySelectorAll('.habtab'); setTab(R.tab || 'mel');
     root.addEventListener('click', function (e) {
       var t = e.target, b = t && t.closest ? t.closest('button') : null; if (!b) return;
       e.preventDefault(); e.stopPropagation();
-      if (b.classList.contains('habrefund')) refund();
+      if (b.classList.contains('habtab')) setTab(b.getAttribute('data-tab'));
+      else if (b.classList.contains('habrefund')) refund();
       else if (b.classList.contains('habback')) closeTree();
-      else { var n = b.getAttribute('data-n'); if (DEF[n] || PDEF[n]) spend(n); }
+      else { var n = b.getAttribute('data-n'); if (DEF[n] || PDEF[n] || TDEF[n]) spend(n); }
       try { b.blur(); } catch (x) { /* nada */ }
     });
     root.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
@@ -728,9 +779,10 @@
     T.svg.setAttribute('viewBox', '0 0 ' + gr.width.toFixed(1) + ' ' + gr.height.toFixed(1));
     var html = '';
     LINKS.forEach(function (l) {
+      if (T.nodes[l[0]].classList.contains('tit') !== (R.tab === 'tit')) return;   // v0.19: solo las cuerdas de la pestaña que se ve
       var a = T.nodes[l[0]].querySelector('.disc').getBoundingClientRect(), b = T.nodes[l[1]].querySelector('.disc').getBoundingClientRect();
       var x1 = a.left + a.width / 2 - gr.left, y1 = a.top + a.height / 2 - gr.top, x2 = b.left + b.width / 2 - gr.left, y2 = b.top + b.height / 2 - gr.top;
-      var on = l[1] === 'rasgueo' ? rank(l[0]) > 0 : (l[0] === 'raiz' || rank(l[0]) > 0) && rank(l[1]) > 0;
+      var on = OR_REQ[l[1]] ? rank(l[0]) > 0 : (l[0] === 'raiz' || l[0] === 'traiz' || rank(l[0]) > 0) && rank(l[1]) > 0;
       var dx = x2 - x1, dy = y2 - y1, dl = Math.sqrt(dx * dx + dy * dy) || 1, ox = -dy / dl * 2, oy = dx / dl * 2;
       for (var s = -1; s <= 1; s++) html += '<line x1="' + (x1 + ox * s).toFixed(1) + '" y1="' + (y1 + oy * s).toFixed(1) + '" x2="' + (x2 + ox * s).toFixed(1) + '" y2="' + (y2 + oy * s).toFixed(1) + '" class="' + (on ? 'on' : '') + (s === 0 ? ' mid' : '') + '"/>';
     });
@@ -750,6 +802,14 @@
       n.querySelector('.eff').textContent = !ok && r === 0 ? REQ_TXT[id] : r >= 3 ? 'AL MÁXIMO: ' + effTxt(id, 3) : (r ? 'Próximo: ' : '') + effTxt(id, r + 1);
       n.querySelector('.cost').textContent = (id === 'rasgueo' ? 'SABOR 100 · vida < 25 %' : 'SABOR ' + d.cost) + ' · ' + d.cd + ' s';
     });
+    TIDS.forEach(function (id) {   // v0.19: rama de Titina
+      var n = T.nodes[id], r = rank(id), ok = reqOk(id), mx = maxRank(id);
+      n.classList.toggle('locked', !ok && r === 0); n.classList.toggle('learned', r > 0); n.classList.toggle('max', r >= mx); n.classList.toggle('can', ok && r < mx && pt > 0);
+      var dots = n.querySelectorAll('.dots u'); for (var i = 0; i < dots.length; i++) dots[i].classList.toggle('on', i < r);
+      n.querySelector('.eff').textContent = !ok && r === 0 ? REQ_TXT[id] : r >= mx ? 'AL MÁXIMO: ' + effTxt(id, mx) : (r ? 'Próximo: ' : '') + effTxt(id, r + 1);
+      n.querySelector('.cost').textContent = tCost(id, r);
+    });
+    if (T.tabs && T.tabs[1]) { var tp = 0; TIDS.forEach(function (id) { tp += rank(id); }); T.tabs[1].classList.toggle('learned', tp > 0); }
     PIDS.forEach(function (id) {
       var n = T.nodes[id], r = rank(id), mx = maxRank(id);
       n.classList.toggle('learned', r > 0); n.classList.toggle('max', r >= mx); n.classList.toggle('can', r < mx && pt > 0);
@@ -757,6 +817,14 @@
       n.querySelector('.eff').textContent = r >= mx ? 'AL MÁXIMO: ' + effTxt(id, mx) : (r ? 'Próximo: ' : '') + effTxt(id, r + 1);
     });
     drawStrings();
+  }
+  function setTab(tab) {
+    R.tab = tab === 'tit' ? 'tit' : 'mel';
+    if (!T) return;
+    T.root.classList.toggle('tab-tit', R.tab === 'tit');
+    for (var i = 0; i < T.tabs.length; i++) T.tabs[i].classList.toggle('on', T.tabs[i].getAttribute('data-tab') === R.tab);
+    var kk = T.root.querySelector('.kicker'); if (kk) kk.textContent = R.tab === 'tit' ? 'ÁRBOL DE TITINA' : 'ÁRBOL DE MELODÍAS';
+    if (R.tree) setTimeout(drawStrings, 0);
   }
   function flashTree(s) {
     if (!T) return;
@@ -788,6 +856,7 @@
       var c = e.code || e.key;
       if (c === 'KeyM' || c === 'F3' || e.ctrlKey || e.metaKey) return false;
       if ((c === 'KeyK' || c === 'Escape') && !e.repeat) closeTree();
+      else if ((c === 'KeyQ' || c === 'ArrowLeft' || c === 'ArrowRight') && !e.repeat && e.type !== 'keyup') { setTab(R.tab === 'tit' ? 'mel' : 'tit'); sfx('ui.move'); }   // v0.19: pestañas MELODÍAS / TITINA
       return true;
     });
   } catch (e) { warn('keyFilter', e); }
@@ -799,7 +868,7 @@
     var P = ACH.pausa; if (!P || typeof P.addItem !== 'function') return;
     R.pausaItem = true;
     try {
-      if (!R.ctlAdded && typeof P.addControl === 'function') { R.ctlAdded = true; P.addControl('K', 'árbol de melodías'); P.addControl('Z X V B G T', 'tocar melodías'); }
+      if (!R.ctlAdded && typeof P.addControl === 'function') { R.ctlAdded = true; P.addControl('K', 'árbol de melodías'); P.addControl('Z X V B G T', 'tocar melodías'); P.addControl('Q · Q otra vez · mantén Q', 'Titina: alboroto · picotazo · bombardeo'); }
       P.addItem({ id: 'arbol', label: 'ÁRBOL DE MELODÍAS (K)', order: 55, note: 'Ahorita no se puede, causa.',
         enabled: function () { var g = G0(); return S.despierta && !!g && (!g.resumeTo || g.resumeTo === 'playing'); }, onClick: function () {
         try { if (P.close) P.close(); } catch (e) { /* nada */ }
@@ -855,7 +924,7 @@
     learned: learned, spend: spend, refund: refund,
     openTree: openTree, closeTree: closeTree, toggleTree: function () { return R.tree ? closeTree() : openTree(); }, treeOpen: function () { return R.tree; },
     carry: carry, restore: restore, save: save, info: info, reset: reset, addXP: addXPPub,
-    PDEF: PDEF, PIDS: PIDS, regalar: regalar, applyStats: applyStats, stats: stats, rank: rank,   // v0.13 T2 (P)
+    PDEF: PDEF, PIDS: PIDS, TDEF: TDEF, TIDS: TIDS, setTab: setTab, regalar: regalar, applyStats: applyStats, stats: stats, rank: rank,   // v0.13 T2 (P)
     busy: function () { return bossBusy(); }, calm: function () { return +(R.calmT || 0).toFixed(2); },   // v0.12
     // Barranco (B1c): onCast(fn(id, rank)) → función para quitarlo · teach('contrapunto', 'Don Celedonio') → 'rango' | 'punto' | 'ya' | 'no'
     // metro() → {on, left, rank, tol, mul, hits, beat} · beat() → el pulso (ACH.br.beat o reloj propio de 100 bpm) · onBeat(tol) · offBeat()

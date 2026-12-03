@@ -1,4 +1,4 @@
-/* ACHORADO — render.js: acceso a sprites (con placeholders), suelo pre-renderizado, y-sort, neblina, marcadores Q y overlay F3. */
+/* ACHORADO — render.js: acceso a sprites (con placeholders), suelo pre-renderizado, y-sort, neblina, y overlay F3 (v0.19: la vista de paloma se quitó; las marcas de Titina las dibuja titina.js). */
 (function () {
   'use strict';
   var ACH = window.ACH = window.ACH || {};
@@ -1781,7 +1781,6 @@
     ACH.fx.draw(ctx, G, cx, cy);
     if (ACH.inter) { ACH.inter.drawFx(ctx, G, cx, cy); ACH.inter.drawAim(ctx, G, cx, cy); }
     if (DH.screen.length) runHooks('screen', ctx, G, cx, cy);   // v0.9: avisos en pantalla (la flecha de la carretilla)
-    if (G.qT > 0) drawQ(ctx, G, cx, cy);
     if (G.debugOn) drawDebug(ctx, G, cx, cy);
     if (volOn) ACH.volumen.endFrame();
     var hdMs = performance.now() - hdT0;
@@ -1805,7 +1804,7 @@
   // v0.6: el escolar con resortera usa zombie.escolarSling cuando existe
   function skinType(z, anim) { return z.sling && dig('zombie.escolarSling.' + anim) ? 'escolarSling' : z.type; }
 
-  /* ---------------- Vista de paloma (Q) ---------------- */
+  // flecha rosada (la usaba la vista de paloma; sigue exportada en ACH.render.arrow para quien la necesite)
   function arrow(ctx, x, y, ang, s) {
     ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
     ctx.fillStyle = '#131015';
@@ -1813,33 +1812,6 @@
     ctx.fillStyle = '#ff2e88';
     ctx.beginPath(); ctx.moveTo(s, 0); ctx.lineTo(-s + 1, -s + 1); ctx.lineTo(-s * 0.4 + 1, 0); ctx.lineTo(-s + 1, s - 1); ctx.closePath(); ctx.fill();
     ctx.restore();
-  }
-  // Centro de las flechas: la flecha mide ~7 px de radio, así que el margen visible es 6 px (lados/arriba) y 22 px (abajo, por #hint).
-  var QX = 13, QB = 29;
-  function drawQ(ctx, G, cx, cy) {
-    var p = G.player, R = ACH.ent.CFG.qRange, bob = Math.round(Math.sin(G.clock * 8) * 2);
-    // la caja del HUD (arriba a la izquierda) tapa flechas: se mide una vez por cuadro de Q y las flechas se corren fuera de ella
-    var hr = ACH.hud && ACH.hud.rect ? ACH.hud.rect(VIEW.w) : { x1: 0, y1: 0 }, hx = hr.x1 + 7, hy = hr.y1 + 7;
-    for (var i = 0; i < G.zombies.length; i++) {
-      var z = G.zombies[i];
-      if (z.state === 'muerto') continue;
-      var dx = z.x - p.x, dy = z.y - p.y;
-      if (dx * dx + dy * dy > R * R) continue;
-      var sx = Math.round(z.x) - cx, sy = Math.round(z.y) - cy - 30;
-      if (sx >= QX && sx <= VIEW.w - QX && sy >= QX && sy <= VIEW.h - QB) {
-        // sobre la cabeza del zombie; si cae bajo el HUD, baja a su borde inferior (sigue apuntando hacia abajo)
-        arrow(ctx, sx, (sx < hx && sy < hy ? hy : sy) + bob, Math.PI / 2, 5);
-      } else {
-        // en el borde de pantalla, apuntando hacia el zombie
-        var pcx = Math.round(p.x) - cx, pcy = Math.round(p.y) - cy - 8;
-        var vx = sx - pcx, vy = (sy + 22) - pcy, ang = Math.atan2(vy, vx);
-        var tx = vx !== 0 ? ((vx > 0 ? VIEW.w - QX - pcx : QX - pcx) / vx) : Infinity,
-          ty = vy !== 0 ? ((vy > 0 ? VIEW.h - QB - pcy : QX - pcy) / vy) : Infinity, k = Math.min(tx, ty);
-        var ax = Math.round(pcx + vx * k), ay = Math.round(pcy + vy * k);
-        if (ax < hx && ay < hy) { if (ax <= QX + 1) ay = hy; else ax = hx; }   // pegada al borde izquierdo: baja del HUD; pegada al superior: pasa a su derecha
-        arrow(ctx, ax, ay, ang, 5);
-      }
-    }
   }
 
   /* ---------------- F3 ---------------- */

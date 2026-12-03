@@ -334,7 +334,7 @@
   function launchTitina(G) {
     var p = G.player, t = G.titina; if (!t || !p || !p.bird) return false;
     if (ACH.ent && typeof ACH.ent.launchTitina === 'function') { ACH.ent.launchTitina(G); return true; }
-    // mismo efecto que entities.launchTitina (no se exporta), sin cortar la vista de paloma
+    // mismo efecto que entities.launchTitina (no se exporta), sin cortar el alboroto
     p.bird = false; t.state = 'volando'; t.t = 0; t.x = p.x + 3; t.y = p.y - 1; t.z = 16; t.ang = Math.random() * Math.PI * 2;
     sfx('titina.launch', { x: t.x, y: t.y });
     return true;

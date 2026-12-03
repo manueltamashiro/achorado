@@ -68,6 +68,7 @@ Raíz: **GUITARRA DESPIERTA** (gratis, desde el inicio). Ramas:
 - El escudo funciona en `hurtPlayer`: necesita la posición del atacante. Si la llamada no trae origen (`opts.from` o el zombie), el escudo **no** bloquea (prudente).
 
 ## Controles
+- **v0.19:** el árbol tiene dos pestañas, **♪ MELODÍAS** y **TITINA** (Q o ← / → cambian). La rama de Titina está en `TITINA.md`.
 - **K** abre/cierra la pantalla del árbol (pausa el juego, como la mochila). Clic en un nodo = gastar punto. ESC o K cierra.
 - **Z, X, V, B, G** tocan las melodías (comprobar que no chocan con teclas ya usadas: E, F, Q, R, C, I, Tab, Space, Shift, 1–4, WASD).
 - **Táctil:** botón **«MELODÍA»** a la derecha (junto a GUITARRAZO/TITINA/RESORTERA): tocar = toca la melodía elegida; mantener 0,4 s = abre un abanico con las melodías aprendidas para elegir. Botón **«ÁRBOL»** arriba junto a MOCHILA desde el inicio; **«MELODÍA»** aparece cuando ya hay al menos una melodía aprendida.

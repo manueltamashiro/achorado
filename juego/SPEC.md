@@ -110,7 +110,7 @@ ACH.sprites = {
 
 ### Titina
 - Va en el hombro (sprites `bird`). Si a Alexander le pegan y Titina está, **sale volando**: entidad propia que se aleja y da vueltas a 40–60 px durante 6 s, y luego vuelve (sprites `nobird` mientras no está).
-- **Q = vista de paloma**: 4 s marcando con flechitas rosadas a todos los zombies a menos de 400 px (también en el borde de pantalla si están fuera). Cooldown 15 s. No se puede si Titina no está.
+- ~~Q = vista de paloma~~ (v0.19: se quitó a pedido del dueño). **Q = ¡ALBOROTO!**: Titina vuela al montón de zombies y los distrae; al irse quedan mareados y se pegan entre ellos. Q otra vez = picotazo al ojo, mantener Q = bombardeo; rama propia en el árbol. Ver `TITINA.md`. No se puede si Titina no está en el hombro.
 
 ### Muerte, victoria, estados
 - **Título** (HTML chicha): «ACHORADO», «Canciones para el fin del mundo», controles, «ENTER para empezar».
