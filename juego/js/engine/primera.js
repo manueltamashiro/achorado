@@ -54,7 +54,7 @@
     costHi: 13, costLo: 6,     // ms: baja / sube un paso la resolución automática
     halfAt: 4,           // lo muy cercano (cada texel ≥ halfAt px del raycaster: piso, paredes, sprites) se calcula en bloques de 2×2:
                          //   ya no tiene más detalle que dar, y así la resolución alta cuesta casi lo mismo que la de antes. 0 = apagado
-    uiFont: '"Pixelify Sans", "DotGothic16", "Silkscreen", monospace',   // avisos y textos de golpe (la letra del HUD)
+    uiFont: '12px "Pixelify Sans", "DotGothic16", "Silkscreen", monospace',   // avisos y textos de golpe (la letra del HUD; el tamaño se cambia en uiFont())
     ovEvery: 3,          // cada cuántos cuadros se rehace la capa dinámica del piso
     lightEvery: 2,       // cada cuántos cuadros se rehace el mapa de luz
     minimap: true, crosshair: true, viewmodel: true,
@@ -1445,6 +1445,7 @@
     return { x: o.W / 2 + lat * s, y: o.hy + (o.eye - wz) * s, s: s, d: dep };
   }
   var vmCache = {};
+  function uiFont(weight, px) { return weight + ' ' + String(P.uiFont).replace(/^\s*\d+(\.\d+)?px\s*/, px + 'px '); }
   // arte de la mano/guitarra/Titina con detalle ×2 (Scale2x): se guarda el lienzo al doble y se dibuja a su tamaño de siempre
   function art2(c) {
     var t = texOf(c, 0, 0, c.width, c.height, 0), e = t ? epx2(t) : null;
@@ -1479,7 +1480,7 @@
       var st = proj(o, tx.x, tx.y, tx.z + tx.t * 20); if (!st) continue;
       ctx.globalAlpha = tx.t > 0.6 ? 1 - (tx.t - 0.6) / 0.3 : 1;
       var fs = Math.max(10, Math.min(20, Math.round(st.s * 9)));
-      ctx.font = '700 ' + fs + 'px ' + P.uiFont;
+      ctx.font = uiFont(700, fs);
       ctx.fillStyle = '#131015'; ctx.fillText(tx.s, Math.round(st.x) + 1, Math.round(st.y) + 1);
       ctx.fillStyle = tx.c; ctx.fillText(tx.s, Math.round(st.x), Math.round(st.y));
     }
@@ -1555,9 +1556,9 @@
     var m = /^(\S{1,3})\s+(.+)$/.exec(s), key = m ? m[1] : '', rest = m ? m[2] : s;
     ctx.save();
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.font = '600 12px ' + P.uiFont;
+    ctx.font = uiFont(600, 12);
     var tw = Math.ceil(ctx.measureText(rest).width);
-    ctx.font = '700 10px ' + P.uiFont;
+    ctx.font = uiFont(700, 10);
     var kw = key ? Math.max(12, Math.ceil(ctx.measureText(key).width) + 6) : 0;
     var padX = 6, gap = key ? 5 : 0, h = 20, w = padX * 2 + kw + gap + tw;
     var x0 = Math.round(V.w / 2 - w / 2), y0 = Math.round(V.h * 0.68), cy = y0 + h / 2;
@@ -1571,7 +1572,7 @@
       ctx.fillStyle = '#131015'; ctx.textAlign = 'center'; ctx.fillText(key, kx + kw / 2, cy);
       ctx.textAlign = 'left';
     }
-    ctx.font = '600 12px ' + P.uiFont;
+    ctx.font = uiFont(600, 12);
     var rx = x0 + padX + kw + gap;
     ctx.fillStyle = '#000000'; ctx.globalAlpha = 0.6; ctx.fillText(rest, rx + 0.5, cy + 0.5);
     ctx.globalAlpha = 1; ctx.fillStyle = '#f2f2f2'; ctx.fillText(rest, rx, cy);
@@ -1603,7 +1604,7 @@
     ctx.fillStyle = '#f2f2f2'; ctx.beginPath(); ctx.moveTo(cx, cy - 4); ctx.lineTo(cx - 3, cy + 3); ctx.lineTo(cx + 3, cy + 3); ctx.closePath(); ctx.fill();
     // norte
     var na = -S.yaw - Math.PI / 2 - Math.PI / 2, nx = cx + Math.cos(na) * (r - 5), ny = cy + Math.sin(na) * (r - 5);
-    ctx.font = '700 10px ' + P.uiFont; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = uiFont(700, 10); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = '#131015'; ctx.fillText('N', Math.round(nx) + 1, Math.round(ny) + 1); ctx.fillStyle = '#ffe500'; ctx.fillText('N', Math.round(nx), Math.round(ny));
     ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
   }
@@ -1754,7 +1755,7 @@
   /* ---------------- Instalar ---------------- */
   function install() {
     wrapInput(); wrapFx();
-    try { if (document.fonts && document.fonts.load) { document.fonts.load('600 12px "Pixelify Sans"'); document.fonts.load('700 10px "Pixelify Sans"'); } } catch (e) { /* nada */ }
+    try { if (document.fonts && document.fonts.load) { document.fonts.load(uiFont(600, 12)); document.fonts.load(uiFont(700, 10)); } } catch (e) { /* nada */ }
     if (S.on && /[?&]vista=(1p|1|fp|primera)\b/i.test(location.search || '')) { try { if (ACH.iso3d && ACH.iso3d.want && ACH.iso3d.want() && !/[?&]iso=/.test(location.search || '')) ACH.iso3d.set(false); } catch (e) { /* nada */ } }
     if (ACH.levelHooks) ACH.levelHooks.push(function (id) {
       B = null;
