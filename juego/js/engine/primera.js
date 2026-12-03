@@ -1408,7 +1408,7 @@
       ctx.globalAlpha = 1 - q.t / q.life; ctx.fillStyle = q.col; ctx.fillRect(Math.round(s.x - sz / 2), Math.round(s.y - sz / 2), Math.ceil(sz), Math.ceil(sz));
     }
     ctx.globalAlpha = 1;
-    // v0.19: Titina (titina.js): «!» sobre los zombis distraídos y «?» sobre los mareados (la vista de paloma se quitó)
+    // v0.19: Titina (titina.js): «^» sobre los zombis distraídos y «?» sobre los mareados (la vista de paloma se quitó)
     drawTit(ctx, G, o);
     // textos (¡PUM!, avisos de objetos)
     ctx.font = '8px Silkscreen, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1455,9 +1455,9 @@
       var z = G.zombies[i]; if (z.state === 'muerto' || z.social || (!(z.titDistT > 0) && !(z.titConfT > 0))) continue;
       var s = proj(o, z.x, z.y, 40); if (!s || s.x < 4 || s.x > o.W - 4) continue;
       var x = Math.round(s.x), y = Math.round(Math.max(8, Math.min(o.H - 12, s.y))), dist = z.titDistT > 0;
-      ctx.fillStyle = '#131015'; ctx.fillRect(x - 1, y - 8, dist ? 3 : 5, 10);
+      ctx.fillStyle = '#131015'; if (dist) ctx.fillRect(x - 2, y - 7, 7, 6); else ctx.fillRect(x - 1, y - 8, 5, 10);
       ctx.fillStyle = dist ? '#ffe500' : (Math.floor(t * 6) % 2 ? '#ff2e88' : '#ffd0e4');
-      if (dist) { ctx.fillRect(x, y - 7 - Math.round(Math.abs(Math.sin(t * 7)) * 2), 1, 5); ctx.fillRect(x, y, 1, 1); }
+      if (dist) { var hy = y - 4 - Math.round(Math.abs(Math.sin(t * 7)) * 2); ctx.fillStyle = '#ff2e88'; ctx.fillRect(x + 1, hy, 1, 1); ctx.fillRect(x, hy + 1, 1, 1); ctx.fillRect(x + 2, hy + 1, 1, 1); ctx.fillRect(x - 1, hy + 2, 1, 1); ctx.fillRect(x + 3, hy + 2, 1, 1); }
       else { ctx.fillRect(x, y - 7, 3, 1); ctx.fillRect(x + 2, y - 6, 1, 2); ctx.fillRect(x + 1, y - 4, 1, 2); ctx.fillRect(x + 1, y, 1, 1); }
     }
   }

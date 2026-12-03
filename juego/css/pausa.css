@@ -137,3 +137,6 @@ body.touch .pz-diario { max-height: 46vh; }
 /* v0.13 verificación: a 390 px de alto el afiche se desliza con el dedo; las opciones de teclado no se muestran en táctil */
 body.touch #pause .poster.pz-host, body.touch #pzOver .poster.pz-host { touch-action: pan-y; overscroll-behavior: contain; }
 body.touch .pz-btn.kb-only { display: none; }
+
+/* v0.19 it. 10: ELEGIR DISTRITO, los que todavía no alcanzas */
+.pz-btn.locked { opacity: .45; }

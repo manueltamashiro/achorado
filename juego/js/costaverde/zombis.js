@@ -173,13 +173,14 @@
   /* ---------------- Ataque propio (surfista: arco ancho; seguridad: empujón fuerte) ---------------- */
   function hurt(G, dmg, opts) { if (ENT.hurtPlayer) return ENT.hurtPlayer(G, dmg, opts); G.player.hp = Math.max(0, G.player.hp - dmg); return true; }
   // true = manejó el paso (cuerpo a cuerpo). range: alcance; arc: abertura total (rad); push: px; wind: aviso (s)
+  function cvCut(z) { z.cvWind = 0; z.atkCD = Math.max(z.atkCD || 0, ENT.CFG.zAttackCD); }   // v0.19: un golpe durante el aviso lo corta
   function melee(G, z, dt, o) {
     var p = G.player; if (!(p.hp > 0) || G.state !== 'playing') return false;
     var d = dist(z.x, z.y, p.x, p.y);
     if (z.cvWind > 0) {
-      z.moving = false; z.cvWind -= dt;
+      z.moving = false; z.cvWind -= dt; z.xTell = Math.max(0, z.cvWind);   // v0.19: el «!» de entities.js (y el ¡CONTRA! si le pegas a tiempo)
       if (z.cvWind <= 0) {
-        z.cvWind = 0; z.atkCD = ENT.CFG.zAttackCD * (o.cd || 1);
+        z.cvWind = 0; z.xTell = 0; z.atkCD = ENT.CFG.zAttackCD * (o.cd || 1);
         var a = Math.atan2(p.y - z.y, p.x - z.x), face = z.cvFace;
         if (d <= o.range && Math.abs(wrap(a - face)) <= o.arc / 2) {
           sfx(o.sfx || 'zombie.bite', { x: z.x, y: z.y, type: z.type });
@@ -190,6 +191,7 @@
     }
     if ((z.state === 'perseguir' || z.state === 'atacar') && d <= o.range - 2 && z.atkCD <= 0) {
       z.state = 'atacar'; z.cvWind = o.wind; z.cvFace = Math.atan2(p.y - z.y, p.x - z.x); z.flip = p.x < z.x; z.moving = false;
+      z.xTell = o.wind; z.xTellMax = o.wind; z.xTellCut = cvCut;
       return true;
     }
     if (z.state === 'atacar' && d <= ENT.CFG.zAttackRange + 2) { z.moving = false; if (p.x < z.x - 0.5) z.flip = true; else if (p.x > z.x + 0.5) z.flip = false; return true; }   // espera su golpe (no muerde)

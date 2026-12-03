@@ -416,7 +416,7 @@
 
   /* ---------------- Dibujo ---------------- */
   var Q_MARK = ['.###.', '#...#', '...#.', '..#..', '.....', '..#..'];
-  var E_MARK = ['#', '#', '#', '.', '#'];
+  var UP_MARK = ['..#..', '.#.#.', '#...#'];   // «^»: mira arriba, a Titina (el «!» amarillo es el amago de mordida de entities.js)
   function pix(ctx, rows, x, y, col) {
     ctx.fillStyle = '#131015';
     for (var r = 0; r < rows.length; r++) for (var c = 0; c < rows[r].length; c++) if (rows[r][c] === '#') ctx.fillRect(x + c + 1, y + r + 1, 1, 1);
@@ -448,14 +448,14 @@
       ctx.fillStyle = '#131015'; ctx.fillRect(Math.round(ti.x - cx) - 7, Math.round(ti.y - ti.z - cy) - 14, 14, 3);
       ctx.fillStyle = '#ff2e88'; ctx.fillRect(Math.round(ti.x - cx) - 6, Math.round(ti.y - ti.z - cy) - 13, Math.round(12 * fr), 1);
     }
-    // marcas sobre los zombies: «!» distraído (mira arriba), «?» y estrellas mareado
+    // marcas sobre los zombies: «^» distraído (mira arriba), «?» y estrellas mareado
     for (i = 0; i < G.zombies.length; i++) {
       var z = G.zombies[i]; if (z.state === 'muerto' || (!(z.titDistT > 0) && !(z.titConfT > 0))) continue;
       var zx = Math.round(z.x - cx), zy = Math.round(z.y - cy) - 30;
       if (zx < -10 || zy < -20 || zx > V.w + 10 || zy > V.h + 20) continue;
       if (z.titDistT > 0) {
         var hop = Math.round(Math.abs(Math.sin(t * 7 + (z.titHopPh || 0))) * 3);
-        pix(ctx, E_MARK, zx, zy - hop, '#ffe500');
+        pix(ctx, UP_MARK, zx - 2, zy - hop, '#ff2e88');
       } else {
         pix(ctx, Q_MARK, zx - 2, zy - 2, z.titBlind ? '#f2f2f2' : '#ff2e88');
         for (var k = 0; k < 3; k++) {   // estrellitas que giran

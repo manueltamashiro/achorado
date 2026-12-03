@@ -222,7 +222,8 @@
       tBtn('PARTIDA NUEVA', null, function () { if (has()) tGo('confirm'); else tGo('dif'); }, inf ? '' : 'ttl-main', host, 'ttlNew');
       if (call(GM, 'mapReady')) keyHint(tBtn('MAPA DE LIMA', 'tecla 3', function () { call(GM, 'titleMap'); }, '', host, 'ttlMap'));
       if (ACH.personaje) tBtn('PERSONAJE', 'cómo se ve Alexander', function () { tGo('look'); }, '', host, 'ttlLook');
-      if (ACH.saltos && fnOk(ACH.saltos, 'on') && ACH.saltos.on()) tBtn('PROBAR NIVEL', 'prueba', function () { call(ACH.saltos, 'open', 'titulo'); }, 'alt', host, 'ttlSaltos');   // TEMPORAL: saltos.js (ACH.cfg.saltos)
+      // saltos.js (ACH.cfg.saltos). v0.19 it. 6: solo con una partida guardada (quien juega por primera vez ve un menú limpio)
+      if (inf && ACH.saltos && fnOk(ACH.saltos, 'on') && ACH.saltos.on()) tBtn('ELEGIR DISTRITO', 'salto rápido', function () { call(ACH.saltos, 'open', 'titulo'); }, 'alt', host, 'ttlSaltos');
       if (debugOn() && ACH.levels && ACH.levels.cerro) keyHint(tBtn('NIVEL 2: EL CERRO', 'tecla 2 · prueba', function () { call(GM, 'titleLevel', 'cerro'); }, 'alt', host, 'ttlLvl2'));
       langBtn(host);
       T.sel = 0;
@@ -253,6 +254,10 @@
     if (look) {   // PERSONAJE.md: ←/→ cambian la fila de opción; en la fila de botones de abajo mueven el foco
       var row = T.rows[T.sel];
       if (row && row.opt && ACH.personaje && ACH.personaje.key(c, row)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+      if (row && row.opt && (c === 'Enter' || c === 'NumpadEnter') && !e.repeat) {   // v0.19: ENTER en una fila de opción salta a ¡A LA CALLE! / LISTO (antes ciclaba la opción)
+        for (var gi = 0; gi < T.rows.length; gi++) if (T.rows[gi].b.classList.contains('pj-go')) { sfx('ui.move'); tFocus(gi); break; }
+        e.preventDefault(); e.stopImmediatePropagation(); return;
+      }
       if (!(row && row.opt)) horiz = true;
     }
     if (!horiz && T.rows[T.sel] && T.rows[T.sel].lang && (c === 'ArrowLeft' || c === 'ArrowRight' || c === 'KeyA' || c === 'KeyD')) {   // v0.16: ←/→ en IDIOMA

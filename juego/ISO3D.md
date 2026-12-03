@@ -15,7 +15,18 @@ la 3D se prende a mano.
 
 ## Controles en 3D
 - **WASD / flechas / joystick siguen a la pantalla** (W = hacia arriba de la pantalla), no al mapa: `ACH.input.axis()` se gira
-  con la cámara. La lógica sigue recibiendo un vector de mundo; nada más cambia.
+  con la cámara. La lógica sigue recibiendo un vector de mundo.
+- **8 direcciones (v2, pedido 2026-12-03): Alexander mira, golpea, embiste y lanza en diagonal.** `entities.js` guarda la mirada
+  libre `p.faceAng` (ángulo de mundo del último movimiento, o del clic) y `ACH.ent.facingAng(p)` la usa **solo con la 3D prendida**
+  para el arco del guitarrazo (y su puntería suave), el paso al frente, `armas.aimVec` y la cámara que se adelanta. En 2D todo
+  sigue a los 4 lados de `p.dir`. La mirada se asienta (`FACE_SETTLE` = 0,07 s): al soltar W+D una tecla sube un cuadro antes
+  que la otra y sin esto quedaría de lado. En 3D, `p.dir` sale de esa mirada.
+- El sprite sigue siendo de 4 lados: se elige por la dirección **en pantalla** (las diagonales usan el de costado, con histéresis)
+  y la tarjeta gira hacia la diagonal (`P.turnK`).
+- **El guitarrazo deja una estela 3D según hacia dónde mira en pantalla**: de costado, tajo **horizontal** (barre por arriba de
+  atrás hacia adelante); de frente o de espaldas, tajo **vertical** (de arriba abajo, por un lado); en diagonal, tajo diagonal.
+  Golpes seguidos van y vuelven. Es una medialuna aditiva de frente a la cámara a la altura del pecho; reemplaza a la estela plana
+  de `fx.js` solo en 3D (envuelve `ACH.fx.swing`; la escoba conserva su giro de polvo).
 - **El clic apunta al suelo bajo el cursor** (rayo de la cámara contra z = 0): `mouse.wx/wy` son ese punto.
 - **`,` y `.`** (mantener) giran la cámara (±60°). **`-` y `=`** alejan/acercan.
 
@@ -34,6 +45,16 @@ encima de `#world` (que se esconde con `visibility:hidden` y sigue midiendo el r
 | Capa del suelo | cadáveres, botín, vidrios, fuego, charcos (`render.iso.ground`): un lienzo de mundo (768×704 alrededor de la cámara) pegado al suelo |
 | Capa de efectos | golpes, chispas, puntería, humo, objetos en el aire (`render.iso.top`): igual, pero encima de todo |
 | Pantalla | ganchos `drawHooks.screen` (barra del jefe, avisos) en `<canvas id="world3dui">` lógico, con la cámara 2D equivalente que pone a Alexander donde se ve |
+
+Volumen (v2, pedido 2026-12-03: «más profundidad a los personajes, los edificios y los componentes»):
+
+| Qué | Cómo |
+|---|---|
+| Personajes (y props en tarjeta) | **relieve**: el shader saca una normal del borde del sprite (gradiente de alfa) y la ilumina con el sol del 2D (noroeste) de día y con los postes cercanos de noche (`P.vol`); **grosor**: 2 capas oscuras detrás, corridas hacia el fondo (`P.thick`); **sombra de silueta** tendida al sureste (como las horneadas del 2D) y, de noche, lejos del poste que más alumbra; el stencil evita sombras dobles |
+| Vehículos y puestos | **sólidos**: el sprite de costado se extruye `fh` px hacia el fondo, columna por columna (cabina alta, plataforma baja, huecos entre ruedas). Techo = el color de las filas de arriba de cada columna. La combi vista desde arriba (`combiN`) es una caja. Se desvanecen si tapan a Alexander |
+| Edificios | **parapeto con cornisa** (sobresale 1,5 px y sube 4,5 px: la azotea queda hundida) y **azoteas limeñas**: tanque (negro, azul o crema) en su base, fierros de construcción en las esquinas, cuartito con puerta. También en el relleno |
+| Paredes | **AO**: el pie de cada pared más oscuro (`P.wallAO`) |
+| Props con ruedas | lo que el sprite tiene hasta 7 px bajo los pies ya no se entierra (las sombras horneadas largas, sí) |
 
 Detalles que importan:
 - **Profundidad de los pies.** Toda tarjeta usa la profundidad de su punto de apoyo (el vértice la reemplaza en el shader), así que
@@ -57,8 +78,10 @@ Cables entre postes, niebla baja de callejón, garúa, mapa de luz por multiplic
 
 ## API
 `ACH.iso3d = { on(), want(), set(b), toggle(), available(), toView(x, y, z), pick(lx, ly), rebuild(), P, C, stats() }`
-- `P`: parámetros en vivo (`elev` 50°, `yaw` 35°, `fov` 28°, `viewW` 470, `hs` 1,3, niebla, luces, desvanecido…). `C`: cámara.
-- `stats()` → `{on, want, failed, yaw, zoom, boxes, cards, slots, faded, draws, frames, ms, canvas}`.
+- `P`: parámetros en vivo (`elev` 50°, `yaw` 35°, `fov` 28°, `viewW` 470, `hs` 1,3, niebla, luces, desvanecido, `vol`, `thick`,
+  `turnK`, `sunDir`, `shadowLen`, `solidK`, `wallAO`, `rim`, `clutter`, `slashT`…). `C`: cámara. `rim`/`clutter` piden `rebuild()`.
+- `stats()` → `{on, want, failed, yaw, zoom, boxes, cards, solids, pdir, pturn, slashes, slots, faded, draws, frames, ms, canvas}`.
+- `entities.js` expone `ACH.ent.facingAng(p)` (la mirada de 8 direcciones en 3D; en 2D, la de `p.dir`).
 - `render.js` expone para esto `ACH.render.iso = { scene, draw, ground, top, fliers, screen, tick, curSpr, propSpr, arrow, nightT, invisible, flick, lights, emit }`.
 
 ## QA

@@ -34,7 +34,7 @@
   }
 
   /* ---- v0.8: guitarra (ícono de 4 estados + barrita de durabilidad) (las cuentas atrás de subidón, invisible y empacho las pone inventario.js) ---- */
-  var GT_COL = ['#1fe07a', '#ffe500', '#ff3b3b', '#5a5662'];
+  var GT_COL = ['#e0913a', '#ffe500', '#ff3b3b', '#5a5662'];   // v0.19: sana = color madera (antes verde, igual que el aliento)
   function buildGuitarRow() {
     var hud = el.hud; if (!hud || el.gtRow) return;
     var row = document.createElement('div');
@@ -90,6 +90,25 @@
   function setIntroLine(text) { if (el.introText) el.introText.textContent = text; }
 
   var noAirTO = 0;
+  /* v0.19 it. 8 (REVISION-JUEGO.md): el CALOR del nivel (ACH.dif.calor) junto a los fans: una barrita con llama que se llena a medida
+     que la mancha crece (amarilla, naranja a la mitad, roja y latiendo al llenarse). En Papaya no sale (rampa 0). */
+  var calEl = null;
+  function syncCalor(G) {
+    var D = ACH.dif; if (!D || typeof D.calor !== 'function' || !el.fans) return;
+    if (!calEl) {
+      var host = el.fans.parentNode; if (!host) return;
+      calEl = document.createElement('span'); calEl.className = 'calor'; calEl.title = 'CALOR DE LA MANCHA';
+      calEl.innerHTML = '<i></i>'; host.appendChild(calEl);
+    }
+    var r = 1; try { r = typeof D.rampa === 'function' ? +D.rampa() : 1; } catch (e) { r = 1; }
+    var c = 0; try { c = +D.calor(G) || 0; } catch (e) { c = 0; }
+    var q = r > 0 ? Math.round(c * 20) : -1;
+    if (last.calor === q) return; last.calor = q;
+    calEl.classList.toggle('hide', q < 0);
+    if (q < 0) return;
+    calEl.firstChild.style.width = (q * 5) + '%';
+    calEl.classList.toggle('mid', q >= 10 && q < 20); calEl.classList.toggle('full', q >= 20);
+  }
   function update(G) {
     var p = G.player, C = ACH.ent.CFG;
     var hp = Math.round(p.hp / C.hpMax * 100), st = Math.round(p.stamina / C.staminaMax * 100);
@@ -104,6 +123,7 @@
     }
     if (last.exh !== !!p.exhausted) { last.exh = !!p.exhausted; el.st.parentNode.classList.toggle('exh', last.exh); }
     if (last.fans !== G.fans) { el.fans.textContent = G.fans; last.fans = G.fans; }
+    syncCalor(G);
     syncGuitar(p);
     if (ACH.hab && ACH.hab.syncHud) { try { ACH.hab.syncHud(G, el.hud); } catch (eH) { if (!update.habErr) { update.habErr = 1; console.warn('[ACHORADO] hab.syncHud', eH); } } }   // v0.11: NV, XP, SABOR y melodías
     if (ACH.inv && ACH.inv.sync) ACH.inv.sync(G);   // v0.6: barra rápida, sencillos y texto flotante del botín
@@ -166,6 +186,22 @@
     if (el.winGallRow) el.winGallRow.classList.toggle('hide', !R);
     if (el.winCartRow) el.winCartRow.classList.toggle('hide', !R);
     if (R) { if (el.winGall) el.winGall.textContent = R.gallinazos | 0; if (el.winCart) el.winCart.textContent = R.carretillas | 0; }
+    winSkill(G);
+  }
+  /* v0.19 (REVISION-JUEGO.md, it. 4): la victoria también cuenta cómo peleaste (contragolpes, quites a tiempo) y te pone un ESTILO */
+  var SKILL_ROWS = null;
+  function winSkill(G) {
+    var box = el.winFans && el.winFans.parentNode && el.winFans.parentNode.parentNode; if (!box) return;
+    if (!SKILL_ROWS) {
+      SKILL_ROWS = {};
+      [['contras', 'Contragolpes'], ['quites', 'Quites a tiempo'], ['estilo', 'Estilo']].forEach(function (r) {
+        var d = document.createElement('div'), sp = document.createElement('span'), b = document.createElement('b');
+        sp.textContent = r[1]; d.appendChild(sp); d.appendChild(b); d.className = 'win-skill'; d.classList.add('win-' + r[0]); box.appendChild(d); SKILL_ROWS[r[0]] = b;
+      });
+    }
+    var st = (G && G.stats) || {}, c = st.contras | 0, q = st.quitesATiempo | 0, pts = c * 2 + q * 3 + Math.min(20, (G.fans | 0) / 5) - (G.deaths | 0) * 5;
+    SKILL_ROWS.contras.textContent = c; SKILL_ROWS.quites.textContent = q;
+    SKILL_ROWS.estilo.textContent = pts >= 40 ? 'ACHORADO' : pts >= 20 ? 'BRAVO' : pts >= 8 ? 'CAUSA' : 'NOVATO';
   }
 
   function debug(on, text) {

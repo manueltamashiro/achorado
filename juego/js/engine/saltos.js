@@ -58,14 +58,29 @@
     return true;
   }
 
+  /* v0.19 it. 10 (REVISION-JUEGO.md): solo los distritos a los que ya llegaste (el Callao siempre, uno ganado y el que sigue a uno
+     ganado). Los demás salen con candado. Para probar todos (la dueña): ACH.cfg.saltosTodo = true o ?prueba en la dirección. */
+  function allOpen() {
+    if (ACH.cfg && ACH.cfg.saltosTodo) return true;
+    try { return /[?&#]prueba\b/.test(location.search + location.hash); } catch (e) { return false; }
+  }
+  function reached(L, i, P, me) {
+    if (L.id === 'main' || L.id === me || P[L.id]) return true;
+    var prev = LEVELS[i - 1];
+    if (prev && P[prev.id]) return true;
+    if (L.id === 'miraflores' && (P.cerro || P.gambetta)) return true;   // la página principal termina en el Cerro
+    return false;
+  }
+
   /* ---------------- El selector ---------------- */
   function render() {
     var box = over.querySelector('.pz');
     box.innerHTML = ''; rows = [];
-    var me = here();
-    LEVELS.forEach(function (L) {
+    var me = here(), todo = allOpen(), P = call(ACH.viaje, 'progress') || {};
+    LEVELS.forEach(function (L, i) {
       var t = L.label + (L.sub ? ' · ' + L.sub : '') + (L.id === me && from !== 'titulo' ? '  (reiniciar)' : '');
-      btn(t, function () { jump(L.id); }, '', 'sl-' + L.id);
+      if (todo || reached(L, i, P, me)) btn(t, function () { jump(L.id); }, '', 'sl-' + L.id);
+      else btn(t, function () { sfx('ui.back'); }, 'alt locked', 'sl-' + L.id);   // it. 10: apagado hasta que llegues
     });
     btn('◀ VOLVER', function () { sfx('ui.back'); close(); }, 'alt', 'sl-volver');
     focus(0);
@@ -85,8 +100,8 @@
     over = el('div', 'screen dim sl-over', st); over.id = 'slOver'; over.setAttribute('data-ui', '');
     over.style.zIndex = '60';
     var p = el('div', 'poster small', over);
-    el('h2', null, p, 'PROBAR NIVEL');
-    el('p', 'pz-note', p, 'Solo para probar: salta al inicio del nivel con tu mochila.');
+    el('h2', null, p, 'ELEGIR DISTRITO');   // v0.19 it. 6 (REVISION-JUEGO.md): antes «PROBAR NIVEL · prueba», parecía a medio hacer
+    el('p', 'pz-note', p, 'Vuelve al inicio de un distrito al que ya llegaste, con tu mochila. Los apagados se abren jugando.');
     var box = el('div', 'pz', p); box.style.marginTop = 'calc(var(--u) * 4)';
     ['mousedown', 'pointerdown', 'touchstart', 'click', 'contextmenu'].forEach(function (t) { over.addEventListener(t, stop, t === 'touchstart' ? { passive: true } : false); });
     return over;
@@ -123,7 +138,7 @@
   /* ---------------- Pausa: «PROBAR NIVEL» ---------------- */
   function hook() {
     if (!on() || !fnOk(ACH.pausa, 'addItem')) return;
-    ACH.pausa.addItem({ id: 'saltos', label: 'PROBAR NIVEL', order: 57, onClick: function () { open('pausa'); } });
+    ACH.pausa.addItem({ id: 'saltos', label: 'ELEGIR DISTRITO', order: 57, onClick: function () { open('pausa'); } });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hook); else setTimeout(hook, 0);
 

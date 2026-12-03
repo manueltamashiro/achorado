@@ -25,7 +25,7 @@
 - Titina vuela (170 px/s) al montón de zombies de adelante: el zombie con más vecinos en el radio a ≤ 150 px (preferencia por los que están delante);
   si no hay nadie, a 64 px delante de Alexander. Revolotea en círculos chiquitos encima y hace ruido (`emitNoise`, radio × 1,7 cada 1,2 s): jala a los de más allá.
 - **Distraídos** (`z.titDistT`): los zombies en el radio dejan a Alexander, la persiguen por debajo mirando arriba y manotean al aire. No muerden.
-  Sobre la cabeza: **«!»** amarillo que salta.
+  Sobre la cabeza: **«^»** rosado que salta (no «!»: ese es el amago de mordida).
 - **¡DESPREVENIDO!**: el primer golpe a un distraído pega **el doble** y lo despierta (no se vuelve a distraer en ese alboroto).
 - Cuando Titina se va (se acaba el tiempo, se la llama o pasa a la picada), los distraídos quedan **mareados** (`z.titConfT`).
 - **Mareados**: no ven a Alexander, se tambalean al azar al 55 % y **le pegan al zombie que tengan al lado** (0,5 de daño, cada ~1 s; el que recibe queda viendo estrellas 1,2 s).
@@ -67,7 +67,7 @@
 | `js/engine/titina.js` (NUEVO) → `ACH.titina` | Q, vuelo de alboroto/picada/bombardeo/desquite, zombies distraídos y mareados, pasivas, regalitos y charcos, dibujo (`drawHooks.ground` y `.screen`), debug |
 | `js/engine/entities.js` | ganchos protegidos `titCall`: `updatePlayer` → `input` (reemplaza la vista de paloma) · `updateTitina` → `updateBird` · `launchTitina(G, info)` → `onLaunch` · `updateZombie` → `zUpdate` · `swingHit` → `onHit`. `CFG.qDur`/`qRange` fuera. |
 | `js/engine/habilidades.js`, `css/habilidades.css` | nodos `TIDS`/`TDEF`, requisitos, textos, pestañas MELODÍAS / TITINA, rangos guardados con los demás (`S.rangos`) |
-| `js/engine/render.js`, `primera.js`, `iso3d.js`, `aves.js` | fuera las flechas de la vista de paloma. En primera persona, «!» y «?» sobre los zombies (`drawTit`). `ACH.render.arrow` sigue exportada. |
+| `js/engine/render.js`, `primera.js`, `iso3d.js`, `aves.js` | fuera las flechas de la vista de paloma. En primera persona, «^» y «?» sobre los zombies (`drawTit`). `ACH.render.arrow` sigue exportada. |
 | `js/audio/sfx.js` | `titina.peck`, `titina.squawk`, `titina.plop` |
 | `js/idiomas/en.js`, `ja.js` | textos nuevos (y las plantillas `Próximo: {a}` / `AL MÁXIMO: {a}`, que también arreglan las líneas de las melodías) |
 | las 8 páginas con `entities.js` | `<script src="js/engine/titina.js">` justo después de `habilidades.js` |

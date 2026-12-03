@@ -34,10 +34,12 @@
       desc: 'Del tío de la chacra. Corto, rápido y bien afilado.' },
     fierro: { name: 'FIERRO CORRUGADO', short: 'FIERRO', spr: 'eq_fierro', lift: 4, txt: ['¡TONG!', '¡TONG!', '¡CLANG!'],
       hold: { dmg: 1.4, range: 32, arc: 60, knock: 60, cd: 0.40, cost: 10, noise: 100, dur: 0.30, frame: 0.10, hits: 40 },
+      peso: { stop: 0.09, shake: 3, shakeT: 0.14 },
       desc: 'Fierro de construcción con cinta en el mango. Llega lejos: pega antes de que te agarren.' },
     comba: { name: 'COMBA', short: 'COMBA', spr: 'eq_comba', lift: 6, txt: ['¡BUUM!', '¡BUUM!', '¡CATAPLÚN!'],
-      hold: { dmg: 3, range: 24, arc: 140, knock: 120, cd: 0.80, cost: 16, noise: 140, dur: 0.42, frame: 0.16, hits: 35 },
-      desc: 'La comba del maestro de obra. Lenta, pesada y manda a volar a todos.' }
+      hold: { dmg: 3, range: 24, arc: 140, knock: 120, cd: 0.80, cost: 16, noise: 140, dur: 0.42, frame: 0.16, hits: 35, guard: true },   // it. 9: rompe el amago del macizo
+      peso: { stop: 0.13, shake: 5, shakeT: 0.22, dust: 6 },
+      desc: 'La comba del maestro de obra. Lenta, pesada y manda a volar a todos. Rompe la guardia del macizo.' }
   };
   var SLOTS = ['cabeza', 'cuerpo', 'piernas'], SLOT_NAME = { cabeza: 'CABEZA', cuerpo: 'CUERPO', piernas: 'PIERNAS' };
   var ARMOR = {
@@ -128,7 +130,7 @@
       var w = WEAPONS[id], h = {}, k;
       for (k in w.hold) h[k] = w.hold[k];
       h.kind = id; h.arc = w.hold.arc * D2R; h.hitText = [[w.txt[0]], w.txt];
-      var d = A.define(id, { name: w.name.toLowerCase(), spr: w.spr, mode: 'hand', lift: w.lift, hold: h,
+      var d = A.define(id, { name: w.name.toLowerCase(), spr: w.spr, mode: 'hand', lift: w.lift, hold: h, swingArt: true,   // v0.19 it. 7: golpe propio (armas.js)
         fly: { sp: 220, fric: 2.2, dmg: Math.max(1, w.hold.dmg), knock: 50, slow: 0.7, pierce: 2 },
         breakSfx: 'skate.break', breakText: '¡Se rompió ' + (id === 'comba' ? 'la ' : 'el ') + w.short.toLowerCase() + '!' });
       d._eq = true;
@@ -179,6 +181,13 @@
           if (r && r.kind === 'guitar') {
             if (R.remate) { R.remate = false; R.combo = 0; }
             else if (r.hits > 0) { R.combo++; R.comboT = G.clock || 0; }   // fallar uno no corta la racha (el empuje los aleja); la corta el tiempo
+          }
+          // v0.19 it. 7 (REVISION-JUEGO.md): el peso de cada arma de la correa al conectar (la comba sacude, el fierro retumba)
+          var pw = r && r.hits > 0 && WEAPONS[r.kind] && WEAPONS[r.kind].peso;
+          if (pw) {
+            G.hitstop = Math.max(G.hitstop || 0, pw.stop);
+            if (ACH.fx && ACH.fx.shake) ACH.fx.shake(G, pw.shake, pw.shakeT);
+            if (pw.dust && ACH.fx && ACH.fx.dust && G.player) { var v = (ACH.ent.DIRV && ACH.ent.DIRV[G.player.dir]) || [1, 0]; ACH.fx.dust(G.player.x + v[0] * 18, G.player.y + v[1] * 14 + 1, pw.dust); }
           }
         } catch (e) { warn('combo', e); }
         return as.apply(A, arguments);
@@ -438,6 +447,7 @@
     if (WEAPONS[id]) return WEAPONS[id].name;
     if (ARMOR[id]) return ARMOR[id].name;
     var D = ACH.inv && ACH.inv.defs; if (D && D[id]) return D[id].name;
+    var CB = ACH.base && ACH.base.CATALOGO; if (CB && CB[id] && CB[id].name) return CB[id].name;   // v0.19 it. 6: muebles con su nombre (BAÚL DE LATA)
     var d = weaponDef(id); return d ? String(d.name).toUpperCase() : String(id).toUpperCase();
   }
   // un arma nueva (mesa de trabajo): a la correa; si está llena, a la percha del cuarto
@@ -666,7 +676,8 @@
   }
 
   /* ---------------- MESA DE TRABAJO (panel dentro del cuarto) ---------------- */
-  function benchRecipes() { var L = ACH.RECETAS || []; return L.filter(function (r) { return r && r.banco; }); }
+  // v0.19 it. 6 (REVISION-JUEGO.md): la mesa lista TODAS las recetas (las suyas primero): en tu cuarto todo se arma con mochila + baúles
+  function benchRecipes() { var L = ACH.RECETAS || []; return L.filter(function (r) { return r && r.banco; }).concat(L.filter(function (r) { return r && !r.banco && r.out; })); }
   function chestCount(id) { return (ACH.base && typeof ACH.base.chestCount === 'function') ? (ACH.base.chestCount(id) | 0) : 0; }
   function have(id) { return invCount(id) + chestCount(id); }
   function spend(id, n) {
@@ -680,12 +691,12 @@
     if (WEAPONS[id]) return 'arma';
     if (ARMOR[id]) return 'armadura';
     if (ACH.base && ACH.base.CATALOGO && ACH.base.CATALOGO[id] && !(ACH.inv && ACH.inv.defs && ACH.inv.defs[id])) return 'mueble';
-    return 'objeto';
+    return r.banco ? 'objeto' : 'calle';
   }
-  var TAG = { arma: 'ARMA → CORREA', armadura: 'ARMADURA → MOCHILA', mueble: 'MUEBLE → CUARTO', objeto: 'HERRAMIENTA → MOCHILA' };
+  var TAG = { arma: 'ARMA → CORREA', armadura: 'ARMADURA → MOCHILA', mueble: 'MUEBLE → CUARTO', objeto: 'HERRAMIENTA → MOCHILA', calle: 'DEL RECETARIO → MOCHILA' };
   function statsOf(r) {
     var id = r.out.id, w = WEAPONS[id], a = ARMOR[id], dm = (ACH.cfg && ACH.cfg.durMul) || 1;
-    if (w) { var h = w.hold; return 'Daño ' + fmt(h.dmg) + ' · alcance ' + h.range + ' · ' + Math.round(h.hits * dm) + ' golpes'; }
+    if (w) { var h = w.hold; if (h.guard) return 'Daño ' + fmt(h.dmg) + ' · alcance ' + h.range + ' · ' + Math.round(h.hits * dm) + ' golpes · rompe cascos'; return 'Daño ' + fmt(h.dmg) + ' · alcance ' + h.range + ' · ' + Math.round(h.hits * dm) + ' golpes'; }
     if (a) return SLOT_NAME[a.slot] + ' · −' + Math.round(a.def * 100) + ' % daño · aguanta ' + a.dur + ' golpes' + (a.dash ? ' · quite más barato' : '') + (a.spd ? ' · pesa' : '');
     return r.desc || '';
   }
@@ -750,7 +761,7 @@
     var root = document.createElement('div'); root.id = 'eqBench'; root.setAttribute('data-ui', '');
     root.innerHTML = '<div class="eb-box"><h2>MESA DE TRABAJO</h2><p class="eb-sub">Usa lo de tu mochila y lo de tus baúles.</p>' +
       '<div class="eb-tabs"><button type="button" tabindex="-1" data-t="armar">ARMAR</button><button type="button" tabindex="-1" data-t="reparar">REPARAR</button><button type="button" tabindex="-1" data-t="guardar">GUARDAR</button></div>' +
-      '<div class="eb-list"></div><p class="eb-msg"></p><p class="eb-help">↑↓ elegir · ←→ pestaña · ENTER armar / reparar · ESC o E cerrar</p>' +
+      '<div class="eb-list"></div><p class="eb-msg"></p><p class="eb-help">↑↓ elegir · ←→ pestaña · ENTER armar / reparar · T seguir · I mochila · ESC, E o L cerrar</p>' +
       '<button type="button" tabindex="-1" class="eb-x">✕</button></div>';
     var stage = document.getElementById('stage') || document.body;
     stage.appendChild(root);
@@ -763,10 +774,13 @@
     ['mousedown', 'click', 'pointerdown', 'touchstart', 'wheel'].forEach(function (t) { root.addEventListener(t, function (e) { e.stopPropagation(); }, t === 'touchstart' || t === 'wheel' ? { passive: true } : false); });
   }
   function setTab(t) { B.tab = t; B.i = 0; B.msg = ''; sfx('ui.move'); renderBench(); }
-  function openBench() {
-    buildBench(); B.open = true; B.i = 0; B.msg = '';
+  function openBench(rid) {   // v0.19 it. 6: rid = receta a elegir (ARMAR → A LA MESA desde el recetario)
+    buildBench(); B.open = true; B.i = 0; B.msg = ''; B.tab = 'armar';
     B.el.classList.add('on'); sfx('ui.open', {});
     renderBench();
+    if (typeof rid === 'string') {
+      for (var i = 0; i < B.rows.length; i++) if (B.rows[i].rid === rid) { B.i = i; B.msg = 'ENTER para armarlo.'; renderBench(); break; }
+    }
     return true;
   }
   function closeBench() { if (!B.open) return; B.open = false; if (B.el) B.el.classList.remove('on'); sfx('ui.back', {}); call(ACH.input, 'reset'); }
@@ -786,7 +800,9 @@
     var L = B.list; L.innerHTML = ''; B.rows = [];
     if (B.tab === 'armar') {
       var list = benchRecipes().map(function (r) { return { r: r, st: recStatus(r) }; });
-      list.sort(function (a, b) { return (b.st.ok ? 1 : 0) - (a.st.ok ? 1 : 0); });
+      list.forEach(function (o, k) { o.k = k; });
+      list.sort(function (a, b) { return ((b.st.ok ? 2 : 0) + (b.r.banco ? 1 : 0)) - ((a.st.ok ? 2 : 0) + (a.r.banco ? 1 : 0)) || a.k - b.k; });
+      B.recs = list.map(function (o) { return o.r; });   // v0.19: T sigue la receta elegida
       list.forEach(function (o, i) {
         var r = o.r, k = kindOf(r), row = el('div', 'eb-row' + (o.st.ok ? ' ok' : ' dim'), L);
         row.appendChild(iconCanvas(r.out.id, k));
@@ -794,9 +810,18 @@
         el('span', 'eb-n', top, r.name || nameOf(r.out.id)); el('span', 'eb-tag', top, TAG[k]);
         el('div', 'eb-st', m, statsOf(r));
         var ing = el('div', 'eb-ing', m);
-        o.st.parts.forEach(function (q, j) { if (j) ing.appendChild(document.createTextNode(' · ')); el('i', q.ok ? '' : 'no', ing, String(q.n) + ' ' + unitOf(q.id, q.n) + ' (' + q.have + ')'); });
-        var go = el('button', 'eb-go', row, 'ARMAR'); go.type = 'button'; go.tabIndex = -1; go.disabled = !o.st.ok;
-        B.rows.push({ el: row, act: function () { var res = craft(r); B.msg = res.msg; sfx(res.ok ? 'craft' : 'shop.nomoney', { id: r.out.id }); if (res.ok) sfx('grab', {}); renderBench(); } });
+        // v0.19 it. 6: las mismas fichas que el recetario (MATERIAL lo-que-tienes/lo-que-pide)
+        o.st.parts.forEach(function (q) { el('i', q.ok ? 'ok' : 'no', ing, nameOf(q.id) + ' ' + Math.min(q.have, 99) + '/' + q.n); });
+        if (!o.st.ok && ACH.inv && ACH.inv.whereText) {   // v0.19 (REVISION-JUEGO.md, it. 2): dónde se consigue lo que falta
+          var wt = ACH.inv.whereText(o.st.parts.filter(function (q) { return !q.ok; }).map(function (q) { return q.id; }));
+          if (wt) el('div', 'eb-where', m, 'DÓNDE: ' + wt);
+        }
+        if (ACH.inv && ACH.inv.tracked && ACH.inv.tracked() === r.id) row.classList.add('trk');
+        // it. 10 (REVISION-JUEGO.md): ARMAR y SEGUIR, como en el recetario
+        var bx = el('div', 'eb-btns', row), go = el('button', 'eb-go', bx, 'ARMAR'); go.type = 'button'; go.tabIndex = -1; go.disabled = !o.st.ok;
+        var on = !!(ACH.inv && ACH.inv.tracked && ACH.inv.tracked() === r.id), tb = el('button', 'eb-trk' + (on ? ' on' : ''), bx, on ? 'SIGUIENDO' : 'SEGUIR'); tb.type = 'button'; tb.tabIndex = -1;
+        tb.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); benchTrack(r.id); });
+        B.rows.push({ el: row, rid: r.id, act: function () { var res = craft(r); if (res.ok) call(ACH.inv, 'trackDone', r.id); B.msg = res.msg; sfx(res.ok ? 'craft' : 'shop.nomoney', { id: r.out.id }); if (res.ok) sfx('grab', {}); renderBench(); } });
       });
       if (!list.length) el('p', 'eb-sum', L, 'No hay recetas para la mesa.');
     } else if (B.tab === 'reparar') {
@@ -808,7 +833,7 @@
         var st = el('div', 'eb-st', m, Math.max(0, Math.round(t.dur)) + ' / ' + Math.round(t.max)), bar = el('span', 'eb-bar', st), bi = el('i', '', bar);
         bi.style.width = Math.round(clamp(t.max ? t.dur / t.max : 0, 0, 1) * 100) + '%';
         var cost = repairCost(t.id), ing = el('div', 'eb-ing', m);
-        cost.forEach(function (q, j) { if (j) ing.appendChild(document.createTextNode(' · ')); var h = have(q[0]); el('i', h >= q[1] ? '' : 'no', ing, String(q[1]) + ' ' + unitOf(q[0], q[1]) + ' (' + h + ')'); });
+        cost.forEach(function (q) { var h = have(q[0]); el('i', h >= q[1] ? 'ok' : 'no', ing, nameOf(q[0]) + ' ' + Math.min(h, 99) + '/' + q[1]); });
         var go = el('button', 'eb-go', row, 'REPARAR'); go.type = 'button'; go.tabIndex = -1;
         go.disabled = !(t.dur < t.max - 0.01) || !cost.every(function (q) { return have(q[0]) >= q[1]; });
         B.rows.push({ el: row, act: function () { var res = doRepair(t); B.msg = res.msg; sfx(res.ok ? 'craft' : 'shop.nomoney', {}); renderBench(); } });
@@ -840,6 +865,11 @@
     var cur = B.rows[B.i]; if (cur && cur.el.scrollIntoView) { try { cur.el.scrollIntoView({ block: 'nearest' }); } catch (e) { /* nada */ } }
     B.msgEl.textContent = B.msg || '';
   }
+  function benchTrack(rid) {
+    if (!(rid && ACH.inv && ACH.inv.track)) return;
+    var on = ACH.inv.tracked() !== rid; ACH.inv.track(on ? rid : null);
+    B.msg = on ? 'Siguiendo la receta: la ves en el HUD.' : 'Ya no sigues esa receta.'; sfx(on ? 'ui.ok' : 'ui.back'); renderBench();
+  }
   function benchKey(e) {
     if (!B.open) return;
     var c = e.code || e.key;
@@ -854,6 +884,11 @@
       case 'ArrowLeft': case 'KeyA': setTab(TABS[(ti + 2) % 3]); break;
       case 'ArrowRight': case 'KeyD': case 'Tab': setTab(TABS[(ti + 1) % 3]); break;
       case 'Enter': case 'NumpadEnter': case 'Space': case 'KeyF': if (!e.repeat && B.rows[B.i]) B.rows[B.i].act(); break;
+      case 'KeyT':   // v0.19: seguir la receta (HUD)
+        if (!e.repeat && B.tab === 'armar' && B.rows[B.i] && B.rows[B.i].rid) benchTrack(B.rows[B.i].rid);
+        break;
+      case 'KeyL': if (!e.repeat) closeBench(); break;   // it. 10: en el cuarto, L abre y cierra la mesa
+      case 'KeyI': if (!e.repeat) { closeBench(); call(ACH.inv, 'open'); } break;   // de la mesa a la mochila
     }
   }
   window.addEventListener('keydown', benchKey, true);
@@ -922,6 +957,57 @@
   // por si inventario.js / armas.js terminan de cargar después (otras páginas)
   var tries = 0, tm = setInterval(function () { if (init() || ++tries > 20) clearInterval(tm); }, 300);
   (ACH.levelHooks = ACH.levelHooks || []).push(function () { R.ghosts.length = 0; R.dust.length = 0; R.slam = false; R.combo = 0; R.luzAngSet = false; hudDirty(); });
+
+  /* ---------------- v0.19 (REVISION-JUEGO.md, it. 4): la armadura se ve puesta en Alexander ----------------
+     Casco sobre la cabeza, chaleco sobre el pecho y canilleras/rodilleras en las piernas, dibujados justo después de Alexander
+     (gancho ysort: lo que pasa por delante lo tapa igual que a él). Se gasta: con poco aguante, el color se apaga. */
+  function shade(hex, k) { var n = parseInt(hex.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255; return 'rgb(' + Math.round(r * k) + ',' + Math.round(g * k) + ',' + Math.round(b * k) + ')'; }
+  function drawArmorOn(g, p, G, cx, cy) {
+    if (!p || !(p.hp > 0) || (p.invisT > 0)) return;
+    var x = Math.round(p.x) - cx, y = Math.round(p.y) - cy - Math.round(p.z || 0), dir = p.dir || 'down', side = dir === 'left' ? -1 : dir === 'right' ? 1 : 0;
+    var hx = x + (side < 0 ? -1 : 0);
+    if (p.hurtT > 0 && Math.floor(p.hurtT * 20) % 2 === 0) g.globalAlpha = 0.45;
+    var ink = '#131015';
+    SLOTS.forEach(function (sl) {
+      var a = S.armor[sl]; if (!a || !ARMOR[a.id]) return;
+      var A = ARMOR[a.id], k = a.max ? 0.65 + 0.35 * clamp(a.dur / a.max, 0, 1) : 1, c = shade(A.tint, k), hi = shade(A.tint, Math.min(1.35, k + 0.35));
+      if (sl === 'cabeza') {
+        var ty = y - 24;
+        if (a.id === 'cascoMoto') {
+          ty = y - 25;
+          g.fillStyle = ink; g.fillRect(hx - 5, ty - 1, 10, 9);
+          g.fillStyle = c; g.fillRect(hx - 4, ty, 8, 7);
+          g.fillStyle = '#c8303a'; g.fillRect(hx - 4, ty + 1, 8, 1);   // franja
+          if (dir !== 'up') { g.fillStyle = '#7fd0ff'; g.fillRect(side > 0 ? hx : side < 0 ? hx - 4 : hx - 3, ty + 4, side ? 4 : 6, 2); g.fillStyle = '#ffffff'; g.fillRect(side > 0 ? hx + 1 : hx - 2, ty + 4, 1, 1); }
+        } else {
+          g.fillStyle = ink; g.fillRect(hx - 4, ty - 1, 8, 4); g.fillRect(hx - 5, ty + 2, 10, 3);
+          g.fillStyle = c; g.fillRect(hx - 3, ty, 6, 3); g.fillRect(hx - 4, ty + 3, 8, 1);
+          g.fillStyle = hi; g.fillRect(hx - 2, ty, 2, 1);
+        }
+      } else if (sl === 'cuerpo') {
+        var by = y - 15, bw = side ? 6 : 8, bx = x - (bw >> 1) + (side < 0 ? -1 : 0);
+        g.fillStyle = ink; g.fillRect(bx - 1, by - 1, bw + 2, 7);
+        g.fillStyle = c; g.fillRect(bx, by, bw, 5);
+        g.fillStyle = hi;
+        if (a.id === 'petoLata') { g.fillRect(bx + 1, by + 1, 1, 1); g.fillRect(bx + bw - 2, by + 1, 1, 1); g.fillRect(bx + 1, by + 3, 1, 1); g.fillRect(bx + bw - 2, by + 3, 1, 1); }
+        else if (a.id === 'chalecoLlanta') { g.fillStyle = '#4a4a52'; g.fillRect(bx, by + 1, bw, 1); g.fillRect(bx, by + 3, bw, 1); }
+        else { g.fillStyle = '#d8c090'; g.fillRect(bx + 1, by + 2, bw - 2, 1); }   // cinta de embalaje
+      } else if (sl === 'piernas') {
+        var ly = y - 6;
+        [-3, 1].forEach(function (o) { var lx = x + o + (side < 0 ? -1 : 0); g.fillStyle = ink; g.fillRect(lx - 1, ly - 1, 4, 4); g.fillStyle = c; g.fillRect(lx, ly, 2, 2); g.fillStyle = hi; g.fillRect(lx, ly, 1, 1); });
+      }
+    });
+    g.globalAlpha = 1;
+  }
+  (function () {
+    var DHa = ACH.drawHooks = ACH.drawHooks || { ground: [], ysort: [], air: [], screen: [] };
+    if (!Array.isArray(DHa.ysort)) DHa.ysort = [];
+    DHa.ysort.push(function (G) {
+      var p = G && G.player; if (!p || !(p.hp > 0)) return null;
+      if (!S.armor.cabeza && !S.armor.cuerpo && !S.armor.piernas) return null;
+      return [{ y: p.y + 0.05, draw: function (g, cx, cy, G2) { drawArmorOn(g, p, G2 || G, cx, cy); } }];
+    });
+  })();
 
   ACH.equipo = {
     CFG: CFG, WEAPONS: WEAPONS, ARMOR: ARMOR, SLOTS: SLOTS, KEYS: KEYS,

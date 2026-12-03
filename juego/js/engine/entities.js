@@ -10,6 +10,7 @@
     atkCD: 0.30, atkCost: 8, atkNoise: 90, runNoise: 80, runNoiseEvery: 0.3,
     atkBuffer: 0.25, qBuffer: 0.25, noAirEvery: 0.6,     // pulsación recordada (s) si llega en pleno golpe o enfriamiento; aviso «¡sin aire!» máx. cada 0,6 s
     zRadius: 5, zAttackRange: 10, zAttackCD: 1, zWindup: 0.3, zStun: 0.25, corpse: 10,
+    macizoKnock: 0.3, macizoStun: 0.4, macizoHp: 2,   // v0.19 (REVISION-JUEGO.md, it. 3): el caminante «macizo» de construcción civil
     // ---- v0.18 (COMBATE.md, iteración 1): la mordida se ve venir y se puede esquivar ----
     zTell: 0.38,         // s de amago visible (el zombie se planta, se marca «!» y suena) antes de morder
     zTellJit: 0.08,      // ± s al azar: una mancha no muerde toda en el mismo cuadro
@@ -144,6 +145,26 @@
     if (cur && (horiz ? ay < ax * DIR_HYST : ax < ay * DIR_HYST)) return horiz ? (x < 0 ? 'left' : x > 0 ? 'right' : cur) : (y < 0 ? 'up' : y > 0 ? 'down' : cur);
     return dirFromVec(x, y);
   }
+  // Primera persona: la mira (p.fpYaw). Vista 3D (iso3d.js, ISO3D.md): Alexander mira y golpea en 8 direcciones (o en ángulo libre con joystick). p.faceAng = ángulo
+  // de mundo del último movimiento; solo cuenta con la 3D prendida y si no contradice a p.dir (que otro código puede fijar a mano).
+  function facingAng(p) {
+    if (typeof p.fpYaw === 'number') return p.fpYaw;   // primera persona (primera.js): el golpe va a la mira
+    var v = DIRV[p.dir] || DIRV.down, a4 = Math.atan2(v[1], v[0]);
+    if (typeof p.faceAng !== 'number' || !(ACH.iso3d && ACH.iso3d.on && ACH.iso3d.on())) return a4;
+    var da = p.faceAng - a4;
+    while (da > Math.PI) da -= 2 * Math.PI;
+    while (da < -Math.PI) da += 2 * Math.PI;
+    return Math.abs(da) <= 1.05 ? p.faceAng : a4;
+  }
+  // la mirada libre se asienta: un ángulo nuevo cuenta tras FACE_SETTLE s estable (al soltar W+D, una tecla sube un cuadro
+  // antes que la otra: sin esto Alexander quedaría mirando de lado en vez de en diagonal). Desde quieto, al toque.
+  var FACE_SETTLE = 0.07;
+  function faceTo(p, a, dt) {
+    if (typeof p.faceAng !== 'number' || !p.wasMoving) { p.faceAng = a; p.faPend = a; p.faT = 0; return; }
+    if (typeof p.faPend !== 'number' || Math.abs(Math.atan2(Math.sin(a - p.faPend), Math.cos(a - p.faPend))) > 0.02) { p.faPend = a; p.faT = 0; }
+    p.faT += dt;
+    if (p.faT >= FACE_SETTLE || Math.abs(Math.atan2(Math.sin(a - p.faceAng), Math.cos(a - p.faceAng))) < 0.02) p.faceAng = p.faPend;
+  }
   function dist(ax, ay, bx, by) { var dx = bx - ax, dy = by - ay; return Math.sqrt(dx * dx + dy * dy); }
   function rand(a, b) { return a + Math.random() * (b - a); }
   // v0.5: sonido. Sin motor de audio no pasa nada.
@@ -170,11 +191,22 @@
   // v0.13 (A2): dificultad. Sin dificultad.js todo queda como antes.
   function titCall(fn, a, b, c, d, e) { var T = ACH.titina; if (T && typeof T[fn] === 'function') { try { return T[fn](a, b, c, d, e); } catch (x) { hookWarn('titina.' + fn, x); } } return undefined; }   // v0.19: Titina distrae y pelea (titina.js)
   function difCall(fn, a) { var D = ACH.dif; if (D && typeof D[fn] === 'function') { try { return D[fn](a); } catch (e) { hookWarn('dif.' + fn, e); } } return undefined; }
+  // v0.19 it. 5: calor del nivel × peso de la dificultad (0 = recién llegas o Papaya; 1,2 = Bravazo con el nivel encendido)
+  function heat() { var c = +difCall('calor', ACH.G), r = +difCall('rampa'); if (!(c > 0)) return 0; if (!(r >= 0)) r = 1; return c * r; }
+  var CALOR_MSG = ['', '¡La mancha se está calentando! Ahora reaparecen más seguido y salen más macizos.',
+    '¡Se armó la mancha completa! Ya no se enfría: lee el «!» y contragolpea.'];
+  function calorStage(G) {
+    if (!(+difCall('rampa') > 0)) return;
+    var c = +difCall('calor', G) || 0, st = c >= 1 ? 2 : c >= 0.5 ? 1 : 0;
+    if (G.calorLv === undefined) G.calorLv = st;
+    if (st > G.calorLv) { G.calorLv = st; if (ACH.hud && ACH.hud.toast) ACH.hud.toast(CALOR_MSG[st]); stinger('horde'); }
+  }
   function difMul() { var m = +difCall('dmgMul'); return m > 0 && isFinite(m) ? m : 1; }
   function isBossZ(z) { return !!(z && (z.boss || z.jefe || z.dronBoss || z.presi)); }
   function difHp(z) {   // +vida de Bravazo, una sola vez y en el primer paso (otros módulos fijan z.hp justo después de makeZombie)
     if (z.difHp) return; z.difHp = 1;
     var b = +difCall('zHpBonus', z); if (b > 0 && isFinite(b) && z.hp > 0) { z.hp += b; if (z.hpMax) z.hpMax += b; }
+    if (z.macizo && z.hp > 0) { z.hp += CFG.macizoHp; z.hpMax = (z.hpMax || z.hp - CFG.macizoHp) + CFG.macizoHp; }   // v0.19: aquí, por lo mismo
   }
   var curZ = null;   // v0.11: el zombie que se está actualizando (origen del golpe para el escudo)
   var inZvar = false;   // v0.11: dentro de ACH.zvar.update (el muletazo llega a hurtPlayer sin origen)
@@ -246,7 +278,7 @@
   function startSwing(G, faceX, faceY) {
     var p = G.player, w = curWeapon(p);
     if (!w || p.atkT >= 0 || p.atkCD > 0 || p.stamina < w.cost) return false;
-    if (faceX !== undefined) p.dir = dirFromVec(faceX - p.x, faceY - p.y);
+    if (faceX !== undefined) { p.dir = dirFromVec(faceX - p.x, faceY - p.y); p.faceAng = Math.atan2(faceY - p.y, faceX - p.x); }
     p.atkW = w;
     p.atkT = 0; p.atkHit = false; p.atkCD = w.cd;
     p.stamina -= w.cost; p.restT = 0;
@@ -273,8 +305,7 @@
     return best;
   }
   function swingHit(G) {
-    var p = G.player, v = DIRV[p.dir], facing = Math.atan2(v[1], v[0]), w = p.atkW || curWeapon(p) || {};
-    if (typeof p.fpYaw === 'number') { facing = p.fpYaw; v = [Math.cos(facing), Math.sin(facing)]; }   // primera persona: el golpe va a la mira
+    var p = G.player, facing = facingAng(p), v = [Math.cos(facing), Math.sin(facing)], w = p.atkW || curWeapon(p) || {};   // 4 lados en 2D; 8 en la vista 3D; la mira en primera persona
     var range = w.range || CFG.atkRange, arcW = w.arc || CFG.atkArc, kind = w.kind || 'guitar';
     if (arcW < 6) { var aim = aimAssist(G, p, facing, range); if (aim !== null) { facing = aim; v = [Math.cos(aim), Math.sin(aim)]; } }
     p.aimAng = facing;
@@ -293,7 +324,7 @@
           if (Math.abs(a) > arcW / 2) continue;
         }
         var nx = d > 0.01 ? dx / d : v[0], ny = d > 0.01 ? dy / d : v[1];
-        var killed = hitZombie(G, z, nx, ny, { dmg: w.dmg, knock: w.knock, src: kind === 'punch' ? 'fist' : kind });
+        var killed = hitZombie(G, z, nx, ny, { dmg: w.dmg, knock: w.knock, src: kind === 'punch' ? 'fist' : kind, guard: !!w.guard });
         if (killed === undefined) { blocked++; continue; }   // la carretilla protegió (zvar): rebote sin daño
         if (kind === 'guitar') habCall('onHit', G, z);   // v0.11: sabor por guitarrazo que conecta
         titCall('onHit', G, z, killed, kind);   // v0.19: ¡desprevenido! (estaba mirando a Titina) y ALA CON ALA
@@ -363,7 +394,16 @@
     if (hdmg < 0.5 && z.punch3 && z.hpMax) hdmg = Math.max(hdmg, z.hpMax / 3 + 0.001);   // QA v0.8: el puñete mata skate/bici/moto/cuatro en 3
     if (zr === 'parry') hdmg *= 2;
     // v0.18: contragolpe. Le pegas mientras amaga, se agacha para embestir o acaba de morder aire: más daño y lo aturde más
-    var counter = !opts || !opts.noCounter ? (z.tell > 0 || z.lungeTell > 0 || z.whiffT > 0) : false;
+    // v0.19 (REVISION-JUEGO.md, it. 3): el macizo amaga «blindado»: pegarle mientras amaga no lo corta ni es contragolpe (¡AGUANTA!).
+    // Se le gana esquivando la mordida y pegándole cuando muerde aire (ahí sí: ¡CONTRA! y aturdido de verdad).
+    // v0.19 it. 9 (REVISION-JUEGO.md): un arma con guard (la comba) ROMPE el amago blindado del macizo: le corta la mordida y lo
+    // aturde del todo, pero no cuenta como ¡CONTRA! (eso sigue siendo esquivar y castigar el aire).
+    var guardBreak = !!(z.macizo && z.tell > 0 && opts && opts.guard);
+    var armored = !!(z.macizo && z.tell > 0) && !guardBreak;
+    var counter = !armored && !guardBreak && (!opts || !opts.noCounter) ? (z.tell > 0 || z.lungeTell > 0 || z.whiffT > 0 || z.xTell > 0) : false;   // v0.19: xTell = amago de los niveles (Costa Verde, Barranco)
+    if (guardBreak && ACH.fx && ACH.fx.text) { ACH.fx.text(z.x, z.y - 34, '¡GUARDIA ROTA!', '#ff8a30'); sfx('prop.hit.metal', { x: z.x, y: z.y }); }
+    if (armored && ACH.fx && ACH.fx.text && !(z.agT > (G.clock || 0))) { z.agT = (G.clock || 0) + 0.5; ACH.fx.text(z.x, z.y - 34, '¡AGUANTA!', '#f2c21a'); sfx('prop.hit.metal', { x: z.x, y: z.y });
+      try { if (ACH.tuto && ACH.tuto.vez) ACH.tuto.vez('macizo', 'El del casco aguanta: esquiva su mordida y pégale cuando muerda aire', 'KeyY'); } catch (eT) { /* sin tutorial */ } }
     if (counter) {
       hdmg *= CFG.counterMul; z.whiffT = 0;
       G.hitstop = Math.max(G.hitstop || 0, CFG.counterHitstop);
@@ -373,9 +413,11 @@
     }
     var dz = +difCall(isBossZ(z) ? 'bossDmgMul' : 'zDmgMul'); if (dz > 0 && dz !== 1 && isFinite(dz)) hdmg *= dz;   // v0.16 PAPAYA
     z.hp -= hdmg; z.lungeT = 0; z.lungeTell = 0;
-    if (z.tell > 0) { z.tell = 0; z.atkCD = Math.max(z.atkCD, CFG.zStun); }   // v0.18: el golpe le corta el amago
+    if (z.tell > 0 && !armored) { z.tell = 0; z.atkCD = Math.max(z.atkCD, CFG.zStun); }   // v0.18: el golpe le corta el amago (al macizo no)
+    if (z.xTell > 0) { z.xTell = 0; if (typeof z.xTellCut === 'function') { try { z.xTellCut(z); } catch (eX) { hookWarn('xTellCut', eX); } } }   // v0.19: también el de los niveles
     // empuje: velocidad inicial fuerte que decae rápido (la distancia total es atkKnock; el cadáver solo se desliza killKnock)
     var dead = z.hp <= 0, k = CFG.knockDecay, dd = dead ? CFG.killKnock : ((opts && opts.knock !== undefined) ? opts.knock : CFG.atkKnock);
+    if (!dead && z.macizo) dd *= CFG.macizoKnock;   // v0.19: el macizo casi no se mueve con el golpe
     var v0 = dd * (1 - Math.exp(-k / 60)) * 60; // suma geométrica a 60 Hz = dd px
     z.kbx = nx * v0; z.kby = ny * v0;
     if (dead) {
@@ -385,7 +427,7 @@
       if (ACH.inv && ACH.inv.dropFor) { try { ACH.inv.dropFor(z); } catch (e) { console.warn('[ACHORADO] inv.dropFor', e); } }
       habCall('onKill', G, z, (opts && opts.src) || (opts && opts.from ? 'stone' : 'guitar'));   // v0.11: XP y sabor
     } else {
-      z.state = 'golpeado'; z.stunT = counter ? CFG.counterStun : CFG.zStun;
+      if (!armored) { z.state = 'golpeado'; z.stunT = (counter ? CFG.counterStun : CFG.zStun) * (z.macizo && !counter && !guardBreak ? CFG.macizoStun : 1); }   // v0.19: al macizo solo el ¡CONTRA! lo aturde bien; amagando ni se inmuta
     }
     return dead;
   }
@@ -488,13 +530,19 @@
       spd *= sm; upRun = wantRun && ax.y < 0 && sm < 1;
       var vx = ax.x / len * spd * dt, vy = ax.y / len * spd * dt;
       ACH.world.moveCircle(p, vx, vy, CFG.radius);
-      if (p.atkT < 0 && !slinging) p.dir = typeof p.fpYaw === 'number' ? dirFromVec(Math.cos(p.fpYaw), Math.sin(p.fpYaw)) : analog ? dirHyst(p.dir, ax.x, ax.y) : dirFromVec(ax.x, ax.y);   // primera persona: mira adonde mira la cámara
+      if (p.atkT < 0 && !slinging) {
+        faceTo(p, Math.atan2(ax.y, ax.x), dt);
+        if (typeof p.fpYaw === 'number') p.dir = dirFromVec(Math.cos(p.fpYaw), Math.sin(p.fpYaw));   // primera persona: mira adonde mira la cámara
+        else if (ACH.iso3d && ACH.iso3d.on && ACH.iso3d.on()) p.dir = dirFromVec(Math.cos(p.faceAng), Math.sin(p.faceAng));   // vista 3D: la mirada asentada manda
+        else p.dir = analog ? dirHyst(p.dir, ax.x, ax.y) : dirFromVec(ax.x, ax.y);
+      }
       var f0 = Math.floor(p.animT);
       p.animT += dt * CFG.animFps * spd / CFG.animRefSpeed; // en cuadros: los pasos siguen a la velocidad
       var f1 = Math.floor(p.animT);   // paso: al entrar a los cuadros 1 y 3 del ciclo de 4 (2 por ciclo)
       if (f1 !== f0 && (f1 & 1)) sfx('step', { x: p.x, y: p.y, surface: surfaceAt(p.x, p.y), run: wantRun });
       p.mx = ax.x / len; p.my = ax.y / len;
     } else { p.animT = 0; p.mx = 0; p.my = 0; }
+    p.wasMoving = p.moving;
 
     if (wantRun) {
       p.stamina = Math.max(0, p.stamina - CFG.runCost * (mods ? mods.runCost : 1) * (upRun ? SLOPE.runUpCost : 1) * dt); p.restT = 0;
@@ -533,7 +581,7 @@
       if (!p.atkHit && p.atkT >= aFrame) { p.atkHit = true; p.aimAng = null; swingHit(G); if (aw.kind !== 'punch') ACH.fx.swing(G, p); }   // v0.18: el golpe primero, así la estela sigue a la puntería
       // paso al frente durante el cuadro activo
       if (p.atkT >= aFrame && p.atkT < aFrame * 2) {
-        var lv = typeof p.fpYaw === 'number' ? [Math.cos(p.fpYaw), Math.sin(p.fpYaw)] : DIRV[p.dir], ls = CFG.lungeStep / aFrame * dt * (aw.kind === 'punch' ? 0.5 : 1);
+        var la = facingAng(p), lv = [Math.cos(la), Math.sin(la)], ls = CFG.lungeStep / aFrame * dt * (aw.kind === 'punch' ? 0.5 : 1);
         ACH.world.moveCircle(p, lv[0] * ls, lv[1] * ls, CFG.radius);
       }
       if (p.atkT >= aDur) p.atkT = -1;
@@ -616,6 +664,13 @@
       var force = opts && opts.loco;
       if (!force && ACH.world.lanes && ACH.world.lanes.length) force = cerroLoco(z.type);   // el Cerro (mundo con carriles de bajada)
       ACH.zvar.assign(z, rng, force);
+    }
+    // v0.19 (REVISION-JUEGO.md, it. 3): algunos caminantes de a pie son MACIZOS (casco de obra): aguantan 2 golpes más, el empuje
+    // casi no los mueve y el golpe común apenas los aturde. Castigan pegar a ciegas: hay que leer el «!» y contragolpear (¡CONTRA!).
+    if (z.type === 'caminante' && (!z.loco || z.loco === 'camina') && !(opts && opts.noMacizo)) {
+      var mc = +difCall('macizoChance'); if (!(mc >= 0)) mc = 0.15;
+      mc = Math.min(0.4, mc * (0.6 + 0.8 * heat()));   // it. 5: al empezar el nivel hay menos macizos; al final, más
+      if ((opts && opts.macizo) || rng() < mc) z.macizo = true;   // la vida extra se suma en el primer paso (difHp)
     }
     var zb = zbehOf(z);
     if (zb && zb.init) { try { zb.init(ACH.G, z); } catch (e) { hookWarn('zbeh.init', e); } }
@@ -914,12 +969,14 @@
   // Cada 12 s, si hay menos de 26 vivos: un caminante en vereda o callejón, lejos y fuera de cámara.
   function updateRespawn(G, dt) {
     G.respawnT += dt;
+    calorStage(G);
     var pm = +difCall('popMul'); if (!(pm > 0 && pm <= 1)) pm = 1;   // v0.16 PAPAYA: reaparecen menos y más despacio
-    if (G.respawnT < CFG.respawnEvery / pm) return;
+    var hm = 1 + 0.6 * heat();   // it. 5: con el nivel encendido, hasta ~40 % menos de espera y +25 % de tope
+    if (G.respawnT < CFG.respawnEvery / pm / hm) return;
     G.respawnT = 0;
     var alive = 0;
     for (var i = 0; i < G.zombies.length; i++) if (G.zombies[i].state !== 'muerto') alive++;
-    if (alive >= Math.round(CFG.respawnBelow * pm)) return;
+    if (alive >= Math.round(CFG.respawnBelow * pm * (1 + (hm - 1) * 0.42))) return;
     var W = ACH.world, p = G.player, cam = G.cam, V = ACH.render.VIEW;
     for (var tries = 0; tries < 60; tries++) {
       var c = Math.floor(Math.random() * W.COLS), r = 3 + Math.floor(Math.random() * (W.ROWS - 3));
@@ -1130,6 +1187,7 @@
       if (z.state === 'muerto') continue;
       if (z.tell > 0) { T = z.tellMax || CFG.zTell; f = 1 - z.tell / T; }
       else if (z.lungeTell > 0) { T = z.lungeTellMax || CFG.lungeTell; f = 1 - z.lungeTell / T; }
+      else if (z.xTell > 0) { T = z.xTellMax || 0.4; f = 1 - z.xTell / T; }   // v0.19: amagos de los niveles
       else continue;
       var x = Math.round(z.x) - cx, y = Math.round(z.y) - cy - 29 - (z.height === 'alto' ? 3 : z.height === 'bajo' ? -3 : 0);
       if (x < -8 || y < -12 || x > V.w + 8 || y > V.h + 12) continue;
@@ -1144,8 +1202,25 @@
       if (z.lungeTell > 0) { ctx.fillRect(x - 4, y + 2, 2, 1); ctx.fillRect(x + 3, y + 2, 2, 1); }   // embestida: rayitas a los lados
     }
   }
+  /* v0.19: el macizo lleva casco de obra amarillo (se lee de lejos, también en la mancha) */
+  function drawMacizos(ctx, G, cx, cy) {
+    var zs = G && G.zombies; if (!zs || !zs.length) return;
+    var V = (ACH.render && ACH.render.VIEW) || { w: 480, h: 270 };
+    for (var i = 0; i < zs.length; i++) {
+      var z = zs[i]; if (!z.macizo || z.state === 'muerto') continue;
+      var bob = z.moving ? (Math.floor((z.animT || 0) * 8) & 1) : 0;
+      var x = Math.round(z.x) - cx, y = Math.round(z.y) - cy - CFG.macizoHatY - (z.height === 'alto' ? 3 : z.height === 'bajo' ? -3 : 0) + bob;
+      if (x < -8 || y < -8 || x > V.w + 8 || y > V.h + 8) continue;
+      ctx.fillStyle = '#131015'; ctx.fillRect(x - 5, y - 1, 10, 5); ctx.fillRect(x - 6, y + 2, 12, 2);
+      ctx.fillStyle = z.hurtT > 0 ? '#ffffff' : '#f2c21a'; ctx.fillRect(x - 4, y, 8, 3); ctx.fillRect(x - 5, y + 2, 10, 1);
+      ctx.fillStyle = '#fff3a0'; ctx.fillRect(x - 3, y, 3, 1);
+      ctx.fillStyle = '#c99a10'; ctx.fillRect(x, y, 1, 3);
+    }
+  }
+  CFG.macizoHatY = 27;
   var DHk = ACH.drawHooks = ACH.drawHooks || { ground: [], ysort: [], air: [], screen: [] };
   if (!Array.isArray(DHk.air)) DHk.air = [];
+  DHk.air.push(drawMacizos);
   DHk.air.push(drawTells);
 
   ACH.ent = {
@@ -1154,7 +1229,7 @@
     spawnInitial: spawnInitial, updatePlayer: updatePlayer, updateTitina: updateTitina,
     updateZombies: updateZombies, updateRespawn: updateRespawn, updateNoises: updateNoises,
     makeNPCs: makeNPCs, updateNPCs: updateNPCs,
-    startSwing: startSwing, emitNoise: emitNoise, hurtPlayer: hurtPlayer, dirFromVec: dirFromVec,
+    startSwing: startSwing, emitNoise: emitNoise, hurtPlayer: hurtPlayer, dirFromVec: dirFromVec, facingAng: facingAng,
     hitZombie: hitZombie, hitDog: hitDog, say: say, surfaceAt: surfaceAt,
     nightMul: nightMul, sightMul: sightMul, hearMul: hearMul, curWeapon: curWeapon,
     JUMP: JUMP, SLOPE: SLOPE, slopeMul: slopeMul, carrying: carrying,   // v0.9
