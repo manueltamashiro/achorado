@@ -677,7 +677,7 @@
      Sin ficha en VEH, un prop bajo y ancho se extruye como antes (T = 0). Se cachea por lienzo. */
   var VEH = {
     carVar: { T: 13, wheels: 1, r: 5, pad: [1, 5] },
-    tico: { T: 12, wheels: 1, r: 5, pad: [1, 5] },
+    tico: { T: 12, wheels: 1, r: 4.5, wx: [12, 41], cutB: 2, pad: [1, 5] },   // wx: ruedas (columnas del sprite hacia el este); cutB: franja de suelo pintada
     mototaxiVar: { T: 7, wheels: 1, r: 4, pad: [1, 4] },
     combiE: { T: 12, wheels: 1, r: 6, pad: [1, 5] },
     custerE: { T: 17, wheels: 1, r: 7, pad: [1, 5] },
@@ -687,10 +687,10 @@
     trailer: { T: 19, Tx: [[0.8, 1, 12]], wheels: 1, r: 7, pad: [1, 4] },          // Tx: [desde, hasta (fracción del ancho), T]
     trailerLargo: { T: 19, Tx: [[0.8, 1, 12]], wheels: 1, r: 7, pad: [1, 4] },
     contenedor: { T: 18, pad: [1, 3] },
-    emoliente: { bands: [[0, 12, 1, 4], [13, 22, 0.5, 1], [23, 99, 1, 2]], wheels: 1, r: 3, D: 13 },
-    anticuchos: { bands: [[0, 22, 0.8, 3], [23, 99, 1, 1]], wheels: 1, r: 3, D: 13 },
+    emoliente: { bands: [[0, 12, 1, 4], [13, 22, 0.5, 1], [23, 99, 1, 2]], wheels: 1, r: 3, wx: [12.5, 27.5], D: 13 },
+    anticuchos: { bands: [[0, 22, 0.8, 3], [23, 99, 1, 1]], wheels: 1, r: 3, wx: [35.5], D: 13 },
     cocheBebe: { bands: [[0, 15, 0.8, 2], [16, 99, 1, 2]], wheels: 1, r: 3, D: 12 },
-    triciclo: { T: 3, wheels: 1, r: 4, D: 13 },
+    triciclo: { T: 3, wheels: 1, r: 4.5, wx: [12.5, 37.5], D: 13 },
     quiosco: { T: 8, vk: 0.95, D: 15 },
     barrera: { bands: [[0, 13, 1, 2], [14, 99, 0.5, 0]], D: 7 },
     tarima: { bands: [[0, 16, 0.14, 0, 'b'], [17, 99, 1, 12]], D: 17 },
@@ -721,7 +721,7 @@
     if (!pr.fw || pr.fw < 20 || pr.fh < 5 || s.width < 24 || pr.fw < s.width * 0.6) return null;
     return { T: 0 };
   }
-  function solidOf(s, fh, sp) {
+  function solidOf(s, fh, sp, mir) {
     var pad = sp.pad || [0, 0], D = Math.max(4, Math.min(64, sp.D ? Math.max(sp.D, fh) : fh + pad[0] + pad[1]));
     var key = D + '|' + JSON.stringify(sp) + '|' + P.solidK;
     var e = SOL ? SOL.get(s) : s.__isoSol;
@@ -729,12 +729,18 @@
     var px = alphaOf(s); if (!px) return null;
     var w = s.width, h = s.height, x, y, i, VK = sp.vk || P.solidK, ax = s.ax | 0;
     var rTop = h, rBot = -1, cL = w, cR = -1;
-    function op(xx, yy) { return px[(yy * w + xx) * 4 + 3] >= 128; }
+    // sólido = alfa ≥ 250: el núcleo de la sombra horneada (alfa 128–249, en las últimas filas) no cuenta. Si contara, el «suelo»
+    // quedaba 1–2 filas más abajo que las llantas (una franja oscura parada al pie del vehículo) y la franja entera parecía una rueda
+    function op(xx, yy) { return px[(yy * w + xx) * 4 + 3] >= 250; }
     for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (op(x, y)) { if (y < rTop) rTop = y; if (y > rBot) rBot = y; if (x < cL) cL = x; if (x > cR) cR = x; }
     if (rBot < 0) return null;
+    if (sp.cutB) rBot = Math.max(rTop + 2, rBot - sp.cutB);   // la franja oscura de suelo que algunos sprites traen pintada bajo las ruedas
     // textura: el sprite + una fila con el color de arriba de cada columna (techos sin arte, T = 0) + un texel de caucho
     var H2 = h + 4, c2 = mk(w, H2), g2 = c2.getContext('2d'), row = g2.createImageData(w, 1);
     g2.drawImage(s, 0, 0);
+    var y0c = Math.max(0, rBot - 3), cut = g2.getImageData(0, y0c, w, h - y0c), cd = cut.data;   // fuera la sombra horneada (abajo, translúcida)
+    for (i = 0; i < cd.length; i += 4) if (cd[i + 3] < 250 || Math.floor((i >> 2) / w) + y0c > rBot) cd[i + 3] = 0;
+    g2.putImageData(cut, 0, y0c);
     for (x = 0; x < w; x++) {
       var t0 = -1; for (y = 0; y < h; y++) if (op(x, y)) { t0 = y; break; }
       if (t0 < 0) continue;
@@ -811,11 +817,13 @@
     } else band(rTop, rBot, yF, yB, sp.T || 0, sp.Tx);
     // ruedas: cilindros apoyados en el suelo donde el sprite tiene ruedas pintadas (corridas opacas en las filas de abajo)
     var wheels = [];
-    if (sp.wheels) {
+    if (sp.wheels && sp.wx) sp.wx.forEach(function (c) { wheels.push({ cx: mir ? w - c : c, r: sp.r || 3 }); });
+    else if (sp.wheels) {
       for (x = cL; x <= cR;) {
-        if (!(op(x, rBot) || (rBot > 0 && op(x, rBot - 1)))) { x++; continue; }
-        var xe = x; while (xe + 1 <= cR && (op(xe + 1, rBot) || op(xe + 1, rBot - 1))) xe++;
-        if (xe - x + 1 >= 3) wheels.push({ cx: (x + xe + 1) / 2, r: sp.r || Math.max(2, Math.min(8, (xe - x + 1) * 0.9)) });
+        if (!op(x, rBot)) { x++; continue; }
+        var xe = x; while (xe + 1 <= cR && op(xe + 1, rBot)) xe++;
+        var rw = xe - x + 1, rr0 = sp.r || Math.max(2, Math.min(8, rw * 0.9));
+        if (rw >= 2 && rw <= rr0 * 2.4) wheels.push({ cx: (x + xe + 1) / 2, r: rr0 });   // más ancho que una rueda: un parachoques, una falda
         x = xe + 1;
       }
     }
@@ -1109,7 +1117,7 @@
         var s = ISO.curSpr(pr); if (!s || !s.width) continue;
         var sp = solidSpec(pr, s);
         if (sp) {
-          var so = solidOf(s, Math.round(Math.max(4, pr.fh || 0)), sp);
+          var so = solidOf(s, Math.round(Math.max(4, pr.fh || 0)), sp, /W$/.test(pr.k));
           if (so) { solids.push({ so: so, x: pr.x, y: pr.y, pr: pr }); continue; }
         }
         var tx = texOf(s); if (!tx) continue;
