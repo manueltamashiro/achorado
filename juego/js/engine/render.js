@@ -484,6 +484,7 @@
   /* ---------------- Suelo pre-renderizado y capa alta ---------------- */
   function hash(c, r) { var h = (c * 374761393 + r * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return (h ^ (h >>> 16)) >>> 0; }
   var ground = null, high = null, bakeMs = 0;
+  var groundIso = null;   // vista 3D (ISO3D.md): el mismo suelo SIN las sombras horneadas de los props que allá son sólidos (vehículos, carretillas)
   var VARIANT = { zebraH: 1, curbNYellow: 1, curbSYellow: 1 };   // tiles de superpuesto que eligen variante por hash
 
   // Colores de muro de las fichas (revisión 3.3 y 2.4) para el bloque provisorio del motor.
@@ -719,7 +720,7 @@
       } else g.drawImage(s, d.x - s.ax, d.y - s.ay);
     }
     bakeShading(g);
-    for (i = 0; i < W.decor.length; i++) { d = W.decor[i]; s = prop(d.k, d.v); g.drawImage(s, d.x - s.ax, d.y - s.ay); }
+    for (i = 0; i < W.decor.length; i++) { d = W.decor[i]; s = prop(d.k, d.v); g.drawImage(s, d.x - s.ax, d.y - s.ay); if (groundIso) groundIso.getContext('2d').drawImage(s, d.x - s.ax, d.y - s.ay); }
     buildCables(hg);
     collectLights();
     buildGroundFog();
@@ -864,11 +865,18 @@
       }
     }
     // 3. sombra proyectada SE de cada prop sin sombra horneada (se calcula una vez por sprite y se reusa)
+    // Con la vista 3D pedida, antes se copia el suelo (groundIso) y ahí van solo las sombras de los props que en 3D siguen planos
+    // (postes, árboles, señales): un vehículo 3D proyecta la suya, y la horneada (del sprite 3/4, que sube al norte) caería a su lado.
+    groundIso = null;
+    var I3 = ACH.iso3d, gi = null;
+    if (I3 && I3.solidProp && I3.want && I3.want() && !W.groundTile) { groundIso = mk(W.W, W.H); gi = groundIso.getContext('2d'); gi.imageSmoothingEnabled = false; gi.drawImage(g.canvas, 0, 0); }
     if (F.castShadow > 0 && ACH.px && typeof ACH.px.shadowSE === 'function') {
       g.globalAlpha = 1;
       for (i = 0; i < W.props.length; i++) {
         var pr = W.props[i], s = propSpr(pr), shc = pr.lift ? null : castShadowOf(s);
-        if (shc) { if (VOL()) ACH.volumen.softBlit(g, shc, pr.x - s.ax + (shc.ox || 0), pr.y - s.ay + (shc.oy || 0)); else g.drawImage(shc, pr.x - s.ax + (shc.ox || 0), pr.y - s.ay + (shc.oy || 0)); }
+        if (!shc) continue;
+        var tg = gi && !I3.solidProp(pr, s) ? [g, gi] : [g];
+        for (var q = 0; q < tg.length; q++) { if (VOL()) ACH.volumen.softBlit(tg[q], shc, pr.x - s.ax + (shc.ox || 0), pr.y - s.ay + (shc.oy || 0)); else tg[q].drawImage(shc, pr.x - s.ax + (shc.ox || 0), pr.y - s.ay + (shc.oy || 0)); }
       }
     }
     g.restore();
@@ -2013,7 +2021,7 @@
       stats: function () { return { K: KK, want: wantK(), api: !!hdApi(), user: hdUser, forced: hdForced, autoOff: hdAutoOff, drops: hdDrops.slice(), gen: GEN,
         renderMs: +HST.ms.toFixed(2), renderMsAvg: +HST.msAvg.toFixed(2), hdDraws: HST.hits, frames: HST.n }; } },
     hdWarm: { stats: function () { return { queued: HW.q.length - HW.qi, warmed: HW.warmed, warmMs: +HW.warmMs.toFixed(1), deferred: HW.deferred, plans: HW.plans, slices: HW.slices, index: HW.idx ? Object.keys(HW.idx).length : 0, has: !!(ACH.hd && ACH.hd.has), warmApi: !!(ACH.hd && ACH.hd.warm) }; }, plan: hwPlan, P: HW },   // v0.15 (E, F4)
-    bakeMs: function () { return bakeMs; }, rebake: function () { buildGround(); }, addLight: addLight, drawHooks: DH, lights: function () { return { lights: LIGHTS.length, emit: EMIT.length }; }, audioLamps: audioLamps, layers: function () { return { ground: ground, high: high }; },
+    bakeMs: function () { return bakeMs; }, rebake: function () { buildGround(); }, addLight: addLight, drawHooks: DH, lights: function () { return { lights: LIGHTS.length, emit: EMIT.length }; }, audioLamps: audioLamps, layers: function () { return { ground: ground, high: high, iso: groundIso }; },
     // v0.14 (B): internos de solo lectura para js/engine/volumen.js
     vol: { VIEW: VIEW, playerSprite: playerSprite, jumpSprite: jumpSprite, zombieSprite: zombieSprite, dogSprite: dogSprite, invisible: invisible,
       lights: function () { return LIGHTS; }, drawLoose: drawLooseItem },

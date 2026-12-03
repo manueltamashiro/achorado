@@ -13,7 +13,7 @@
  * Controles: WASD siguen a la pantalla (W = hacia arriba de la pantalla), el clic apunta al suelo bajo el cursor.
  *   , y . giran la cámara · - y = acercan/alejan · F4 prende/apaga · Pausa ▸ OPCIONES ▸ VISTA.
  * Se guarda en localStorage['ach.iso3d'] ('1' | '0'); ?iso=1 / ?iso=0 lo fuerza sin guardarlo. Sin WebGL: siempre 2D.
- * API: ACH.iso3d = { on(), want(), set(b), toggle(), available(), toView(x, y, z), pick(lx, ly), P, stats() }
+ * API: ACH.iso3d = { on(), want(), set(b), toggle(), available(), toView(x, y, z), pick(lx, ly), solidProp(pr, s), P, stats() }
  */
 (function () {
   'use strict';
@@ -43,10 +43,12 @@
     // --- volumen (v2) ---
     vol: 0.75,         // relieve de los sprites: los bordes toman luz del sol o de los postes (0 = planos)
     thick: 2, thickStep: 0.6, thickK: 0.42,   // grosor de personajes y props: capas detrás, oscuras (el canto del recorte)
+    body: [0.7, 0.32, 0.35],    // v3, personajes: sombreado de cilindro, oclusión en los pies, filo de luz (0 = como v2)
     turnK: 0.55,       // en diagonal, la tarjeta de Alexander gira hacia donde mira (× el ángulo en pantalla)
     sunDir: [0.45, 1], sunElev: 55,           // el sol del 2D: del noroeste, todo proyecta al sureste
     shadowLen: 0.55, shadowA: 0.36, lampShadowA: 0.42, shadowCol: [0.16, 0.14, 0.25],
-    solidK: 1.35,      // vehículos y puestos: alto = px del sprite × solidK; fondo = su huella (fh)
+    solidK: 1.2,       // vehículos y puestos: alto del costado = filas del sprite × solidK (o `vk` de su ficha en VEH)
+    solidAO: 0.5,      // sombra de contacto bajo vehículos y carretillas
     wallAO: 0.3,       // pie de las paredes más oscuro
     rim: 1, clutter: 1,                       // parapetos/cornisas y cosas en las azoteas (tanques, fierros, cuartitos)
     slashT: 0.26, slashSweep: 0.075, slashZ: 13, slashW: 12,   // estela 3D del guitarrazo
@@ -147,7 +149,7 @@
     'uniform mat4 u_mvp; uniform float u_bias; uniform float u_lift; uniform vec4 u_sun; uniform vec2 u_camR; uniform vec2 u_camB;\n' +
     LIGHT_FN +
     'uniform vec3 u_fog; uniform vec2 u_target;\n' +
-    'varying vec2 v_uv; varying vec4 v_col; varying vec3 v_light; varying float v_fog; varying vec3 v_ld;\n' +
+    'varying vec2 v_uv; varying vec4 v_col; varying vec3 v_light; varying float v_fog; varying vec3 v_ld; varying float v_char; varying float v_h;\n' +
     'vec3 lightDir(vec3 p) {\n' +
     '  vec3 d = u_sun.xyz * u_sun.w;\n' +
     '  for (int i = 0; i < ' + NL + '; i++) {\n' +
@@ -162,7 +164,8 @@
     '  vec4 c = u_mvp * vec4(a_pos, 1.0); vec4 f = u_mvp * vec4(a_feet, 1.0);\n' +
     '  c.z = (f.z / f.w - u_bias) * c.w;\n' +
     '  gl_Position = c; v_uv = a_uv; v_col = a_col;\n' +
-    '  float lit = clamp(a_lit, 0.0, 1.0), lf = a_lit < -0.5 ? 0.0 : 1.0 - lit;\n' +
+    '  v_char = a_lit < -1.5 ? 1.0 : 0.0; v_h = a_pos.z - a_feet.z;\n' +   // a_lit = −2: personaje (con luz y lift; volumen de cuerpo)
+    '  float lit = clamp(a_lit, 0.0, 1.0), lf = (a_lit < -0.5 && a_lit > -1.5) ? 0.0 : 1.0 - lit;\n' +
     '  vec3 l = lightAt(a_feet + vec3(0.0, 0.0, 12.0)); l = mix(l, max(l, vec3(1.0)), u_lift * lf * step(0.5, a_col.a));\n' +
     '  v_light = mix(l, vec3(1.0), lit);\n' +
     '  v_fog = smoothstep(u_fog.x, u_fog.y, length(a_feet.xy - u_target)) * u_fog.z * (1.0 - lit);\n' +
@@ -170,9 +173,12 @@
     '}\n';
   // u_vol > 0: relieve. La normal sale del borde del sprite (gradiente de alfa a 1 y 2 texeles): el borde que mira a la luz se
   // aclara y el otro se oscurece, como un cojín; el interior queda igual.
+  // v3, personajes (v_char): CUERPO. La normal también sale de qué tan lejos está cada texel de los bordes izquierdo y derecho
+  // de la silueta (hasta 6 texeles) y del borde de arriba (cabeza, hombros): el cuerpo se sombrea como un cilindro, no como un
+  // recorte. Más: oclusión en los pies (lo de abajo, más oscuro) y un filo de luz en el borde que mira al sol.
   var FS_C = HEAD +
-    'uniform sampler2D u_tex; uniform float u_cut; uniform vec3 u_fogCol; uniform float u_vol; uniform vec2 u_ts;\n' +
-    'varying vec2 v_uv; varying vec4 v_col; varying vec3 v_light; varying float v_fog; varying vec3 v_ld;\n' +
+    'uniform sampler2D u_tex; uniform float u_cut; uniform vec3 u_fogCol; uniform float u_vol; uniform vec2 u_ts; uniform vec3 u_body;\n' +   // u_body = (cilindro, oclusión de pies, filo)
+    'varying vec2 v_uv; varying vec4 v_col; varying vec3 v_light; varying float v_fog; varying vec3 v_ld; varying float v_char; varying float v_h;\n' +
     'void main() {\n' +
     '  vec4 t = texture2D(u_tex, v_uv);\n' +
     '  if (t.a < u_cut) discard;\n' +
@@ -183,6 +189,22 @@
     '    float gy = texture2D(u_tex, v_uv + dy).a - texture2D(u_tex, v_uv - dy).a + 0.5 * (texture2D(u_tex, v_uv + 2.0 * dy).a - texture2D(u_tex, v_uv - 2.0 * dy).a);\n' +
     '    vec3 n = normalize(vec3(gx, gy, 1.2));\n' +
     '    c *= clamp(1.0 + u_vol * (dot(n, v_ld) - v_ld.z), 0.55, 1.5);\n' +
+    '  }\n' +
+    '  if (v_char > 0.5 && u_body.x > 0.0) {\n' +
+    '    float dl = 7.0, dr = 7.0, du = 5.0;\n' +
+    '    for (int k = 1; k <= 6; k++) {\n' +
+    '      float fk = float(k);\n' +
+    '      if (dl > 6.5 && texture2D(u_tex, v_uv - vec2(u_ts.x * fk, 0.0)).a < 0.5) dl = fk;\n' +
+    '      if (dr > 6.5 && texture2D(u_tex, v_uv + vec2(u_ts.x * fk, 0.0)).a < 0.5) dr = fk;\n' +
+    '      if (k <= 4 && du > 4.5 && texture2D(u_tex, v_uv - vec2(0.0, u_ts.y * fk)).a < 0.5) du = fk;\n' +
+    '    }\n' +
+    '    float nx = (dl - dr) / (dl + dr), ny = (1.0 - (du - 1.0) / 4.0) * 0.75;\n' +
+    '    vec3 nb = normalize(vec3(nx * 1.1, ny, 1.0 - abs(nx) * 0.45));\n' +
+    '    float lam = dot(nb, v_ld) - v_ld.z;\n' +
+    '    c *= clamp(1.0 + u_body.x * lam, 0.62, 1.4);\n' +
+    '    c *= mix(1.0 - u_body.y, 1.0, smoothstep(0.0, 6.0, v_h));\n' +   // pies: oclusión del suelo
+    '    float rim = smoothstep(0.35, 0.95, abs(nx)) * max(0.0, nx * v_ld.x) + smoothstep(0.4, 1.0, ny / 0.75) * max(0.0, v_ld.y) * 0.6;\n' +
+    '    c += c * rim * u_body.z;\n' +
     '  }\n' +
     '  gl_FragColor = vec4(mix(c, u_fogCol, v_fog), t.a * v_col.a);\n' +
     '}\n';
@@ -237,7 +259,7 @@
   function mk(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 
   // ---------------- Mundo estático (se arma al cambiar de nivel o de suelo horneado) ----------------
-  var gen = 0, built = null, meshG = null, meshS = null, gTex = null, sTex = null, BOX = [];
+  var gen = 0, built = null, meshG = null, meshS = null, gTex = null, sTex = null, BOX = [], rebakedFor = null;
   var T = 16;
   function hash(a, b) { var h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0); }
   function rnd(s) { return (hash(s, 9137) % 10000) / 10000; }
@@ -302,13 +324,15 @@
   function buildWorld() {
     var W = ACH.world, R = ACH.render, Lr = R.layers(), ground = Lr.ground, high = Lr.high;
     if (!ground) return false;
+    // el suelo sin las sombras horneadas de los sólidos (render.js lo arma solo con la 3D pedida al hornear): si falta, se rehornea una vez
+    if (!Lr.iso && R.rebake && rebakedFor !== ground) { rebakedFor = ground; try { R.rebake(); } catch (e) { warnOnce('rebake', e); } Lr = R.layers(); ground = Lr.ground; high = Lr.high; if (!ground) return false; rebakedFor = ground; }
     gen++;
     texList.forEach(function (t) { gl.deleteTexture(t); }); texList.length = 0;
     T = W.T;
     var HS = P.hs, i, j;
     // textura del suelo: suelo horneado + capa alta (toldos, letreros bandera) recortada a los lotes (los cables sobre la pista no)
     var gc = mk(W.W, W.H), gg = gc.getContext('2d');
-    gg.drawImage(ground, 0, 0);
+    gg.drawImage(Lr.iso || ground, 0, 0);
     if (high) {
       gg.save(); gg.beginPath();
       W.LOTS.forEach(function (f) { if (f.side === 'N' && !f.walk) gg.rect(f.c0 * T, f.r0 * T, (f.c1 - f.c0 + 1) * T, (f.r1 - f.r0 + 1) * T); });
@@ -637,12 +661,45 @@
     return o;
   }
 
-  /* ---------------- Sólidos (v2): vehículos y puestos de la calle como volúmenes ----------------
-     El sprite (de costado, como en el 2D) se extruye hacia el fondo `D` px (su huella fh): cada columna sube hasta su primer
-     píxel opaco (cabina alta, plataforma baja, tolva). Caras: frente = el sprite parado; techo de cada tramo = el color de las
-     filas de arriba de esa columna; escalones y puntas = la columna del borde estirada; fondo = el sprite, oscuro. Los huecos del
-     sprite (entre ruedas) quedan huecos. Un sprite visto desde arriba (huella más honda que ancha: la combi «N») es una caja:
-     techo = la parte de arriba del sprite, frente = el resto. Se cachea por lienzo. */
+  /* ---------------- Sólidos (v3): vehículos, carretillas y puestos como volúmenes ----------------
+     Los sprites de la calle están dibujados en 3/4: la franja de ARRIBA del sprite es el techo visto desde arriba y lo de abajo,
+     el costado. v3 los arma así (antes todo el sprite se paraba como pared: el techo pintado de costado y las ruedas planas
+     abajo de un bloque alto, que se veía hundido en la pista):
+       - por columna, el primer píxel opaco (`top`) + `T` filas = el techo de esa columna (va ACOSTADO, del fondo al frente,
+         con su arte); lo de abajo es el costado (parado, alto = filas × vk). Capó bajo, cabina alta, tolva, todo sale solo;
+       - `bands`: una carretilla se arma por franjas de filas (sombrilla / botellas / carro), cada una con su fondo y su lugar
+         en la huella (centro, atrás);
+       - ruedas de verdad: cilindros (10 lados) en las ruedas pintadas, de los dos lados, apoyados en el suelo. La tapa de
+         afuera lleva el arte de la rueda (llanta y aro), la banda es caucho;
+       - huella un poco más honda que la de colisión (`pad`: adelante, atrás): un auto de 62 px de largo y 17 de ancho era una
+         lámina. Nunca más de ~5 px, así nadie que camina pegado queda adentro;
+       - sombra del sol (cada tramo proyecta la suya, sin dobles: stencil) y sombra de contacto debajo.
+     Sin ficha en VEH, un prop bajo y ancho se extruye como antes (T = 0). Se cachea por lienzo. */
+  var VEH = {
+    carVar: { T: 13, wheels: 1, r: 5, pad: [1, 5] },
+    tico: { T: 12, wheels: 1, r: 4.5, wx: [12, 41], cutB: 2, pad: [1, 5] },   // wx: ruedas (columnas del sprite hacia el este); cutB: franja de suelo pintada
+    mototaxiVar: { T: 7, wheels: 1, r: 4, pad: [1, 4] },
+    combiE: { T: 12, wheels: 1, r: 6, pad: [1, 5] },
+    custerE: { T: 17, wheels: 1, r: 7, pad: [1, 5] },
+    combi: { bands: [[6, 99, 1, 17]], up: 1, r: 6, pad: [1, 3] },   // la volcada del inicio: panza arriba, las ruedas miran al cielo
+    combiN: { T: 59, vk: 1.75, axles: [0.17, 0.8], r: 6, pad: [0, 0] },   // de punta: techo largo, frente corto; ruedas a los costados
+    tracto: { bands: [[0, 99, 1, 12, 'c', 0.56, 1], [0, 99, 0.55, 3, 'c', 0, 0.56]], wheels: 1, r: 7, pad: [1, 4] },   // cabina ancha, chasis angosto atrás
+    trailer: { T: 19, Tx: [[0.8, 1, 12]], wheels: 1, r: 7, pad: [1, 4] },          // Tx: [desde, hasta (fracción del ancho), T]
+    trailerLargo: { T: 19, Tx: [[0.8, 1, 12]], wheels: 1, r: 7, pad: [1, 4] },
+    contenedor: { T: 18, pad: [1, 3] },
+    emoliente: { bands: [[0, 12, 1, 4], [13, 22, 0.5, 1], [23, 99, 1, 2]], wheels: 1, r: 3, wx: [12.5, 27.5], D: 13 },
+    anticuchos: { bands: [[0, 22, 0.8, 3], [23, 99, 1, 1]], wheels: 1, r: 3, wx: [35.5], D: 13 },
+    cocheBebe: { bands: [[0, 15, 0.8, 2], [16, 99, 1, 2]], wheels: 1, r: 3, D: 12 },
+    triciclo: { T: 3, wheels: 1, r: 4.5, wx: [12.5, 37.5], D: 13 },
+    quiosco: { T: 8, vk: 0.95, D: 15 },
+    barrera: { bands: [[0, 13, 1, 2], [14, 99, 0.5, 0]], D: 7 },
+    tarima: { bands: [[0, 16, 0.14, 0, 'b'], [17, 99, 1, 12]], D: 17 },
+    paradero: { bands: [[0, 10, 1, 6], [11, 99, 0.24, 1, 'b']], D: 17 },
+    trash: { T: 4, D: 11 }, bags: { T: 5, D: 11 }, bolsas: { T: 5, D: 11 },
+    barricada: { T: 3, pad: [0, 2] }
+  };
+  VEH.choclo = VEH.papaHuevo = VEH.anticuchos;
+  function vehSpec(k) { return VEH[k] || VEH[k.replace(/W$/, 'E')] || VEH[k.replace(/W$/, '')] || null; }
   var SOL = typeof WeakMap === 'function' ? new WeakMap() : null;
   function alphaOf(s) {
     if (s._isoPx !== undefined) return s._isoPx;
@@ -656,63 +713,166 @@
     if (d) for (y = s.height - 1; y >= 0 && b < 0; y--) for (x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] >= 128) { b = y; break; }
     s._isoBot = b; return b;
   }
-  function solidKind(pr, s) {
-    if (!pr.fw || pr.fw < 20 || pr.fh < 5 || pr.tree || pr.lift || !s || s.width < 24 || pr.fw < s.width * 0.6) return null;
-    return pr.fh > pr.fw * 0.7 ? 'box' : 'ext';
+  // ficha del sólido de un prop (o null → tarjeta): la de VEH, o la extrusión simple de antes para lo bajo y ancho
+  function solidSpec(pr, s) {
+    if (!s || s.width < 12 || pr.tree || pr.lift) return null;
+    var sp = vehSpec(pr.k);
+    if (sp) return sp;
+    if (!pr.fw || pr.fw < 20 || pr.fh < 5 || s.width < 24 || pr.fw < s.width * 0.6) return null;
+    return { T: 0 };
   }
-  function solidOf(s, D, kind) {
+  function solidOf(s, fh, sp, mir) {
+    var pad = sp.pad || [0, 0], D = Math.max(4, Math.min(64, sp.D ? Math.max(sp.D, fh) : fh + pad[0] + pad[1]));
+    var key = D + '|' + JSON.stringify(sp) + '|' + P.solidK;
     var e = SOL ? SOL.get(s) : s.__isoSol;
-    if (e && e.gen === gen && e.D === D) return e;
+    if (e && e.gen === gen && e.key === key) return e;
     var px = alphaOf(s); if (!px) return null;
-    var w = s.width, h = s.height, x, y, i, VK = P.solidK, ax = s.ax | 0;
-    var top = new Int16Array(w), rTop = h, rBot = -1, cL = w, cR = -1;
-    for (x = 0; x < w; x++) { top[x] = -1; for (y = 0; y < h; y++) if (px[(y * w + x) * 4 + 3] >= 128) { top[x] = y; break; } }
-    for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (px[(y * w + x) * 4 + 3] >= 128) { if (y < rTop) rTop = y; if (y > rBot) rBot = y; if (x < cL) cL = x; if (x > cR) cR = x; }
+    var w = s.width, h = s.height, x, y, i, VK = sp.vk || P.solidK, ax = s.ax | 0;
+    var rTop = h, rBot = -1, cL = w, cR = -1;
+    // sólido = alfa ≥ 250: el núcleo de la sombra horneada (alfa 128–249, en las últimas filas) no cuenta. Si contara, el «suelo»
+    // quedaba 1–2 filas más abajo que las llantas (una franja oscura parada al pie del vehículo) y la franja entera parecía una rueda
+    function op(xx, yy) { return px[(yy * w + xx) * 4 + 3] >= 250; }
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (op(x, y)) { if (y < rTop) rTop = y; if (y > rBot) rBot = y; if (x < cL) cL = x; if (x > cR) cR = x; }
     if (rBot < 0) return null;
-    // textura: el sprite + una fila con el color del techo de cada columna (promedio de las 3 filas bajo el contorno)
-    var H2 = h + 2, c2 = mk(w, H2), g2 = c2.getContext('2d'), row = g2.createImageData(w, 1);
+    if (sp.cutB) rBot = Math.max(rTop + 2, rBot - sp.cutB);   // la franja oscura de suelo que algunos sprites traen pintada bajo las ruedas
+    // textura: el sprite + una fila con el color de arriba de cada columna (techos sin arte, T = 0) + un texel de caucho
+    var H2 = h + 4, c2 = mk(w, H2), g2 = c2.getContext('2d'), row = g2.createImageData(w, 1);
     g2.drawImage(s, 0, 0);
+    var y0c = Math.max(0, rBot - 3), cut = g2.getImageData(0, y0c, w, h - y0c), cd = cut.data;   // fuera la sombra horneada (abajo, translúcida)
+    for (i = 0; i < cd.length; i += 4) if (cd[i + 3] < 250 || Math.floor((i >> 2) / w) + y0c > rBot) cd[i + 3] = 0;
+    g2.putImageData(cut, 0, y0c);
     for (x = 0; x < w; x++) {
-      if (top[x] < 0) continue;
+      var t0 = -1; for (y = 0; y < h; y++) if (op(x, y)) { t0 = y; break; }
+      if (t0 < 0) continue;
       var r = 0, g = 0, b = 0, n = 0;
-      for (y = top[x] + 1; y <= Math.min(rBot, top[x] + 3); y++) { i = (y * w + x) * 4; if (px[i + 3] >= 128) { r += px[i]; g += px[i + 1]; b += px[i + 2]; n++; } }
-      if (!n) { i = (top[x] * w + x) * 4; r = px[i]; g = px[i + 1]; b = px[i + 2]; n = 1; }
+      for (y = t0 + 1; y <= Math.min(rBot, t0 + 3); y++) { i = (y * w + x) * 4; if (px[i + 3] >= 128) { r += px[i]; g += px[i + 1]; b += px[i + 2]; n++; } }
+      if (!n) { i = (t0 * w + x) * 4; r = px[i]; g = px[i + 1]; b = px[i + 2]; n = 1; }
       row.data[x * 4] = Math.min(255, r / n * 1.08); row.data[x * 4 + 1] = Math.min(255, g / n * 1.08); row.data[x * 4 + 2] = Math.min(255, b / n * 1.08); row.data[x * 4 + 3] = 255;
     }
     g2.putImageData(row, 0, h + 1);
-    var V = [], vT = (h + 1.5) / H2, zMax = 0;
+    g2.fillStyle = '#26262c'; g2.fillRect(0, h + 3, 4, 1);
+    var vRoofC = (h + 1.5) / H2, uvTire = [1 / w, (h + 3.2) / H2, 3 / w, (h + 3.8) / H2];
+    var V = [], zMax = 0, runs = [];
     function U_(cx) { return cx / w; } function V_(ry) { return ry / H2; }
-    function zOf(ry) { return (rBot + 1 - ry) * VK; }
-    function quad(a, b, c, d, uv, sh) {   // a→(u0,v0) b→(u1,v0) c→(u1,v1) d→(u0,v1)
-      var Pq = [a, b, c, d], Tq = [[uv[0], uv[1]], [uv[2], uv[1]], [uv[2], uv[3]], [uv[0], uv[3]]], idx = [0, 1, 2, 0, 2, 3];
-      for (var k = 0; k < 6; k++) { var q = Pq[idx[k]]; V.push(q[0], q[1], q[2], Tq[idx[k]][0], Tq[idx[k]][1], sh); zMax = Math.max(zMax, q[2]); }
+    function zOf(ry) { return Math.max(0, (rBot + 1 - ry) * VK); }
+    function rowOfZ(z) { return rBot + 1 - z / VK; }
+    function tri(a, b, c, ta, tb, tc, sa, sb, sc) {
+      var Pq = [a, b, c], Tq = [ta, tb, tc], Sq = [sa, sb === undefined ? sa : sb, sc === undefined ? sa : sc];
+      for (var k = 0; k < 3; k++) { V.push(Pq[k][0], Pq[k][1], Pq[k][2], Tq[k][0], Tq[k][1], Sq[k]); zMax = Math.max(zMax, Pq[k][2]); }
     }
-    var XL = cL - ax, XR = cR + 1 - ax;
-    if (kind === 'box') {   // visto desde arriba: techo = filas rTop..rTop+D, frente = lo que queda
-      var split = Math.min(rBot - 2, rTop + Math.round(D)), zt = (rBot + 1 - split) * VK;
-      quad([XL, -D, zt], [XR, -D, zt], [XR, 0, zt], [XL, 0, zt], [U_(cL), V_(rTop), U_(cR + 1), V_(split)], 1.04);
-      quad([XL, 0, zt], [XR, 0, zt], [XR, 0, 0], [XL, 0, 0], [U_(cL), V_(split), U_(cR + 1), V_(rBot + 1)], 1);
-      quad([XL, -D, zt], [XL, 0, zt], [XL, 0, 0], [XL, -D, 0], [U_(cL), V_(split), U_(cL + 1), V_(rBot + 1)], 0.84);
-      quad([XR, 0, zt], [XR, -D, zt], [XR, -D, 0], [XR, 0, 0], [U_(cR), V_(split), U_(cR + 1), V_(rBot + 1)], 0.68);
-    } else {
-      quad([XL, 0, zOf(rTop)], [XR, 0, zOf(rTop)], [XR, 0, 0], [XL, 0, 0], [U_(cL), V_(rTop), U_(cR + 1), V_(rBot + 1)], 1);   // frente
-      quad([XR, -D, zOf(rTop)], [XL, -D, zOf(rTop)], [XL, -D, 0], [XR, -D, 0], [U_(cR + 1), V_(rTop), U_(cL), V_(rBot + 1)], 0.55);   // fondo
-      for (x = cL; x <= cR;) {   // techos por tramos de igual alto
+    function quad(a, b, c, d, uv, sh) {   // a→(u0,v0) b→(u1,v0) c→(u1,v1) d→(u0,v1)
+      tri(a, b, c, [uv[0], uv[1]], [uv[2], uv[1]], [uv[2], uv[3]], sh);
+      tri(a, c, d, [uv[0], uv[1]], [uv[2], uv[3]], [uv[0], uv[3]], sh);
+    }
+    var yF = pad[0], yB = -(D - pad[0]);   // frente y fondo (relativos a los pies del prop)
+    if (sp.D) { yF = Math.min(1, D - fh); yB = yF - D; }
+    // una franja de filas [r0, r1] extruida entre yf (frente) y yb (fondo); T filas de cada columna van de techo
+    function band(r0, r1, yf, yb, T0, Tx, f0, f1) {
+      r1 = Math.min(r1, rBot); if (r1 < r0) return;
+      var top = new Int16Array(w), sd = new Int16Array(w), zb = zOf(r1 + 1), T = T0, k0 = cL + (f0 || 0) * (cR + 1 - cL), k1 = cL + (f1 === undefined ? 1 : f1) * (cR + 1 - cL);
+      for (x = 0; x < w; x++) {
+        top[x] = -1; if (x < k0 - 0.01 || x >= k1 - 0.01) continue;   // franja limitada a unas columnas (f0..f1)
+        for (y = r0; y <= r1; y++) if (op(x, y)) { top[x] = y; break; }
+        T = T0; if (Tx) for (var q = 0; q < Tx.length; q++) { var fx = (x - cL) / Math.max(1, cR - cL); if (fx >= Tx[q][0] && fx <= Tx[q][1]) T = Tx[q][2]; }
+        sd[x] = top[x] < 0 ? -1 : Math.min(r1 + 1, top[x] + T);
+      }
+      function has(xx) { return xx >= cL && xx <= cR && top[xx] >= 0; }
+      function zc(xx) { return has(xx) ? zOf(sd[xx]) : zb; }
+      // alto de los bordes de cada columna: dos vecinas que difieren poco (parabrisas, capó, esquinas redondeadas del arte) se
+      // juntan en rampa en vez de escalón. eL[x] / eR[x] = alto del borde izquierdo / derecho de la columna x
+      var SL = (sp.slope === undefined ? 2.5 : sp.slope) * VK, eL = new Float32Array(w + 1), eR = new Float32Array(w + 1);
+      for (x = cL; x <= cR; x++) eL[x] = eR[x] = zc(x);
+      for (x = cL + 1; x <= cR; x++) {
+        var za = zc(x - 1), zb2 = zc(x);
+        if (has(x - 1) && has(x) && Math.abs(za - zb2) > 0.01 && Math.abs(za - zb2) <= SL) eR[x - 1] = eL[x] = (za + zb2) / 2;
+      }
+      function edgeR(xx) { return has(xx) ? eR[xx] : zb; } function edgeL(xx) { return has(xx) ? eL[xx] : zb; }
+      for (x = cL; x <= cR;) {   // tramos de igual techo: techo acostado (o en rampa) + frente y fondo parados
         if (top[x] < 0) { x++; continue; }
-        var x2 = x; while (x2 + 1 <= cR && top[x2 + 1] === top[x]) x2++;
-        var zt2 = zOf(top[x]);
-        quad([x - ax, -D, zt2], [x2 + 1 - ax, -D, zt2], [x2 + 1 - ax, 0, zt2], [x - ax, 0, zt2], [U_(x), vT, U_(x2 + 1), vT], 1.05);
+        var x2 = x, zt = zc(x);
+        while (x2 + 1 <= cR && top[x2 + 1] === top[x] && sd[x2 + 1] === sd[x] && Math.abs(eR[x2] - zt) < 0.01 && Math.abs(eL[x2 + 1] - zt) < 0.01) x2++;
+        var zl = eL[x], zr = eR[x2], X0 = x - ax, X1 = x2 + 1 - ax;
+        if (sd[x] > top[x] + 0.5) quad([X0, yb, zl], [X1, yb, zr], [X1, yf, zr], [X0, yf, zl], [U_(x), V_(top[x]), U_(x2 + 1), V_(sd[x])], 1.06);
+        else quad([X0, yb, zl], [X1, yb, zr], [X1, yf, zr], [X0, yf, zl], [U_(x), vRoofC, U_(x2 + 1), vRoofC], 1.04);
+        if (Math.max(zl, zr) > zb + 0.01) {
+          quad([X0, yf, zl], [X1, yf, zr], [X1, yf, zb], [X0, yf, zb], [U_(x), V_(sd[x]), U_(x2 + 1), V_(r1 + 1)], 1);          // frente (el arte)
+          quad([X1, yb, zr], [X0, yb, zl], [X0, yb, zb], [X1, yb, zb], [U_(x2 + 1), V_(sd[x]), U_(x), V_(r1 + 1)], 0.58);       // fondo
+        }
+        runs.push({ x0: X0, x1: X1, yf: yf, yb: yb, z: Math.max(zl, zr) });
         x = x2 + 1;
       }
       for (x = cL; x <= cR + 1; x++) {   // escalones y puntas: la columna más alta, estirada hacia el fondo
-        var hl = x - 1 >= cL && top[x - 1] >= 0 ? zOf(top[x - 1]) : 0, hr = x <= cR && top[x] >= 0 ? zOf(top[x]) : 0;
+        var hl = edgeR(x - 1), hr = edgeL(x);
         if (Math.abs(hl - hr) < 0.01) continue;
         var tc = hl > hr ? x - 1 : x, zA = Math.max(hl, hr), zB = Math.min(hl, hr), uC = (tc + 0.5) / w;
-        quad([x - ax, 0, zA], [x - ax, -D, zA], [x - ax, -D, zB], [x - ax, 0, zB], [uC, V_(top[tc]), uC, V_(rBot + 1 - zB / VK)], hl > hr ? 0.7 : 0.88);
+        quad([x - ax, yf, zA], [x - ax, yb, zA], [x - ax, yb, zB], [x - ax, yf, zB], [uC, V_(rowOfZ(zA)), uC, V_(rowOfZ(zB))], hl > hr ? 0.72 : 0.9);
+      }
+    }
+    if (sp.bands) {
+      sp.bands.forEach(function (bd) {
+        var dk = bd[2] || 1, al = bd[4] || 'c', bw = D * dk, yf2, yb2;
+        if (al === 'b') { yb2 = yB; yf2 = yB + bw; } else if (al === 'f') { yf2 = yF; yb2 = yF - bw; } else { yf2 = (yF + yB) / 2 + bw / 2; yb2 = yf2 - bw; }
+        band(bd[0], bd[1], yf2, yb2, bd[3] || 0, null, bd[5], bd[6]);
+      });
+    } else band(rTop, rBot, yF, yB, sp.T || 0, sp.Tx);
+    // ruedas: cilindros apoyados en el suelo donde el sprite tiene ruedas pintadas (corridas opacas en las filas de abajo)
+    var wheels = [];
+    if (sp.wheels && sp.wx) sp.wx.forEach(function (c) { wheels.push({ cx: mir ? w - c : c, r: sp.r || 3 }); });
+    else if (sp.wheels) {
+      for (x = cL; x <= cR;) {
+        if (!op(x, rBot)) { x++; continue; }
+        var xe = x; while (xe + 1 <= cR && op(xe + 1, rBot)) xe++;
+        var rw = xe - x + 1, rr0 = sp.r || Math.max(2, Math.min(8, rw * 0.9));
+        if (rw >= 2 && rw <= rr0 * 2.4) wheels.push({ cx: (x + xe + 1) / 2, r: rr0 });   // más ancho que una rueda: un parachoques, una falda
+        x = xe + 1;
+      }
+    }
+    if (sp.axles) sp.axles.forEach(function (f) { wheels.push({ ax: yB + (yF - yB) * (1 - f), r: sp.r || 5 }); });
+    var NS = 10, tw = 2.6, out = 0.7;
+    // una rueda de eje y: centro (cx, zc), radio rr (alto rr × VK), tapa en yo, banda hasta yi. Tapa = el arte de la rueda
+    // (cuadro de lado 2·rr centrado en la columna ux, fila vrow), oscurecida a luz `lt`
+    function wheelY(cx, rr, zc, yo, yi, ux, vrow, lt) {
+      var rz = rr * VK, uc = ux / w, vc = vrow / H2, ur = rr / w, vr = rr / H2, fl = yo < yi ? -1 : 1, i2;
+      for (i2 = 0; i2 < NS; i2++) {
+        var a0 = i2 / NS * Math.PI * 2, a1 = (i2 + 1) / NS * Math.PI * 2, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+        var p0 = [cx + c0 * rr, yo, zc + s0 * rz], p1 = [cx + c1 * rr, yo, zc + s1 * rz];
+        tri([cx, yo, zc], p0, p1, [uc, vc], [uc + c0 * ur * fl, vc - s0 * vr], [uc + c1 * ur * fl, vc - s1 * vr], lt);
+        quad([p0[0], yo, p0[2]], [p1[0], yo, p1[2]], [p1[0], yi, p1[2]], [p0[0], yi, p0[2]], uvTire, 0.55 + 0.4 * Math.max(0, (s0 + s1) / 2));   // banda de caucho
+      }
+    }
+    wheels.forEach(function (wh) {
+      var rr = wh.r, rz = rr * VK, i2, a0, a1;
+      if (wh.ax !== undefined) {   // eje a lo largo de x (vehículo de punta): ruedas en los costados oeste y este, caucho liso
+        var yc = wh.ax, xs = [[cL - ax - out, cL - ax + tw, -1], [cR + 1 - ax + out, cR + 1 - ax - tw, 1]];
+        xs.forEach(function (q) {
+          for (i2 = 0; i2 < NS; i2++) {
+            a0 = i2 / NS * Math.PI * 2; a1 = (i2 + 1) / NS * Math.PI * 2;
+            var p0 = [q[0], yc + Math.cos(a0) * rr, rz + Math.sin(a0) * rz], p1 = [q[0], yc + Math.cos(a1) * rr, rz + Math.sin(a1) * rz];
+            tri([q[0], yc, rz], p0, p1, [uvTire[0], uvTire[1]], [uvTire[0], uvTire[1]], [uvTire[2], uvTire[3]], q[2] > 0 ? 0.62 : 0.8);
+            quad([q[0], p0[1], p0[2]], [q[0], p1[1], p1[2]], [q[1], p1[1], p1[2]], [q[1], p0[1], p0[2]], uvTire, 0.6 + 0.35 * Math.max(0, Math.sin((a0 + a1) / 2)));
+          }
+        });
+        return;
+      }
+      wheelY(wh.cx - ax, rr, rz, yF + out, yF - tw, wh.cx, rBot + 1 - rr, 1);       // lado de la calle (de frente)
+      wheelY(wh.cx - ax, rr, rz, yB - out, yB + tw, wh.cx, rBot + 1 - rr, 0.5);     // lado de atrás
+    });
+    if (sp.up) {   // volcada: ruedas que miran al cielo (corridas opacas en las primeras filas), medio hundidas en la panza, de los dos lados
+      var zUp = zMax;
+      for (x = cL; x <= cR;) {
+        if (!(op(x, rTop) || op(x, rTop + 1))) { x++; continue; }
+        var xu = x; while (xu + 1 <= cR && (op(xu + 1, rTop) || op(xu + 1, rTop + 1))) xu++;
+        if (xu - x + 1 >= 3) {
+          var cu = (x + xu + 1) / 2, ru = sp.r || 5;
+          wheelY(cu - ax, ru, zUp + ru * VK * 0.35, yF - 2.5, yF - 2.5 - tw, cu, rTop + ru, 1);
+          wheelY(cu - ax, ru, zUp + ru * VK * 0.35, yB + 2.5, yB + 2.5 + tw, cu, rTop + ru, 0.7);
+          wheels.push({ up: 1 });
+        }
+        x = xu + 1;
       }
     }
     var t = newTex(c2); texList.push(t);
-    e = { gen: gen, D: D, v: new Float32Array(V), n: V.length / 6, tex: t, zMax: zMax, x0: XL, x1: XR };
+    e = { gen: gen, key: key, v: new Float32Array(V), n: V.length / 6, tex: t, zMax: zMax, x0: cL - ax, x1: cR + 1 - ax, yF: yF + (wheels.length ? out : 0), yB: yB - (wheels.length ? out : 0), runs: runs, wheels: wheels.length };
     if (SOL) SOL.set(s, e); else s.__isoSol = e;
     return e;
   }
@@ -724,6 +884,28 @@
       out[o++] = v[j + 3]; out[o++] = v[j + 4]; out[o++] = sh; out[o++] = sh; out[o++] = sh; out[o++] = a; out[o++] = -1;
     }
     return o;
+  }
+  // sombra del sol de un sólido: cada tramo (caja x0..x1 × yb..yf, alto z) barrido hacia S × z × len; casco convexo en abanico
+  function solidShadowVerts(out, o, sd, S, len, col) {
+    var runs = sd.so.runs;
+    for (var k = 0; k < runs.length && o < out.length - 200; k++) {
+      var r = runs[k], dx = S[0] * r.z * len, dy = S[1] * r.z * len, X = sd.x, Y = sd.y;
+      var pts = [[X + r.x0, Y + r.yb], [X + r.x1, Y + r.yb], [X + r.x1, Y + r.yf], [X + r.x0, Y + r.yf]];
+      for (var q = 0; q < 4; q++) pts.push([pts[q][0] + dx, pts[q][1] + dy]);
+      var hl = hull(pts);
+      for (var t = 1; t + 1 < hl.length; t++) {
+        o = vtx(out, o, hl[0][0], hl[0][1], 0.2, col); o = vtx(out, o, hl[t][0], hl[t][1], 0.2, col); o = vtx(out, o, hl[t + 1][0], hl[t + 1][1], 0.2, col);
+      }
+    }
+    return o;
+  }
+  function hull(pts) {   // cadena monótona (pocos puntos)
+    pts = pts.slice().sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    function cr(o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); }
+    var lo = [], up = [], i;
+    for (i = 0; i < pts.length; i++) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], pts[i]) <= 0) lo.pop(); lo.push(pts[i]); }
+    for (i = pts.length - 1; i >= 0; i--) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], pts[i]) <= 0) up.pop(); up.push(pts[i]); }
+    lo.pop(); up.pop(); return lo.concat(up);
   }
 
   /* ---------------- Estela 3D del guitarrazo (v2) ----------------
@@ -933,11 +1115,10 @@
       if (e.prop) {
         var pr = e.prop; if (!near(pr.x, pr.y)) continue;
         var s = ISO.curSpr(pr); if (!s || !s.width) continue;
-        var sk = solidKind(pr, s);
-        if (sk) {
-          var fy1 = pr.y, D = Math.max(4, Math.min(44, pr.fh));
-          var so = solidOf(s, Math.round(D), sk);
-          if (so) { solids.push({ so: so, x: pr.x, y: fy1, D: Math.round(D), pr: pr }); continue; }
+        var sp = solidSpec(pr, s);
+        if (sp) {
+          var so = solidOf(s, Math.round(Math.max(4, pr.fh || 0)), sp, /W$/.test(pr.k));
+          if (so) { solids.push({ so: so, x: pr.x, y: pr.y, pr: pr }); continue; }
         }
         var tx = texOf(s); if (!tx) continue;
         var ay0 = s.ay | 0, bot = bottomOf(s);
@@ -954,7 +1135,7 @@
         c.vol = 1;
         if (e.player || e.z || e.dog || e.cat) {
           var invis = e.player && ISO.invisible(e.player), dead = (e.player && e.player.hp <= 0) || (e.z && e.ghost);
-          if (!invis && !dead) { shadows.push({ x: ex, y: ey, w: e.dog ? 16 : (e.z && e.z.type === 'escolar') ? 11 : 14 }); chars.push(c); c.thick = P.thick; }
+          if (!invis && !dead) { shadows.push({ x: ex, y: ey, w: e.dog ? 16 : (e.z && e.z.type === 'escolar') ? 11 : 14 }); chars.push(c); c.thick = P.thick; c.lit = -2; }
         }
         if (e.player) { c.player = true; c.turn = C.pturn || 0; }
       })(e);
@@ -1004,8 +1185,8 @@
     // --- desvanecer sólidos (vehículos) del lado de la cámara que tapan a Alexander
     for (i = 0; i < solids.length; i++) {
       var sd = solids[i], so2 = sd.so, pr3 = sd.pr, wantS = 1;
-      if (sd.y > p.y - 2) {
-        var sx0 = 1e9, sy0 = 1e9, sx1 = -1e9, sy1 = -1e9, sdm = 1e9, xs = [sd.x + so2.x0, sd.x + so2.x1], ys = [sd.y - sd.D, sd.y], zs = [0, so2.zMax];
+      if (sd.y + so2.yF > p.y - 2) {
+        var sx0 = 1e9, sy0 = 1e9, sx1 = -1e9, sy1 = -1e9, sdm = 1e9, xs = [sd.x + so2.x0, sd.x + so2.x1], ys = [sd.y + so2.yB, sd.y + so2.yF], zs = [0, so2.zMax];
         for (j = 0; j < 8; j++) { var q2 = project(xs[j & 1], ys[(j >> 1) & 1], zs[j >> 2]); sx0 = Math.min(sx0, q2.x); sx1 = Math.max(sx1, q2.x); sy0 = Math.min(sy0, q2.y); sy1 = Math.max(sy1, q2.y); sdm = Math.min(sdm, q2.d); }
         if (pc.x > sx0 && pc.x < sx1 && pc.y > sy0 && pc.y < sy1 && sdm < pf.d - 2) wantS = 0.42;
       }
@@ -1037,6 +1218,10 @@
       var sh = shadows[i], sw = sh.w;
       o = flatVerts(CV, o, sh.x - sw / 2, sh.y - sw * 0.22, sh.x + sw / 2, sh.y + sw * 0.22, 0.25, [0, 0, 1, 1], [0, 0, 0, P.shadow * (sh.a || 1)], 1);
     }
+    for (i = 0; i < solids.length && o < CV.length - 100; i++) {   // sombra de contacto bajo vehículos y carretillas
+      var so3 = solids[i].so, ex0 = solids[i].x + so3.x0, ex1 = solids[i].x + so3.x1, ey0 = solids[i].y + so3.yB, ey1 = solids[i].y + so3.yF, mx = 3 + (ex1 - ex0) * 0.06, my = 2.5;
+      o = flatVerts(CV, o, ex0 - mx, ey0 - my, ex1 + mx, ey1 + my, 0.22, [0, 0, 1, 1], [0, 0, 0, P.solidAO * (solids[i].a === undefined ? 1 : solids[i].a)], 1);
+    }
     drawCards(o, shadowT);
     // 2b. sombras de silueta de los personajes (sol de día, postes de noche); el stencil evita que se oscurezcan dos veces
     var nt = ISO.nightT(), sc = P.shadowCol;
@@ -1055,6 +1240,9 @@
     var sunA = P.shadowA * (1 - 0.9 * nt);
     if (sunA > 0.03) for (i = 0; i < chars.length && o < CV.length - 100; i++) o = shadowVerts(CV, o, chars[i], SDIR, P.shadowLen, [sc[0], sc[1], sc[2], sunA]);
     drawCards(o, atlasT);
+    o = 0;   // sombras del sol de los sólidos (mismo stencil: donde ya hay sombra no se repite)
+    if (sunA > 0.03) for (i = 0; i < solids.length && o < CV.length - 400; i++) o = solidShadowVerts(CV, o, solids[i], SDIR, P.shadowLen, [sc[0], sc[1], sc[2], sunA * (solids[i].a === undefined ? 1 : solids[i].a)]);
+    drawCards(o, whiteT);
     gl.disable(gl.STENCIL_TEST);
     // 3. tarjetas opacas (corte de alfa, escriben profundidad), agrupadas por textura; y los sólidos
     gl.disable(gl.BLEND); gl.depthMask(true); gl.uniform1f(progC.U.u_bias, 0.0); gl.uniform1f(progC.U.u_cut, 0.5);
@@ -1103,10 +1291,12 @@
     gl.bindTexture(gl.TEXTURE_2D, tex); gl.bindBuffer(gl.ARRAY_BUFFER, m.buf);
     bindAttribs(progW, [3, 2, 1, 1]); gl.drawArrays(gl.TRIANGLES, 0, m.n); stats.draws++;
   }
-  function drawCards(nFloats, tex, vol) {
+  function drawCards(nFloats, tex, vol, body) {
     if (!nFloats) return;
     var U = progC.U;
     if (U.u_vol) gl.uniform1f(U.u_vol, vol || 0);
+    if (U.u_body) { if (body) gl.uniform3f(U.u_body, P.body[0], P.body[1], P.body[2]); else gl.uniform3f(U.u_body, 0, 0, 0); }
+    if (body && !vol && U.u_ts) gl.uniform2f(U.u_ts, 1 / (tex._w || P.atlas), 1 / (tex._h || P.atlas));
     if (vol && U.u_ts) gl.uniform2f(U.u_ts, 1 / (tex._w || P.atlas), 1 / (tex._h || P.atlas));
     gl.bindTexture(gl.TEXTURE_2D, tex); gl.bindBuffer(gl.ARRAY_BUFFER, cardBuf);
     gl.bufferData(gl.ARRAY_BUFFER, CV.subarray(0, nFloats), gl.STREAM_DRAW);
@@ -1120,20 +1310,20 @@
       gr.cs.push(c);
     }
     for (i = 0; i < groups.length; i++) {
-      var o = 0, cs = groups[i].cs, vol = cs[0].vol ? P.vol : 0;
+      var o = 0, cs = groups[i].cs, vol = cs[0].vol ? P.vol : 0, body = groups[i].tex === atlasT;
       for (var k = 0; k < cs.length; k++) {
         var c = cs[k], th = c.thick || 0;
-        if (o > CV.length - 80 * (th + 1)) { drawCards(o, groups[i].tex, vol); o = 0; }
+        if (o > CV.length - 80 * (th + 1)) { drawCards(o, groups[i].tex, vol, body); o = 0; }
         for (var t = th; t >= 1; t--) o = cardVerts(CV, o, c, t * P.thickStep, P.thickK * (1 - 0.15 * (t - 1)));   // grosor: capas oscuras, de atrás hacia adelante
         o = cardVerts(CV, o, c, 0, 1);
       }
-      drawCards(o, groups[i].tex, vol);
+      drawCards(o, groups[i].tex, vol, body);
     }
   }
   function drawSolids(list) {
     for (var i = 0; i < list.length; i++) {
       var s = list[i], o = 0;
-      if (s.so.n * 13 > CV.length) continue;
+      if (s.so.n * 13 > CV.length) CV = new Float32Array(Math.ceil(s.so.n * 13 * 1.25));   // un tráiler largo puede pasar el búfer
       o = solidVerts(CV, 0, s.so, s.x, s.y, s.a === undefined ? 1 : s.a);
       drawCards(o, s.so.tex, 0);
     }
@@ -1235,6 +1425,8 @@
     // mundo → píxeles lógicos de #stage (para lo que se posiciona en el DOM, como los textos flotantes)
     toView: function (x, y, z) { var q = project(x, y, z || 0); return { x: q.x, y: q.y }; },
     pick: pick, rebuild: function () { built = null; },
+    // render.js, al hornear el suelo: ¿este prop es un sólido en 3D? (su sombra horneada no va al suelo de la 3D)
+    solidProp: function (pr, s) { try { return !!solidSpec(pr, s || (ACH.render.iso && ACH.render.iso.propSpr(pr))); } catch (e) { return false; } },
     stats: function () { return { on: active(), want: want(), failed: failed, yaw: +C.yaw.toFixed(1), zoom: +C.zoom.toFixed(2), boxes: BOX.length, cards: stats.cards, solids: stats.solids, pdir: C.pdir, pturn: +(C.pturn || 0).toFixed(2), slashes: slashes.length, slots: stats.slots, faded: stats.faded, draws: stats.draws, frames: stats.frames, ms: +stats.ms.toFixed(2), canvas: cv ? [cv.width, cv.height] : null }; }
   };
   function toggle() { set(!want()); return want(); }
