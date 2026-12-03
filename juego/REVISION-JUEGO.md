@@ -152,6 +152,29 @@ pantalla de personaje, la muralla de teclas, morir sin entender por qué y un cr
 - **El peso se siente** (`equipo.js` → `WEAPONS[id].peso`): al conectar, la comba congela 0,13 s, sacude la cámara 5 px y
   levanta polvo; el fierro congela 0,09 s y sacude 3 px. El machete y el palo se quedan livianos (0,07 s, lo de siempre).
 
+## Iteración 8: dificultad medible y a la vista
+- **El laboratorio ya no tira dados con el reloj** (`combat-lab.js`): para el bucle de cuadros y avanza la simulación a paso
+  fijo (`ACH.game.step`, 1/60 s), sin el guion del nivel (la mancha nocturna de la Gambetta cada 45 s, los gallinazos y las
+  carretillas). Con la misma semilla, la misma pelea. La variación de la iteración 5 venía de ahí: la mancha nocturna caía
+  o no según cuánto tiempo llevaba corriendo el laboratorio.
+- **`--seeds=N`**: cada escenario con N semillas, con promedio, mínimo, máximo, muertes y peleas sin daño. Una pelea es una
+  muestra, no un veredicto. Con 8 semillas:
+
+| escenario (8 semillas) | daño promedio | mín–máx | muertes | sin daño |
+|---|---|---|---|---|
+| `mash-macizos-4` (pegar a ciegas a 4 macizos) | 22,8 | 0–39 | 0 | 2 de 8 |
+| `reader-macizos-4` (leer el «!») | **0** | 0–0 | 0 | 8 de 8 |
+| `fight-mob-8` (8 caminantes, sin macizos) | 1,6 | 0–13 | 0 | 7 de 8 |
+| `fight-mob-8-mix` (con macizos, calor 0,5) | 19,5 | 0–52 | 0 | 3 de 8 |
+| `bravazo-night-fight-6` (pegar a ciegas) | 80,5 | 32–100 | 1 | 0 de 8 |
+| `bravazo-night-reader-6` (leer el «!») | **6** | 0–32 | 0 | 6 de 8 |
+| `bravazo-night-reader-3m` (3 macizos de noche) | 0 | 0–0 | 0 | 8 de 8 |
+
+  Conclusión: leer el «!» casi siempre sale gratis; pegar a ciegas cuesta, y de noche en Bravazo cuesta mucho. La brecha es
+  la que buscábamos. Pegar a ciegas a los macizos todavía sale gratis 1 de cada 4 veces.
+- **El calor se ve** (`hud.js` → `syncCalor`, `game.css`): una barrita con llama debajo de los FANS. Se llena con el calor del
+  nivel: amarilla, naranja desde la mitad y roja, latiendo, al llenarse. En Papaya no sale.
+
 ## Cómo se verificó
 - `for s in build*.sh; do sh "$s"; done` → `node tools/smoke-test.js` (las 14 cargas sin errores de JS) →
   `node tools/i18n-check.js` (0 sin traducir: todos los textos nuevos están en `en.js` / `ja.js`).

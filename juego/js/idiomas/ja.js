@@ -427,6 +427,8 @@
     'EN TU CUARTO: CUENTA LO DE TU MOCHILA Y LO DE TUS BAÚLES.': "部屋では：リュックとトランクの中身を数える。",
     'CUENTA LO DE TU MOCHILA. LAS DE LA MESA TAMBIÉN CUENTAN TUS BAÚLES.': "リュックの中身を数える。作業台のレシピはトランクも数える。",
     'DEL RECETARIO → MOCHILA': "レシピ帳 → リュック",
-    'ENTER para armarlo.': "ENTERで作る。"
+    'ENTER para armarlo.': "ENTERで作る。",
+    /* ---- v0.19 (REVISION-JUEGO.md) ---- */
+    'CALOR DE LA MANCHA': "群れの熱"
   });
 })();

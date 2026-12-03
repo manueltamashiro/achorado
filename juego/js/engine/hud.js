@@ -90,6 +90,25 @@
   function setIntroLine(text) { if (el.introText) el.introText.textContent = text; }
 
   var noAirTO = 0;
+  /* v0.19 it. 8 (REVISION-JUEGO.md): el CALOR del nivel (ACH.dif.calor) junto a los fans: una barrita con llama que se llena a medida
+     que la mancha crece (amarilla, naranja a la mitad, roja y latiendo al llenarse). En Papaya no sale (rampa 0). */
+  var calEl = null;
+  function syncCalor(G) {
+    var D = ACH.dif; if (!D || typeof D.calor !== 'function' || !el.fans) return;
+    if (!calEl) {
+      var host = el.fans.parentNode; if (!host) return;
+      calEl = document.createElement('span'); calEl.className = 'calor'; calEl.title = 'CALOR DE LA MANCHA';
+      calEl.innerHTML = '<i></i>'; host.appendChild(calEl);
+    }
+    var r = 1; try { r = typeof D.rampa === 'function' ? +D.rampa() : 1; } catch (e) { r = 1; }
+    var c = 0; try { c = +D.calor(G) || 0; } catch (e) { c = 0; }
+    var q = r > 0 ? Math.round(c * 20) : -1;
+    if (last.calor === q) return; last.calor = q;
+    calEl.classList.toggle('hide', q < 0);
+    if (q < 0) return;
+    calEl.firstChild.style.width = (q * 5) + '%';
+    calEl.classList.toggle('mid', q >= 10 && q < 20); calEl.classList.toggle('full', q >= 20);
+  }
   function update(G) {
     var p = G.player, C = ACH.ent.CFG;
     var hp = Math.round(p.hp / C.hpMax * 100), st = Math.round(p.stamina / C.staminaMax * 100);
@@ -104,6 +123,7 @@
     }
     if (last.exh !== !!p.exhausted) { last.exh = !!p.exhausted; el.st.parentNode.classList.toggle('exh', last.exh); }
     if (last.fans !== G.fans) { el.fans.textContent = G.fans; last.fans = G.fans; }
+    syncCalor(G);
     syncGuitar(p);
     if (ACH.hab && ACH.hab.syncHud) { try { ACH.hab.syncHud(G, el.hud); } catch (eH) { if (!update.habErr) { update.habErr = 1; console.warn('[ACHORADO] hab.syncHud', eH); } } }   // v0.11: NV, XP, SABOR y melodías
     if (ACH.inv && ACH.inv.sync) ACH.inv.sync(G);   // v0.6: barra rápida, sencillos y texto flotante del botín

@@ -62,6 +62,18 @@ body[data-state="title"] #fsBtn, body[data-state="paused"] #fsBtn { opacity: .9;
 .titina[data-t="activa"] b { color: var(--pink); }
 .fans { font-family: var(--display); font-size: calc(var(--u) * 6); color: var(--yellow); line-height: 1; white-space: nowrap; }
 .fans b { font-weight: 400; color: #f2f2f2; }
+/* v0.19 it. 8: el calor del nivel (hud.js → syncCalor) */
+.fans { position: relative; }
+.fans .calor { position: absolute; left: calc(var(--u) * 5); right: 0; bottom: calc(var(--u) * -5); height: calc(var(--u) * 2.5);
+  background: #2a2630; border: calc(var(--u) * .5) solid #131015; }
+.fans .calor::before { content: ''; position: absolute; left: calc(var(--u) * -5); top: calc(var(--u) * -1.5); width: calc(var(--u) * 3); height: calc(var(--u) * 4);
+  background: #ff8a30; clip-path: polygon(50% 0, 100% 60%, 75% 100%, 25% 100%, 0 60%); }
+.fans .calor i { display: block; height: 100%; width: 0; background: #ffe500; }
+.fans .calor.mid i { background: #ff8a30; }
+.fans .calor.full i { background: #ff3b3b; animation: calorLate .6s steps(2) infinite; }
+.fans .calor.full::before { background: #ff3b3b; }
+.fans .calor.hide { display: none; }
+@keyframes calorLate { 50% { filter: brightness(1.5); } }
 
 #hint {
   position: absolute; left: 50%; bottom: calc(var(--u) * 4); transform: translateX(-50%); display: none;
