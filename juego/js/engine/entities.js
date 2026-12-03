@@ -303,7 +303,7 @@
           if (Math.abs(a) > arcW / 2) continue;
         }
         var nx = d > 0.01 ? dx / d : v[0], ny = d > 0.01 ? dy / d : v[1];
-        var killed = hitZombie(G, z, nx, ny, { dmg: w.dmg, knock: w.knock, src: kind === 'punch' ? 'fist' : kind });
+        var killed = hitZombie(G, z, nx, ny, { dmg: w.dmg, knock: w.knock, src: kind === 'punch' ? 'fist' : kind, guard: !!w.guard });
         if (killed === undefined) { blocked++; continue; }   // la carretilla protegió (zvar): rebote sin daño
         if (kind === 'guitar') habCall('onHit', G, z);   // v0.11: sabor por guitarrazo que conecta
         ACH.fx.hit(G, z, nx, ny, killed, hits === 0);
@@ -374,8 +374,12 @@
     // v0.18: contragolpe. Le pegas mientras amaga, se agacha para embestir o acaba de morder aire: más daño y lo aturde más
     // v0.19 (REVISION-JUEGO.md, it. 3): el macizo amaga «blindado»: pegarle mientras amaga no lo corta ni es contragolpe (¡AGUANTA!).
     // Se le gana esquivando la mordida y pegándole cuando muerde aire (ahí sí: ¡CONTRA! y aturdido de verdad).
-    var armored = !!(z.macizo && z.tell > 0);
-    var counter = !armored && (!opts || !opts.noCounter) ? (z.tell > 0 || z.lungeTell > 0 || z.whiffT > 0 || z.xTell > 0) : false;   // v0.19: xTell = amago de los niveles (Costa Verde, Barranco)
+    // v0.19 it. 9 (REVISION-JUEGO.md): un arma con guard (la comba) ROMPE el amago blindado del macizo: le corta la mordida y lo
+    // aturde del todo, pero no cuenta como ¡CONTRA! (eso sigue siendo esquivar y castigar el aire).
+    var guardBreak = !!(z.macizo && z.tell > 0 && opts && opts.guard);
+    var armored = !!(z.macizo && z.tell > 0) && !guardBreak;
+    var counter = !armored && !guardBreak && (!opts || !opts.noCounter) ? (z.tell > 0 || z.lungeTell > 0 || z.whiffT > 0 || z.xTell > 0) : false;   // v0.19: xTell = amago de los niveles (Costa Verde, Barranco)
+    if (guardBreak && ACH.fx && ACH.fx.text) { ACH.fx.text(z.x, z.y - 34, '¡GUARDIA ROTA!', '#ff8a30'); sfx('prop.hit.metal', { x: z.x, y: z.y }); }
     if (armored && ACH.fx && ACH.fx.text && !(z.agT > (G.clock || 0))) { z.agT = (G.clock || 0) + 0.5; ACH.fx.text(z.x, z.y - 34, '¡AGUANTA!', '#f2c21a'); sfx('prop.hit.metal', { x: z.x, y: z.y });
       try { if (ACH.tuto && ACH.tuto.vez) ACH.tuto.vez('macizo', 'El del casco aguanta: esquiva su mordida y pégale cuando muerda aire', 'KeyY'); } catch (eT) { /* sin tutorial */ } }
     if (counter) {
@@ -401,7 +405,7 @@
       if (ACH.inv && ACH.inv.dropFor) { try { ACH.inv.dropFor(z); } catch (e) { console.warn('[ACHORADO] inv.dropFor', e); } }
       habCall('onKill', G, z, (opts && opts.src) || (opts && opts.from ? 'stone' : 'guitar'));   // v0.11: XP y sabor
     } else {
-      if (!armored) { z.state = 'golpeado'; z.stunT = (counter ? CFG.counterStun : CFG.zStun) * (z.macizo && !counter ? CFG.macizoStun : 1); }   // v0.19: al macizo solo el ¡CONTRA! lo aturde bien; amagando ni se inmuta
+      if (!armored) { z.state = 'golpeado'; z.stunT = (counter ? CFG.counterStun : CFG.zStun) * (z.macizo && !counter && !guardBreak ? CFG.macizoStun : 1); }   // v0.19: al macizo solo el ¡CONTRA! lo aturde bien; amagando ni se inmuta
     }
     return dead;
   }

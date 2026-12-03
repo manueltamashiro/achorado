@@ -429,6 +429,11 @@
     'DEL RECETARIO → MOCHILA': "レシピ帳 → リュック",
     'ENTER para armarlo.': "ENTERで作る。",
     /* ---- v0.19 (REVISION-JUEGO.md) ---- */
-    'CALOR DE LA MANCHA': "群れの熱"
+    'CALOR DE LA MANCHA': "群れの熱",
+    /* ---- v0.19 (REVISION-JUEGO.md) ---- */
+    '¡GUARDIA ROTA!': "ガードブレイク！",
+    'La comba del maestro de obra. Lenta, pesada y manda a volar a todos. Rompe la guardia del macizo.': "現場監督の大ハンマー。遅くて重いが、全員ふっ飛ばす。ヘルメットの奴のガードを砕く。",
+    'rompe cascos': "ヘルメット砕き",
+    'Daño {a} · alcance {b} · {c} golpes · rompe cascos': "攻撃 {a} · 間合い {b} · {c}回 · ヘルメット砕き"
   });
 })();

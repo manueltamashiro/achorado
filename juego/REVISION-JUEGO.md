@@ -175,6 +175,27 @@ pantalla de personaje, la muralla de teclas, morir sin entender por qué y un cr
 - **El calor se ve** (`hud.js` → `syncCalor`, `game.css`): una barrita con llama debajo de los FANS. Se llena con el calor del
   nivel: amarilla, naranja desde la mitad y roja, latiendo, al llenarse. En Papaya no sale.
 
+## Iteración 9: el arma en la mano y la comba con oficio
+- **El arma se lleva en la mano** (`armas.js` → `drawHoldArt`): sin pegar, el palo, el machete, el fierro o la comba ya no
+  flotan al lado de Alexander: van en su mano, apoyados al hombro, en las 4 direcciones (de espaldas, detrás de él), y suben y
+  bajan con el paso.
+- **La comba rompe la guardia** (`entities.js` → `opts.guard`, `equipo.js`): un comabazo que llega mientras el macizo amaga le
+  corta la mordida y lo aturde del todo («¡GUARDIA ROTA!»). No cuenta como ¡CONTRA!: eso sigue siendo esquivar y castigar el
+  aire. La mesa lo dice («rompe cascos») y la descripción también. Así cada arma tiene su lugar contra el macizo:
+
+| escenario (8 semillas) | daño promedio | sin daño | tiempo |
+|---|---|---|---|
+| guitarra a ciegas (`mash-macizos-4`) | 21–28 | 1–3 de 8 | 5,3 s |
+| comba a ciegas (`comba-macizos-4`) | 31 | 0 de 8 | 5,2 s |
+| machete a ciegas (`machete-macizos-4`) | 6,5 | 4 de 8 | 3,0 s |
+| comba a tiempo, sobre el «!» (`breaker-comba-macizos-4`, bot nuevo) | **0** | 8 de 8 | **8,1 s** |
+| esquivar y castigar (`reader-macizos-4`) | **0** | 8 de 8 | 15,5 s |
+
+  La comba a ciegas es lo peor (lenta: te muerden en la vuelta); soltada sobre el «!» limpia a los 4 sin daño y en la mitad
+  de tiempo que esquivando. El machete los vuelve fáciles hasta pegando a ciegas: es el premio de armarlo (y se gasta).
+- **combat-lab**: `weapon` por escenario (pelea con un arma de la correa) y el bot `breaker`. Ojo: aun a paso fijo, lo que
+  dejó el escenario anterior mueve un poco los números (el macizo a ciegas dio 21, 23 y 28 de promedio en tres corridas).
+
 ## Cómo se verificó
 - `for s in build*.sh; do sh "$s"; done` → `node tools/smoke-test.js` (las 14 cargas sin errores de JS) →
   `node tools/i18n-check.js` (0 sin traducir: todos los textos nuevos están en `en.js` / `ja.js`).

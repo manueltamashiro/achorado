@@ -941,6 +941,21 @@
     g.drawImage(s, -s.ax, -s.ay);
     g.restore();
   }
+  // v0.19 it. 9 (REVISION-JUEGO.md): sin pegar, el arma de la correa va en la mano y apoyada al hombro (antes flotaba al lado).
+  // Mano a la altura de la cadera del lado que mira; el arma se inclina hacia atrás; al caminar sube y baja con el paso.
+  var HOLD = { right: [5, -10, -Math.PI / 2 - 0.45], left: [-5, -10, -Math.PI / 2 + 0.45], down: [7, -9, -Math.PI / 2 + 0.35], up: [-6, -10, -Math.PI / 2 - 0.35] };
+  function holdArtOn(L) {
+    var G = ACH.G, p = G && G.player;
+    return !!(L.state === 'held' && L.def.swingArt && p && p.held && p.held.L === L && !(p.atkT >= 0) && p.hp > 0) && p;
+  }
+  function drawHoldArt(g, L, p, s, cx, cy) {
+    var h = HOLD[p.dir] || HOLD.right, bob = p.moving && (Math.floor(p.animT) & 1) ? 1 : 0;
+    g.save();
+    g.translate(Math.round(p.x + h[0] - cx), Math.round(p.y + h[1] + bob - (p.z || 0) - cy));
+    g.rotate(h[2] + Math.PI / 4);
+    g.drawImage(s, -s.ax, -s.ay);
+    g.restore();
+  }
   function drawOne(g, L, cx, cy) {
     if (L.def.flySpr && L.thrown && L.z > 0) {   // v0.9: la tele girando en el aire (fx.teleVuelo[4])
       var FS = ACH.sprites && ACH.sprites.fx && ACH.sprites.fx[L.def.flySpr], fc = Array.isArray(FS) ? FS[Math.floor(L.t * 12) % FS.length] : null;
@@ -948,6 +963,7 @@
     }
     var s = curSprite(L); if (!s) return;
     var sp = swingArtOn(L); if (sp) { drawSwingArt(g, L, sp, s, cx, cy); return; }
+    var hp = holdArtOn(L); if (hp) { drawHoldArt(g, L, hp, s, cx, cy); return; }
     if (!heldPlaceholderVisible(L)) return;
     var lift = liftOf(L);
     if ((L.state === 'broken' || L.state === 'wrecked') && s.placeholder) g.globalAlpha = 0.7;

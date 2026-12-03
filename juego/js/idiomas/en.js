@@ -428,6 +428,11 @@
     'DEL RECETARIO → MOCHILA': "RECIPE BOOK → BACKPACK",
     'ENTER para armarlo.': "ENTER to craft it.",
     /* ---- v0.19 (REVISION-JUEGO.md) ---- */
-    'CALOR DE LA MANCHA': "MOB HEAT"
+    'CALOR DE LA MANCHA': "MOB HEAT",
+    /* ---- v0.19 (REVISION-JUEGO.md) ---- */
+    '¡GUARDIA ROTA!': "GUARD BROKEN!",
+    'La comba del maestro de obra. Lenta, pesada y manda a volar a todos. Rompe la guardia del macizo.': "The foreman's sledgehammer. Slow, heavy, and sends everyone flying. Breaks the hard-hat's guard.",
+    'rompe cascos': "breaks hard hats",
+    'Daño {a} · alcance {b} · {c} golpes · rompe cascos': "Damage {a} · reach {b} · {c} hits · breaks hard hats"
   });
 })();

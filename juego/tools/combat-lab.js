@@ -42,6 +42,7 @@ function scenario(opts) {
     for (var tries = 0; tries < 60 && W.collideCircle && W.collideCircle(sx, sy, 70); tries++) sx += 16;
     p.x = sx; p.y = sy; p.hp = 100; p.stamina = 100; p.exhausted = false; p.atkT = -1; p.atkCD = 0; p.dir = 'right';
     p.guitar.dur = p.guitar.max; p.held = null; p.invisT = 0; p.mercyT = 0;
+    if (opts.weapon && ACH.armas && ACH.armas.equip) ACH.armas.equip(opts.weapon, 999);   // it. 9: pelear con un arma de la correa
     G.zombies.length = 0;
     G.qCD = 99;
     var zs = [];
@@ -66,6 +67,7 @@ function scenario(opts) {
       dmgEv.forEach(function (a) { var s = 0; dmgEv.forEach(function (b) { if (b.t >= a.t && b.t < a.t + 0.3) s += b.d; }); if (s > burst) burst = s; });
       var tot = dmgEv.reduce(function (s, a) { return s + a.d; }, 0);
       var dead = G.deaths > deaths0;
+      if (opts.weapon && p.held && ACH.armas.stow) { try { ACH.armas.stow(); } catch (e) { /* nada */ } } if (opts.weapon) p.held = null;
       if (G.state === 'dead') ACH.debug.start(); p.hp = 100; G.deaths = deaths0;
       try { if (opts.night && ACH.noche) ACH.noche.force(false); ACH.dif.set('achorado'); if (origCalor) ACH.dif.calor = origCalor; } catch (e) { /* nada */ }
       resolve({ name: opts.name, time: +t.toFixed(2), died: dead, dmg: Math.round(tot), hitsTaken: dmgEv.length, burst03: Math.round(burst),
@@ -108,9 +110,11 @@ function scenario(opts) {
           // a human on a keyboard: tap the dominant direction to turn toward the closest zombie
           p.dir = E.dirFromVec(dx, dy);
         }
-        if (opts.bot === 'reader') {   // v0.19: steps out of a sturdy zombie's wind-up and punishes the whiff (or hits non-sturdy ones normally)
+        if (opts.bot === 'reader' || opts.bot === 'breaker') {   // v0.19: steps out of a sturdy zombie's wind-up and punishes the whiff (or hits non-sturdy ones normally)
           var danger = null, tgt = null;
           live.forEach(function (z) { var d2 = Math.hypot(z.x - p.x, z.y - p.y); if (z.macizo && z.tell > 0 && d2 < 30) danger = z; if (d2 <= 26 && (z.whiffT > 0 || (!z.macizo && !(z.tell > 0.25)) || (z.macizo && !(z.tell > 0) && z.state === 'golpeado'))) tgt = z; });
+          // it. 9: breaker = con la comba, en vez de apartarse, la suelta apenas sale el «!» (rompe la guardia si el golpe llega antes de la mordida)
+          if (opts.bot === 'breaker' && danger && danger.tell > 0.2 && Math.hypot(danger.x - p.x, danger.y - p.y) <= 24 && p.atkT < 0 && !(p.atkCD > 0) && p.stamina > 16) { tgt = danger; danger = null; }
           if (danger) {
             var ex = p.x - danger.x, ey = p.y - danger.y;
             if (ex < -1) I.press('KeyA'); else if (ex > 1) I.press('KeyD');
@@ -170,6 +174,9 @@ const SCEN = [
   { name: 'dodge-bot-mob-4', bot: 'dodge', aware: true, maxT: 25, seed: 13, spawn: [0, 1.57, 3.14, 4.71].map(a => ({ ang: a, r: 60 })) },
   // v0.19 (REVISION-JUEGO.md, it. 3): the sturdy «macizo» walker punishes blind mashing and pays the player who reads the «!»
   { name: 'mash-macizos-4', bot: 'fight', aware: true, maxT: 30, seed: 31, spawn: [0, 1.57, 3.14, 4.71].map(a => ({ ang: a, r: 60, macizo: true })) },
+  { name: 'comba-macizos-4', bot: 'fight', weapon: 'comba', aware: true, maxT: 30, seed: 31, spawn: [0, 1.57, 3.14, 4.71].map(a => ({ ang: a, r: 60, macizo: true })) },
+  { name: 'machete-macizos-4', bot: 'fight', weapon: 'machete', aware: true, maxT: 30, seed: 31, spawn: [0, 1.57, 3.14, 4.71].map(a => ({ ang: a, r: 60, macizo: true })) },
+  { name: 'breaker-comba-macizos-4', bot: 'breaker', weapon: 'comba', aware: true, maxT: 30, seed: 31, spawn: [0, 1.57, 3.14, 4.71].map(a => ({ ang: a, r: 60, macizo: true })) },
   { name: 'reader-macizos-4', bot: 'reader', aware: true, maxT: 30, seed: 31, spawn: [0, 1.57, 3.14, 4.71].map(a => ({ ang: a, r: 60, macizo: true })) },
   { name: 'fight-mob-8-mix', bot: 'fight', aware: true, mix: true, calor: 0.5, maxT: 30, seed: 21, spawn: [0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4, 2.8].map(a => ({ ang: a, r: 90 })) },
   // v0.19 it. 5: lo más duro del juego (BRAVAZO de noche): ¿leer el «!» todavía alcanza?

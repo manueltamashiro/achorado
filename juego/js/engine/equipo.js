@@ -37,9 +37,9 @@
       peso: { stop: 0.09, shake: 3, shakeT: 0.14 },
       desc: 'Fierro de construcción con cinta en el mango. Llega lejos: pega antes de que te agarren.' },
     comba: { name: 'COMBA', short: 'COMBA', spr: 'eq_comba', lift: 6, txt: ['¡BUUM!', '¡BUUM!', '¡CATAPLÚN!'],
-      hold: { dmg: 3, range: 24, arc: 140, knock: 120, cd: 0.80, cost: 16, noise: 140, dur: 0.42, frame: 0.16, hits: 35 },
+      hold: { dmg: 3, range: 24, arc: 140, knock: 120, cd: 0.80, cost: 16, noise: 140, dur: 0.42, frame: 0.16, hits: 35, guard: true },   // it. 9: rompe el amago del macizo
       peso: { stop: 0.13, shake: 5, shakeT: 0.22, dust: 6 },
-      desc: 'La comba del maestro de obra. Lenta, pesada y manda a volar a todos.' }
+      desc: 'La comba del maestro de obra. Lenta, pesada y manda a volar a todos. Rompe la guardia del macizo.' }
   };
   var SLOTS = ['cabeza', 'cuerpo', 'piernas'], SLOT_NAME = { cabeza: 'CABEZA', cuerpo: 'CUERPO', piernas: 'PIERNAS' };
   var ARMOR = {
@@ -695,7 +695,7 @@
   var TAG = { arma: 'ARMA → CORREA', armadura: 'ARMADURA → MOCHILA', mueble: 'MUEBLE → CUARTO', objeto: 'HERRAMIENTA → MOCHILA', calle: 'DEL RECETARIO → MOCHILA' };
   function statsOf(r) {
     var id = r.out.id, w = WEAPONS[id], a = ARMOR[id], dm = (ACH.cfg && ACH.cfg.durMul) || 1;
-    if (w) { var h = w.hold; return 'Daño ' + fmt(h.dmg) + ' · alcance ' + h.range + ' · ' + Math.round(h.hits * dm) + ' golpes'; }
+    if (w) { var h = w.hold; if (h.guard) return 'Daño ' + fmt(h.dmg) + ' · alcance ' + h.range + ' · ' + Math.round(h.hits * dm) + ' golpes · rompe cascos'; return 'Daño ' + fmt(h.dmg) + ' · alcance ' + h.range + ' · ' + Math.round(h.hits * dm) + ' golpes'; }
     if (a) return SLOT_NAME[a.slot] + ' · −' + Math.round(a.def * 100) + ' % daño · aguanta ' + a.dur + ' golpes' + (a.dash ? ' · quite más barato' : '') + (a.spd ? ' · pesa' : '');
     return r.desc || '';
   }
