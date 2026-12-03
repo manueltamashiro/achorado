@@ -12,7 +12,8 @@
  *   · luz = el mismo mapa de luz de render.js (ambiente del día y de la noche, postes de sodio, alarmas, fuego, linterna)
  *     horneado en coordenadas de mundo; niebla de distancia «panza de burro»; cielo con el cerro al este y el puerto al oeste.
  * Control: W/S adelante-atrás, A/D de costado, ←/→ (o el mouse, con el puntero capturado) para girar, ↑/↓ también avanzan.
- *   Clic izquierdo = guitarrazo (además de ESPACIO), clic derecho = quite (como siempre), clic del medio = resortera / molotov
+ *   Clic izquierdo = guitarrazo (además de ESPACIO), clic derecho = resortera / molotov (mantener para tensar, soltar para tirar),
+ *   clic del medio (o Y) = quite
  *   apuntando a la mira. J alterna la vista. En el celu: el joystick avanza con el eje vertical y gira con el horizontal.
  * Se activa con J, con Pausa ▸ Opciones ▸ VISTA, o con ?vista=1p en la URL (?vista=0 la apaga). Se guarda en
  * localStorage['achorado.vista.v1'] ('1p' | 'arriba'). En el Cerro y en las otras páginas no hace nada (vista de arriba).
@@ -131,7 +132,7 @@
 
   /* ---------------- Franja de controles (#hint) ---------------- */
   var hintOrig = null;
-  var HINT_1P = 'WASD moverse · MOUSE / ← → girar · CLIC guitarrazo · CLIC DER. quite · CLIC MEDIO resortera · SHIFT correr · C saltar · Q Titina · E agarrar · J vista de arriba';
+  var HINT_1P = 'WASD moverse · MOUSE / ← → girar · CLIC guitarrazo · CLIC DER. resortera (mantén y suelta) · Y / CLIC MEDIO quite · SHIFT correr · C saltar · Q Titina · E agarrar · J vista de arriba';
   function syncHint() {
     var h = document.getElementById('hint'); if (!h) return;
     if (active()) {
@@ -184,15 +185,18 @@
     }
     var I = ACH.input; if (!I) return;
     if (e.button === 0) { I.press('Space'); e.stopImmediatePropagation(); e.preventDefault(); }
-    else if (e.button === 1) { aimNow(); I.mousePress(); e.stopImmediatePropagation(); e.preventDefault(); }
-    // botón 2 (quite) sigue a equipo.js
+    else if (e.button === 2) { aimNow(); I.mousePress(); e.stopImmediatePropagation(); e.preventDefault(); }   // resortera: mantener y soltar
+    else if (e.button === 1) {                                 // quite (en la vista de arriba es el clic derecho)
+      try { if (ACH.equipo && ACH.equipo.dash) ACH.equipo.dash(); } catch (x) { /* nada */ }
+      e.stopImmediatePropagation(); e.preventDefault();
+    }
   }, true);
   window.addEventListener('mouseup', function (e) {
     dragging = false;
     if (!active()) return;
     var I = ACH.input; if (!I) return;
     if (e.button === 0 && I.down('Space') && !spaceKey) { I.release('Space'); }
-    else if (e.button === 1) { aimNow(); I.mouseRelease(); e.stopImmediatePropagation(); }
+    else if (e.button === 2) { aimNow(); I.mouseRelease(); e.stopImmediatePropagation(); }
   }, true);
   window.addEventListener('mousemove', function (e) {
     if (!active()) return;
@@ -200,7 +204,8 @@
     if (dragging && lastMX !== null) { S.mdx += e.clientX - lastMX; S.mdy += e.clientY - lastMY; }
     lastMX = e.clientX; lastMY = e.clientY;
   }, true);
-  window.addEventListener('auxclick', function (e) { if (active() && e.button === 1) e.preventDefault(); }, true);
+  window.addEventListener('auxclick', function (e) { if (active() && (e.button === 1 || e.button === 2)) e.preventDefault(); }, true);
+  window.addEventListener('contextmenu', function (e) { if (active() && playingFree() && onWorld(e)) e.preventDefault(); }, true);
   // ESPACIO del teclado y el clic comparten la tecla 'Space': se recuerda quién la apretó para que soltar uno no suelte al otro
   window.addEventListener('keydown', function (e) { if (e.code === 'Space') spaceKey = true; }, true);
   window.addEventListener('keyup', function (e) { if (e.code === 'Space') spaceKey = false; }, true);
@@ -1578,6 +1583,14 @@
     ctx.fillRect(cx - 5, cy - 1, 4, 3); ctx.fillRect(cx + 2, cy - 1, 4, 3); ctx.fillRect(cx - 1, cy - 5, 3, 4); ctx.fillRect(cx - 1, cy + 2, 3, 4);
     ctx.fillStyle = col;
     ctx.fillRect(cx - 4, cy, 3, 1); ctx.fillRect(cx + 2, cy, 3, 1); ctx.fillRect(cx, cy - 4, 1, 3); ctx.fillRect(cx, cy + 2, 1, 3);
+    // resortera / molotov tensándose (clic derecho mantenido): barrita bajo la mira; llena = alcance máximo, amarilla
+    var sl = G.sling;
+    if (sl && sl.charging) {
+      var bw = 17, bx = cx - 8, by = cy + 8, c = Math.max(0, Math.min(1, sl.c || 0)), lit = !(sl.light > 0);
+      ctx.fillStyle = 'rgba(19,16,21,0.75)'; ctx.fillRect(bx - 1, by - 1, bw + 2, 4);
+      ctx.fillStyle = !lit ? '#ff8a2e' : c >= 1 ? '#ffe500' : '#ff2e88';
+      ctx.fillRect(bx, by, Math.round(bw * (lit ? c : 1)), 2);
+    }
   }
   // «E agarrar skate» bajo la mira: la tecla en su casilla amarilla y el resto con la letra del HUD, a la resolución del raycaster
   // (12 px lógicos ≈ 27 px reales a 2,25×). Se traduce entero antes de partirlo (idioma.js traduce el fillText solo si está completo).

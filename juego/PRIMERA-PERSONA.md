@@ -27,8 +27,8 @@ María, San Felipe, Pueblo Libre y Loreto (todas esas páginas cargan `primera.j
 | ← · → o el mouse | girar (el mouse se captura con el primer clic; ESC lo suelta y abre la pausa) |
 | mouse arriba / abajo | mirar arriba / abajo (también acerca o aleja el punto apuntado) |
 | clic izquierdo · ESPACIO | guitarrazo, hacia la mira |
-| clic derecho | quite (igual que siempre, `equipo.js`) |
-| clic del medio | resortera / molotov, apuntando a la mira |
+| clic derecho (mantener y soltar) | resortera / molotov, apuntando a la mira: mantener tensa (barrita bajo la mira; amarilla = alcance máximo), soltar tira. Mirar más abajo acerca el punto apuntado |
+| clic del medio · Y | quite (en la vista de arriba el quite es el clic derecho; aquí el clic derecho es la resortera) |
 | SHIFT, C, Q, E, F, R, U, O, I, 1-4, K, H, melodías | igual que siempre |
 | celu / mando | el joystick avanza con el eje vertical y gira con el horizontal |
 
