@@ -821,8 +821,9 @@
     g.drawImage(which === 'rail' ? foot.rail : foot.body, Math.round(FPX.x0 - cx), Math.round(FPX.y0 - foot.top - cy));
   }
   var FOOT_RAIL = { x: 0, y: 0, vol: false, draw: function (g, cx, cy) { drawFoot(g, cx, cy, 'rail'); } };
-  var BR_BODY = { x: 0, y: 0, vol: false, draw: function (g, cx, cy, G) { blitBridge(g, cx, cy, 'body', G); } };
-  var BR_RAIL = { x: 0, y: 0, vol: false, draw: function (g, cx, cy) { blitBridge(g, cx, cy, 'rail'); } };
+  // flat3d: en las vistas 3D (iso3d.js, primera.js) el puente es un tablero caminable visto desde arriba, no una tarjeta parada
+  var BR_BODY = { x: 0, y: 0, vol: false, flat3d: true, draw: function (g, cx, cy, G) { blitBridge(g, cx, cy, 'body', G); } };
+  var BR_RAIL = { x: 0, y: 0, vol: false, flat3d: true, draw: function (g, cx, cy) { blitBridge(g, cx, cy, 'rail'); } };
   function bridgeVisible(cx, cy) {
     var V = (ACH.render && ACH.render.VIEW) || { w: 480, h: 270 }, h = brg ? brg.h : 180, top = brg ? brg.top : 60;
     return !(DECKPX.x0 - cx > V.w || DECKPX.x1 - cx < 0 || DECKPX.y0 - top - cy > V.h || DECKPX.y0 - top + h - cy < 0);

@@ -1,4 +1,4 @@
-/* ACHORADO — js/engine/primera.js → ACH.primera: VISTA EN PRIMERA PERSONA (solo la Gambetta, nivel 1). Contrato: PRIMERA-PERSONA.md
+/* ACHORADO — js/engine/primera.js → ACH.primera: VISTA EN PRIMERA PERSONA (todos los niveles de calles). Contrato: PRIMERA-PERSONA.md
  *
  * SOLO PRESENTACIÓN Y CONTROL DE CÁMARA. La simulación es la de siempre (mismas posiciones, colisiones, zombis, golpes):
  * esto la dibuja desde los ojos de Alexander con un raycaster por software de profundidad por píxel, hecho con el MISMO arte:
@@ -77,8 +77,9 @@
   })();
 
   function G0() { return ACH.G || null; }
-  function mainPage() { return !(ACH.nivel && ACH.nivel.id); }
-  function levelOk() { var W = ACH.world; return !!(W && W.id === 'gambetta' && mainPage() && ACH.render && ACH.render.fp); }
+  // todos los niveles con mundo de calles (la Gambetta, el Cerro, Miraflores, la Costa Verde, Barranco, Jesús María, San Felipe, Pueblo Libre,
+  // Loreto): la misma forma de ACH.world (LOTS, grid, isSolidTile). La Vía Expresa (otro motor) y la cima (cine) no la tienen.
+  function levelOk() { var W = ACH.world; return !!(W && W.LOTS && W.grid && W.isSolidTile && W.T && ACH.render && ACH.render.fp); }
   // la vista 3D isométrica (iso3d.js, ISO3D.md) y esta no van juntas: si la 3D está prendida, manda ella
   function isoOn() { try { return !!(ACH.iso3d && ACH.iso3d.on && ACH.iso3d.on()); } catch (e) { return false; } }
   function active() { return S.on && levelOk() && !isoOn(); }
@@ -109,9 +110,9 @@
     if (quiet) { syncHint(); return S.on; }
     if (active() !== was) {
       if (active()) hud(touchOn() ? 'VISTA EN PRIMERA PERSONA · joystick: avanzar y girar' : 'VISTA EN PRIMERA PERSONA · clic: capturar el mouse · J: volver');
-      else if (b && !levelOk()) hud('La primera persona es solo para la Gambetta, causa.');
+      else if (b && !levelOk()) hud('Aquí no hay primera persona, causa.');
       else hud('VISTA DE ARRIBA');
-    } else if (b && !levelOk()) hud('La primera persona es solo para la Gambetta, causa.');
+    } else if (b && !levelOk()) hud('Aquí no hay primera persona, causa.');
     syncHint();
     return S.on;
   }
@@ -421,7 +422,10 @@
     if (!ground) return false;
     var t0 = now(), T = W.T, COLS = W.COLS, ROWS = W.ROWS;
     var b = { world: W, gen: ground, T: T, COLS: COLS, ROWS: ROWS, kind: new Int16Array(COLS * ROWS), walls: [], calK: -1 };
-    b.ground = epx2(texOf(ground, 0, 0, W.W, W.H, 4));
+    // el suelo ×2 (Scale2x) pesa 16 B por px de mundo: en los mapas grandes (Costa Verde, Barranco: > 4 M px) o en el celu con más de
+    // 1,6 M px va ×1 (el filtro de cerca lo suaviza igual)
+    var gpx = W.W * W.H, gBig = gpx > (touchOn() ? 1.6e6 : 4.2e6);
+    b.ground = texOf(ground, 0, 0, W.W, W.H, 4); if (!gBig) b.ground = epx2(b.ground);
     if (!b.ground) return false;
     var kind = b.kind, r, c;
     for (r = 0; r < ROWS; r++) for (c = 0; c < COLS; c++) kind[r * COLS + c] = W.isSolidTile(c, r) ? -2 : -1;
@@ -436,18 +440,20 @@
     // ---- barricadas al final de los jirones, calamina de la escalera, el resto ----
     var bar = { h: 34, x0: 0, x1: T, y0: 0, y1: T, front: -1, ftex: barricadeTex(), stex: null, wrap: true, lit: null };
     bar.stex = bar.ftex; var barK = b.walls.length; b.walls.push(bar);
-    var calC = calaminaCanvas(), calT = epx2(texOf(calC, 0, 0, calC.width, calC.height, 2));
-    var cal = { h: calT.wh, x0: 120 * T, x1: 124 * T, y0: 9 * T, y1: 11 * T, front: 1, ftex: calT, stex: shadeTex(calT, 0.8), wrap: false, lit: null };
-    b.calK = b.walls.length; b.walls.push(cal);
+    if (W.GB && W.GB.escalera) {   // solo la Gambetta: la calamina que tapa la escalera al cerro
+      var calC = calaminaCanvas(), calT = epx2(texOf(calC, 0, 0, calC.width, calC.height, 2));
+      var cal = { h: calT.wh, x0: 120 * T, x1: 124 * T, y0: 9 * T, y1: 11 * T, front: 1, ftex: calT, stex: shadeTex(calT, 0.8), wrap: false, lit: null };
+      b.calK = b.walls.length; b.walls.push(cal);
+    }
     var gen = { h: 48, x0: 0, x1: T, y0: 0, y1: T, front: -1, ftex: null, stex: null, wrap: true, lit: null };
     gen.ftex = b.walls[0] ? b.walls[0].stex : bar.ftex; gen.stex = gen.ftex; var genK = b.walls.length; b.walls.push(gen);
     for (r = 0; r < ROWS; r++) for (c = 0; c < COLS; c++) {
       var i = r * COLS + c, ch = W.grid[r][c];
-      if (ch === 'S' && W.GB && W.GB.escalera && r >= 9 && r <= 10 && c >= 120 && c <= 123) { kind[i] = b.calK; continue; }
+      if (ch === 'S' && b.calK >= 0 && r >= 9 && r <= 10 && c >= 120 && c <= 123) { kind[i] = b.calK; continue; }
       if (kind[i] !== -2) continue;
       kind[i] = ch === 'X' ? barK : genK;
     }
-    b.sky = buildSky();
+    SKYCFG = skyConfig(W, ground); b.sea = SKYCFG.sea; b.sky = buildSky();
     try { b.wires = buildWires(W, fpR, b); } catch (e) { b.wires = []; warnOnce('wires', e); }
     b.ms = Math.round(now() - t0);
     B = b;
@@ -609,6 +615,28 @@
   /* ---------------- Cielo: panza de burro, el cerro al este, grúas del puerto al oeste ---------------- */
   var PW = 2048, PH = 240, PHZ = 200;   // panorama: 360° en PW px; el horizonte en la fila PHZ
   function rnd(seed) { var s = seed | 0; return function () { s = s + 0x6D2B79F5 | 0; var t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  // Lo que se ve en el horizonte depende del nivel: las grúas del puerto solo en el Callao (Gambetta, Cerro); el mar hacia el borde del
+  // mapa que es agua (se mide en el suelo horneado: Barranco al oeste, la Costa Verde al sur…); el cerro con su cruz al este si ahí no hay mar.
+  var SKYCFG = { cranes: true, sea: [] };
+  function skyConfig(W, ground) {
+    var cfg = { cranes: W.id === 'gambetta' || W.id === 'cerro', sea: [] };
+    var d = null; try { d = ground.getContext('2d').getImageData(0, 0, W.W, W.H).data; } catch (e) { d = null; }
+    if (!d) return cfg;
+    var fr = [];
+    function wet(x, y) { var o = ((y | 0) * W.W + (x | 0)) * 4, r = d[o], g = d[o + 1], b = d[o + 2]; return (b > r + 22 && b >= g - 6) || (b > r + 15 && g > r + 20 && b > g - 14); }   // azul o verde azulado (el mar de la Costa Verde)
+    // [yaw del panorama (0 = este, +π/2 = sur), muestras a lo largo del borde (franja de 3 filas/columnas hacia adentro)]
+    [[0, function (t, k) { return [W.W - 8 - k * 16, t * (W.H - 1)]; }], [Math.PI / 2, function (t, k) { return [t * (W.W - 1), W.H - 8 - k * 16]; }],
+     [Math.PI, function (t, k) { return [8 + k * 16, t * (W.H - 1)]; }], [-Math.PI / 2, function (t, k) { return [t * (W.W - 1), 8 + k * 16]; }]].forEach(function (E) {
+      var n = 0, w = 0;
+      for (var i = 0; i < 64; i++) for (var k = 0; k < 3; k++) { var q = E[1](i / 63, k); n++; if (wet(q[0], q[1])) w++; }
+      fr.push([E[0], w / n]);
+    });
+    // el mar va hacia el borde más mojado (si al menos un 30 % es agua) y hacia los que son casi todo agua: la Costa Verde tiene el mar
+    // al sur aunque la franja toque los bordes este y oeste
+    fr.sort(function (a, c) { return c[1] - a[1]; });
+    fr.forEach(function (q, i) { if ((i === 0 && q[1] > 0.3) || q[1] >= 0.75) cfg.sea.push(q[0]); });
+    return cfg;
+  }
   function skyCanvas(night) {
     var c = mk(PW, PH, true), g = c.getContext('2d'), R = rnd(night ? 77 : 41), i, x, y;
     var top = night ? '#0c0c18' : '#8c8a98', mid = night ? '#191a2c' : '#a9a7b4', hor = night ? '#24243a' : '#b9b7c2';
@@ -623,8 +651,10 @@
     }
     // silueta lejana: la ciudad baja con tanques de agua y antenas (todo el horizonte)
     var far = night ? '#1d1d2e' : '#9a98a6', mid2 = night ? '#16162a' : '#8b8998';
+    function seaAt(xx) { for (var q = 0; q < SKYCFG.sea.length; q++) { var c = (SKYCFG.sea[q] / TAU) * PW, dd = Math.abs(((xx - c) % PW + PW * 1.5) % PW - PW / 2); if (dd < PW * 0.17) return true; } return false; }
     for (x = 0; x < PW;) {
       var bw = 10 + R() * 34, bh = 4 + R() * 14;
+      if (seaAt(x)) { x += bw; continue; }
       g.fillStyle = far; g.fillRect(x, PHZ - bh, bw, bh + 1);
       if (R() < 0.35) { g.fillRect(x + 3, PHZ - bh - 5, 5, 5); }
       if (R() < 0.15) { g.fillRect(x + bw / 2, PHZ - bh - 12, 1, 12); }
@@ -633,7 +663,7 @@
     }
     // el cerro al este (yaw 0 = este = x 0 del panorama; se dibuja centrado en 0 y repetido): ladera con casitas de colores
     var cx0 = 0, cw = 620;
-    [cx0, cx0 + PW].forEach(function (cx) {
+    (seaAt(0) ? [] : [cx0, cx0 + PW]).forEach(function (cx) {
       var HH = 96;
       function hillY(t) { return PHZ - Math.pow(Math.sin(t * Math.PI), 0.8) * HH * (0.86 + 0.14 * Math.sin(t * 9 + 1)); }
       var hg = g.createLinearGradient(0, PHZ - HH, 0, PHZ);
@@ -655,12 +685,21 @@
     // grúas del puerto al oeste (yaw π = x PW/2)
     var px0 = PW / 2;
     g.fillStyle = night ? '#1a1a2c' : '#8f8d9a';
-    for (i = -3; i <= 3; i++) {
+    for (i = -3; i <= (SKYCFG.cranes ? 3 : -4); i++) {
       var gx = px0 + i * 46 + (R() - 0.5) * 10, gh = 50 + R() * 26;
       g.fillRect(gx, PHZ - gh, 3, gh); g.fillRect(gx - 6, PHZ - gh, 30, 2); g.fillRect(gx + 20, PHZ - gh, 2, 14);
       g.fillRect(gx - 4, PHZ - gh * 0.45, 12, 2);
       if (night) { g.fillStyle = '#ff4a3a'; g.fillRect(gx + 1, PHZ - gh - 2, 1, 1); g.fillStyle = '#1a1a2c'; }
     }
+    // el mar: una franja plana gris azulada hasta el horizonte, con reflejos
+    SKYCFG.sea.forEach(function (yw) {
+      var c = (yw / TAU) * PW, w2 = PW * 0.19;
+      [c, c - PW, c + PW].forEach(function (cc) {
+        g.fillStyle = night ? '#141a2a' : '#8592a0'; g.fillRect(cc - w2, PHZ - 7, w2 * 2, 8);
+        g.fillStyle = night ? 'rgba(120,140,190,0.25)' : 'rgba(225,232,240,0.45)';
+        for (var q = 0; q < 70; q++) g.fillRect(cc - w2 + R() * w2 * 2, PHZ - 6 + R() * 6, 4 + R() * 14, 1);
+      });
+    });
     // la bruma pega el cielo con la niebla del piso
     var fg = g.createLinearGradient(0, PHZ - 50, 0, PHZ);
     fg.addColorStop(0, night ? 'rgba(20,20,34,0)' : 'rgba(150,148,160,0)'); fg.addColorStop(1, night ? 'rgba(20,20,34,0.85)' : 'rgba(150,148,160,0.85)');
@@ -1359,6 +1398,7 @@
       if (r && r.length) for (var j = 0; j < r.length; j++) {
         var o = r[j]; if (!o || typeof o.x !== 'number' || typeof o.y !== 'number' || typeof o.draw !== 'function') continue;
         if (o.a && o.a === G.player) continue;   // lo que va pegado a Alexander (mojado, quemándose) no se ve desde sus ojos
+        if (o.flat3d) continue;   // un tablero caminable visto desde arriba (el puente de Barranco): parado sería una pared que tapa todo
         if (!inFront(o.x, o.y, px, py, cosY, sinY, 480, 20)) continue;
         out.push({ x: o.x, y: o.y, draw: o.draw, below: 2 });
       }
@@ -1765,7 +1805,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
   window.addEventListener('load', function () { wrapInput(); wrapFx(); syncPostfx(); });
 
-  function stats() { return { on: S.on, active: active(), yaw: +(S.yaw / DEG).toFixed(1), pitch: +S.pitch.toFixed(1), q: STAT.q, ms: +STAT.ms.toFixed(2), msAvg: +STAT.msAvg.toFixed(2), bills: STAT.bills, scratch: STAT.scr, locked: isLocked(), buildMs: B ? B.ms : null, walls: B ? B.walls.length : 0, prof: STAT.prof ? JSON.parse(JSON.stringify(STAT.prof, function (k, v) { return typeof v === 'number' ? +v.toFixed(2) : v; })) : null }; }
+  function stats() { return { on: S.on, active: active(), yaw: +(S.yaw / DEG).toFixed(1), pitch: +S.pitch.toFixed(1), q: STAT.q, ms: +STAT.ms.toFixed(2), msAvg: +STAT.msAvg.toFixed(2), bills: STAT.bills, scratch: STAT.scr, locked: isLocked(), buildMs: B ? B.ms : null, walls: B ? B.walls.length : 0, sea: B && B.sea ? B.sea.map(function (y) { return Math.round(y / DEG); }) : [], cranes: SKYCFG.cranes, prof: STAT.prof ? JSON.parse(JSON.stringify(STAT.prof, function (k, v) { return typeof v === 'number' ? +v.toFixed(2) : v; })) : null }; }
   ACH.primera = { on: function () { return S.on; }, active: active, levelOk: levelOk, set: set, toggle: toggle, step: step, render: render, P: P, S: S, stats: stats,
     look: function (yawDeg, pitch) { var G = G0(); if (G && G.player) { S.lpx = G.player.x; S.lpy = G.player.y; } if (typeof yawDeg === 'number') S.yaw = yawDeg * DEG; if (typeof pitch === 'number') S.pitch = pitch; return stats(); } };
   ACH.primera._tex = function (c) { return sprCache ? sprCache.get(c) : null; };   // QA

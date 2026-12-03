@@ -10,6 +10,8 @@
     // Pausa ▸ Opciones ▸ VISTA (primera.js, PRIMERA-PERSONA.md): la fila está en pausa.js, que cargan todas las páginas
     'VISTA': 'VIEW', 'PRIMERA PERSONA': 'FIRST PERSON', 'DESDE ARRIBA': 'TOP-DOWN',
     'Desde los ojos de Alexander (solo la Gambetta). Tecla J.': "Through Alexander's eyes (Gambetta only). J key.",
+    'Desde los ojos de Alexander. Tecla J.': "Through Alexander's eyes. J key.",
+    'Aquí solo se ve desde arriba.': 'Only the top-down view works here.',
     'Solo en la Gambetta: en los otros niveles se ve desde arriba.': 'Gambetta only: the other levels stay top-down.',
     'PERSONAJE': 'CHARACTER', 'cómo se ve Alexander': 'how Alexander looks',   // PERSONAJE.md (título)
 
@@ -235,11 +237,14 @@
     'VISTA': 'VIEW',
     '3D (EXPERIMENTO)': '3D (EXPERIMENT)',
     '2D (SOLO EN LA GAMBETTA)': '2D (GAMBETTA ONLY)',
+    '2D (NO DISPONIBLE AQUÍ)': '2D (NOT AVAILABLE HERE)',
     'Cámara 3D como en los juegos de antes. Coma y punto giran; menos e igual acercan.': 'A 3D camera like the classics. Comma and period rotate; minus and equals zoom.',
     'Prueba la cámara 3D isométrica (también con F4).': 'Try the isometric 3D camera (also with F4).',
     'Prueba la cámara 3D isométrica (F4) o la primera persona (J).': 'Try the isometric 3D camera (F4) or first person (J).',
     'primera persona (solo la Gambetta)': 'first person (Gambetta only)',
     'vista 3D (solo la Gambetta)': '3D view (Gambetta only)',
+    'primera persona': 'first person',
+    'vista 3D': '3D view',
     'VISTA 3D (EXPERIMENTO) · , . girar · - = zoom': '3D VIEW (EXPERIMENT) · , . rotate · - = zoom',
     'VISTA 2D': '2D VIEW',
 

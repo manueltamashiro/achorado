@@ -70,7 +70,7 @@
   var CONTROLES = [   // v0.13: en el menú, ←/→ cambian la dificultad
     ['WASD / FLECHAS', 'moverse'], ['SHIFT', 'correr'], ['ESPACIO / CLIC', 'guitarrazo'], ['C', 'saltar'], ['Q', 'mandar a Titina'],
     ['E', 'agarrar · usar · hablar'], ['F', 'tirar (mantén F para tirar lejos)'], ['R', 'resortera / molotov'], ['1-4', 'objetos rápidos'],
-    ['I / TAB', 'mochila'], ['L', 'recetario'], ['H', 'mi cuarto (y volver)'], ['M', 'silencio'], ['J', 'primera persona (solo la Gambetta)'], ['F4', 'vista 3D (solo la Gambetta)'], ['ESC / P', 'pausa · este menú'], ['◀ / ▶ (pausa)', 'dificultad']];
+    ['I / TAB', 'mochila'], ['L', 'recetario'], ['H', 'mi cuarto (y volver)'], ['M', 'silencio'], ['J', 'primera persona'], ['F4', 'vista 3D'], ['ESC / P', 'pausa · este menú'], ['◀ / ▶ (pausa)', 'dificultad']];
 
   /* ---------------- DOM ---------------- */
   function el(tag, cls, parent, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; if (parent) parent.appendChild(e); return e; }
@@ -197,8 +197,8 @@
     // v0.16: idioma (idioma.js). Va después de PERSONAJES (índice 8). La etiqueta y el valor los traduce ACH.i18n en el DOM.
     var I18 = ACH.i18n;
     if (I18) optRow('IDIOMA', I18.nombre(), function () { I18.cycle(1); render(); }, function (d) { I18.cycle(d); render(); });
-    // VISTA (índice 9, después de IDIOMA): una sola fila para las vistas de la Gambetta, que no van juntas.
-    // 2D (la de siempre) → 3D (EXPERIMENTO) (iso3d.js, ISO3D.md) → PRIMERA PERSONA (primera.js, PRIMERA-PERSONA.md). Fuera de la Gambetta: 2D.
+    // VISTA (índice 9, después de IDIOMA): una sola fila para las vistas, que no van juntas. Todos los niveles con calles (no la Vía Expresa).
+    // 2D (la de siempre) → 3D (EXPERIMENTO) (iso3d.js, ISO3D.md) → PRIMERA PERSONA (primera.js, PRIMERA-PERSONA.md). Donde no hay mundo de calles: 2D.
     var I3 = ACH.iso3d, FP = ACH.primera, isoOk = !!(I3 && I3.available()), fpOk = !!(FP && FP.levelOk && FP.levelOk()), vIdx = rows.length;
     var vistas = ['2d'].concat(isoOk ? ['3d'] : [], fpOk ? ['1p'] : []), VNAME = { '2d': '2D', '3d': '3D (EXPERIMENTO)', '1p': 'PRIMERA PERSONA' };
     function vistaCur() { return FP && FP.active() ? '1p' : I3 && I3.on() ? '3d' : '2d'; }
@@ -208,7 +208,7 @@
       if (I3) { if (v === '3d') I3.set(true); else if (I3.want()) I3.set(false); }
     }
     function vistaStep(d) { var i = vistas.indexOf(vistaCur()); vistaSet(vistas[((i < 0 ? 0 : i) + (d < 0 ? -1 : 1) + vistas.length) % vistas.length]); render(); }
-    if (I3 || FP) optRow('VISTA', vistas.length < 2 ? '2D (SOLO EN LA GAMBETTA)' : VNAME[vistaCur()], function () { vistaStep(1); }, function (d) { vistaStep(d); });
+    if (I3 || FP) optRow('VISTA', vistas.length < 2 ? '2D (NO DISPONIBLE AQUÍ)' : VNAME[vistaCur()], function () { vistaStep(1); }, function (d) { vistaStep(d); });
     btn('◀ VOLVER', function () { go('menu', backSel()); }, true, 'alt');
     var f = rows[sel] && rows[sel].b; el('p', 'pz-note pz-msg', box, '');
     if (sel === 4) msgSoft(difDesc(difCur()));
@@ -217,7 +217,7 @@
     if (sel === 8 && I18) msgSoft('Idioma · Language · 言語');
     if ((I3 || FP) && sel === vIdx) {
       var vc = vistaCur();
-      msgSoft(vistas.length < 2 ? 'Solo en la Gambetta: en los otros niveles se ve desde arriba.' : vc === '1p' ? 'Desde los ojos de Alexander (solo la Gambetta). Tecla J.'
+      msgSoft(vistas.length < 2 ? 'Aquí solo se ve desde arriba.' : vc === '1p' ? 'Desde los ojos de Alexander. Tecla J.'
         : vc === '3d' ? 'Cámara 3D como en los juegos de antes. Coma y punto giran; menos e igual acercan.' : 'Prueba la cámara 3D isométrica (F4) o la primera persona (J).');
     }
     void f;

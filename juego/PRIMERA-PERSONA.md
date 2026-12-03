@@ -2,18 +2,22 @@
 
 Pedido del usuario (2026-12-02): una vista nueva, **solo para el primer nivel** (la Av. Gambetta, Callao), en la que la cámara
 pasa a los ojos de Alexander, **con la misma fidelidad** que la vista de arriba. Es una opción: la vista de arriba sigue siendo la
-de siempre y la de los demás niveles.
+de siempre.
+
+**Todos los niveles (pedido 2026-12-03: «implementa la vista isométrica en todos los otros niveles y también la primera persona»).**
+Ahora funciona en todo nivel con mundo de calles: la Gambetta y el Cerro (`index.html`), Miraflores, la Costa Verde, Barranco, Jesús
+María, San Felipe, Pueblo Libre y Loreto (todas esas páginas cargan `primera.js`). Lo que cambió está en «Todos los niveles», al final.
 
 ## Cómo se prende
 - **J** en el juego (también en la pausa y en el título). `KeyJ` quedó reservada en `input.js` (no se puede remapear encima).
 - **Pausa ▸ Opciones ▸ VISTA: 2D → 3D (EXPERIMENTO) → PRIMERA PERSONA** (`pausa.js`, índice 9, después de IDIOMA): una sola fila para
-  las dos vistas de la Gambetta. **No van juntas**: prender una apaga la otra (`primera.set(true)` apaga `iso3d`, `iso3d.set(true)` apaga
+  las dos vistas. **No van juntas**: prender una apaga la otra (`primera.set(true)` apaga `iso3d`, `iso3d.set(true)` apaga
   esta), y si las dos quedaron guardadas manda la 3D (`ACH.primera.active()` es falso mientras `ACH.iso3d.on()`); `?vista=1p` gana.
 - **`?vista=1p`** en la URL la fuerza (`?vista=0` la apaga) sin tocar lo guardado.
 - Se guarda en `localStorage['achorado.vista.v1']` = `'1p' | 'arriba'`.
-- Solo dibuja en la Gambetta de `index.html` (`ACH.world.id === 'gambetta'` y sin `ACH.nivel`). En el Cerro y en las otras páginas
-  queda prendida pero no hace nada: se ve desde arriba y los controles son los de siempre. En el título, la cinemática del prólogo,
-  el cuarto y el mapa tampoco (son sus propias pantallas).
+- Dibuja en todo nivel cuyo `ACH.world` tenga `LOTS`, `grid`, `T` e `isSolidTile` (`levelOk()`). En la Vía Expresa y la cima no hay
+  (otro motor y un cine): queda prendida pero no hace nada. En el título, la cinemática del prólogo, el cuarto y el mapa tampoco (son
+  sus propias pantallas).
 
 ## Controles en primera persona
 | | |
@@ -93,7 +97,7 @@ Raycaster por software con **profundidad por píxel**. Todo con el arte que ya e
 - **Luz**: el mapa de luz de `render.js` (`fillLight`, el mismo relleno de siempre: ambiente de día y de noche, postes de sodio con su
   parpadeo, alarmas, luces temporales, la linterna) horneado en coordenadas de mundo a ¼ de resolución cada 2 cuadros. Niebla de
   distancia gris «panza de burro» de día, azul noche de noche; los faroles brillan de noche.
-- **Cielo**: panorama propio (360°): nubes bajas, la ciudad baja, el cerro con casitas y su cruz al este (hacia donde se va), las grúas
+- **Cielo** (en la Gambetta; los otros niveles, al final): panorama propio (360°): nubes bajas, la ciudad baja, el cerro con casitas y su cruz al este (hacia donde se va), las grúas
   del puerto al oeste; de noche, ventanitas prendidas.
 - **Encima** (2D): la mano derecha con la guitarra como garrote (color de `aspecto.js`, rajaduras según el estado de la guitarra,
   barrido con estela al golpear), el puño sin guitarra, lo que va en la mano, Titina asomada en el hombro izquierdo, chispas y textos
@@ -105,4 +109,18 @@ Raycaster por software con **profundidad por píxel**. Todo con el arte que ya e
 `ACH.debug.primera(on?)` → `stats()`: `{on, active, yaw, pitch, q, ms, msAvg, bills, scratch, locked, buildMs, walls, prof}`
 (`P.prof = true` llena `prof` con el costo por etapa: luz, capa del piso, paredes, piso, sprites, cables, brillos, presentación). F3 agrega el costo del cuadro en pantalla.
 `P` (en vivo): `vfov`, `eye`, `back`, `maxDist`, `fogNear/fogFar/fogMax`, `expo`, `sens`, `sensY`, `turn`, `q`, `qStart`, `qStartTouch`, `qMaxTouch`, `costHi/costLo`, `halfAt`, `smooth`, `smoothAt`, `smoothSpr`, `smoothSprAt`, `uiFont`, `minimap`, `crosshair`, `viewmodel`.
-El smoke test (`tools/smoke-test.js`) abre `index.html?vista=1p`, juega un rato en primera persona y falla con cualquier error.
+El smoke test (`tools/smoke-test.js`) abre `index.html?vista=1p`, juega un rato en primera persona y falla con cualquier error. Además
+abre cada nivel en primera persona (`index.html?vista=1p&nivel=cerro`, `miraflores.html?vista=1p`, … `loreto.html?vista=1p`), camina a un
+tercio y a dos tercios del mapa mirando a tres lados y falla si la vista no prende o no dibuja.
+
+## Todos los niveles (pedido 2026-12-03)
+| Qué | Ahora |
+|---|---|
+| Dónde prende | `levelOk()` ya no pide `world.id === 'gambetta'` ni la página principal: cualquier mundo de calles |
+| Calamina de la escalera | solo se arma con `W.GB.escalera` (la Gambetta) |
+| Suelo ×2 | Scale2x pesa 16 B por px de mundo: en los mapas grandes (> 4,2 M px: Costa Verde, Barranco) o en el celu (> 1,6 M px) va ×1 |
+| Cielo | depende del nivel (`skyConfig`): las grúas del puerto solo en el Callao (Gambetta, Cerro); **el mar** (franja plana gris azulada con reflejos, sin ciudad delante) hacia el borde del mapa más mojado del suelo horneado si ≥ 30 % es agua, más los que son ≥ 75 % agua (Barranco: oeste; Costa Verde: sur); el cerro con su cruz al este si ahí no hay mar. `stats()` trae `sea` (grados) y `cranes` |
+| Tableros caminables | los ganchos `ysort` con `flat3d: true` (el Puente de los Suspiros de Barranco) no se dibujan como tarjeta: parados tapaban toda la vista desde encima del puente |
+
+Límites: el piso es uno solo (el raycaster no tiene alturas): las terrazas de Larcomar, la ladera del Cerro y la Bajada de Baños se ven
+planas, y desde el Puente de los Suspiros se ven las paredes de la quebrada de abajo como si estuvieras en ella.

@@ -1,4 +1,10 @@
-# ACHORADO v0.18 — Vista 3D isométrica (EXPERIMENTO, solo la Gambetta)
+# ACHORADO v0.18 — Vista 3D isométrica (EXPERIMENTO, todos los niveles de calles)
+
+> **Todos los niveles (pedido 2026-12-03: «implementa la vista isométrica en todos los otros niveles y también la primera persona»).**
+> La 3D empezó solo en la Gambetta; ahora funciona en todo nivel con mundo de calles: la Gambetta y el Cerro (`index.html`), Miraflores,
+> la Costa Verde, Barranco, Jesús María, San Felipe, Pueblo Libre y Loreto. Todos comparten la forma de `ACH.world` (`LOTS`, `grid`,
+> `isSolidTile`), así que la escena se arma igual. No la tienen la Vía Expresa (otro motor: la persecución) ni la cima (cine).
+> Lo que cambió para eso está en «Todos los niveles», al final.
 
 Pedido del usuario (2026-12-02): probar, **solo en el primer nivel**, pasar de la vista 2D a una vista **3D isométrica**
 «como Diablo / Diablo 3», donde se vea más del entorno en 3D. Es un experimento: la vista 2D sigue siendo la de siempre y
@@ -6,12 +12,12 @@ la 3D se prende a mano.
 
 ## Cómo se prende
 - **Pausa ▸ OPCIONES ▸ VISTA: 2D → 3D (EXPERIMENTO) → PRIMERA PERSONA** (`pausa.js`, índice 9, después de IDIOMA; la primera persona es
-  `primera.js`, PRIMERA-PERSONA.md, y no va junto con la 3D: prender una apaga la otra). Fuera de la Gambetta dice
-  `2D (SOLO EN LA GAMBETTA)` y no cambia.
+  `primera.js`, PRIMERA-PERSONA.md, y no va junto con la 3D: prender una apaga la otra). Donde no hay mundo de calles dice
+  `2D (NO DISPONIBLE AQUÍ)` y no cambia.
 - **F4** en cualquier momento (en la Gambetta) prende/apaga, con un aviso.
 - `?iso=1` / `?iso=0` en la URL lo fuerza sin guardarlo (QA). Se guarda en `localStorage['ach.iso3d']` (`'1' | '0'`).
 - Por defecto: **apagada**. Sin WebGL (o con el contexto perdido) queda siempre en 2D, sin romper nada.
-- Al pasar al Cerro (u otra página) vuelve sola a 2D; al volver a la Gambetta, otra vez 3D si estaba prendida.
+- Sigue prendida al pasar al Cerro o a otra página (lo guardado es uno solo para todas); la escena se rearma con el mundo nuevo.
 
 ## Controles en 3D
 - **WASD / flechas / joystick siguen a la pantalla** (W = hacia arriba de la pantalla), no al mapa: `ACH.input.axis()` se gira
@@ -99,9 +105,28 @@ Cables entre postes, niebla baja de callejón, garúa, mapa de luz por multiplic
 - `P`: parámetros en vivo (`elev` 50°, `yaw` 35°, `fov` 28°, `viewW` 470, `hs` 1,3, niebla, luces, desvanecido, `vol`, `thick`, `body`,
   `turnK`, `sunDir`, `shadowLen`, `solidK`, `solidAO`, `wallAO`, `rim`, `clutter`, `slashT`…). `C`: cámara. `rim`/`clutter` piden `rebuild()`.
 - `solidProp(pr, s)`: ¿el prop es un sólido en 3D? (lo usa `render.js` al hornear `layers().iso`).
-- `stats()` → `{on, want, failed, yaw, zoom, boxes, cards, solids, pdir, pturn, slashes, slots, faded, draws, frames, ms, canvas}`.
+- `stats()` → `{on, want, failed, yaw, zoom, boxes, cards, solids, pdir, pturn, slashes, slots, faded, draws, frames, stripMiss, ms, canvas}`.
 - `entities.js` expone `ACH.ent.facingAng(p)` (la mirada de 8 direcciones en 3D; en 2D, la de `p.dir`).
 - `render.js` expone para esto `ACH.render.iso = { scene, draw, ground, top, fliers, screen, tick, curSpr, propSpr, arrow, nightT, invisible, flick, lights, emit }`.
 
 ## QA
 `node juego/tools/smoke-test.js` carga `index.html?iso=1`, juega un momento en 3D por las dos veredas, la salida y el cerro, y vuelve a 2D.
+Además abre cada nivel en 3D (`index.html?iso=1&nivel=cerro`, `miraflores.html?iso=1`, … `loreto.html?iso=1`), camina a un tercio y a dos
+tercios del mapa y falla si la vista no prende, si se apaga sola o si quedó una pared fuera del atlas (`stats().stripMiss`).
+
+## Todos los niveles (pedido 2026-12-03)
+Lo que estaba atado a la Gambetta y cómo quedó:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Dónde prende | `levelId() === 'gambetta'`, sin `groundTile` | cualquier `ACH.world` con `LOTS`, `grid`, `T` e `isSolidTile` (todas las páginas cargan `iso3d.js` y `primera.js`) |
+| Cajas que se desvanecen | `uniform float u_boxA[64]`: pasado el lote 63 **se cortaba el bucle** (Jesús María tiene 78 lotes, Loreto 86) | `MAXBOX` = 256, de a 4 por `vec4`; si un nivel tuviera más, los que sobran se dibujan igual, solo que no se desvanecen |
+| Atlas de paredes | 2048², cada pared con su textura: en los niveles grandes se llenaba y las paredes que no entraban **no se pintaban** (quedaba solo el parapeto flotando) | 4096² donde el aparato aguanta texturas de 8192 (la Gambetta sigue en 2048²); paredes iguales (color, pisos, tamaño en escalones de 16×8 px, 3 variantes) **comparten** textura; pasada la mitad del atlas van a ½ y al final a ¼ (se pintan enteras y se achican: las ventanas guardan su tamaño). `stats().stripMiss` cuenta las que igual no entraran (hoy 0 en todos) |
+| Suelo | una textura del tamaño del mapa | si el mapa pasa la textura máxima del aparato (la Costa Verde mide 4800 px; muchos celus llegan a 4096) se achica para que entre |
+| Fuera del mapa | plano de asfalto oscuro + relleno en filas fijas de la Gambetta | la Gambetta igual. Los demás: el borde del suelo **estirado** (CLAMP_TO_EDGE) hasta la niebla —la calle, la arena o el mar siguen— y relleno de edificios **solo donde el borde es macizo** (`isSolidTile` y no agua), por tramos de 7 filas en los costados; nada al sur (taparía la cámara) |
+| Agua | — | azul o verde azulado en el suelo horneado (`b > r + 22 y b ≥ g − 6`, o `b > r + 15, g > r + 20, b > g − 14`): el mar de Barranco y el de la Costa Verde no llevan relleno encima |
+| Capa del suelo sin sombras de sólidos | `render.js` no la armaba en los mundos con `groundTile` | se arma en todos |
+| Tableros caminables | — | un gancho `ysort` con `flat3d: true` va **pegado al suelo** en vez de tarjeta parada: el Puente de los Suspiros de Barranco (`BR_BODY`, `BR_RAIL`) |
+
+Límites (como en la Gambetta, el suelo es un plano): las terrazas de Larcomar, la ladera del Cerro y el desnivel de la Bajada de Baños se
+ven a una sola altura; lo de abajo del puente de Barranco queda tapado por el tablero pegado al suelo, no pasa por debajo.

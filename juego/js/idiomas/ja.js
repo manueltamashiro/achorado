@@ -11,6 +11,8 @@
     // Pausa ▸ Opciones ▸ VISTA (primera.js, PRIMERA-PERSONA.md)
     'VISTA': '視点', 'PRIMERA PERSONA': '一人称', 'DESDE ARRIBA': '見下ろし',
     'Desde los ojos de Alexander (solo la Gambetta). Tecla J.': 'アレクサンダーの目線で(ガンベッタ通りのみ)。Jキー。',
+    'Desde los ojos de Alexander. Tecla J.': 'アレクサンダーの目線で。Jキー。',
+    'Aquí solo se ve desde arriba.': 'ここでは見下ろし視点だけだ。',
     'Solo en la Gambetta: en los otros niveles se ve desde arriba.': 'ガンベッタ通りのみ:ほかのステージは見下ろし視点のまま。',
     'PERSONAJE': 'キャラクター', 'cómo se ve Alexander': 'アレクサンダーの見た目',   // PERSONAJE.md (título)
 
@@ -239,11 +241,14 @@
     'VISTA': 'ビュー',
     '3D (EXPERIMENTO)': '3D（実験中）',
     '2D (SOLO EN LA GAMBETTA)': '2D（ガンベッタのみ）',
+    '2D (NO DISPONIBLE AQUÍ)': '2D（ここでは使えない）',
     'Cámara 3D como en los juegos de antes. Coma y punto giran; menos e igual acercan.': '往年の名作みたいな3Dカメラ。コンマとピリオドで回転、マイナスとイコールでズーム。',
     'Prueba la cámara 3D isométrica (también con F4).': 'アイソメトリック3Dカメラを試してみな（F4でも切り替え）。',
     'Prueba la cámara 3D isométrica (F4) o la primera persona (J).': 'アイソメトリック3Dカメラ（F4）か一人称視点（J）を試してみな。',
     'primera persona (solo la Gambetta)': '一人称視点（ガンベッタのみ）',
     'vista 3D (solo la Gambetta)': '3Dビュー（ガンベッタのみ）',
+    'primera persona': '一人称視点',
+    'vista 3D': '3Dビュー',
     'VISTA 3D (EXPERIMENTO) · , . girar · - = zoom': '3Dビュー（実験中）・ , . 回転 ・ - = ズーム',
     'VISTA 2D': '2Dビュー',
 

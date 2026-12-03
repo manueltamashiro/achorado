@@ -1,4 +1,4 @@
-/* ACHORADO v0.18 — js/engine/iso3d.js «Vista 3D isométrica» (EXPERIMENTO, solo la Gambetta) — contrato juego/ISO3D.md
+/* ACHORADO v0.18 — js/engine/iso3d.js «Vista 3D isométrica» (EXPERIMENTO, todos los niveles de calles) — contrato juego/ISO3D.md
  * SOLO PRESENTACIÓN, como postfx.js: la lógica, las colisiones y la cámara 2D (G.cam) siguen iguales. Cuando está prendida,
  * ACH.render.render no pinta #world: esto dibuja el mismo mundo en WebGL (sin librerías) sobre <canvas id="world3d">:
  *   - suelo: el suelo horneado de render.js (tiles, calcomanías, lotes) como textura de un plano;
@@ -74,10 +74,9 @@
   }
   function G0() { return ACH.G || (ACH.game && ACH.game.G) || null; }
   function levelOk() {
-    var W = ACH.world, L = ACH.levels;
-    if (!W || !W.LOTS || !W.ROW || W.groundTile) return false;
-    if (ACH.game && ACH.game.levelId) { try { return ACH.game.levelId() === 'gambetta'; } catch (e) { return false; } }
-    return !(L && L.cerro && W === L.cerro.world);
+    // todos los niveles con mundo de calles (misma forma de ACH.world: LOTS, grid, isSolidTile). La Vía Expresa y la cima no lo tienen.
+    var W = ACH.world;
+    return !!(W && W.LOTS && W.grid && W.T && W.isSolidTile && ACH.render && ACH.render.iso);
   }
   var failed = '';
   function available() { return !failed && levelOk(); }
@@ -110,6 +109,7 @@
 
   var HEAD = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
   var NL = 12;
+  var MAXBOX = 256;   // cajas que se pueden desvanecer (la 0 es fija): Loreto tiene 86 lotes, Jesús María 78
   var LIGHT_FN =
     'uniform vec3 u_amb; uniform vec4 u_L[' + NL + ']; uniform vec3 u_LC[' + NL + '];\n' +
     'vec3 lightAt(vec3 p) {\n' +
@@ -128,9 +128,9 @@
   // mundo estático: suelo, cajas, relleno. a_box = índice de caja → alfa (u_boxA) para el desvanecido de lo que tapa a Alexander
   var VS_W =
     'attribute vec3 a_pos; attribute vec2 a_uv; attribute float a_shade; attribute float a_box;\n' +
-    'uniform mat4 u_mvp; uniform float u_boxA[64];\n' +
+    'uniform mat4 u_mvp; uniform vec4 u_boxA[' + (MAXBOX / 4) + '];\n' +
     'varying vec2 v_uv; varying float v_shade; varying vec3 v_p; varying float v_a;\n' +
-    'void main() { v_uv = a_uv; v_shade = a_shade; v_p = a_pos; v_a = u_boxA[int(a_box + 0.5)]; gl_Position = u_mvp * vec4(a_pos, 1.0); }\n';
+    'void main() { v_uv = a_uv; v_shade = a_shade; v_p = a_pos; int bi = int(a_box + 0.5); int bq = bi / 4; int bm = bi - bq * 4; vec4 ba = u_boxA[bq]; v_a = bm == 0 ? ba.x : (bm == 1 ? ba.y : (bm == 2 ? ba.z : ba.w)); gl_Position = u_mvp * vec4(a_pos, 1.0); }\n';
   var FS_W = HEAD + LIGHT_FN + FOG_FN +
     'uniform sampler2D u_tex; uniform float u_pass; uniform float u_ao;\n' +   // 0 = opacos (a = 1), 1 = desvanecidos (a < 1)
     'varying vec2 v_uv; varying float v_shade; varying vec3 v_p; varying float v_a;\n' +
@@ -326,7 +326,7 @@
     if (!ground) return false;
     // el suelo sin las sombras horneadas de los sólidos (render.js lo arma solo con la 3D pedida al hornear): si falta, se rehornea una vez
     if (!Lr.iso && R.rebake && rebakedFor !== ground) { rebakedFor = ground; try { R.rebake(); } catch (e) { warnOnce('rebake', e); } Lr = R.layers(); ground = Lr.ground; high = Lr.high; if (!ground) return false; rebakedFor = ground; }
-    gen++;
+    gen++; stats.stripMiss = 0;
     texList.forEach(function (t) { gl.deleteTexture(t); }); texList.length = 0;
     T = W.T;
     var HS = P.hs, i, j;
@@ -341,24 +341,56 @@
     var px = null;
     try { px = gg.getImageData(0, 0, W.W, W.H).data; } catch (e) { px = null; }
     if (gTex) gl.deleteTexture(gTex);
-    gTex = newTex(gc);
+    // mapas más grandes que la textura máxima del aparato (la Costa Verde mide 4800 px; muchos celus llegan a 4096): se achica el suelo
+    // para que entre (las uv son relativas: nada más cambia)
+    var maxT = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096, gk = Math.min(1, maxT / W.W, maxT / W.H);
+    if (gk < 1) { var gs = mk(Math.floor(W.W * gk), Math.floor(W.H * gk)), gsg = gs.getContext('2d'); gsg.imageSmoothingEnabled = true; gsg.drawImage(gc, 0, 0, gs.width, gs.height); gTex = newTex(gs); }
+    else gTex = newTex(gc);
 
     // atlas de paredes procedurales (costados, fondos, relleno). Fila 0: un cuadro de color liso para el plano de abajo.
-    var SA = 2048, sc = mk(SA, SA), sg = sc.getContext('2d'), sx = 8, sy = 0, rowH = 0;
+    // la Gambetta cabe en 2048²; los niveles grandes (muchos lotes, relleno en bordes largos) piden 4096² donde el aparato lo aguanta
+    var SA = (W.id === 'gambetta' || maxT < 8192) ? 2048 : 4096, sc = mk(SA, SA), sg = sc.getContext('2d'), sx = 8, sy = 0, rowH = 0;
     sg.fillStyle = '#2b2a30'; sg.fillRect(0, 0, 8, 8);   // el plano de abajo: asfalto oscuro que se pierde en la niebla
+    // lugar en el atlas para una pared procedural. Los niveles grandes (San Felipe, Jesús María, Loreto) no caben a 1 texel por px:
+    // pasada la mitad del atlas las paredes van a ½ (y a ¼ al final). Son ventanas y revoque: a esa resolución casi no se nota.
+    // Si aun así no entra, null (la pared no se pinta: cuenta en stats().stripMiss).
     function strip(w, h) {
-      w = Math.max(4, Math.min(SA, Math.round(w))); h = Math.max(4, Math.min(SA, Math.round(h)));
+      var k = sy > SA * 0.8 ? 0.25 : (sy > SA * 0.5 ? 0.5 : 1);
+      w = Math.max(4, Math.min(SA, Math.round(w * k))); h = Math.max(4, Math.min(SA, Math.round(h * k)));
       if (sx + w > SA) { sx = 0; sy += rowH + 2; rowH = 0; }
-      if (sy + h > SA) return null;
-      var r = { x: sx, y: sy, w: w, h: h }; sx += w + 2; rowH = Math.max(rowH, h);
+      if (sy + h > SA) { stats.stripMiss++; return null; }
+      var r = { x: sx, y: sy, w: w, h: h, k: k, fw: Math.round(w / k), fh: Math.round(h / k) }; sx += w + 2; rowH = Math.max(rowH, h);
       return r;
+    }
+    // pared procedural reutilizable: mismo color, pisos y tamaño (en escalones de 16 px de ancho y 8 de alto) → la misma textura
+    // (3 variantes por semilla). El relleno y los lotes parecidos comparten; así entran Loreto, San Felipe y el Cerro.
+    var WALLC = {};
+    function wallUV(w, h, base, seed, floors) {
+      var wq = Math.max(16, Math.round(w / 16) * 16), hq = Math.max(8, Math.round(h / 8) * 8);
+      var key = base.map(function (v) { return v >> 3; }).join(',') + '|' + floors + '|' + wq + 'x' + hq + '|' + (seed % 3);
+      if (WALLC[key] !== undefined) return WALLC[key];
+      var r = strip(wq, hq); if (!r) return (WALLC[key] = null);
+      wallIn(r, base, seed, floors);
+      return (WALLC[key] = uvOf(r));
+    }
+    // pared en su lugar del atlas: a ½ o ¼ se pinta entera en un lienzo aparte y se achica (las ventanas guardan su tamaño)
+    var tmpW = null;
+    function wallIn(r, base, seed, floors) {
+      if (r.k >= 1) { paintWall(sg, r.x, r.y, r.w, r.h, base, seed, floors, true); return; }
+      if (!tmpW || tmpW.width < r.fw || tmpW.height < r.fh) tmpW = mk(Math.max(r.fw, tmpW ? tmpW.width : 0), Math.max(r.fh, tmpW ? tmpW.height : 0));
+      var tg = tmpW.getContext('2d'); tg.clearRect(0, 0, r.fw, r.fh); paintWall(tg, 0, 0, r.fw, r.fh, base, seed, floors, true);
+      sg.save(); sg.imageSmoothingEnabled = true; sg.drawImage(tmpW, 0, 0, r.fw, r.fh, r.x, r.y, r.w, r.h); sg.restore();
     }
     function uvOf(r) { return [r.x / SA, r.y / SA, (r.x + r.w) / SA, (r.y + r.h) / SA]; }
 
     meshG = new Mesh(); meshS = new Mesh(); BOX = [{ fixed: true }];
     var GW = W.W, GH = W.H;
     // plano de abajo (más allá del mapa) y el suelo
-    meshS.quad([-3000, -2400, -0.6], [GW + 3000, -2400, -0.6], [GW + 3000, GH + 2400, -0.6], [-3000, GH + 2400, -0.6], [0.5 / SA, 0.5 / SA, 7.5 / SA, 7.5 / SA], 1, 0);
+    var gamb = W.id === 'gambetta';
+    if (gamb) meshS.quad([-3000, -2400, -0.6], [GW + 3000, -2400, -0.6], [GW + 3000, GH + 2400, -0.6], [-3000, GH + 2400, -0.6], [0.5 / SA, 0.5 / SA, 7.5 / SA, 7.5 / SA], 1, 0);
+    // los otros niveles: fuera del mapa sigue el borde del suelo estirado (la textura va con CLAMP_TO_EDGE): la calle, el mar, la arena
+    // o el parque continúan hasta perderse en la niebla, en vez de un plano oscuro
+    else meshG.quad([-3000, -2400, -0.6], [GW + 3000, -2400, -0.6], [GW + 3000, GH + 2400, -0.6], [-3000, GH + 2400, -0.6], [-3000 / GW, -2400 / GH, (GW + 3000) / GW, (GH + 2400) / GH], 0.92, 0);
     meshG.quad([0, 0, 0], [GW, 0, 0], [GW, GH, 0], [0, GH, 0], [0, 0, 1, 1], 1, 0);
 
     function guv(x0, y0, x1, y1) { return [x0 / GW, y0 / GH, x1 / GW, y1 / GH]; }
@@ -434,17 +466,16 @@
       if (top) meshG.quad([x0, y0, h], [x1, y0, h], [x1, y1, h], [x0, y1, h], top, P.topK, id);
       // sur (mira a la cámara)
       if (front) meshG.quad([x0, y1, h], [x1, y1, h], [x1, y1, 0], [x0, y1, 0], front, 1, id);
-      else { var rs = strip(x1 - x0, h / HS); if (rs) { paintWall(sg, rs.x, rs.y, rs.w, rs.h, shade(wallCol, 0.9), seed + 7, floors, true); meshS.quad([x0, y1, h], [x1, y1, h], [x1, y1, 0], [x0, y1, 0], uvOf(rs), P.backK + 0.1, id); } }
+      else { var rs = wallUV(x1 - x0, h / HS, shade(wallCol, 0.9), seed + 7, floors); if (rs) meshS.quad([x0, y1, h], [x1, y1, h], [x1, y1, 0], [x0, y1, 0], rs, P.backK + 0.1, id); }
       // costados oeste y este (desde la altura del vecino pegado, si lo hay)
       [['W', x0, y1, x0, y0], ['E', x1, y0, x1, y1]].forEach(function (sd) {
         var z0 = skip[sd[0]] || 0; if (z0 >= h - 0.5) return;
-        var rw = strip(y1 - y0, (h - z0) / HS); if (!rw) return;
-        paintWall(sg, rw.x, rw.y, rw.w, rw.h, shade(wallCol, 0.92), seed + (sd[0] === 'W' ? 1 : 2), Math.max(1, Math.round(floors * (h - z0) / h)), true);
-        meshS.quad([sd[1], sd[2], h], [sd[3], sd[4], h], [sd[3], sd[4], z0], [sd[1], sd[2], z0], uvOf(rw), P.sideK, id);
+        var rw = wallUV(y1 - y0, (h - z0) / HS, shade(wallCol, 0.92), seed + (sd[0] === 'W' ? 1 : 2), Math.max(1, Math.round(floors * (h - z0) / h))); if (!rw) return;
+        meshS.quad([sd[1], sd[2], h], [sd[3], sd[4], h], [sd[3], sd[4], z0], [sd[1], sd[2], z0], rw, P.sideK, id);
       });
       // fondo (norte): casi nunca se ve, pero con la cámara girada asoma
-      var rb = strip(x1 - x0, h / HS);
-      if (rb) { paintWall(sg, rb.x, rb.y, rb.w, rb.h, shade(wallCol, 0.85), seed + 3, floors, true); meshS.quad([x1, y0, h], [x0, y0, h], [x0, y0, 0], [x1, y0, 0], uvOf(rb), P.backK, id); }
+      var rb = wallUV(x1 - x0, h / HS, shade(wallCol, 0.85), seed + 3, floors);
+      if (rb) meshS.quad([x1, y0, h], [x0, y0, h], [x0, y0, 0], [x1, y0, 0], rb, P.backK, id);
     }
     // alto de un lote (px de mundo, ya × HS) y su cara (filas de fachada)
     function lotH(f) {
@@ -457,8 +488,7 @@
     for (i = 0; i < LOTS.length; i++) {
       var f = LOTS[i];
       if (f.walk) continue;
-      var x0 = f.c0 * T, x1 = (f.c1 + 1) * T, y0 = f.r0 * T, y1 = (f.r1 + 1) * T, h = lotH(f), id = BOX.length;
-      if (id >= 64) break;
+      var x0 = f.c0 * T, x1 = (f.c1 + 1) * T, y0 = f.r0 * T, y1 = (f.r1 + 1) * T, h = lotH(f), id = BOX.length < MAXBOX ? BOX.length : 0;   // más de MAXBOX lotes: los que sobran no se desvanecen
       // vecinos pegados (misma franja de filas): su alto tapa la parte de abajo del costado
       var skip = {};
       for (j = 0; j < LOTS.length; j++) {
@@ -478,7 +508,7 @@
       box(x0, y0, x1, y1, h, top, front, col, hash(i, 77) % 1000, f.side === 'N' ? Math.max(1, f.floors) : Math.max(1, f.floors), id, skip);
       if (P.rim && f.arch !== 'cerro' && h > 30) rim(x0, y0, x1, y1, h, col, id);
       if (P.clutter && f.arch !== 'cerro' && h > 30) clutter(x0 + 3, y0 + 3, x1 - 3, y1 - 3, h, col, hash(i, 91) % 1000, id);
-      BOX.push({ x0: x0, y0: y0, x1: x1, y1: y1, h: h, a: 1, lot: f.id, side: f.side, rows: rows });
+      if (id) BOX.push({ x0: x0, y0: y0, x1: x1, y1: y1, h: h, a: 1, lot: f.id, side: f.side, rows: rows });
     }
     // relleno: la ciudad sigue detrás del mapa (norte, oeste y este)
     var PAL = [[118, 104, 92], [136, 120, 98], [104, 108, 112], [142, 114, 96], [96, 92, 98], [124, 118, 106], [150, 128, 104]];
@@ -500,11 +530,46 @@
         x += w; k++;
       }
     }
-    filler(-420, GW + 420, -300, -2, 90, 230, 11);
-    filler(-420, 0, 0, 11 * T, 60, 140, 23);
-    filler(-420, 0, 39 * T, GH + 200, 50, 120, 37);
-    filler(GW, GW + 420, 0, 11 * T, 60, 140, 51);
-    filler(GW, GW + 420, 14 * T, GH + 200, 70, 150, 67);
+    if (gamb) {
+      filler(-420, GW + 420, -300, -2, 90, 230, 11);
+      filler(-420, 0, 0, 11 * T, 60, 140, 23);
+      filler(-420, 0, 39 * T, GH + 200, 50, 120, 37);
+      filler(GW, GW + 420, 0, 11 * T, 60, 140, 51);
+      filler(GW, GW + 420, 14 * T, GH + 200, 70, 150, 67);
+    } else edgeFill();
+    // Los otros niveles: relleno solo donde el borde del mapa es macizo (lotes, muros); donde sale una calle, una playa o el mar, queda
+    // abierto (el suelo estirado sigue). El borde sur (del lado de la cámara) no lleva: taparía la vista.
+    function edgeFill() {
+      var COLS = W.COLS, ROWS = W.ROWS, R0 = 7, seed = 101;
+      function wet(c, r) {   // agua (mar, laguna): azul en el suelo horneado
+        if (!px) return false;
+        var x = Math.min(GW - 1, c * T + 8), y = Math.min(GH - 1, r * T + 8), o = (y * GW + x) * 4, rr = px[o], g = px[o + 1], b = px[o + 2];
+        return (b > rr + 22 && b >= g - 6) || (b > rr + 15 && g > rr + 20 && b > g - 14);   // azul o verde azulado (el mar de la Costa Verde)
+      }
+      function solid(c, r) { try { return !!W.isSolidTile(c, r) && !wet(c, r); } catch (e) { return false; } }
+      function runs(n, at) {   // tramos macizos de ≥ 2 celdas a lo largo de un borde (huecos de 1 celda se ignoran)
+        var out = [], a = -1, gap = 0;
+        for (var k = 0; k <= n; k++) {
+          var on = k < n && at(k);
+          if (on) { if (a < 0) a = k; gap = 0; }
+          else if (a >= 0) { gap++; if (gap > 1 || k === n) { var b = k - gap; if (b - a + 1 >= 2) out.push([a, b]); a = -1; gap = 0; } }
+        }
+        return out;
+      }
+      // norte: de oeste a este, más allá de la fila 0
+      runs(COLS, function (c) { return solid(c, 0); }).forEach(function (q, k) {
+        filler(q[0] === 0 ? -420 : q[0] * T, q[1] === COLS - 1 ? GW + 420 : (q[1] + 1) * T, -300, -2, 90, 230, seed + k * 17);
+      });
+      // oeste y este: por tramos de ~R0 filas (si no, salen bloques de un mapa entero de hondo)
+      [[-420, 0, 0], [GW, GW + 420, COLS - 1]].forEach(function (E, s) {
+        runs(ROWS, function (r) { return solid(E[2], r); }).forEach(function (q, k) {
+          for (var r = q[0]; r <= q[1]; r += R0) {
+            var rb = Math.min(q[1], r + R0 - 1);
+            filler(E[0], E[1], (r === 0 ? -300 : r * T), (rb === ROWS - 1 ? GH : (rb + 1) * T), 60, 150, seed + 300 * (s + 1) + k * 31 + r);
+          }
+        });
+      });
+    }
     if (sTex) gl.deleteTexture(sTex);
     sTex = newTex(sc);
     meshG.upload(); meshS.upload();
@@ -1048,7 +1113,7 @@
   }
 
   // ---------------- Cuadro ----------------
-  var BOXA = new Float32Array(64), lastT = 0, stats = { cards: 0, slots: 0, ms: 0, faded: 0, draws: 0, frames: 0 };
+  var BOXA = new Float32Array(MAXBOX), lastT = 0, stats = { cards: 0, slots: 0, ms: 0, faded: 0, draws: 0, frames: 0, stripMiss: 0 };
   function sizeCanvas() {
     var r = cv.getBoundingClientRect(), dpr = Math.min(P.dprMax, window.devicePixelRatio || 1);
     var w = Math.max(2, Math.round(r.width * dpr)), h = Math.max(2, Math.round(r.height * dpr));
@@ -1127,7 +1192,7 @@
           align: P.propAlign, col: [1, 1, 1, 1], prop: pr, tall: !!(pr.tall || pr.tree || s.height > 40), thick: s.height > 40 ? 2 : 1, vol: 1 });
         continue;
       }
-      if (typeof ex !== 'number') { flat.push(e); continue; }   // sin x: se pinta pegado al suelo
+      if (typeof ex !== 'number' || (e.loose && e.loose.flat3d)) { flat.push(e); continue; }   // sin x (o un tablero caminable, flat3d: el puente de Barranco): pegado al suelo
       if (!near(ex, ey)) continue;
       (function (e) {
         var c = slotCard(ex, ey, function (g, cx, cy) { ISO.draw(g, e, G, cx, cy); }, 0);
@@ -1194,7 +1259,7 @@
     gl.activeTexture(gl.TEXTURE0);
     stats.draws = 0;
     // 1. mundo opaco
-    gl.useProgram(progW.p); setShared(progW); gl.uniform1i(progW.U.u_tex, 0); gl.uniform1fv(progW.U.u_boxA, BOXA);
+    gl.useProgram(progW.p); setShared(progW); gl.uniform1i(progW.U.u_tex, 0); gl.uniform4fv(progW.U.u_boxA, BOXA);
     gl.disable(gl.BLEND); gl.depthMask(true); gl.uniform1f(progW.U.u_pass, 0);
     drawMesh(meshS, sTex); drawMesh(meshG, gTex);
     // 2. capa del suelo y sombras (sin escribir profundidad)
@@ -1417,7 +1482,7 @@
     pick: pick, rebuild: function () { built = null; },
     // render.js, al hornear el suelo: ¿este prop es un sólido en 3D? (su sombra horneada no va al suelo de la 3D)
     solidProp: function (pr, s) { try { return !!solidSpec(pr, s || (ACH.render.iso && ACH.render.iso.propSpr(pr))); } catch (e) { return false; } },
-    stats: function () { return { on: active(), want: want(), failed: failed, yaw: +C.yaw.toFixed(1), zoom: +C.zoom.toFixed(2), boxes: BOX.length, cards: stats.cards, solids: stats.solids, pdir: C.pdir, pturn: +(C.pturn || 0).toFixed(2), slashes: slashes.length, slots: stats.slots, faded: stats.faded, draws: stats.draws, frames: stats.frames, ms: +stats.ms.toFixed(2), canvas: cv ? [cv.width, cv.height] : null }; }
+    stats: function () { return { on: active(), want: want(), failed: failed, yaw: +C.yaw.toFixed(1), zoom: +C.zoom.toFixed(2), boxes: BOX.length, cards: stats.cards, solids: stats.solids, pdir: C.pdir, pturn: +(C.pturn || 0).toFixed(2), slashes: slashes.length, slots: stats.slots, faded: stats.faded, draws: stats.draws, frames: stats.frames, stripMiss: stats.stripMiss, ms: +stats.ms.toFixed(2), canvas: cv ? [cv.width, cv.height] : null }; }
   };
   function toggle() { set(!want()); return want(); }
 })();

@@ -11,6 +11,10 @@ const pages = ['index.html', 'miraflores.html', 'costaverde.html', 'barranco.htm
   'index.html?lang=en', 'index.html?lang=ja',   // v0.16: idioma.js (IDIOMAS.md)
   'index.html?iso=1',   // v0.18: vista 3D isométrica (ISO3D.md)
   'index.html?vista=1p'];   // vista en primera persona de la Gambetta (PRIMERA-PERSONA.md)
+// The 3D and first-person views on every other street level (ISO3D.md, PRIMERA-PERSONA.md): the Cerro (index.html, level 'cerro') and each level page
+const VIEW_LEVELS = [['index.html', 'cerro'], ['miraflores.html'], ['costaverde.html'], ['barranco.html'], ['jesusmaria.html'], ['sanfelipe.html'], ['pueblolibre.html'], ['loreto.html']];
+for (const [f, lvl] of VIEW_LEVELS) for (const v of ['iso=1', 'vista=1p']) pages.push(`${f}?${v}${lvl ? '&nivel=' + lvl : ''}`);
+const viewPage = p => /[?&]nivel=|^(?!index\.html).*[?&](iso=1|vista=1p)/.test(p);
 
 const server = http.createServer((req, res) => {
   const f = path.join(root, decodeURIComponent(req.url.split('?')[0].split('#')[0]));
@@ -93,6 +97,41 @@ server.listen(0, async () => {
         return st.active && st.ms > 0 ? true : 'no first-person frames (' + JSON.stringify(st) + ')';
       });
       if (r !== true) errors.push(`${p}: ${r}`);
+    }
+    // 3D / first-person view on the other levels: turn it on, walk to a third and two thirds of the map, look around
+    if (viewPage(p)) {
+      const iso = /iso=1/.test(p), lvl = (/[?&]nivel=(\w+)/.exec(p) || [])[1] || null;
+      const r = await page.evaluate(async ([iso, lvl]) => {
+        const wait = ms => new Promise(res => setTimeout(res, ms));
+        try { if (lvl) ACH.debug.level(lvl); else ACH.debug.start(); } catch (e) { return 'start: ' + e.message; }
+        await wait(400);
+        const shut = async () => { for (let k = 0; k < 6; k++) { try { if (ACH.dialogo.active()) ACH.dialogo.close(); } catch (e) { /* nada */ } await wait(40); } };
+        await shut();
+        const on = () => iso ? ACH.iso3d.on() : ACH.primera.active();
+        if (!on()) return (iso ? '3D' : 'first-person') + ' view did not turn on';
+        const W = ACH.world, T = W.T, p0 = ACH.G.player;
+        for (const fx of [0.33, 0.66]) {   // a walkable 3×3 spot in that column, as close as possible to the player's row
+          let spot = null;
+          for (let dr = 0; dr < W.ROWS && !spot; dr++) for (const sg of [1, -1]) {
+            const rr = Math.floor(p0.y / T) + dr * sg, cc = Math.floor(W.COLS * fx); if (rr < 1 || rr >= W.ROWS - 1) continue;
+            let ok = true; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (W.isSolidTile(cc + a, rr + b)) ok = false;
+            if (ok) { spot = [cc * T + 8, rr * T + 8]; break; }
+          }
+          if (spot) ACH.debug.teleport(spot[0], spot[1]);
+          ACH.debug.setHp(99);
+          if (!iso) for (const yaw of [0, 120, 240]) { ACH.primera.look(yaw, 0); await wait(120); }
+          await wait(300); await shut();
+        }
+        const st = iso ? ACH.iso3d.stats() : ACH.primera.stats();
+        if (iso && st.stripMiss) return 'walls left out of the 3D atlas (' + JSON.stringify(st) + ')';
+        if (!on()) return 'view turned itself off';
+        if (iso) ACH.iso3d.set(false); else ACH.primera.set(false);
+        return iso ? (st.frames > 0 || 'no 3D frames (' + JSON.stringify(st) + ')') : (st.ms > 0 || 'no first-person frames (' + JSON.stringify(st) + ')');
+      }, [iso, lvl]);
+      if (r !== true) errors.push(`${p}: ${r}`);
+      await page.waitForTimeout(200);
+      console.log(`ok  ${p}  (${await page.title()})`);
+      continue;
     }
     // Boss farewell cutscenes (js/cine/despedida*.js): play each one this page has, frozen, through its three shots
     const cines = { 'index.html': ['chofer', 'presidenta'], 'miraflores.html': ['chancaca'], 'costaverde.html': ['wantan'], 'jesusmaria.html': ['caserita'],

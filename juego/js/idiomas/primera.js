@@ -10,6 +10,7 @@
     'VISTA EN PRIMERA PERSONA · clic: capturar el mouse · J: volver': 'FIRST-PERSON VIEW · click: capture the mouse · J: back',
     'VISTA EN PRIMERA PERSONA · joystick: avanzar y girar': 'FIRST-PERSON VIEW · joystick: walk and turn',
     'La primera persona es solo para la Gambetta, causa.': 'First person is only for the Gambetta, bro.',
+    'Aquí no hay primera persona, causa.': 'No first person here, bro.',
     'WASD moverse · MOUSE / ← → girar · CLIC guitarrazo · CLIC DER. quite · CLIC MEDIO resortera · SHIFT correr · C saltar · Q Titina · E agarrar · J vista de arriba':
       'WASD move · MOUSE / ← → turn · CLICK guitar smash · RIGHT CLICK dodge · MIDDLE CLICK slingshot · SHIFT run · C jump · Q Titina · E grab · J top-down view',
     'MOUSE / ← → girar': 'MOUSE / ← → turn', 'CLIC guitarrazo': 'CLICK guitar smash', 'CLIC DER. quite': 'RIGHT CLICK dodge',
@@ -21,6 +22,7 @@
     'VISTA EN PRIMERA PERSONA · clic: capturar el mouse · J: volver': '一人称視点 · クリック:マウスを固定 · J:戻す',
     'VISTA EN PRIMERA PERSONA · joystick: avanzar y girar': '一人称視点 · スティック:前進と旋回',
     'La primera persona es solo para la Gambetta, causa.': '一人称視点はガンベッタ通りだけだぜ、相棒。',
+    'Aquí no hay primera persona, causa.': 'ここじゃ一人称視点は無理だぜ、相棒。',
     'WASD moverse · MOUSE / ← → girar · CLIC guitarrazo · CLIC DER. quite · CLIC MEDIO resortera · SHIFT correr · C saltar · Q Titina · E agarrar · J vista de arriba':
       'WASD 移動 · マウス / ← → 旋回 · クリック ギター攻撃 · 右クリック 回避 · 中クリック パチンコ · SHIFT ダッシュ · C ジャンプ · Q ティティナ · E つかむ · J 見下ろし視点',
     'MOUSE / ← → girar': 'マウス / ← → 旋回', 'CLIC guitarrazo': 'クリック ギター攻撃', 'CLIC DER. quite': '右クリック 回避',

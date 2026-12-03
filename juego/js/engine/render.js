@@ -869,7 +869,7 @@
     // (postes, árboles, señales): un vehículo 3D proyecta la suya, y la horneada (del sprite 3/4, que sube al norte) caería a su lado.
     groundIso = null;
     var I3 = ACH.iso3d, gi = null;
-    if (I3 && I3.solidProp && I3.want && I3.want() && !W.groundTile) { groundIso = mk(W.W, W.H); gi = groundIso.getContext('2d'); gi.imageSmoothingEnabled = false; gi.drawImage(g.canvas, 0, 0); }
+    if (I3 && I3.solidProp && I3.want && I3.want()) { groundIso = mk(W.W, W.H); gi = groundIso.getContext('2d'); gi.imageSmoothingEnabled = false; gi.drawImage(g.canvas, 0, 0); }
     if (F.castShadow > 0 && ACH.px && typeof ACH.px.shadowSE === 'function') {
       g.globalAlpha = 1;
       for (i = 0; i < W.props.length; i++) {
@@ -1616,7 +1616,7 @@
 
   var lastClock = 0;
   function render(ctx, G) {
-    // vista en primera persona (primera.js, PRIMERA-PERSONA.md): solo la Gambetta; si no puede dibujar (devuelve false), la vista de siempre
+    // vista en primera persona (primera.js, PRIMERA-PERSONA.md): todos los niveles de calles; si no puede dibujar (devuelve false), la vista de siempre
     if (ACH.primera && G.player && G.state !== 'title' && ACH.primera.active()) {
       var fpOk = false; try { fpOk = ACH.primera.render(ctx, G) !== false; } catch (eFp) { if (!render.fpErr) { render.fpErr = 1; console.warn('[ACHORADO] primera.render', eFp); } }
       if (fpOk) return;
