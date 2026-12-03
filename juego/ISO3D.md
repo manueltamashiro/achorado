@@ -101,11 +101,11 @@ Cables entre postes, niebla baja de callejón, garúa, mapa de luz por multiplic
 (el atlas va a K = 1). Los zombies que reaparecen «fuera de cámara» usan la cámara 2D, que ve otra zona: alguno puede aparecer a la vista.
 
 ## API
-`ACH.iso3d = { on(), want(), set(b), toggle(), available(), toView(x, y, z), pick(lx, ly), rebuild(), solidProp(pr, s), P, C, stats() }`
+`ACH.iso3d = { on(), want(), set(b), toggle(), available(), toView(x, y, z), pick(lx, ly), groundAt(x, y, ent), decksOn(), rebuild(), solidProp(pr, s), P, C, stats() }`
 - `P`: parámetros en vivo (`elev` 50°, `yaw` 35°, `fov` 28°, `viewW` 470, `hs` 1,3, niebla, luces, desvanecido, `vol`, `thick`, `body`,
   `turnK`, `sunDir`, `shadowLen`, `solidK`, `solidAO`, `wallAO`, `rim`, `clutter`, `slashT`…). `C`: cámara. `rim`/`clutter` piden `rebuild()`.
 - `solidProp(pr, s)`: ¿el prop es un sólido en 3D? (lo usa `render.js` al hornear `layers().iso`).
-- `stats()` → `{on, want, failed, yaw, zoom, boxes, cards, solids, pdir, pturn, slashes, slots, faded, draws, frames, stripMiss, ms, canvas}`.
+- `stats()` → `{on, want, failed, yaw, zoom, boxes, cards, solids, pdir, pturn, slashes, slots, faded, draws, frames, stripMiss, relief, pz, ms, canvas}`.
 - `entities.js` expone `ACH.ent.facingAng(p)` (la mirada de 8 direcciones en 3D; en 2D, la de `p.dir`).
 - `render.js` expone para esto `ACH.render.iso = { scene, draw, ground, top, fliers, screen, tick, curSpr, propSpr, arrow, nightT, invisible, flick, lights, emit }`.
 
@@ -128,5 +128,69 @@ Lo que estaba atado a la Gambetta y cómo quedó:
 | Capa del suelo sin sombras de sólidos | `render.js` no la armaba en los mundos con `groundTile` | se arma en todos |
 | Tableros caminables | — | un gancho `ysort` con `flat3d: true` va **pegado al suelo** en vez de tarjeta parada: el Puente de los Suspiros de Barranco (`BR_BODY`, `BR_RAIL`) |
 
-Límites (como en la Gambetta, el suelo es un plano): las terrazas de Larcomar, la ladera del Cerro y el desnivel de la Bajada de Baños se
-ven a una sola altura; lo de abajo del puente de Barranco queda tapado por el tablero pegado al suelo, no pasa por debajo.
+Límites: ver «Relieve (v4)» abajo (el Cerro, la Bajada de Baños, la quebrada de la Costa Verde y los puentes ya tienen altura;
+las terrazas de Larcomar todavía no).
+
+## Relieve (v4, pedido 2026-12-03)
+Pedido: «la subida del cerro y Barranco se ven aplanadas, y los puentes también: que los objetos tengan su posición vertical de
+verdad; investiga cómo lo hacen otros juegos (Diablo III, V Rising…)».
+
+**Cómo lo hacen otros** (y qué tomamos):
+- *Warcraft III / StarCraft*: el mapa es una grilla de esquinas con **niveles de acantilado** + rampas; la altura de cada esquina vive
+  en el archivo del mapa (`war3map.w3e`) y el motor pone mallas de acantilado entre niveles. La lógica sigue siendo 2D y la altura de
+  cualquier punto se interpola de las 4 esquinas → **lo mismo aquí**: 4 alturas por baldosa, «faldas» verticales donde dos baldosas
+  difieren, la lógica intacta.
+- *Diablo III* y en general los ARPG isométricos 3D: malla de terreno + **navmesh** que da la z de cada punto; los personajes se paran
+  sobre la malla y el arte se diseña para que la cámara fija vea las pendientes. Los puentes con algo debajo se modelan como
+  **varias capas** del navmesh unidas en sus bordes (navmesh multicapa) → aquí, **tableros** (abajo): una losa aparte con su
+  propia altura, y cada entidad dice en qué capa está (`ent.brUp` de Barranco).
+- *V Rising*: lógica 2D en la grilla del castillo, todo lo que tapa al jugador **se desvanece**; desde Gloomrot (2023) hay pisos y
+  puentes, y el piso de arriba se esconde según dónde está el jugador → aquí, **el tablero se desvanece** cuando Alexander pasa por
+  debajo (además del desvanecido de siempre).
+
+**Qué hace** (`buildRelief` en `iso3d.js`; solo presentación, como todo lo demás: colisiones, cámara 2D y lógica no cambian):
+
+| Pieza | Cómo |
+|---|---|
+| Malla del suelo (`meshT`) | Cada baldosa lleva 4 alturas de esquina (NO, NE, SE, SO), triangulada (no, ne, se) + (no, se, so); las baldosas planas vecinas se juntan en tiras. Textura: el mismo suelo horneado del 2D en (x, y) de mundo — nada se «desproyecta»: lo que está en la fila *r* sigue en la fila *r*, solo sube |
+| Fijas y libres | Cada nivel dice qué baldosas tienen altura fija (terrazas, calles, escaleras, el fondo de la quebrada); las demás (la roca del cerro, los taludes de Barranco) se resuelven como una **membrana** tendida entre las fijas (BFS + SOR de Laplace, 260 vueltas) más una rugosidad: sale una ladera suave |
+| Faldas | Donde dos baldosas vecinas difieren > 0,3 px se para una pared vertical, por bandas de ~16 px: el arte del suelo de la baldosa alta, o **roca** procedural (estratos) si el nivel la pide y pasa de 12 px |
+| Borde | El suelo del borde sigue 720 px hacia afuera a su altura; el plano de afuera va debajo del punto más bajo del borde |
+| Lotes, relleno, props, sólidos | Las cajas de los lotes se paran en lo más bajo del suelo bajo su huella (`zb`); el AO de las paredes se mide desde ese pie (`a_zb`). Props, vehículos, carretillas, personajes, voladores, sombras, estelas y luces van a `groundAt(x, y)` |
+| Capas planas (manto) | La capa del suelo y la de efectos ya no son un rectángulo plano: se dibujan **otra vez sobre la malla del suelo y de los tableros** (`u_mode` 1/2), muestreando el lienzo en (x, y) de mundo: los cadáveres, el botín y los golpes siguen la pendiente y el tablero. Una máscara por tablero (`u_dk*`) evita que la capa salga a la vez arriba y abajo de un puente |
+| Cámara | Mira a la altura de Alexander (`C.tz`, suavizada con `P.camZSmooth`); `pick` intersecta el rayo con la malla (punto fijo, 6 vueltas); `toView` suma la altura del suelo |
+| Luces | Cada pozo de luz recuerda su altura (`u_LZ`): un poste de arriba no alumbra la quebrada de abajo |
+| Tableros | Losas aparte con su perfil `zAt(x)`. Con `both: true` solo se para arriba quien tiene `ent.brUp`; los demás pasan por debajo. Si Alexander está debajo, el tablero se desvanece |
+
+**Por nivel**:
+
+| Nivel | Alturas |
+|---|---|
+| Cerro | 12 terrazas: cada muro sube 10 + 15 × (cara media del muro) px; abajo 0, la cima ~400. Las filas de cara del muro son un **talud** inclinado (el arte de la cara queda en la pendiente), la corona = la terraza de arriba; las escaleras y rampas (`E e T r`) suben de la terraza de abajo a la de arriba; la roca (`q`, y `R` junto a `q`) es libre; las peñas de la cima, +14 |
+| Barranco | Arriba (plaza, malecón) 120; el mar y la playa 0 (el mar −10). La **Bajada de Baños** baja por su polilínea (`hB(s) = 120 × ((s − 0,06)/0,94)^1,35`), sus muros encalados +7, la escalera lateral sube de la Bajada al malecón; los taludes son libres (roca). **Puente de los Suspiros**: tablero a 120 (arte del 2D, fascia, punta oeste, dos estribos de piedra hasta la Bajada, barandas y faroles en recortes), `both`: Alexander puede pasar por debajo por la Bajada. **Puente peatonal**: rampa desde la vereda, tablero a 30 sobre la pista, baja hasta la Bajada; columnas |
+| Costa Verde | La **quebrada** (`W.quebrada`) a −110 con paredes de roca; los dos puentes de la vía son losas a 0 con viga y dos pilares; debajo de un puente el fondo toma el arte de la fila de quebrada más cercana que no está tapada |
+
+En Barranco, con la 3D prendida y relieve, los ganchos del puente (`deck3d: true` en `BR_BODY`, `BR_RAIL`, `FOOT_RAIL`) **no** se
+dibujan como tarjetas: los arma `iso3d.js` con `ACH.world.bridges3d()` (arte horneado del puente, medidas y estribos). Sin relieve
+(`P.relief = 0`) vuelven a ir pegados al suelo (`flat3d`) como en v0.18.
+
+API nueva: `ACH.iso3d.groundAt(x, y, ent?)` (altura del suelo o del tablero; `ent.brUp` elige la capa en Barranco),
+`decksOn()` (¿la 3D arma los puentes?), `stats().relief` = `[mín, máx, tableros]` y `stats().pz` (altura de Alexander).
+Parámetros: `P.relief` (0 = plano como antes), `P.reliefK` (escala de alturas), `P.slopeK` (sombreado de pendientes), `P.camZSmooth`.
+`world-cerro.js` expone `relief: { wrow, wface, wend, r1Of, tw }` (los muros del cerro).
+
+QA: el smoke test falla si el Cerro, Barranco o la Costa Verde en 3D no tienen relieve (`stats().relief`, ≥ 50 px de desnivel) o si
+Barranco y la Costa Verde no arman sus 2 tableros.
+
+Límites que quedan: las **terrazas de Larcomar** siguen a una altura (bajarlas obliga a tocar la franja de la vista al mar);
+la vista en **primera persona** sigue con el suelo plano; los demás niveles (Gambetta, Miraflores, Jesús María, San Felipe,
+Pueblo Libre, Loreto) son planos de verdad y no llevan relieve.
+
+Fuentes: [war3map.w3e (Hive Workshop)](https://wiki.hiveworkshop.com/index.php/War3map.w3e_-_Terrain) ·
+[openwarcraft3, render del mapa](https://corepunch.github.io/openwarcraft3/architecture/map-renderer/) ·
+[mapa de alturas sincronizado (Hive)](https://www.hiveworkshop.com/threads/precomputed-synchronized-height-map.353477/) ·
+[navmesh multicapa (Universidad de Utrecht)](https://research-portal.uu.nl/en/publications/navigation-meshes-for-realistic-multi-layered-environments/) ·
+[navmesh por vóxeles, Recast (arXiv)](https://arxiv.org/abs/1701.05141v2) ·
+[V Rising, notas de Gloomrot](https://primagames.com/tips/v-rising-secrets-of-gloomrot-update-full-patch-notes-listed) ·
+[Stunlock, dev update](https://blog.stunlock.com/?p=5375) ·
+[V Rising, la cámara y los pisos](https://feedback.playvrising.com/suggestions/638460/comment/709270)

@@ -124,6 +124,9 @@ server.listen(0, async () => {
         }
         const st = iso ? ACH.iso3d.stats() : ACH.primera.stats();
         if (iso && st.stripMiss) return 'walls left out of the 3D atlas (' + JSON.stringify(st) + ')';
+        // relief (ISO3D.md «Relieve»): the hill, the Bajada and the ravine get real heights; Barranco and Costa Verde get bridge decks
+        const RELIEF = { cerro: 0, barranco: 2, costaverde: 2 };
+        if (iso && W.id in RELIEF && (!st.relief || st.relief[1] - st.relief[0] < 50 || st.relief[2] < RELIEF[W.id])) return 'no 3D relief (' + JSON.stringify(st) + ')';
         if (!on()) return 'view turned itself off';
         if (iso) ACH.iso3d.set(false); else ACH.primera.set(false);
         return iso ? (st.frames > 0 || 'no 3D frames (' + JSON.stringify(st) + ')') : (st.ms > 0 || 'no first-person frames (' + JSON.stringify(st) + ')');
