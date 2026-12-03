@@ -338,6 +338,7 @@
     if (!S.despierta || !z) return;
     var xp = XP_T[z.type];
     if (z.punch3 || z.shield) xp = Math.max(xp || 0, 15);
+    if (z.macizo) xp = Math.max(xp || 0, 15);   // v0.19: el caminante macizo vale como una señora
     addXP(xp || 8);
     addSabor(src === 'guitar' || src === 'lamento' || src === 'rasgueo' ? 10 : 3);
   }

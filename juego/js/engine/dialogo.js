@@ -230,6 +230,8 @@
     if (c === 'Enter' || c === 'NumpadEnter' || c === 'Space' || e.key === ' ') {
       e.preventDefault(); e.stopImmediatePropagation();
       if (!e.repeat) advance();
+    } else if (c === 'KeyI' || c === 'KeyL' || c === 'KeyK' || c === 'KeyH' || c === 'KeyP') {   // v0.19: con un diálogo en pantalla no se abren menús debajo
+      e.preventDefault(); e.stopImmediatePropagation();
     } else if (c === 'Escape' || c === 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); if (c === 'Escape' && !e.repeat) { if (S.canSkip) skip(); else if (typeof S.opts.onEsc === 'function') { try { S.opts.onEsc(); } catch (x) { /* nada */ } } } }   // v0.13 fix M2: onEsc lo usa el prólogo (un solo ESC lo salta entero)
   }, true);
 

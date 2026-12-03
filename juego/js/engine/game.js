@@ -9,7 +9,32 @@
     { quien: 'alexander', cara: 'mueca', texto: 'Bueno. Sin chofer, sin pasajeros... y con zombies. Lunes normal en el Callao.' },
     { quien: 'alexander', cara: 'serio', texto: 'Hay que llegar al cerro. Al este, por Gambetta, hasta la escalera.' },
     { quien: 'titina', cara: 'feliz', texto: '¡Grrú!' }];
-  var DEATH_T = 2.5, WON_MIN = 0.6;   // v0.10: sin INTRO_AUTO (la intro ya no avanza sola); WON_MIN = s antes de aceptar ENTER en la victoria
+  var DEATH_T = 3.0, WON_MIN = 0.6;   // v0.19: 3 s para leer el consejo de la pantalla de muerte
+  /* v0.19 (REVISION-JUEGO.md, it. 1): debajo de «¡TE COMIERON, CAUSA!» va lo que se cayó (y dónde) y un consejo de pelea que rota. */
+  var DEATH_TIPS = [
+    'Cuando sale el «!» sobre un zombi, va a morder: aléjate o pégale primero (¡CONTRA!).',
+    'Y = quite: pasas entre los dientes sin que te toquen.',
+    'Tres guitarrazos seguidos que conectan = REMATE. Mira los puntitos bajo tus pies.',
+    'Correr hace bulla y trae a la mancha. Caminando pasas piola.',
+    'Los que esperan su turno rondan: pégale al que amaga, no al que ronda.',
+    'Con poca vida y el sabor lleno, G toca El Último Rasgueo.',
+    'Arma casco y chaleco en la mesa de tu cuarto (H): aguantan golpes por ti.',
+    'Come algo de la mochila (1-4) antes de meterte a la mancha.',
+    'Al del casco amarillo no lo paras a golpes: esquiva su mordida y pégale cuando muerda aire.'
+  ], deathTipI = Math.floor(Math.random() * 9);
+  function deathCard(bag) {
+    var box = document.getElementById('death'); if (!box) return;
+    var sub = document.getElementById('deathSub');
+    if (!sub) { sub = document.createElement('div'); sub.id = 'deathSub'; sub.className = 'death-sub'; box.appendChild(sub); }
+    var defs = (ACH.inv && ACH.inv.defs) || {}, lost = '';
+    if (bag && bag.items && bag.items.length) {
+      lost = bag.items.map(function (o) { var d = defs[o.id]; return o.n + ' ' + (d ? (o.n === 1 ? d.unit : d.plural) : o.id); }).join(', ');
+    }
+    sub.innerHTML = '';
+    if (lost) { var l = document.createElement('p'); l.className = 'death-lost'; l.textContent = 'SE TE CAYÓ: {a}'.replace('{a}', lost); sub.appendChild(l);
+}
+    var t = document.createElement('p'); t.className = 'death-tip'; t.textContent = DEATH_TIPS[deathTipI++ % DEATH_TIPS.length]; sub.appendChild(t);
+  }   // v0.10: sin INTRO_AUTO (la intro ya no avanza sola); WON_MIN = s antes de aceptar ENTER en la victoria
   // v0.9 (H1): varios niveles. ACH.levels.<id>.build() → mundo; ACH.levelHooks: fn(id, world) al cargar un nivel.
   var INTROS = { gambetta: INTRO, cerro: [
     { quien: 'alexander', cara: 'cansado', texto: 'Ya llegué al cerro. Ahora toca subirlo, causa.' },
@@ -205,6 +230,7 @@
     if (ACH.nivel && ACH.nivel.reset) ACH.nivel.reset(G);
     tryCall(ACH.gambetta, 'reset', G);   // v0.13 T2 (GB): sobrevivientes, Don Lucho, El Chofer y la calamina (solo en la Gambetta)
     if (keep) restoreState(keep);
+    G.fans0 = G.fans; G.calorLv = 0;   // v0.19 it. 5: el calor del nivel (ACH.dif.calor) cuenta desde aquí
     snapCamera();
   }
 
@@ -352,7 +378,8 @@
         }
         if (G.player.hp <= 0) {
           G.deaths++; G.deadT = 0;
-          tryCall(ACH.dif, 'onDeath', G);                          // v0.13 (A2): la bolsa de la muerte, una vez por muerte
+          var lostBag = tryCall(ACH.dif, 'onDeath', G);              // v0.13 (A2): la bolsa de la muerte, una vez por muerte
+          deathCard(lostBag);                                        // v0.19: qué se perdió y un consejo de pelea
           if (ACH.armas && ACH.armas.onDeath) ACH.armas.onDeath(G);
           sfx('player.death', { x: G.player.x, y: G.player.y }); if (music()) music().stinger('death');
           setState('dead');
