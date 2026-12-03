@@ -225,6 +225,7 @@
       // saltos.js (ACH.cfg.saltos). v0.19 it. 6: solo con una partida guardada (quien juega por primera vez ve un menú limpio)
       if (inf && ACH.saltos && fnOk(ACH.saltos, 'on') && ACH.saltos.on()) tBtn('ELEGIR DISTRITO', 'salto rápido', function () { call(ACH.saltos, 'open', 'titulo'); }, 'alt', host, 'ttlSaltos');
       if (debugOn() && ACH.levels && ACH.levels.cerro) keyHint(tBtn('NIVEL 2: EL CERRO', 'tecla 2 · prueba', function () { call(GM, 'titleLevel', 'cerro'); }, 'alt', host, 'ttlLvl2'));
+      vistaBtn(host);
       langBtn(host);
       T.sel = 0;
     }
@@ -244,9 +245,36 @@
     ACH.i18n.cycle(d); renderTitle();
     for (var i = 0; i < T.rows.length; i++) if (T.rows[i].lang) { tFocus(i); break; }
   }
+  /* VISTA en el título (ISO3D.md, PRIMERA-PERSONA.md): 2D → 3D (EXPERIMENTO) → PRIMERA PERSONA, igual que Pausa ▸ OPCIONES ▸ VISTA.
+     ENTER o ←/→ la cambian. Lo guardado vale para todas las páginas; J y F4 siguen funcionando aquí y la fila se actualiza. */
+  var VNAME = { '2d': '2D', '3d': '3D', '1p': 'PRIMERA PERSONA' };   // en el título, corto (en la pausa: «3D (EXPERIMENTO)»)
+  function vistas() {
+    var I3 = ACH.iso3d, FP = ACH.primera;
+    return ['2d'].concat(I3 && fnOk(I3, 'available') && I3.available() ? ['3d'] : [], FP && fnOk(FP, 'levelOk') && FP.levelOk() ? ['1p'] : []);
+  }
+  function vistaCur() { var I3 = ACH.iso3d, FP = ACH.primera; return FP && fnOk(FP, 'active') && FP.active() ? '1p' : I3 && fnOk(I3, 'on') && I3.on() ? '3d' : '2d'; }
+  function vistaSet(v) {
+    var I3 = ACH.iso3d, FP = ACH.primera;
+    if (v === '1p') { if (FP) FP.set(true, true); return; }
+    if (FP && FP.on()) FP.set(false, true);
+    if (I3) { if (v === '3d') I3.set(true); else if (I3.want()) I3.set(false); }
+  }
+  function vistaBtn(host) {
+    if (!ACH.iso3d && !ACH.primera) return;
+    var vs = vistas(); if (vs.length < 2) return;
+    keyHint(tBtn('VISTA: ' + VNAME[vistaCur()], '◀ ▶', function () { vistaStep(1); }, 'alt ttl-vista', host, 'ttlVista'));
+    T.rows[T.rows.length - 1].vista = true;
+  }
+  function vistaStep(d) {
+    var vs = vistas(), i = vs.indexOf(vistaCur());
+    if (d) vistaSet(vs[((i < 0 ? 0 : i) + (d < 0 ? -1 : 1) + vs.length) % vs.length]);
+    renderTitle();
+    for (var k = 0; k < T.rows.length; k++) if (T.rows[k].vista) { tFocus(k); break; }
+  }
   function newGame(m) { difSet(m); clear(); T.view = 'menu'; call(ACH.game, 'newGame', m); }
   function onTitleKey(e) {
     if (!menuOn() || !titleState() || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.code === 'KeyJ' || e.code === 'F4') return;   // primera.js / iso3d.js cambian la vista; la fila VISTA se pone al día al soltar (onTitleKeyUp)
     if (e.code === 'F3') { setTimeout(function () { if (titleState() && T.view === 'menu') renderTitle(); }, 60); return; }
     if (ACH.cima && fnOk(ACH.cima, 'active') && ACH.cima.active()) return;
     if (!T.rows.length) renderTitle();
@@ -264,6 +292,10 @@
       if (!e.repeat) { sfx('ui.ok'); langStep(c === 'ArrowLeft' || c === 'KeyA' ? -1 : 1); }
       e.preventDefault(); e.stopImmediatePropagation(); return;
     }
+    if (!horiz && T.rows[T.sel] && T.rows[T.sel].vista && (c === 'ArrowLeft' || c === 'ArrowRight' || c === 'KeyA' || c === 'KeyD')) {   // ←/→ en VISTA
+      if (!e.repeat) { sfx('ui.ok'); vistaStep(c === 'ArrowLeft' || c === 'KeyA' ? -1 : 1); }
+      e.preventDefault(); e.stopImmediatePropagation(); return;
+    }
     if (c === 'ArrowUp' || c === 'KeyW' || (horiz && (c === 'ArrowLeft' || c === 'KeyA'))) tFocus(T.sel - 1);
     else if (c === 'ArrowDown' || c === 'KeyS' || c === 'Tab' || (horiz && (c === 'ArrowRight' || c === 'KeyD'))) tFocus(T.sel + 1);
     else if (c === 'Enter' || c === 'NumpadEnter' || c === 'Space') { if (!e.repeat) { try { if (ACH.audio && ACH.audio.unlock) ACH.audio.unlock(); } catch (x) { /* nada */ } tAct(T.sel); } }
@@ -272,6 +304,11 @@
     if (used) { e.preventDefault(); e.stopImmediatePropagation(); }
   }
   window.addEventListener('keydown', onTitleKey, true);
+  function onTitleKeyUp(e) {
+    if ((e.code !== 'KeyJ' && e.code !== 'F4') || !menuOn() || !titleState() || T.view !== 'menu') return;
+    var s0 = T.sel; renderTitle(); tFocus(s0);
+  }
+  window.addEventListener('keyup', onTitleKeyUp, true);
   // game.js: en cada cambio de estado
   function onState(s) { if (s === 'title' && menuOn()) { T.view = 'menu'; renderTitle(); } }
 

@@ -14,6 +14,8 @@ la 3D se prende a mano.
 - **Pausa ▸ OPCIONES ▸ VISTA: 2D → 3D (EXPERIMENTO) → PRIMERA PERSONA** (`pausa.js`, índice 9, después de IDIOMA; la primera persona es
   `primera.js`, PRIMERA-PERSONA.md, y no va junto con la 3D: prender una apaga la otra). Donde no hay mundo de calles dice
   `2D (NO DISPONIBLE AQUÍ)` y no cambia.
+- **En el título** (`index.html`): fila **VISTA: 2D / 3D / PRIMERA PERSONA** del menú (`partida.js`, entre PERSONAJE e IDIOMA): ENTER, clic o
+  ←/→ la cambian; J y F4 también, y la fila se pone al día. Es lo mismo que la fila de la pausa (lo guardado vale para todas las páginas).
 - **F4** en cualquier momento (en la Gambetta) prende/apaga, con un aviso.
 - `?iso=1` / `?iso=0` en la URL lo fuerza sin guardarlo (QA). Se guarda en `localStorage['ach.iso3d']` (`'1' | '0'`).
 - Por defecto: **apagada**. Sin WebGL (o con el contexto perdido) queda siempre en 2D, sin romper nada.
