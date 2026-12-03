@@ -47,9 +47,14 @@
     turnTouch: 2.6,      // rad/s con el joystick a fondo
     bob: 1.1,            // vaivén al caminar (px)
     aimMin: 24, aimMax: 200,   // alcance del punto apuntado (resortera, tiros, linterna) según cuánto mires hacia abajo
-    q: 0,                // resolución del raycaster en múltiplos de la vista lógica (0 = automática: arranca en 1,5 — 50 % más detalle —
-                         //   y se mueve entre QSTEPS según el costo del cuadro; en táctil arranca en 1,25 y no pasa de 1,5)
+    q: 0,                // resolución del raycaster en múltiplos de la vista lógica (0 = automática: arranca en 2,25 — 50 % más que 1,5 —
+                         //   y se mueve entre QSTEPS según el costo del cuadro, sin pasar de los píxeles reales de la pantalla;
+                         //   en táctil arranca en 1,5 y no pasa de 2)
+    qStart: 2.25, qStartTouch: 1.5, qMaxTouch: 2,
     costHi: 13, costLo: 6,     // ms: baja / sube un paso la resolución automática
+    halfAt: 4,           // lo muy cercano (cada texel ≥ halfAt px del raycaster: piso, paredes, sprites) se calcula en bloques de 2×2:
+                         //   ya no tiene más detalle que dar, y así la resolución alta cuesta casi lo mismo que la de antes. 0 = apagado
+    uiFont: '"Pixelify Sans", "DotGothic16", "Silkscreen", monospace',   // avisos y textos de golpe (la letra del HUD)
     ovEvery: 3,          // cada cuántos cuadros se rehace la capa dinámica del piso
     lightEvery: 2,       // cada cuántos cuadros se rehace el mapa de luz
     minimap: true, crosshair: true, viewmodel: true,
@@ -62,7 +67,7 @@
   /* ---------------- Estado ---------------- */
   var S = {
     on: false, yaw: 0, pitch: 0, mdx: 0, mdy: 0, locked: false, wantLock: false, lastStep: 0,
-    q: 1.5, qAuto: true, costAvg: 0, costN: 0, settle: 90, frame: 0, ms: 0, deadT: 0, hurtT: 0, lastHp: -1,
+    q: 2.25, qAuto: true, costAvg: 0, costN: 0, settle: 90, frame: 0, ms: 0, deadT: 0, hurtT: 0, lastHp: -1,
     swing: 0, kick: 0, bobT: 0, built: null, pf: null
   };
   (function initOn() {
@@ -727,7 +732,8 @@
     F.img = F.g.createImageData(RW, RH); F.buf = new Uint32Array(F.img.data.buffer);
     F.zb = new Float32Array(RW * RH); F.fm = new Uint8Array(RW * RH);
     F.rdx = new Float32Array(RW); F.rdy = new Float32Array(RW); F.cang = new Float32Array(RW);
-    F.rowD = new Float32Array(RH); F.rowF = new Float32Array(RH); F.rowL = new Uint8Array(RH); F.rowS = new Uint8Array(RH);
+    F.rowD = new Float32Array(RH); F.rowF = new Float32Array(RH); F.rowL = new Uint8Array(RH); F.rowS = new Uint8Array(RH); F.rowH = new Uint8Array(RH);
+    F.colC = new Uint32Array(RH);   // sprites en bloques 2×2: los colores de la columna anterior
   }
 
   /* ---------------- Capa dinámica del piso: cadáveres, charcos, vidrio, sombras (todo con el dibujo de la vista de arriba) ---------------- */
@@ -789,7 +795,7 @@
   function render(ctx, G) {
     var t0 = now();
     var dt = lastT ? Math.min(0.1, (t0 - lastT) / 1000) : 1 / 60; lastT = t0;
-    var R = ACH.render, V = R.VIEW, KK = R.K ? R.K() : 1, W = ACH.world, p = G.player;
+    var R = ACH.render, V = R.VIEW, W = ACH.world, p = G.player;
     try { if (ACH.noche && ACH.noche.update) ACH.noche.update(G); } catch (e) { warnOnce('noche', e); }
     if (!B || B.world !== W || B.gen !== R.layers().ground) {
       if (!R.layers().ground && R.rebake) R.rebake();
@@ -799,14 +805,17 @@
     look(dt);
     S.frame++;
     // resolución
-    if (touchOn() && !S.qTouch) { S.qTouch = true; S.q = 1.25; }
+    if (!S.qInit) { S.qInit = true; S.q = P.qStart; }
+    if (touchOn() && !S.qTouch) { S.qTouch = true; S.q = P.qStartTouch; }
+    if (S.frame % 30 === 1) S.qCap = qCap(V);
+    if (P.q <= 0 && S.q > S.qCap) S.q = S.qCap;
     var q = P.q > 0 ? P.q : S.q;
     var RW = Math.round(V.w * q), RH = Math.round(V.h * q);
     ensureBuf(RW, RH);
-    // #world a 2× como mínimo mientras se dibuje por encima de 1×, para que el detalle extra llegue a la pantalla
-    // (render.js lo devuelve a VIEW×K al volver a la vista de arriba)
-    var OS = q > 1 ? Math.max(KK, 2) : KK, cvw = ctx.canvas;
-    if (cvw.width !== V.w * OS || cvw.height !== V.h * OS) { cvw.width = V.w * OS; cvw.height = V.h * OS; }
+    // #world mide exactamente lo que el raycaster: el cuadro se copia 1:1 (sin estirarlo con filtro) y la lente de postfx.js
+    // lo escala a la pantalla tratándolo como imagen fina (K = 1). render.js lo devuelve a VIEW×K al volver a la vista de arriba.
+    var cvw = ctx.canvas;
+    if (cvw.width !== RW || cvw.height !== RH) { cvw.width = RW; cvw.height = RH; }
     var tm = now();
     if (!F.lmd || S.frame % P.lightEvery === 0) buildLight(G);
     tm = mark('light', tm);
@@ -839,21 +848,24 @@
       F.rdx[x] = cosY - sinY * cx; F.rdy[x] = sinY + cosY * cx; F.cang[x] = Math.atan(cx);
     }
     var hyRow = Math.max(0, Math.ceil(hy - 0.5)), maxD = P.maxDist, fogN = P.fogNear, fogSpan = P.fogFar - P.fogNear, fogMax = P.fogMax;
-    var fpH = 2 * tanH / RW, GK = B.ground.k || 1, smOn = P.smooth > 0, smS = P.smooth;
+    var fpH = 2 * tanH / RW, GK = B.ground.k || 1, smOn = P.smooth > 0, smS = P.smooth, halfAt = P.halfAt > 0 ? P.halfAt : 0;
+    // los umbrales del filtro son de pantalla: a más resolución, el mismo texel cubre más px del raycaster (se escalan desde 1,5×)
+    var qK = Math.max(1, q / 1.5), smAt = P.smoothAt * qK, smSprAt = P.smoothSprAt * qK;
     for (y = 0; y < RH; y++) {
-      if (y < hyRow) { F.rowD[y] = 1e9; F.rowF[y] = 1; F.rowL[y] = 0; continue; }
+      if (y < hyRow) { F.rowD[y] = 1e9; F.rowF[y] = 1; F.rowL[y] = 0; F.rowS[y] = 0; F.rowH[y] = 0; continue; }
       var d = eye * focal / (y + 0.5 - hy);
       F.rowD[y] = d;
       F.rowF[y] = d >= maxD ? 1 : Math.max(0, Math.min(fogMax, (d - fogN) / fogSpan));
       var fp = Math.max(d * fpH, d * d / (eye * focal) * 0.3) * GK;   // texels del piso (×2) por píxel
       F.rowL[y] = lvFor(fp);
-      F.rowS[y] = smOn && fp * P.smoothAt < 1 ? 1 : 0;   // de cerca: piso filtrado
+      F.rowS[y] = smOn && fp * smAt < 1 ? 1 : 0;   // de cerca: piso filtrado
+      F.rowH[y] = F.rowS[y] && halfAt && fp * halfAt <= 1 ? 1 : 0;   // muy de cerca: en bloques de 2×2
     }
 
     // ---- locales al lazo ----
-    var buf = F.buf, zb = F.zb, rowD = F.rowD, rowF = F.rowF, rowL = F.rowL, rowS = F.rowS;
+    var buf = F.buf, zb = F.zb, rowD = F.rowD, rowF = F.rowF, rowL = F.rowL, rowS = F.rowS, rowH = F.rowH;
     var GT = B.ground, GM = [GT].concat(GT.m), GW = W.W, GH = W.H, GTW = GT.w, GTH = GT.h;
-    var ovd = F.ovd, ovx = F.ovx, ovy = F.ovy, OVW = F.OVW, OVH = F.OVH;
+    var ovd = F.ovd, ovx = F.ovx, ovy = F.ovy, OVW = F.OVW, OVH = F.OVH, ovM = { w: OVW, h: OVH, d: ovd };
     var lmd = F.lmd, LW = F.LW, LH = F.LH, expo = P.expo * 255, expoK = expo / 65025;
     var sky = skyFor(nt), skd = sky.d;
     var kind = B.kind, walls = B.walls, COLS = B.COLS, ROWS = B.ROWS, T = B.T, calOpen = !(W.escaleraCerrada && W.escaleraCerrada());
@@ -883,14 +895,19 @@
     function floorRows() {
       var GD = GT.d, LWm = LW - 1, LHm = LH - 1;
       for (var yy = hyRow; yy < RH; yy++) {
-        var base = yy * RW, d = rowD[yy], f = rowF[yy], x;
+        var base = yy * RW, d = rowD[yy], f = rowF[yy], x, hx = rowH[yy], lastX = -9;
         if (f >= 0.999) { for (x = 0; x < RW; x++) if (fm[base + x]) { buf[base + x] = fogC; zb[base + x] = d; } continue; }
+        // bloques de 2×2 (cada texel cubre ≥ halfAt px): las filas impares copian la de arriba donde las dos son piso
+        if (hx && (yy & 1) && yy > hyRow && rowH[yy - 1]) {
+          for (x = 0; x < RW; x++) { var ic = base + x; if (fm[ic] && fm[ic - RW] === 2) { buf[ic] = buf[ic - RW]; zb[ic] = d; fm[ic] = 0; } }
+        }
         var wx = px + F.rdx[0] * d, wy = py + F.rdy[0] * d, dwx = (F.rdx[1] - F.rdx[0]) * d, dwy = (F.rdy[1] - F.rdy[0]) * d;
         var lv = rowL[yy], sm = rowS[yy], M = GM[lv] || GM[GM.length - 1], MD = M.d, MW = M.w, MH = M.h, fR = fogR * f, fG = fogG * f, fB = fogB * f, kf = 1 - f;
         var ovOk = ovd && lv < 3;
         for (x = 0; x < RW; x++, wx += dwx, wy += dwy) {
           var ii = base + x;
           if (!fm[ii]) continue;
+          if (hx && (x & 1) && lastX === x - 1) { buf[ii] = buf[ii - 1]; zb[ii] = d; fm[ii] = 2; continue; }   // columnas impares: la de al lado
           var ix = wx | 0, iy = wy | 0;
           if (wx < 0) ix = 0; else if (ix >= GW) ix = GW - 1;
           if (wy < 0) iy = 0; else if (iy >= GH) iy = GH - 1;
@@ -913,9 +930,17 @@
             c = MD[ty * MW + tx];
           }
           if (ovOk) {
-            var ox = ix - ovx, oy = iy - ovy;
-            if (ox >= 0 && oy >= 0 && ox < OVW && oy < OVH) {
-              var o = ovd[oy * OVW + ox], oa = o >>> 24;
+            var ox = ix - ovx, oy = iy - ovy, o = 0, oa = 0;
+            if (sm) {   // de cerca, la capa dinámica (cadáveres, charcos, vidrio) también filtrada: sin bloques gigantes a los pies
+              var ofx = Math.floor(wx - 0.5) - ovx, ofy = Math.floor(wy - 0.5) - ovy;
+              if (ofx >= 0 && ofy >= 0 && ofx + 1 < OVW && ofy + 1 < OVH) {
+                var oi = ofy * OVW + ofx;
+                if ((ovd[oi] | ovd[oi + 1] | ovd[oi + OVW] | ovd[oi + OVW + 1]) >>> 24) { o = bil(ovM, wx - ovx, wy - ovy, smS); oa = o >>> 24; }
+              }
+              ox = -1;
+            }
+            if (ox >= 0 && oy >= 0 && ox < OVW && oy < OVH) { o = ovd[oy * OVW + ox]; oa = o >>> 24; }
+            {
               if (oa) {
                 if (oa > 250) c = o;
                 else { var k = oa / 255, ik = 1 - k; c = ((((c >>> 16) & 255) * ik + ((o >>> 16) & 255) * k) << 16) | ((((c >>> 8) & 255) * ik + ((o >>> 8) & 255) * k) << 8) | (((c & 255) * ik + (o & 255) * k) | 0); }
@@ -930,7 +955,7 @@
           } else { r = (c & 255) * 0.85; g = ((c >>> 8) & 255) * 0.85; b = ((c >>> 16) & 255) * 0.85; }
           if (r > 255) r = 255; if (g > 255) g = 255; if (b > 255) b = 255;
           buf[ii] = 0xff000000 | (((b * kf + fB) | 0) << 16) | (((g * kf + fG) | 0) << 8) | ((r * kf + fR) | 0);
-          zb[ii] = d;
+          zb[ii] = d; fm[ii] = 2; lastX = x;
         }
       }
     }
@@ -942,7 +967,7 @@
       var M = lvOf(tex, lv), mw = M.w, mh = M.h, md = M.d;
       var kx = tk * mw / tex.w, ky = tk * mh / tex.h;   // px de mundo → texels de este nivel
       var tu = ((u * kx) | 0); if (tu >= mw) tu = mw - 1; if (tu < 0) tu = 0;
-      var wsm = smOn && lv === 0 && step * tk * P.smoothAt < 1;
+      var wsm = smOn && lv === 0 && step * tk * smAt < 1;
       // filtro de cerca: la mitad horizontal es la misma en toda la columna (u fijo) → se calcula una vez
       var cx0 = 0, cx1 = 0, cax = 0, cbx = 1;
       if (wsm) {
@@ -951,8 +976,9 @@
         cbx = 1 - cax; cx1 = cx0 + 1;
         if (cx0 < 0) cx0 = 0; else if (cx0 >= mw) cx0 = mw - 1; if (cx1 >= mw) cx1 = mw - 1; if (cx1 < 0) cx1 = 0;
       }
-      var nl = nt * 1.1;
+      var nl = nt * 1.1, half = wsm && halfAt && step * tk * halfAt <= 1;
       for (var yy = ya; yy < yb; yy++) {
+        if (half && ((yy - ya) & 1)) { var ih = yy * RW + x; buf[ih] = buf[ih - RW]; zb[ih] = t; continue; }   // bloques de 2×2: la fila de arriba
         var hh = eye - (yy + 0.5 - hy) * step;     // altura del píxel (px de mundo)
         var v = h - hh; if (v < 0) v = 0; else if (v >= h) v = h - 1;
         var tv = (v * ky) | 0; if (tv >= mh) tv = mh - 1;
@@ -992,9 +1018,14 @@
 
     // ---- columnas ----
     var occ, LTw = [0, 0, 0];
+    // tramos de pared muy cercanos de la columna par anterior (wp*) y de esta (wc*): cara, desde, hasta
+    var wpK = F.wpK || (F.wpK = new Int32Array(16)), wpA = F.wpA || (F.wpA = new Int32Array(16)), wpB = F.wpB || (F.wpB = new Int32Array(16));
+    var wcK = F.wcK || (F.wcK = new Int32Array(16)), wcA = F.wcA || (F.wcA = new Int32Array(16)), wcB = F.wcB || (F.wcB = new Int32Array(16));
+    var wpN = 0, wcN = 0;
     for (x = 0; x < RW; x++) {
       var rdx = F.rdx[x], rdy = F.rdy[x];
       occ = RH;
+      if (!(x & 1)) { wcN = 0; }
       // cajas que corta este rayo, ordenadas por distancia
       nb = 0;
       for (i = 0; i < NB; i++) {
@@ -1058,11 +1089,23 @@
           var shadeK = side === 0 ? 0.86 : 1;
           var fW = tHit >= maxD ? 1 : Math.max(0, Math.min(fogMax, (tHit - fogN) / fogSpan));
           var lit = front && wd.lit ? wd.lit : null, litU = lit ? Math.min(lit.w - 1, Math.max(0, u | 0)) : 0;
-          wallSpan(x, yT, yEnd, tHit, h, tex, u, LTw[0] * shadeK, LTw[1] * shadeK, LTw[2] * shadeK, fW, lit, litU);
+          var wKey = k * 4 + nrmW, ya0 = Math.max(0, yT), wHalf = smOn && halfAt > 0 && (tHit / focal) * (tex.k || 1) * halfAt <= 1, cp = -1;
+          // muy de cerca (bloques de 2×2): la columna impar copia de la de al lado lo que las dos tienen de la misma cara
+          if (wHalf && (x & 1)) for (var pj = 0; pj < wpN; pj++) if (wpK[pj] === wKey) { cp = pj; break; }
+          if (cp >= 0) {
+            var c0 = Math.max(ya0, wpA[cp]), c1 = Math.min(yEnd, wpB[cp]);
+            if (c1 > c0) {
+              for (var yc = c0; yc < c1; yc++) { var icp = yc * RW + x; buf[icp] = buf[icp - 1]; zb[icp] = tHit; }
+              if (ya0 < c0) wallSpan(x, ya0, c0, tHit, h, tex, u, LTw[0] * shadeK, LTw[1] * shadeK, LTw[2] * shadeK, fW, lit, litU);
+              if (c1 < yEnd) wallSpan(x, c1, yEnd, tHit, h, tex, u, LTw[0] * shadeK, LTw[1] * shadeK, LTw[2] * shadeK, fW, lit, litU);
+            } else wallSpan(x, yT, yEnd, tHit, h, tex, u, LTw[0] * shadeK, LTw[1] * shadeK, LTw[2] * shadeK, fW, lit, litU);
+          } else wallSpan(x, yT, yEnd, tHit, h, tex, u, LTw[0] * shadeK, LTw[1] * shadeK, LTw[2] * shadeK, fW, lit, litU);
+          if (wHalf && !(x & 1) && wcN < 16) { wcK[wcN] = wKey; wcA[wcN] = ya0; wcB[wcN] = yEnd; wcN++; }
         }
         if (yT < occ) occ = Math.max(0, yT);
       }
       while (bk < nb && occ > 0) { drawBox(x, bk); bk++; }
+      if (!(x & 1)) { var swK = wpK, swA = wpA, swB = wpB; wpK = wcK; wpA = wcA; wpB = wcB; wcK = swK; wcA = swA; wcB = swB; wpN = wcN; wcN = 0; }
       if (occ > hyRow) floorSpan(x, hyRow, occ);
       // cielo
       var sEnd = Math.min(occ, hyRow);
@@ -1074,9 +1117,10 @@
         }
       }
     }
+    tm = mark('walls', tm);
     floorRows();
     STAT.cols = RW;
-    tm = mark('world', tm);
+    tm = mark('floor', tm);
 
     function drawBox(x, n) {
       var bb = boxes[bI[n]], t = bT[n], nrm = bN[n], st = bb.st, H = bb.H;
@@ -1100,7 +1144,7 @@
       var Lr = LT[0] * sk, Lg = LT[1] * sk, Lb = LT[2] * sk;
       var tx2 = bb.tx || st, tk = tx2.k || 1;   // costado ×2 (Scale2x)
       var ya = Math.max(0, yT), step = t / focal, lv = lvFor(step * tk), M = lvOf(tx2, lv), kx = tk * M.w / tx2.w, ky = tk * M.h / tx2.h;
-      var mu = Math.min(M.w - 1, (u * kx) | 0), bsm = smOn && lv === 0 && step * tk * P.smoothSprAt < 1;
+      var mu = Math.min(M.w - 1, (u * kx) | 0), bsm = smOn && lv === 0 && step * tk * smSprAt < 1;
       for (var yy = ya; yy < yEnd; yy++) {
         var hh = eye - (yy + 0.5 - hy) * step, v = bb.v0 + (H - hh); if (v < bb.v0) v = bb.v0; if (v >= st.ay) v = st.ay - 0.01;
         var mv = Math.min(M.h - 1, (v * ky) | 0), c = bsm ? bil(M, u * kx, v * ky, P.smoothSpr) : M.d[mv * M.w + mu];
@@ -1160,26 +1204,38 @@
       }
       if (src === tex2 && inv >= 1.5 && tex2.m.length) src = lvOf(tex2, inv < 3 ? 1 : 2);
       kx = src.w / w;
-      var ssm = smOn && inv / kx * P.smoothSprAt < 1, smSp = P.smoothSpr;   // cada texel de esta textura cubre más de smoothAt px: filtro
+      var ssm = smOn && inv / kx * smSprAt < 1, smSp = P.smoothSpr;   // cada texel de esta textura cubre más de smoothAt px: filtro
       var sw = src.w, sd = src.d, sh2 = src.h, dith = bl.alpha !== undefined && bl.alpha < 1 ? bl.alpha : 1;
       var cr = colRange(src), ctA = cr.ct, cbA = cr.cb, rowK = s / kx;
+      // muy de cerca (cada texel ≥ halfAt px), en bloques de 2×2: la columna impar reusa los colores de la par (colC; 0 = nada)
+      // y la fila impar el de la fila de arriba. Donde la vecina no pintó (borde, algo delante), se calcula igual.
+      var sHalf = ssm && halfAt > 0 && inv / kx * halfAt <= 1, colC = F.colC, pA = 0, pB = 0, pX = -9;
       for (x = X0; x < X1; x++) {
         var tu2 = ((x + 0.5 - left) * inv); if (bl.flip) tu2 = w - tu2;
         var su2 = (tu2 * kx) | 0; if (su2 < 0 || su2 >= sw) continue;
         var cT = ctA[su2]; if (cT < 0) continue;   // columna transparente entera
         var yA = Math.floor(topY + cT * rowK), yB = Math.ceil(topY + (cbA[su2] + 1) * rowK);
         if (yA < Y0) yA = Y0; if (yB > Y1) yB = Y1;
+        var useCol = sHalf && (x & 1) && pX === x - 1, keep = sHalf && !(x & 1), prevC = 0;
+        if (keep) { pX = x; pA = yA; pB = yB; }
         for (y = yA; y < yB; y++) {
           var ii3 = y * RW + x;
-          if (zb[ii3] <= depth) continue;
-          if (dith < 1 && ((x + y) & 3) >= dith * 4) continue;
-          var fv2 = ((y + 0.5 - topY) * inv) * kx, sv2 = fv2 | 0; if (sv2 < 0 || sv2 >= sh2) continue;
-          var c2 = ssm ? bil(src, tu2 * kx, fv2, smSp) : sd[sv2 * sw + su2];
-          if ((c2 >>> 24) < 128) continue;
-          var r2 = (c2 & 255) * lr, g2 = ((c2 >>> 8) & 255) * lg, b2 = ((c2 >>> 16) & 255) * lb;
-          if (r2 > 255) r2 = 255; if (g2 > 255) g2 = 255; if (b2 > 255) b2 = 255;
-          r2 += (fogR - r2) * fS; g2 += (fogG - g2) * fS; b2 += (fogB - b2) * fS;
-          buf[ii3] = 0xff000000 | ((b2 | 0) << 16) | ((g2 | 0) << 8) | (r2 | 0); zb[ii3] = depth;
+          if (zb[ii3] <= depth) { if (keep) colC[y] = 0; prevC = 0; continue; }
+          if (dith < 1 && ((x + y) & 3) >= dith * 4) { if (keep) colC[y] = 0; prevC = 0; continue; }
+          var cc;
+          if (useCol && y >= pA && y < pB && colC[y]) cc = colC[y];
+          else if (sHalf && prevC && ((y - yA) & 1)) cc = prevC;
+          else {
+            var fv2 = ((y + 0.5 - topY) * inv) * kx, sv2 = fv2 | 0; if (sv2 < 0 || sv2 >= sh2) { if (keep) colC[y] = 0; prevC = 0; continue; }
+            var c2 = ssm ? bil(src, tu2 * kx, fv2, smSp) : sd[sv2 * sw + su2];
+            if ((c2 >>> 24) < 128) { if (keep) colC[y] = 0; prevC = 0; continue; }
+            var r2 = (c2 & 255) * lr, g2 = ((c2 >>> 8) & 255) * lg, b2 = ((c2 >>> 16) & 255) * lb;
+            if (r2 > 255) r2 = 255; if (g2 > 255) g2 = 255; if (b2 > 255) b2 = 255;
+            r2 += (fogR - r2) * fS; g2 += (fogG - g2) * fS; b2 += (fogB - b2) * fS;
+            cc = 0xff000000 | ((b2 | 0) << 16) | ((g2 | 0) << 8) | (r2 | 0);
+          }
+          buf[ii3] = cc; zb[ii3] = depth; prevC = cc;
+          if (keep) colC[y] = cc;
         }
       }
       bl.sx = sxc; bl.sy = topY; bl.sd = depth; bl.ss = s;
@@ -1193,11 +1249,8 @@
 
     // ---- a la pantalla ----
     tm = mark('glow', tm);
-    F.g.putImageData(F.img, 0, 0);
-    ctx.setTransform(OS, 0, 0, OS, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-    var ratio = OS * V.w / RW, odd = Math.abs(ratio - Math.round(ratio)) > 0.01;   // 1,5× → 2×: escala no entera, con filtro (sin dientes)
-    ctx.imageSmoothingEnabled = odd; if (odd) { try { ctx.imageSmoothingQuality = 'low'; } catch (e) { /* nada */ } }
-    ctx.drawImage(F.cv, 0, 0, RW, RH, 0, 0, V.w, V.h);
+    ctx.putImageData(F.img, 0, 0);   // 1:1, sin reescalar
+    ctx.setTransform(RW / V.w, 0, 0, RH / V.h, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.imageSmoothingEnabled = false;
     var ssc = 1 / q;
     overlay2d(ctx, G, V, { focal: focal * ssc, hy: hy * ssc, cosY: cosY, sinY: sinY, eye: eye, px: px, py: py, W: V.w, H: V.h, nt: nt, bills: bills, q: q, dt: dt });
@@ -1207,13 +1260,22 @@
     STAT.ms = ms; STAT.msAvg = STAT.msAvg ? STAT.msAvg * 0.93 + ms * 0.07 : ms; STAT.q = q;
     if (P.q <= 0) autoQ(ms);
   }
-  var QSTEPS = [1, 1.25, 1.5, 2];
+  var QSTEPS = [1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 3];
+  // tope: los píxeles reales de #world en pantalla (no sirve calcular más de lo que se ve); en táctil, P.qMaxTouch
+  function qCap(V) {
+    var cv = document.getElementById('world'), cw = cv && cv.clientWidth ? cv.clientWidth : 0;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2), cap = cw ? cw * dpr / V.w : 3;
+    if (touchOn()) cap = Math.min(cap, P.qMaxTouch);
+    var best = QSTEPS[0];
+    for (var i = 0; i < QSTEPS.length; i++) if (QSTEPS[i] <= cap + 0.13) best = QSTEPS[i];
+    return best;
+  }
   function autoQ(ms) {
     if (ms > 50) return;   // cuadros sueltos caros (horneado, arte HD nuevo, GC): no cuentan
     S.costN++; S.costAvg = S.costN < 20 ? ms : S.costAvg * 0.95 + ms * 0.05;
     if (S.settle > 0) { S.settle--; return; }
-    var i = QSTEPS.indexOf(S.q); if (i < 0) i = 2;
-    var top = touchOn() ? 2 : QSTEPS.length - 1;
+    var i = QSTEPS.indexOf(S.q); if (i < 0) i = QSTEPS.indexOf(2.25);
+    var top = Math.max(0, QSTEPS.indexOf(S.qCap || 3));
     if (i > 0 && S.costAvg > P.costHi && S.costN > 30) { S.q = QSTEPS[i - 1]; S.settle = 120; S.costN = 0; }
     else if (i < top && S.costAvg < P.costLo && S.costN > 120) { S.q = QSTEPS[i + 1]; S.settle = 180; S.costN = 0; }
   }
@@ -1416,8 +1478,8 @@
       var tx = FX.texts[i]; tx.t += dt; if (tx.t > 0.9) { FX.texts.splice(i, 1); continue; }
       var st = proj(o, tx.x, tx.y, tx.z + tx.t * 20); if (!st) continue;
       ctx.globalAlpha = tx.t > 0.6 ? 1 - (tx.t - 0.6) / 0.3 : 1;
-      var fs = Math.max(8, Math.min(16, Math.round(st.s * 8)));
-      ctx.font = [fs + 'px', 'Silkscreen', 'monospace'].join(' ');
+      var fs = Math.max(10, Math.min(20, Math.round(st.s * 9)));
+      ctx.font = '700 ' + fs + 'px ' + P.uiFont;
       ctx.fillStyle = '#131015'; ctx.fillText(tx.s, Math.round(st.x) + 1, Math.round(st.y) + 1);
       ctx.fillStyle = tx.c; ctx.fillText(tx.s, Math.round(st.x), Math.round(st.y));
     }
@@ -1483,17 +1545,37 @@
     ctx.fillStyle = col;
     ctx.fillRect(cx - 4, cy, 3, 1); ctx.fillRect(cx + 2, cy, 3, 1); ctx.fillRect(cx, cy - 4, 1, 3); ctx.fillRect(cx, cy + 2, 1, 3);
   }
+  // «E agarrar skate» bajo la mira: la tecla en su casilla amarilla y el resto con la letra del HUD, a la resolución del raycaster
+  // (12 px lógicos ≈ 27 px reales a 2,25×). Se traduce entero antes de partirlo (idioma.js traduce el fillText solo si está completo).
   function prompt(ctx, G, V) {
     var A = ACH.armas, s = null;
     try { s = A && A.prompt ? A.prompt() : null; } catch (e) { s = null; }
     if (!s || (ACH.touch && ACH.touch.on)) return;
-    ctx.font = '8px Silkscreen, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    var w = Math.ceil(ctx.measureText(s).width) + 8, bx = Math.round(V.w / 2), by = Math.round(V.h / 2 + 24);
-    ctx.globalAlpha = 0.85; ctx.fillStyle = '#131015'; ctx.fillRect(bx - (w >> 1), by - 6, w, 12);
-    ctx.globalAlpha = 1; ctx.fillStyle = '#ff2e88'; ctx.fillRect(bx - (w >> 1), by + 6, w, 1);
-    ctx.fillStyle = '#f2f2f2'; ctx.fillText(s, bx, by);
-    ctx.fillStyle = '#ffe500'; ctx.fillText(s.charAt(0), bx - (w >> 1) + 4 + Math.ceil(ctx.measureText(s.charAt(0)).width / 2) - 0.5, by);
-    ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+    try { var tS = ACH.i18n && ACH.i18n.tr ? ACH.i18n.tr(s) : null; if (tS) s = tS; } catch (e) { /* nada */ }
+    var m = /^(\S{1,3})\s+(.+)$/.exec(s), key = m ? m[1] : '', rest = m ? m[2] : s;
+    ctx.save();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.font = '600 12px ' + P.uiFont;
+    var tw = Math.ceil(ctx.measureText(rest).width);
+    ctx.font = '700 10px ' + P.uiFont;
+    var kw = key ? Math.max(12, Math.ceil(ctx.measureText(key).width) + 6) : 0;
+    var padX = 6, gap = key ? 5 : 0, h = 20, w = padX * 2 + kw + gap + tw;
+    var x0 = Math.round(V.w / 2 - w / 2), y0 = Math.round(V.h * 0.68), cy = y0 + h / 2;
+    ctx.globalAlpha = 0.9; ctx.fillStyle = '#131015'; ctx.fillRect(x0, y0, w, h);
+    ctx.globalAlpha = 1; ctx.fillStyle = '#2ad4e6';
+    ctx.fillRect(x0, y0, w, 1); ctx.fillRect(x0, y0 + h - 1, w, 1); ctx.fillRect(x0, y0, 1, h); ctx.fillRect(x0 + w - 1, y0, 1, h);
+    if (key) {
+      var kx = x0 + padX, ky = Math.round(cy - 6.5);
+      ctx.fillStyle = '#ffe500'; ctx.fillRect(kx, ky, kw, 13);
+      ctx.fillStyle = '#8a7a00'; ctx.fillRect(kx, ky + 12, kw, 1);
+      ctx.fillStyle = '#131015'; ctx.textAlign = 'center'; ctx.fillText(key, kx + kw / 2, cy);
+      ctx.textAlign = 'left';
+    }
+    ctx.font = '600 12px ' + P.uiFont;
+    var rx = x0 + padX + kw + gap;
+    ctx.fillStyle = '#000000'; ctx.globalAlpha = 0.6; ctx.fillText(rest, rx + 0.5, cy + 0.5);
+    ctx.globalAlpha = 1; ctx.fillStyle = '#f2f2f2'; ctx.fillText(rest, rx, cy);
+    ctx.restore();
   }
   // Mapita que gira con la mirada (arriba = adonde miras): el suelo horneado, zombis, la escalera al cerro
   function minimap(ctx, G, V, o) {
@@ -1521,7 +1603,7 @@
     ctx.fillStyle = '#f2f2f2'; ctx.beginPath(); ctx.moveTo(cx, cy - 4); ctx.lineTo(cx - 3, cy + 3); ctx.lineTo(cx + 3, cy + 3); ctx.closePath(); ctx.fill();
     // norte
     var na = -S.yaw - Math.PI / 2 - Math.PI / 2, nx = cx + Math.cos(na) * (r - 5), ny = cy + Math.sin(na) * (r - 5);
-    ctx.font = '8px Silkscreen, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '700 10px ' + P.uiFont; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = '#131015'; ctx.fillText('N', Math.round(nx) + 1, Math.round(ny) + 1); ctx.fillStyle = '#ffe500'; ctx.fillText('N', Math.round(nx), Math.round(ny));
     ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
   }
@@ -1672,6 +1754,7 @@
   /* ---------------- Instalar ---------------- */
   function install() {
     wrapInput(); wrapFx();
+    try { if (document.fonts && document.fonts.load) { document.fonts.load('600 12px "Pixelify Sans"'); document.fonts.load('700 10px "Pixelify Sans"'); } } catch (e) { /* nada */ }
     if (S.on && /[?&]vista=(1p|1|fp|primera)\b/i.test(location.search || '')) { try { if (ACH.iso3d && ACH.iso3d.want && ACH.iso3d.want() && !/[?&]iso=/.test(location.search || '')) ACH.iso3d.set(false); } catch (e) { /* nada */ } }
     if (ACH.levelHooks) ACH.levelHooks.push(function (id) {
       B = null;
