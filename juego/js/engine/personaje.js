@@ -114,7 +114,7 @@
     ctx.btn('DE SIEMPRE', null, function () { if (A) A.set(A.DEF); }, 'alt', bot);
     ctx.btn(ctx.nuevo ? '¡A LA CALLE!' : 'LISTO', null, function () { ctx.done(); }, 'ttl-main pj-go', bot);
     ctx.btn('◀ VOLVER', null, function () { ctx.back(); }, 'alt ttl-back', bot);
-    el('p', 'pj-hint', wrap, '← → cambiar · ↑ ↓ escoger · ENTER aceptar');
+    el('p', 'pj-hint', wrap, '← → cambiar · ↑ ↓ escoger · ENTER listo');
     if (A && !VW.sub) { VW.sub = true; A.on(paintAll); }   // cualquier cambio (AL AZAR, DE SIEMPRE, consola) repinta las filas
     startPreview(cv, ret);
   }

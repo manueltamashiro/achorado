@@ -303,6 +303,7 @@
     }
   };
   // JARANERO: rachas y zapateo
+  function zapCut(z) { z.zapT = 0; z.zapCD = 2.4; }   // v0.19: pegarle mientras zapatea le corta el zapateo
   ZB.br_jaranero = {
     init: function (G, z) { z.burstCD = rand(2, 4); z.zapCD = 0; },
     update: function (G, z, dt) {
@@ -310,7 +311,7 @@
       if (z.burstT > 0) { z.burstT -= dt; z.brSpd = 1.7; } else { z.brSpd = 0; z.burstCD -= dt; if (z.burstCD <= 0 && (z.state === 'perseguir' || Math.random() < 0.3)) { z.burstT = 1.2; z.burstCD = rand(3, 5); if (Math.random() < 0.4) say('br_jaranero', z, '¡Jarana, jarana!'); } }
       if (z.zapCD > 0) z.zapCD -= dt;
       if (z.zapT > 0) {
-        z.zapT -= dt; z.moving = false;
+        z.zapT -= dt; z.moving = false; z.xTell = Math.max(0, z.zapT);   // v0.19: «!» y ¡CONTRA! como los demás
         if (Math.floor(z.zapT * 16) % 2 === 0 && !z.zapS) { z.zapS = true; sfx('br.zapateo', { x: z.x, y: z.y, n: Math.floor(Math.random() * 3) }); } else if (Math.floor(z.zapT * 16) % 2) z.zapS = false;
         if (z.zapT <= 0) {
           z.zapCD = 2.4;
@@ -322,7 +323,7 @@
         }
         return true;
       }
-      if (z.zapCD <= 0 && d < 18 && sameLayer(G, z) && (z.state === 'perseguir' || z.state === 'atacar')) { z.zapT = 0.45; z.zapS = false; return true; }
+      if (z.zapCD <= 0 && d < 18 && sameLayer(G, z) && (z.state === 'perseguir' || z.state === 'atacar')) { z.zapT = 0.45; z.zapS = false; z.xTell = 0.45; z.xTellMax = 0.45; z.xTellCut = zapCut; return true; }
       return false;
     }
   };

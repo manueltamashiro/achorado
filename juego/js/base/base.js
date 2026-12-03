@@ -1437,7 +1437,9 @@
       case 'KeyH': exit(); break;
       case 'Escape': if (decor) toggleDecor(false); else openMenu(); break;
       case 'KeyI': if (call(ACH.inv, 'open') !== true) toast('La mochila se revisa en el baúl (E), causa.'); clearKeys(); break;
-      case 'KeyL': if (ACH.inv && typeof ACH.inv.openRecipes === 'function') { if (call(ACH.inv, 'openRecipes') === false) toast('El recetario no abre aquí.'); } else toast('El recetario todavía no llega.'); clearKeys(); break;
+      // v0.19 it. 10 (REVISION-JUEGO.md): en el cuarto, L abre la MESA DE TRABAJO (lista todas las recetas y cuenta los baúles): un solo panel por lugar
+      case 'KeyL': if (ACH.equipo && typeof ACH.equipo.openBench === 'function' && call(ACH.equipo, 'openBench') === true) { clearKeys(); break; }
+        if (ACH.inv && typeof ACH.inv.openRecipes === 'function') { if (call(ACH.inv, 'openRecipes') === false) toast('El recetario no abre aquí.'); } else toast('El recetario todavía no llega.'); clearKeys(); break;
       default:
         var m = /^Digit([1-9])$/.exec(c);
         if (m && decor) { var l = almacenList(), id = l[+m[1] - 1]; if (id) { sel = id; ghostLock = null; barSig = ''; renderBar(); } }
