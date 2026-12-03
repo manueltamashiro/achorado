@@ -51,10 +51,27 @@ Volumen (v2, pedido 2026-12-03: «más profundidad a los personajes, los edifici
 | Qué | Cómo |
 |---|---|
 | Personajes (y props en tarjeta) | **relieve**: el shader saca una normal del borde del sprite (gradiente de alfa) y la ilumina con el sol del 2D (noroeste) de día y con los postes cercanos de noche (`P.vol`); **grosor**: 2 capas oscuras detrás, corridas hacia el fondo (`P.thick`); **sombra de silueta** tendida al sureste (como las horneadas del 2D) y, de noche, lejos del poste que más alumbra; el stencil evita sombras dobles |
-| Vehículos y puestos | **sólidos**: el sprite de costado se extruye `fh` px hacia el fondo, columna por columna (cabina alta, plataforma baja, huecos entre ruedas). Techo = el color de las filas de arriba de cada columna. La combi vista desde arriba (`combiN`) es una caja. Se desvanecen si tapan a Alexander |
+| Vehículos y puestos | **sólidos** (v3, abajo). Se desvanecen si tapan a Alexander |
 | Edificios | **parapeto con cornisa** (sobresale 1,5 px y sube 4,5 px: la azotea queda hundida) y **azoteas limeñas**: tanque (negro, azul o crema) en su base, fierros de construcción en las esquinas, cuartito con puerta. También en el relleno |
 | Paredes | **AO**: el pie de cada pared más oscuro (`P.wallAO`) |
 | Props con ruedas | lo que el sprite tiene hasta 7 px bajo los pies ya no se entierra (las sombras horneadas largas, sí) |
+
+Vehículos, carretillas y personajes (v3, pedido 2026-12-03: «los vehículos se ven hundidos en el piso; que se vean como vehículos,
+igual las carretillas; los personajes, más 3D»). El v2 paraba el sprite entero como pared: como los sprites de la calle están
+dibujados en 3/4, el techo pintado quedaba de costado, el bloque salía el doble de alto y las ruedas eran pintura plana al pie.
+
+| Qué | Cómo |
+|---|---|
+| Techo acostado | Por columna: primer píxel opaco + `T` filas = el **techo** de esa columna, acostado del fondo al frente con su arte (equipaje de la combi, rejillas de la custer, tolva). Lo de abajo es el costado, parado (filas × `vk`, por defecto `P.solidK` = 1,2). Capó bajo, cabina alta y maletera salen solos |
+| Rampas | Dos columnas vecinas que difieren poco (≤ 2,5 filas) se juntan en rampa: parabrisas inclinados, frente de la custer, sombrilla en cúpula. Los escalones grandes siguen siendo paredes |
+| Ruedas | Cilindros de 10 lados donde el sprite tiene ruedas pintadas (corridas opacas en las filas de abajo), de los dos lados, apoyados en el suelo; tapa = el arte de la rueda (llanta, aro), banda de caucho. La combi de punta (`combiN`) las lleva a los costados (`axles`); la volcada del inicio, al cielo (`up`) |
+| Huella | Un poco más honda que la de colisión (`pad` adelante/atrás, o `D` total; nunca más de ~5 px de más): un auto de 62 × 17 era una lámina |
+| Franjas | Una carretilla se arma por franjas de filas, cada una con su fondo y su lugar (`bands: [fila0, fila1, fondo, T, 'c'/'b'/'f', col0, col1]`): emoliente = sombrilla / botellas / carro; tarima = postes con foquitos atrás + piso; paradero = techo + panel del fondo; tracto = cabina ancha + chasis angosto |
+| Sombras | Sombra del sol de cada tramo (barrido hacia el sureste, stencil: sin dobles) + **sombra de contacto** bajo cada sólido (`P.solidAO`). El suelo de la 3D no lleva las sombras horneadas del 2D de los sólidos: el sprite 3/4 sube al norte y su sombra caía al lado del vehículo, como un hoyo. `render.js` arma ese suelo aparte (`layers().iso`) solo con la 3D pedida al hornear; si se prende después (F4), se rehornea una vez |
+| Personajes | **Cuerpo**: la normal sale además de la distancia de cada texel a los bordes izquierdo/derecho (hasta 6) y de arriba (hasta 4) de la silueta: se sombrea como un cilindro (lado del sol claro, el otro oscuro, cabeza y hombros redondeados), con **oclusión en los pies** y un **filo de luz** del lado del sol (`P.body` = [cilindro, pies, filo]; `[0,0,0]` = como v2). Las tarjetas de personaje van con `a_lit = −2` |
+
+La ficha de cada prop está en `VEH` (`iso3d.js`); las claves `…W` usan la de `…E` o la base. Sin ficha, un prop bajo y ancho se extruye
+como en v2 (`T` = 0, techo del color de arriba).
 
 Detalles que importan:
 - **Profundidad de los pies.** Toda tarjeta usa la profundidad de su punto de apoyo (el vértice la reemplaza en el shader), así que
@@ -77,9 +94,10 @@ Cables entre postes, niebla baja de callejón, garúa, mapa de luz por multiplic
 (el atlas va a K = 1). Los zombies que reaparecen «fuera de cámara» usan la cámara 2D, que ve otra zona: alguno puede aparecer a la vista.
 
 ## API
-`ACH.iso3d = { on(), want(), set(b), toggle(), available(), toView(x, y, z), pick(lx, ly), rebuild(), P, C, stats() }`
-- `P`: parámetros en vivo (`elev` 50°, `yaw` 35°, `fov` 28°, `viewW` 470, `hs` 1,3, niebla, luces, desvanecido, `vol`, `thick`,
-  `turnK`, `sunDir`, `shadowLen`, `solidK`, `wallAO`, `rim`, `clutter`, `slashT`…). `C`: cámara. `rim`/`clutter` piden `rebuild()`.
+`ACH.iso3d = { on(), want(), set(b), toggle(), available(), toView(x, y, z), pick(lx, ly), rebuild(), solidProp(pr, s), P, C, stats() }`
+- `P`: parámetros en vivo (`elev` 50°, `yaw` 35°, `fov` 28°, `viewW` 470, `hs` 1,3, niebla, luces, desvanecido, `vol`, `thick`, `body`,
+  `turnK`, `sunDir`, `shadowLen`, `solidK`, `solidAO`, `wallAO`, `rim`, `clutter`, `slashT`…). `C`: cámara. `rim`/`clutter` piden `rebuild()`.
+- `solidProp(pr, s)`: ¿el prop es un sólido en 3D? (lo usa `render.js` al hornear `layers().iso`).
 - `stats()` → `{on, want, failed, yaw, zoom, boxes, cards, solids, pdir, pturn, slashes, slots, faded, draws, frames, ms, canvas}`.
 - `entities.js` expone `ACH.ent.facingAng(p)` (la mirada de 8 direcciones en 3D; en 2D, la de `p.dir`).
 - `render.js` expone para esto `ACH.render.iso = { scene, draw, ground, top, fliers, screen, tick, curSpr, propSpr, arrow, nightT, invisible, flick, lights, emit }`.
