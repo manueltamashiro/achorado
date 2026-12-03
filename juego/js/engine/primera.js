@@ -47,18 +47,22 @@
     turnTouch: 2.6,      // rad/s con el joystick a fondo
     bob: 1.1,            // vaivén al caminar (px)
     aimMin: 24, aimMax: 200,   // alcance del punto apuntado (resortera, tiros, linterna) según cuánto mires hacia abajo
-    q: 0,                // resolución del raycaster en múltiplos de la vista lógica (0 = automática: 2 si el cuadro sale barato)
-    costHi: 11, costLo: 5.5,   // ms: baja / sube la resolución automática
+    q: 0,                // resolución del raycaster en múltiplos de la vista lógica (0 = automática: arranca en 1,5 — 50 % más detalle —
+                         //   y se mueve entre QSTEPS según el costo del cuadro; en táctil arranca en 1,25 y no pasa de 1,5)
+    costHi: 13, costLo: 6,     // ms: baja / sube un paso la resolución automática
     ovEvery: 3,          // cada cuántos cuadros se rehace la capa dinámica del piso
     lightEvery: 2,       // cada cuántos cuadros se rehace el mapa de luz
-    minimap: true, crosshair: true, viewmodel: true
+    minimap: true, crosshair: true, viewmodel: true,
+    smooth: 1.6,         // de cerca (cada texel > 2 px de pantalla) se filtra entre texels: 1 = suave, 3+ = casi el píxel duro, 0 = sin filtro
+    smoothAt: 3,         // desde cuántos px del raycaster por texel entra el filtro en piso y paredes (más cerca, los bloques ya se notan)
+    smoothSpr: 1.0, smoothSprAt: 1.8   // ídem para personajes, props y vehículos (más suave: siluetas redondas de cerca)
   };
   var DEG = Math.PI / 180, TAU = Math.PI * 2;
 
   /* ---------------- Estado ---------------- */
   var S = {
     on: false, yaw: 0, pitch: 0, mdx: 0, mdy: 0, locked: false, wantLock: false, lastStep: 0,
-    q: 1, qAuto: true, costAvg: 0, costN: 0, settle: 0, frame: 0, ms: 0, deadT: 0, hurtT: 0, lastHp: -1,
+    q: 1.5, qAuto: true, costAvg: 0, costN: 0, settle: 90, frame: 0, ms: 0, deadT: 0, hurtT: 0, lastHp: -1,
     swing: 0, kick: 0, bobT: 0, built: null, pf: null
   };
   (function initOn() {
@@ -314,8 +318,61 @@
   function lvOf(t, lv) { return lv <= 0 || !t.m.length ? t : t.m[Math.min(lv, t.m.length) - 1]; }
   function shadeTex(t, k) {   // copia oscurecida (caras de costado)
     function one(s) { var d = new Uint32Array(s.d.length); for (var i = 0; i < d.length; i++) { var c = s.d[i]; d[i] = (c & 0xff000000) | ((((c >>> 16) & 255) * k) << 16) | ((((c >>> 8) & 255) * k) << 8) | ((c & 255) * k); } return { w: s.w, h: s.h, d: d }; }
-    var o = one(t); o.m = t.m.map(one); return o;
+    var o = one(t); o.m = t.m.map(one); o.k = t.k; o.ww = t.ww; o.wh = t.wh; return o;
   }
+  // Detalle ×2 (Scale2x / EPX, el mismo principio que el escalado de hd.js): cada texel se parte en 4 y los bordes del pixel art
+  // se redondean en vez de agrandarse en escalones. La textura original pasa a ser el primer mip. k = texels por px de mundo.
+  function epx2(t, again) {
+    if (!t || (t.k >= 2 && !again)) return t;
+    var w = t.w, h = t.h, sd = t.d, W2 = w * 2, o = new Uint32Array(w * h * 4);
+    for (var y = 0; y < h; y++) {
+      var r = y * w, ru = y > 0 ? r - w : r, rd = y < h - 1 ? r + w : r, oi = y * 2 * W2;
+      for (var x = 0; x < w; x++) {
+        var P0 = sd[r + x], A = sd[ru + x], D = sd[rd + x], C = x > 0 ? sd[r + x - 1] : P0, Bq = x < w - 1 ? sd[r + x + 1] : P0;
+        var i = oi + x * 2;
+        if (A !== D && C !== Bq) {
+          o[i] = C === A ? A : P0; o[i + 1] = A === Bq ? Bq : P0;
+          o[i + W2] = C === D ? C : P0; o[i + W2 + 1] = D === Bq ? D : P0;
+        } else { o[i] = o[i + 1] = o[i + W2] = o[i + W2 + 1] = P0; }
+      }
+    }
+    var out = { w: W2, h: h * 2, d: o, m: [t].concat(t.m), k: 2 * (t.k || 1), ww: t.ww || w, wh: t.wh || h };
+    if (t.ax !== undefined) { out.ax = t.ax; out.ay = t.ay; }
+    return out;
+  }
+  // nivel de detalle según cuántos texels caen por píxel de pantalla (fp): 0 = la textura entera, 1.. = mips
+  // Muestra filtrada (texel con bordes suaves) en coordenadas de texel continuas. sharp: 1 = bilineal, más = bordes más duros.
+  // El alfa se promedia y los colores se pesan por alfa: las siluetas de los sprites salen redondas, sin halo.
+  function bil(M, fu, fv, sharp) {
+    var w = M.w, h = M.h, d = M.d;
+    fu -= 0.5; fv -= 0.5;
+    var x0 = Math.floor(fu), y0 = Math.floor(fv), ax = fu - x0, ay = fv - y0;
+    if (sharp > 1) { ax = (ax - 0.5) * sharp + 0.5; ay = (ay - 0.5) * sharp + 0.5; ax = ax < 0 ? 0 : ax > 1 ? 1 : ax; ay = ay < 0 ? 0 : ay > 1 ? 1 : ay; }
+    var x1 = x0 + 1, y1 = y0 + 1;
+    if (x0 < 0) x0 = 0; if (y0 < 0) y0 = 0; if (x1 >= w) x1 = w - 1; if (y1 >= h) y1 = h - 1; if (x0 >= w) x0 = w - 1; if (y0 >= h) y0 = h - 1;
+    var c00 = d[y0 * w + x0], c10 = d[y0 * w + x1], c01 = d[y1 * w + x0], c11 = d[y1 * w + x1];
+    var w00 = (1 - ax) * (1 - ay) * (c00 >>> 24), w10 = ax * (1 - ay) * (c10 >>> 24), w01 = (1 - ax) * ay * (c01 >>> 24), w11 = ax * ay * (c11 >>> 24);
+    var a = w00 + w10 + w01 + w11; if (a <= 0) return 0;
+    var r = ((c00 & 255) * w00 + (c10 & 255) * w10 + (c01 & 255) * w01 + (c11 & 255) * w11) / a;
+    var g = (((c00 >>> 8) & 255) * w00 + ((c10 >>> 8) & 255) * w10 + ((c01 >>> 8) & 255) * w01 + ((c11 >>> 8) & 255) * w11) / a;
+    var b = (((c00 >>> 16) & 255) * w00 + ((c10 >>> 16) & 255) * w10 + ((c01 >>> 16) & 255) * w01 + ((c11 >>> 16) & 255) * w11) / a;
+    return ((a + 0.5) << 24) >>> 0 | ((b | 0) << 16) | ((g | 0) << 8) | (r | 0);
+  }
+  // la misma muestra filtrada, para texturas opacas (paredes): sin pesos de alfa ni divisiones
+  function bilO(M, fu, fv, sharp) {
+    var w = M.w, h = M.h, d = M.d;
+    fu -= 0.5; fv -= 0.5;
+    var x0 = Math.floor(fu), y0 = Math.floor(fv), ax = fu - x0, ay = fv - y0;
+    if (sharp > 1) { ax = (ax - 0.5) * sharp + 0.5; ay = (ay - 0.5) * sharp + 0.5; ax = ax < 0 ? 0 : ax > 1 ? 1 : ax; ay = ay < 0 ? 0 : ay > 1 ? 1 : ay; }
+    var x1 = x0 + 1, y1 = y0 + 1;
+    if (x0 < 0) x0 = 0; if (y0 < 0) y0 = 0; if (x1 >= w) x1 = w - 1; if (y1 >= h) y1 = h - 1; if (x0 >= w) x0 = w - 1; if (y0 >= h) y0 = h - 1;
+    var c00 = d[y0 * w + x0], c10 = d[y0 * w + x1], c01 = d[y1 * w + x0], c11 = d[y1 * w + x1];
+    var w00 = (1 - ax) * (1 - ay), w10 = ax * (1 - ay), w01 = (1 - ax) * ay, w11 = ax * ay;
+    return 0xff000000 | (((((c00 >>> 16) & 255) * w00 + ((c10 >>> 16) & 255) * w10 + ((c01 >>> 16) & 255) * w01 + ((c11 >>> 16) & 255) * w11) | 0) << 16)
+      | (((((c00 >>> 8) & 255) * w00 + ((c10 >>> 8) & 255) * w10 + ((c01 >>> 8) & 255) * w01 + ((c11 >>> 8) & 255) * w11) | 0) << 8)
+      | (((c00 & 255) * w00 + (c10 & 255) * w10 + (c01 & 255) * w01 + (c11 & 255) * w11) | 0);
+  }
+  function lvFor(fp) { return fp < 1.5 ? 0 : fp < 3 ? 1 : fp < 6 ? 2 : fp < 12 ? 3 : fp < 24 ? 4 : 5; }
 
 
   /* Sprites → textura cacheada por lienzo (y su HD cuando existe) */
@@ -332,7 +389,7 @@
     return t;
   }
   // La HD del arte de personajes (hd.js), por variante (zombis: 6 por tipo). Se arma perezosa: hasta HD_BUDGET por cuadro.
-  var hdBudget = 0, HD_BUDGET = 3;
+  var hdBudget = 0, HD_BUDGET = 4;
   function sprHd(c, t, v) {
     v = v | 0;
     if (!t.hdv) t.hdv = {};
@@ -340,14 +397,7 @@
     if (cur !== undefined) return cur;
     var R = ACH.render, H = ACH.hd;
     if (!R || !R.K || R.K() < 2 || !H || typeof H.src !== 'function' || (R.hd && R.hd.on && !R.hd.on())) return null;
-    if (!c.__hd) {   // sin arte HD propio (zvar, props): el escalado genérico de hd.js (EPX + contorno), una vez por lienzo
-      if (typeof H.upscale !== 'function' || hdBudget <= 0) return null;
-      hdBudget--;
-      var up = null; try { up = H.upscale(c); } catch (e) { up = null; }
-      var ut = up && up.width ? texOf(up, 0, 0, up.width, up.height, 0) : null;
-      if (ut) ut.k = up.width / c.width;
-      t.hdv[v] = ut || null; return t.hdv[v];
-    }
+    if (!c.__hd) return null;   // sin arte HD propio (zvar, props): el render usa el sprite ×2 (epx2)
     if (!(H.has && H.has(c, v))) { if (hdBudget <= 0) return null; hdBudget--; }
     var s = null; try { s = H.src(c, v); } catch (e) { s = null; }
     if (!s || !s.img) { t.hdv[v] = null; return null; }
@@ -366,7 +416,7 @@
     if (!ground) return false;
     var t0 = now(), T = W.T, COLS = W.COLS, ROWS = W.ROWS;
     var b = { world: W, gen: ground, T: T, COLS: COLS, ROWS: ROWS, kind: new Int16Array(COLS * ROWS), walls: [], calK: -1 };
-    b.ground = texOf(ground, 0, 0, W.W, W.H, 4);
+    b.ground = epx2(texOf(ground, 0, 0, W.W, W.H, 4));
     if (!b.ground) return false;
     var kind = b.kind, r, c;
     for (r = 0; r < ROWS; r++) for (c = 0; c < COLS; c++) kind[r * COLS + c] = W.isSolidTile(c, r) ? -2 : -1;
@@ -381,8 +431,8 @@
     // ---- barricadas al final de los jirones, calamina de la escalera, el resto ----
     var bar = { h: 34, x0: 0, x1: T, y0: 0, y1: T, front: -1, ftex: barricadeTex(), stex: null, wrap: true, lit: null };
     bar.stex = bar.ftex; var barK = b.walls.length; b.walls.push(bar);
-    var calC = calaminaCanvas(), calT = texOf(calC, 0, 0, calC.width, calC.height, 2);
-    var cal = { h: calT.h, x0: 120 * T, x1: 124 * T, y0: 9 * T, y1: 11 * T, front: 1, ftex: calT, stex: shadeTex(calT, 0.8), wrap: false, lit: null };
+    var calC = calaminaCanvas(), calT = epx2(texOf(calC, 0, 0, calC.width, calC.height, 2));
+    var cal = { h: calT.wh, x0: 120 * T, x1: 124 * T, y0: 9 * T, y1: 11 * T, front: 1, ftex: calT, stex: shadeTex(calT, 0.8), wrap: false, lit: null };
     b.calK = b.walls.length; b.walls.push(cal);
     var gen = { h: 48, x0: 0, x1: T, y0: 0, y1: T, front: -1, ftex: null, stex: null, wrap: true, lit: null };
     gen.ftex = b.walls[0] ? b.walls[0].stex : bar.ftex; gen.stex = gen.ftex; var genK = b.walls.length; b.walls.push(gen);
@@ -406,7 +456,7 @@
     if (f.walk) return null;
     if (f.arch === 'cerro' && f.side === 'S') {   // K1: el cerro al final de la avenida
       var cc = cerroCanvas(ground, x0, y0, w, Math.min(y1 - y0, 512));
-      def.h = cc.height; def.ftex = texOf(cc, 0, 0, cc.width, cc.height, 2); def.stex = def.ftex; def.wrap = true; def.front = -1;
+      def.h = cc.height; def.ftex = epx2(texOf(cc, 0, 0, cc.width, cc.height, 2)); def.stex = def.ftex; def.wrap = true; def.front = -1;
       return def;
     }
     var fc = mk(w, 16, true), g, face, res = f._res;
@@ -433,7 +483,7 @@
       def.lit = litMask((rr.lights || []).map(function (L) { return { x: L.x, y: L.y, w: L.w, h: L.h, col: L.col, kind: L.kind }; }), 0, fy, w, face * T, false);
     }
     def.h = fc.height;
-    def.ftex = texOf(fc, 0, 0, fc.width, fc.height, 3);
+    def.ftex = epx2(texOf(fc, 0, 0, fc.width, fc.height, 3));
     def.stex = shadeTex(def.ftex, 0.74);   // costados: la misma fachada, en sombra (la u ya sale orientada: los letreros se leen)
     return def;
   }
@@ -473,7 +523,7 @@
     }
     g.fillStyle = '#9a8e72'; g.fillRect(0, h - 9, w, 9);
     g.fillStyle = '#7c7058'; for (var s = 0; s < w; s += 8) { g.fillRect(s, h - 9, 1, 9); g.fillRect(s + 2, h - 5, 4, 1); }
-    return texOf(c, 0, 0, w, h, 1);
+    return epx2(texOf(c, 0, 0, w, h, 1));
   }
   function calaminaCanvas() {
     var A = ACH.sprites && ACH.sprites.gb, cv = null;
@@ -651,7 +701,7 @@
     var v0 = Math.max(0, st.ay - H);
     var endW = Math.max(3, Math.min(12, Math.round((u1 - u0) / 5)));
     var roof = avgRow(st, Math.max(0, v0), u0, u1);
-    bx = { spr: spr, st: st, H: st.ay - v0, u0: u0, u1: u1, v0: v0, longX: longX, endW: endW, roof: roof,
+    bx = { spr: spr, st: st, tx: epx2(st), H: st.ay - v0, u0: u0, u1: u1, v0: v0, longX: longX, endW: endW, roof: roof,
       x0: pr.x - pr.fw / 2, x1: pr.x + pr.fw / 2, y0: pr.y - pr.fh, y1: pr.y };
     if (pr.x0 !== undefined) { bx.x0 = pr.x0; bx.x1 = pr.x1; bx.y0 = pr.y0; bx.y1 = pr.y1; }
     pr[key] = bx;
@@ -675,9 +725,9 @@
     F.RW = RW; F.RH = RH;
     F.cv = mk(RW, RH); F.g = F.cv.getContext('2d');
     F.img = F.g.createImageData(RW, RH); F.buf = new Uint32Array(F.img.data.buffer);
-    F.zb = new Float32Array(RW * RH);
+    F.zb = new Float32Array(RW * RH); F.fm = new Uint8Array(RW * RH);
     F.rdx = new Float32Array(RW); F.rdy = new Float32Array(RW); F.cang = new Float32Array(RW);
-    F.rowD = new Float32Array(RH); F.rowF = new Float32Array(RH); F.rowL = new Uint8Array(RH);
+    F.rowD = new Float32Array(RH); F.rowF = new Float32Array(RH); F.rowL = new Uint8Array(RH); F.rowS = new Uint8Array(RH);
   }
 
   /* ---------------- Capa dinámica del piso: cadáveres, charcos, vidrio, sombras (todo con el dibujo de la vista de arriba) ---------------- */
@@ -749,10 +799,14 @@
     look(dt);
     S.frame++;
     // resolución
+    if (touchOn() && !S.qTouch) { S.qTouch = true; S.q = 1.25; }
     var q = P.q > 0 ? P.q : S.q;
-    if (touchOn() && P.q <= 0) q = 1;
-    var RW = V.w * q, RH = V.h * q;
+    var RW = Math.round(V.w * q), RH = Math.round(V.h * q);
     ensureBuf(RW, RH);
+    // #world a 2× como mínimo mientras se dibuje por encima de 1×, para que el detalle extra llegue a la pantalla
+    // (render.js lo devuelve a VIEW×K al volver a la vista de arriba)
+    var OS = q > 1 ? Math.max(KK, 2) : KK, cvw = ctx.canvas;
+    if (cvw.width !== V.w * OS || cvw.height !== V.h * OS) { cvw.width = V.w * OS; cvw.height = V.h * OS; }
     var tm = now();
     if (!F.lmd || S.frame % P.lightEvery === 0) buildLight(G);
     tm = mark('light', tm);
@@ -785,21 +839,22 @@
       F.rdx[x] = cosY - sinY * cx; F.rdy[x] = sinY + cosY * cx; F.cang[x] = Math.atan(cx);
     }
     var hyRow = Math.max(0, Math.ceil(hy - 0.5)), maxD = P.maxDist, fogN = P.fogNear, fogSpan = P.fogFar - P.fogNear, fogMax = P.fogMax;
-    var fpH = 2 * tanH / RW;
+    var fpH = 2 * tanH / RW, GK = B.ground.k || 1, smOn = P.smooth > 0, smS = P.smooth;
     for (y = 0; y < RH; y++) {
       if (y < hyRow) { F.rowD[y] = 1e9; F.rowF[y] = 1; F.rowL[y] = 0; continue; }
       var d = eye * focal / (y + 0.5 - hy);
       F.rowD[y] = d;
       F.rowF[y] = d >= maxD ? 1 : Math.max(0, Math.min(fogMax, (d - fogN) / fogSpan));
-      var fp = Math.max(d * fpH, d * d / (eye * focal) * 0.3);
-      F.rowL[y] = fp < 1.6 ? 0 : fp < 3.2 ? 1 : fp < 6.4 ? 2 : fp < 12.8 ? 3 : 4;
+      var fp = Math.max(d * fpH, d * d / (eye * focal) * 0.3) * GK;   // texels del piso (×2) por píxel
+      F.rowL[y] = lvFor(fp);
+      F.rowS[y] = smOn && fp * P.smoothAt < 1 ? 1 : 0;   // de cerca: piso filtrado
     }
 
     // ---- locales al lazo ----
-    var buf = F.buf, zb = F.zb, rowD = F.rowD, rowF = F.rowF, rowL = F.rowL;
-    var GT = B.ground, GM = [GT].concat(GT.m), GW = W.W, GH = W.H;
+    var buf = F.buf, zb = F.zb, rowD = F.rowD, rowF = F.rowF, rowL = F.rowL, rowS = F.rowS;
+    var GT = B.ground, GM = [GT].concat(GT.m), GW = W.W, GH = W.H, GTW = GT.w, GTH = GT.h;
     var ovd = F.ovd, ovx = F.ovx, ovy = F.ovy, OVW = F.OVW, OVH = F.OVH;
-    var lmd = F.lmd, LW = F.LW, LH = F.LH, expo = P.expo * 255;
+    var lmd = F.lmd, LW = F.LW, LH = F.LH, expo = P.expo * 255, expoK = expo / 65025;
     var sky = skyFor(nt), skd = sky.d;
     var kind = B.kind, walls = B.walls, COLS = B.COLS, ROWS = B.ROWS, T = B.T, calOpen = !(W.escaleraCerrada && W.escaleraCerrada());
     var calK = B.calK;
@@ -817,55 +872,101 @@
     var LT = [0, 0, 0];
 
     // ---- piso de una columna, filas [y0, y1) ----
+    // El piso se marca por columnas (lo que queda visible entre paredes y cajas) y se pinta después por filas (floorRows):
+    // cada fila está a una distancia fija, así que recorre el suelo en línea recta y escribe la memoria en orden.
+    var fm = F.fm; fm.fill(0);
     function floorSpan(x, y0, y1) {
       if (y0 < hyRow) y0 = hyRow;
       if (y1 > RH) y1 = RH;
-      var rdx = F.rdx[x], rdy = F.rdy[x];
-      for (var yy = y0; yy < y1; yy++) {
-        var ii = yy * RW + x, d = rowD[yy], f = rowF[yy];
-        if (f >= 0.999) { buf[ii] = fogC; zb[ii] = d; continue; }
-        var wx = px + rdx * d, wy = py + rdy * d;
-        var ix = wx | 0, iy = wy | 0;
-        if (wx < 0) ix = 0; else if (ix >= GW) ix = GW - 1;
-        if (wy < 0) iy = 0; else if (iy >= GH) iy = GH - 1;
-        var lv = rowL[yy], c;
-        if (lv === 0) c = GT.d[iy * GW + ix];
-        else { var M = GM[lv] || GM[GM.length - 1], mx = ix >> lv, my = iy >> lv; if (mx >= M.w) mx = M.w - 1; if (my >= M.h) my = M.h - 1; c = M.d[my * M.w + mx]; }
-        if (ovd && lv < 2) {
-          var ox = ix - ovx, oy = iy - ovy;
-          if (ox >= 0 && oy >= 0 && ox < OVW && oy < OVH) {
-            var o = ovd[oy * OVW + ox], oa = o >>> 24;
-            if (oa) {
-              if (oa > 250) c = o;
-              else { var k = oa / 255, ik = 1 - k; c = ((((c >>> 16) & 255) * ik + ((o >>> 16) & 255) * k) << 16) | ((((c >>> 8) & 255) * ik + ((o >>> 8) & 255) * k) << 8) | (((c & 255) * ik + (o & 255) * k) | 0); }
+      for (var yy = y0; yy < y1; yy++) fm[yy * RW + x] = 1;
+    }
+    function floorRows() {
+      var GD = GT.d, LWm = LW - 1, LHm = LH - 1;
+      for (var yy = hyRow; yy < RH; yy++) {
+        var base = yy * RW, d = rowD[yy], f = rowF[yy], x;
+        if (f >= 0.999) { for (x = 0; x < RW; x++) if (fm[base + x]) { buf[base + x] = fogC; zb[base + x] = d; } continue; }
+        var wx = px + F.rdx[0] * d, wy = py + F.rdy[0] * d, dwx = (F.rdx[1] - F.rdx[0]) * d, dwy = (F.rdy[1] - F.rdy[0]) * d;
+        var lv = rowL[yy], sm = rowS[yy], M = GM[lv] || GM[GM.length - 1], MD = M.d, MW = M.w, MH = M.h, fR = fogR * f, fG = fogG * f, fB = fogB * f, kf = 1 - f;
+        var ovOk = ovd && lv < 3;
+        for (x = 0; x < RW; x++, wx += dwx, wy += dwy) {
+          var ii = base + x;
+          if (!fm[ii]) continue;
+          var ix = wx | 0, iy = wy | 0;
+          if (wx < 0) ix = 0; else if (ix >= GW) ix = GW - 1;
+          if (wy < 0) iy = 0; else if (iy >= GH) iy = GH - 1;
+          var c, tx, ty;
+          if (sm) {   // de cerca: filtrado entre texels del piso ×2 (opaco: sin alfa)
+            var fu = wx * GK - 0.5, fv = wy * GK - 0.5, x0 = Math.floor(fu), y0 = Math.floor(fv), ax = fu - x0, ay = fv - y0;
+            if (smS > 1) { ax = (ax - 0.5) * smS + 0.5; ay = (ay - 0.5) * smS + 0.5; ax = ax < 0 ? 0 : ax > 1 ? 1 : ax; ay = ay < 0 ? 0 : ay > 1 ? 1 : ay; }
+            var x1 = x0 + 1, y1 = y0 + 1;
+            if (x0 < 0) x0 = 0; else if (x0 >= GTW) x0 = GTW - 1; if (x1 < 0) x1 = 0; else if (x1 >= GTW) x1 = GTW - 1;
+            if (y0 < 0) y0 = 0; else if (y0 >= GTH) y0 = GTH - 1; if (y1 < 0) y1 = 0; else if (y1 >= GTH) y1 = GTH - 1;
+            var c00 = GD[y0 * GTW + x0], c10 = GD[y0 * GTW + x1], c01 = GD[y1 * GTW + x0], c11 = GD[y1 * GTW + x1];
+            var w00 = (1 - ax) * (1 - ay), w10 = ax * (1 - ay), w01 = (1 - ax) * ay, w11 = ax * ay;
+            c = 0xff000000 | (((((c00 >>> 16) & 255) * w00 + ((c10 >>> 16) & 255) * w10 + ((c01 >>> 16) & 255) * w01 + ((c11 >>> 16) & 255) * w11) | 0) << 16)
+              | (((((c00 >>> 8) & 255) * w00 + ((c10 >>> 8) & 255) * w10 + ((c01 >>> 8) & 255) * w01 + ((c11 >>> 8) & 255) * w11) | 0) << 8)
+              | (((c00 & 255) * w00 + (c10 & 255) * w10 + (c01 & 255) * w01 + (c11 & 255) * w11) | 0);
+          } else {
+            tx = (wx * GK) >> lv; ty = (wy * GK) >> lv;
+            if (wx < 0) tx = 0; else if (tx >= MW) tx = MW - 1;
+            if (wy < 0) ty = 0; else if (ty >= MH) ty = MH - 1;
+            c = MD[ty * MW + tx];
+          }
+          if (ovOk) {
+            var ox = ix - ovx, oy = iy - ovy;
+            if (ox >= 0 && oy >= 0 && ox < OVW && oy < OVH) {
+              var o = ovd[oy * OVW + ox], oa = o >>> 24;
+              if (oa) {
+                if (oa > 250) c = o;
+                else { var k = oa / 255, ik = 1 - k; c = ((((c >>> 16) & 255) * ik + ((o >>> 16) & 255) * k) << 16) | ((((c >>> 8) & 255) * ik + ((o >>> 8) & 255) * k) << 8) | (((c & 255) * ik + (o & 255) * k) | 0); }
+              }
             }
           }
+          var r, g, b;
+          if (lmd) {
+            var lx = ix >> 2, ly = iy >> 2; if (lx > LWm) lx = LWm; if (ly > LHm) ly = LHm;
+            var li = (ly * LW + lx) << 2;
+            r = (c & 255) * lmd[li] * expoK; g = ((c >>> 8) & 255) * lmd[li + 1] * expoK; b = ((c >>> 16) & 255) * lmd[li + 2] * expoK;
+          } else { r = (c & 255) * 0.85; g = ((c >>> 8) & 255) * 0.85; b = ((c >>> 16) & 255) * 0.85; }
+          if (r > 255) r = 255; if (g > 255) g = 255; if (b > 255) b = 255;
+          buf[ii] = 0xff000000 | (((b * kf + fB) | 0) << 16) | (((g * kf + fG) | 0) << 8) | ((r * kf + fR) | 0);
+          zb[ii] = d;
         }
-        var r, g, b;
-        if (lmd) {
-          var lx = ix >> 2, ly = iy >> 2, li = (ly * LW + lx) << 2;
-          r = ((c & 255) * lmd[li] * expo) / 65025; g = (((c >>> 8) & 255) * lmd[li + 1] * expo) / 65025; b = (((c >>> 16) & 255) * lmd[li + 2] * expo) / 65025;
-        } else { r = (c & 255) * 0.85; g = ((c >>> 8) & 255) * 0.85; b = ((c >>> 16) & 255) * 0.85; }
-        if (r > 255) r = 255; if (g > 255) g = 255; if (b > 255) b = 255;
-        r += (fogR - r) * f; g += (fogG - g) * f; b += (fogB - b) * f;
-        buf[ii] = 0xff000000 | ((b | 0) << 16) | ((g | 0) << 8) | (r | 0);
-        zb[ii] = d;
       }
     }
     // ---- un tramo vertical de pared texturada ----
     function wallSpan(x, ya, yb, t, h, tex, u, Lr, Lg, Lb, f, lit, litU) {
       if (ya < 0) ya = 0; if (yb > RH) yb = RH;
       if (yb <= ya) return;
-      var step = t / focal, lv = step < 1.6 ? 0 : step < 3.2 ? 1 : step < 6.4 ? 2 : 3;
-      var M = lvOf(tex, lv), sh = 1 << (tex === M ? 0 : Math.min(lv, tex.m.length));
-      var mw = M.w, mh = M.h, md = M.d;
-      var tu = ((u / sh) | 0); if (tu >= mw) tu = mw - 1; if (tu < 0) tu = 0;
+      var step = t / focal, tk = tex.k || 1, lv = lvFor(step * tk);
+      var M = lvOf(tex, lv), mw = M.w, mh = M.h, md = M.d;
+      var kx = tk * mw / tex.w, ky = tk * mh / tex.h;   // px de mundo → texels de este nivel
+      var tu = ((u * kx) | 0); if (tu >= mw) tu = mw - 1; if (tu < 0) tu = 0;
+      var wsm = smOn && lv === 0 && step * tk * P.smoothAt < 1;
+      // filtro de cerca: la mitad horizontal es la misma en toda la columna (u fijo) → se calcula una vez
+      var cx0 = 0, cx1 = 0, cax = 0, cbx = 1;
+      if (wsm) {
+        var fu = u * kx - 0.5; cx0 = Math.floor(fu); cax = fu - cx0;
+        if (smS > 1) { cax = (cax - 0.5) * smS + 0.5; cax = cax < 0 ? 0 : cax > 1 ? 1 : cax; }
+        cbx = 1 - cax; cx1 = cx0 + 1;
+        if (cx0 < 0) cx0 = 0; else if (cx0 >= mw) cx0 = mw - 1; if (cx1 >= mw) cx1 = mw - 1; if (cx1 < 0) cx1 = 0;
+      }
       var nl = nt * 1.1;
       for (var yy = ya; yy < yb; yy++) {
         var hh = eye - (yy + 0.5 - hy) * step;     // altura del píxel (px de mundo)
         var v = h - hh; if (v < 0) v = 0; else if (v >= h) v = h - 1;
-        var tv = (v / sh) | 0; if (tv >= mh) tv = mh - 1;
-        var c = md[tv * mw + tu], ao = hh < 7 ? 0.62 + 0.38 * (hh / 7) : 1;
+        var tv = (v * ky) | 0; if (tv >= mh) tv = mh - 1;
+        var c;
+        if (wsm) {
+          var fv = v * ky - 0.5, ry0 = Math.floor(fv), ay = fv - ry0;
+          if (smS > 1) { ay = (ay - 0.5) * smS + 0.5; ay = ay < 0 ? 0 : ay > 1 ? 1 : ay; }
+          var ry1 = ry0 + 1; if (ry0 < 0) ry0 = 0; if (ry1 >= mh) ry1 = mh - 1; if (ry0 >= mh) ry0 = mh - 1;
+          var o0 = ry0 * mw, o1 = ry1 * mw, c00 = md[o0 + cx0], c10 = md[o0 + cx1], c01 = md[o1 + cx0], c11 = md[o1 + cx1], by = 1 - ay;
+          c = (((((c00 >>> 16) & 255) * cbx + ((c10 >>> 16) & 255) * cax) * by + (((c01 >>> 16) & 255) * cbx + ((c11 >>> 16) & 255) * cax) * ay) << 16)
+            | (((((c00 >>> 8) & 255) * cbx + ((c10 >>> 8) & 255) * cax) * by + (((c01 >>> 8) & 255) * cbx + ((c11 >>> 8) & 255) * cax) * ay) << 8)
+            | ((((c00 & 255) * cbx + (c10 & 255) * cax) * by + ((c01 & 255) * cbx + (c11 & 255) * cax) * ay) | 0);
+        } else c = md[tv * mw + tu];
+        var ao = hh < 7 ? 0.62 + 0.38 * (hh / 7) : 1;
         var r = (c & 255) * Lr * ao, g = ((c >>> 8) & 255) * Lg * ao, b = ((c >>> 16) & 255) * Lb * ao;
         if (lit && nl > 0) { var lvv = lit.m[(v | 0) * lit.w + litU]; if (lvv) { var e = lvv / 255 * nl; r += lit.r * e; g += lit.g * e; b += lit.b * e; } }
         if (r > 255) r = 255; if (g > 255) g = 255; if (b > 255) b = 255;
@@ -950,7 +1051,7 @@
           else if (nrmW === 0) u = wd.x1 - hx;       // cara norte (se mira hacia el sur): espejada para que los letreros se lean
           else if (nrmW === 3) u = wd.y1 - hyw;      // cara este (se mira hacia el oeste)
           else u = hyw - wd.y0;                      // cara oeste
-          var tex = front ? wd.ftex : wd.stex, tw = tex.w;
+          var tex = front ? wd.ftex : wd.stex, tw = tex.ww || tex.w;
           if (wd.wrap || u < 0 || u >= tw) { u = u % tw; if (u < 0) u += tw; }
           var lxw = hx + (nrmW === 2 ? -3 : nrmW === 3 ? 3 : 0), lyw = hyw + (nrmW === 0 ? -3 : nrmW === 1 ? 3 : 0);
           lightAt(lxw, lyw, LTw);
@@ -973,6 +1074,7 @@
         }
       }
     }
+    floorRows();
     STAT.cols = RW;
     tm = mark('world', tm);
 
@@ -992,15 +1094,16 @@
         var espan = bb.longX ? (bb.y1 - bb.y0) : (bb.x1 - bb.x0), epos = bb.longX ? (hyw - bb.y0) : (hx - bb.x0), ef = Math.max(0, Math.min(0.999, epos / espan));
         u = (nrm === 2 || nrm === 0) ? bb.u0 + ef * bb.endW : bb.u1 - bb.endW + ef * bb.endW;
       }
-      u = Math.max(0, Math.min(st.w - 1, u | 0));
+      u = Math.max(0, Math.min(st.w - 0.01, u));
       lightAt(hx + (nrm === 2 ? -3 : nrm === 3 ? 3 : 0), hyw + (nrm === 0 ? -3 : nrm === 1 ? 3 : 0), LT);
       var sk = longFace ? 1 : 0.72, fB = Math.max(0, Math.min(fogMax, (t - fogN) / fogSpan));
       var Lr = LT[0] * sk, Lg = LT[1] * sk, Lb = LT[2] * sk;
-      var ya = Math.max(0, yT), step = t / focal, lv = step < 1.6 ? 0 : step < 3.2 ? 1 : 2, M = lvOf(st, lv), shf = M === st ? 1 : (1 << Math.min(lv, st.m.length));
-      var mu = Math.min(M.w - 1, (u / shf) | 0);
+      var tx2 = bb.tx || st, tk = tx2.k || 1;   // costado ×2 (Scale2x)
+      var ya = Math.max(0, yT), step = t / focal, lv = lvFor(step * tk), M = lvOf(tx2, lv), kx = tk * M.w / tx2.w, ky = tk * M.h / tx2.h;
+      var mu = Math.min(M.w - 1, (u * kx) | 0), bsm = smOn && lv === 0 && step * tk * P.smoothSprAt < 1;
       for (var yy = ya; yy < yEnd; yy++) {
-        var hh = eye - (yy + 0.5 - hy) * step, v = bb.v0 + (H - hh); if (v < bb.v0) v = bb.v0; if (v >= st.ay) v = st.ay - 1;
-        var mv = Math.min(M.h - 1, (v / shf) | 0), c = M.d[mv * M.w + mu];
+        var hh = eye - (yy + 0.5 - hy) * step, v = bb.v0 + (H - hh); if (v < bb.v0) v = bb.v0; if (v >= st.ay) v = st.ay - 0.01;
+        var mv = Math.min(M.h - 1, (v * ky) | 0), c = bsm ? bil(M, u * kx, v * ky, P.smoothSpr) : M.d[mv * M.w + mu];
         if ((c >>> 24) < 100) c = bb.roof;   // huecos del sprite (ventanas sin vidrio, bordes): color del techo
         var r = (c & 255) * Lr, g = ((c >>> 8) & 255) * Lg, b = ((c >>> 16) & 255) * Lb;
         if (r > 255) r = 255; if (g > 255) g = 255; if (b > 255) b = 255;
@@ -1036,7 +1139,6 @@
       if (!tex2) continue;
       var w = tex2.w, hgt = tex2.h, ax = tex2.ax, ay = tex2.ay;
       if (sxc + (w - ax) * s < 0 || sxc - (w) * s > RW) continue;
-      var useHd = bl.canvas && (s > 1.1 || (bl.zom && s > 0.55)) ? sprHd(bl.canvas, tex2, bl.hv) : null;
       var feetY = hy + (eye - (bl.z || 0)) * s;
       var left = bl.flip ? sxc - (w - ax) * s : sxc - ax * s, topY = feetY - ay * s;
       var X0 = Math.max(0, Math.floor(left)), X1 = Math.min(RW, Math.ceil(left + w * s));
@@ -1047,10 +1149,18 @@
       var fS = Math.max(0, Math.min(fogMax, (depth - fogN) / fogSpan));
       var lr = LT[0] * (bl.lk || 1), lg = LT[1] * (bl.lk || 1), lb = LT[2] * (bl.lk || 1);
       if (bl.flash) { lr = lg = lb = 1.25; }
+      // detalle: de cerca el arte HD de personajes (hd.js) o el sprite ×2 (Scale2x); de lejos sus mips
       var inv = 1 / s, src = tex2, kx = 1;
-      var lv2 = inv < 1.6 ? 0 : inv < 3.2 ? 1 : 2;
-      if (useHd) { src = useHd; kx = useHd.k; }
-      else if (lv2 && tex2.m.length) { src = lvOf(tex2, lv2); kx = src.w / w; }
+      if (inv < (bl.zom ? 1.8 : 0.75)) {
+        var hdT = bl.canvas && bl.canvas.__hd ? sprHd(bl.canvas, tex2, bl.hv) : null;
+        if (hdT) src = hdT;
+        else if (inv < 0.75) { if (!tex2.x2) tex2.x2 = epx2(tex2); src = tex2.x2; }
+        // muy de cerca (cada texel de esa textura > 2,5 px): otra pasada de Scale2x, que redondea las escaleras del pixel art
+        if (src !== tex2 && inv / (src.w / w) < 0.4) { if (!src.x2) src.x2 = epx2(src, true); src = src.x2; }
+      }
+      if (src === tex2 && inv >= 1.5 && tex2.m.length) src = lvOf(tex2, inv < 3 ? 1 : 2);
+      kx = src.w / w;
+      var ssm = smOn && inv / kx * P.smoothSprAt < 1, smSp = P.smoothSpr;   // cada texel de esta textura cubre más de smoothAt px: filtro
       var sw = src.w, sd = src.d, sh2 = src.h, dith = bl.alpha !== undefined && bl.alpha < 1 ? bl.alpha : 1;
       var cr = colRange(src), ctA = cr.ct, cbA = cr.cb, rowK = s / kx;
       for (x = X0; x < X1; x++) {
@@ -1063,8 +1173,8 @@
           var ii3 = y * RW + x;
           if (zb[ii3] <= depth) continue;
           if (dith < 1 && ((x + y) & 3) >= dith * 4) continue;
-          var sv2 = (((y + 0.5 - topY) * inv) * kx) | 0; if (sv2 < 0 || sv2 >= sh2) continue;
-          var c2 = sd[sv2 * sw + su2];
+          var fv2 = ((y + 0.5 - topY) * inv) * kx, sv2 = fv2 | 0; if (sv2 < 0 || sv2 >= sh2) continue;
+          var c2 = ssm ? bil(src, tu2 * kx, fv2, smSp) : sd[sv2 * sw + su2];
           if ((c2 >>> 24) < 128) continue;
           var r2 = (c2 & 255) * lr, g2 = ((c2 >>> 8) & 255) * lg, b2 = ((c2 >>> 16) & 255) * lb;
           if (r2 > 255) r2 = 255; if (g2 > 255) g2 = 255; if (b2 > 255) b2 = 255;
@@ -1084,23 +1194,30 @@
     // ---- a la pantalla ----
     tm = mark('glow', tm);
     F.g.putImageData(F.img, 0, 0);
-    ctx.setTransform(KK, 0, 0, KK, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-    ctx.imageSmoothingEnabled = false;
+    ctx.setTransform(OS, 0, 0, OS, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    var ratio = OS * V.w / RW, odd = Math.abs(ratio - Math.round(ratio)) > 0.01;   // 1,5× → 2×: escala no entera, con filtro (sin dientes)
+    ctx.imageSmoothingEnabled = odd; if (odd) { try { ctx.imageSmoothingQuality = 'low'; } catch (e) { /* nada */ } }
     ctx.drawImage(F.cv, 0, 0, RW, RH, 0, 0, V.w, V.h);
+    ctx.imageSmoothingEnabled = false;
     var ssc = 1 / q;
     overlay2d(ctx, G, V, { focal: focal * ssc, hy: hy * ssc, cosY: cosY, sinY: sinY, eye: eye, px: px, py: py, W: V.w, H: V.h, nt: nt, bills: bills, q: q, dt: dt });
     tm = mark('present+2d', tm);
     // costo y resolución automática
     var ms = now() - t0;
     STAT.ms = ms; STAT.msAvg = STAT.msAvg ? STAT.msAvg * 0.93 + ms * 0.07 : ms; STAT.q = q;
-    if (P.q <= 0 && !touchOn()) autoQ(ms, KK);
+    if (P.q <= 0) autoQ(ms);
   }
-  function autoQ(ms, KK) {
+  var QSTEPS = [1, 1.25, 1.5, 2];
+  function autoQ(ms) {
+    if (ms > 50) return;   // cuadros sueltos caros (horneado, arte HD nuevo, GC): no cuentan
     S.costN++; S.costAvg = S.costN < 20 ? ms : S.costAvg * 0.95 + ms * 0.05;
     if (S.settle > 0) { S.settle--; return; }
-    if (S.q > 1 && S.costAvg > P.costHi) { S.q = 1; S.settle = 120; S.costN = 0; }
-    else if (S.q < 2 && KK >= 2 && S.costAvg < P.costLo && S.costN > 90) { S.q = 2; S.settle = 180; S.costN = 0; }
+    var i = QSTEPS.indexOf(S.q); if (i < 0) i = 2;
+    var top = touchOn() ? 2 : QSTEPS.length - 1;
+    if (i > 0 && S.costAvg > P.costHi && S.costN > 30) { S.q = QSTEPS[i - 1]; S.settle = 120; S.costN = 0; }
+    else if (i < top && S.costAvg < P.costLo && S.costN > 120) { S.q = QSTEPS[i + 1]; S.settle = 180; S.costN = 0; }
   }
+
 
   /* ---------------- Lo que se dibuja de cara a la cámara ---------------- */
   var lastZ = typeof WeakMap === 'function' ? new WeakMap() : null;
@@ -1199,7 +1316,12 @@
     try { bl.draw(g, Math.round(bl.x) - SX, Math.round(bl.y) - SY, G); } catch (e) { warnOnce('draw', e); return null; }
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     var id; try { id = g.getImageData(0, 0, SW, SH); } catch (e) { return null; }
-    return { w: SW, h: SH, d: new Uint32Array(id.data.buffer), m: [], ax: SX, ay: SY };
+    var d = new Uint32Array(id.data.buffer), x0 = SW, x1 = -1, y0 = SH, y1 = -1, x, y;
+    for (y = 0; y < SH; y++) { var r = y * SW; for (x = 0; x < SW; x++) if (d[r + x] >>> 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; } }
+    if (x1 < 0) return null;
+    var w = x1 - x0 + 1, h = y1 - y0 + 1, o = new Uint32Array(w * h);   // recortado a lo que se pintó
+    for (y = 0; y < h; y++) o.set(d.subarray((y + y0) * SW + x0, (y + y0) * SW + x0 + w), y * w);
+    return { w: w, h: h, d: o, m: [], ax: SX - x0, ay: SY - y0 };
   }
 
   /* ---------------- Brillo de los faroles de noche ---------------- */
@@ -1261,6 +1383,20 @@
     return { x: o.W / 2 + lat * s, y: o.hy + (o.eye - wz) * s, s: s, d: dep };
   }
   var vmCache = {};
+  // arte de la mano/guitarra/Titina con detalle ×2 (Scale2x): se guarda el lienzo al doble y se dibuja a su tamaño de siempre
+  function art2(c) {
+    var t = texOf(c, 0, 0, c.width, c.height, 0), e = t ? epx2(t) : null;
+    if (!e) return c;
+    var o = mk(e.w, e.h), g = o.getContext('2d'), id = g.createImageData(e.w, e.h);
+    new Uint32Array(id.data.buffer).set(e.d); g.putImageData(id, 0, 0);
+    o.k = 2; return o;
+  }
+  function drawArt(ctx, img, x, y) {
+    var k = img.k || 1, sm = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = true; try { ctx.imageSmoothingQuality = 'high'; } catch (e) { /* nada */ }
+    ctx.drawImage(img, x, y, img.width / k, img.height / k);
+    ctx.imageSmoothingEnabled = sm;
+  }
   function overlay2d(ctx, G, V, o) {
     var p = G.player, dt = o.dt;
     // chispas y astillas del golpe (3D proyectadas)
@@ -1435,7 +1571,7 @@
       for (var r = 0; r < Math.min(cr.length, crack * 3); r++) g.fillRect(cr[r][0], cr[r][1], cr[r][2], cr[r][3]);
       if (crack >= 3) { g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(cx - 22, 6, 44, 40); }
     }
-    vmCache[key] = c; return c;
+    vmCache[key] = art2(c); return vmCache[key];
   }
   // Mano derecha cerrada sobre el mástil (vista desde arriba), con el antebrazo y la manga a rayas del polo. 34 × 64.
   function handArt(skin, sleeveA, sleeveB) {
@@ -1449,7 +1585,7 @@
     g.fillStyle = sk; g.fillRect(8, 29, 20, 9); g.fillStyle = skD; g.fillRect(22, 29, 6, 9);     // muñeca
     for (var y = 38; y < 64; y += 5) { g.fillStyle = ((y - 38) / 5) % 2 ? sleeveB : sleeveA; g.fillRect(8, y, 20, 5); }
     g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(21, 38, 7, 26);
-    vmCache[key] = c; return c;
+    vmCache[key] = art2(c); return vmCache[key];
   }
   // Titina asomada en el hombro izquierdo: cabeza y cuello tornasol, mirando hacia el centro. 22 × 24.
   function titinaArt(col) {
@@ -1463,7 +1599,7 @@
     px(15, 5, 3, 3, '#e8742e'); px(16, 6, 1, 1, out); px(15, 5, 1, 1, '#ffd0a0');         // ojo
     px(18, 7, 2, 2, '#f2ece4'); px(18, 9, 5, 2, '#b88a7a'); px(22, 9, 1, 2, out);         // cera y pico
     px(4, 18, 4, 8, dk); px(4, 18, 1, 8, out);                                            // ala
-    vmCache[key] = c; return c;
+    vmCache[key] = art2(c); return vmCache[key];
   }
   function viewmodel(ctx, G, V, o) {
     var p = G.player, A = ACH.armas, col = colors() || {}, w = null;
@@ -1497,30 +1633,30 @@
           var ee = Math.max(0, (k - 0.28 - gh * 0.06) / 0.34), e2 = ee * ee * (3 - 2 * ee);
           ctx.save(); ctx.globalAlpha = 0.18 / gh;
           ctx.translate(V.w * 0.74 + 22 - 190 * e2, V.h + 4 - 14 + 18 * Math.sin(e2 * Math.PI)); ctx.rotate(1.07 - 2.55 * e2); ctx.scale(SC, SC);
-          ctx.drawImage(gimg, -26, -146); ctx.restore();
+          drawArt(ctx, gimg, -26, -146); ctx.restore();
         }
       }
       ctx.save(); ctx.translate(hx, hy); ctx.rotate(ang); ctx.scale(SC, SC);
-      ctx.drawImage(gimg, -26, -146);
+      drawArt(ctx, gimg, -26, -146);
       ctx.restore();
       ctx.save(); ctx.translate(hx, hy); ctx.rotate(ang * 0.35); ctx.scale(SC, SC);
-      ctx.drawImage(handArt(skin, sA, sB), -17, -14);
+      drawArt(ctx, handArt(skin, sA, sB), -17, -14);
       ctx.restore();
     } else if (kind === 'punch') {   // sin guitarra: el puño
       var pk = k >= 0 ? Math.sin(Math.min(1, k * 1.6) * Math.PI) : 0;
       ctx.translate(V.w * 0.66 + bobX - pk * 60, V.h + 6 + bobY - pk * 30); ctx.rotate(-0.25 - pk * 0.3); ctx.scale(SC * 1.2, SC * 1.2);
-      ctx.drawImage(handArt(skin, sA, sB), -17, -20);
+      drawArt(ctx, handArt(skin, sA, sB), -17, -20);
     } else if (p.held) {   // lo que va en la mano (skate, escoba, tele…): su sprite grande, con la mano debajo
       var hs = heldSprite(p.held.id);
       if (hs) { ctx.save(); ctx.translate(hx, hy - 10); ctx.rotate((ang - 0.62) * 0.6 + 0.2); var sc = Math.min(3, 90 / Math.max(hs.width, hs.height)); ctx.scale(sc, sc); ctx.drawImage(hs, -hs.width / 2, -hs.height); ctx.restore(); }
-      ctx.save(); ctx.translate(hx, hy); ctx.scale(SC, SC); ctx.drawImage(handArt(skin, sA, sB), -17, -14); ctx.restore();
+      ctx.save(); ctx.translate(hx, hy); ctx.scale(SC, SC); drawArt(ctx, handArt(skin, sA, sB), -17, -14); ctx.restore();
     }
     ctx.restore();
     // Titina en el hombro izquierdo (se asoma; de vez en cuando voltea la cabeza)
     if (p.bird && G.titina && G.titina.state === 'hombro') {
       var ti = titinaArt(col.titina), tb = Math.sin((G.clock || 0) * 2.2) * 1.5 + bobY * 0.6, look = Math.floor((G.clock || 0) / 2.3) % 4 === 3;
       ctx.save(); ctx.imageSmoothingEnabled = false;
-      ctx.translate(26 - bobX * 0.4, V.h - 22 + tb); ctx.scale(look ? -2 : 2, 2); ctx.drawImage(ti, -12, -13);
+      ctx.translate(26 - bobX * 0.4, V.h - 22 + tb); ctx.scale(look ? -2 : 2, 2); drawArt(ctx, ti, -12, -13);
       ctx.restore();
     }
   }

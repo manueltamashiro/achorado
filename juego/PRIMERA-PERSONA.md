@@ -46,8 +46,21 @@ trabajo sueltan el mouse.
   gradación; la inclinación, el tilt-shift, la bruma de arriba y la aberración se apagan mientras tanto).
 
 ## Cómo se dibuja (`js/engine/primera.js`)
-Raycaster por software con **profundidad por píxel**, a la resolución lógica de la vista (o el doble si el cuadro sale barato:
-`P.q`, automático; en táctil siempre 1×). Todo con el arte que ya existe:
+Raycaster por software con **profundidad por píxel**. Todo con el arte que ya existe.
+
+**Detalle (pedido 2026-12-03: «50 % más detalle, menos pixelado»)**
+- Resolución: **1,5×** la vista lógica (720×405 en una vista de 480×270), `P.q`. Automática (`P.q = 0`): pasos 1 · 1,25 · 1,5 · 2
+  según el costo del cuadro (baja si pasa de `P.costHi` = 13 ms, sube bajo `P.costLo` = 6 ms; los cuadros > 50 ms no cuentan).
+  En táctil arranca en 1,25 y no pasa de 1,5. `#world` se pone a 2× como mínimo mientras tanto (render.js lo devuelve al salir).
+- Texturas ×2 con **Scale2x / EPX** (`epx2`): el suelo, las fachadas, barricadas, calamina, el cerro, los costados de los vehículos
+  y los sprites sin arte HD. Los personajes usan el **arte HD de `hd.js`** (con sus variantes) desde media distancia. Muy de cerca,
+  otra pasada de Scale2x (×4) redondea las escaleras del pixel art.
+- **Filtro de cerca**: cuando un texel cubre más de `P.smoothAt` = 3 px (piso y paredes, con `P.smooth` = 1,6: suave pero con
+  borde) o `P.smoothSprAt` = 1,8 px (sprites y vehículos, `P.smoothSpr` = 1: bilineal, siluetas redondas con alfa ponderado),
+  se mezclan los 4 texels vecinos. `P.smooth = 0` lo apaga.
+- La mano, la guitarra y Titina se hornean ×2 (Scale2x) y se dibujan filtradas.
+- El piso se pinta por filas (`floorRows`: distancia fija por fila, recorrido en línea recta) después de marcar por columnas lo que
+  queda visible; el filtro de las paredes calcula su mitad horizontal una vez por columna.
 - **Piso**: el suelo horneado de `render.js` (tiles, pintura vial, calcomanías, sombras horneadas), con mipmaps para que la pintura
   vial no titile de lejos. Encima, una **capa dinámica a ras de suelo** (cada 3 cuadros, 512×400 px alrededor de Alexander) con los
   ganchos de piso de siempre: cadáveres, charcos y piso chamuscado, vidrio, sombras de contacto.
@@ -77,5 +90,5 @@ Raycaster por software con **profundidad por píxel**, a la resolución lógica 
 `ACH.primera = { on(), active(), set(b), toggle(), step(G, dt), render(ctx, G), look(yawGrados, pitch), P, S, stats() }`.
 `ACH.debug.primera(on?)` → `stats()`: `{on, active, yaw, pitch, q, ms, msAvg, bills, scratch, locked, buildMs, walls, prof}`
 (`P.prof = true` llena `prof` con el costo por etapa). F3 agrega el costo del cuadro en pantalla.
-`P` (en vivo): `vfov`, `eye`, `back`, `maxDist`, `fogNear/fogFar/fogMax`, `expo`, `sens`, `sensY`, `turn`, `q`, `minimap`, `crosshair`, `viewmodel`.
+`P` (en vivo): `vfov`, `eye`, `back`, `maxDist`, `fogNear/fogFar/fogMax`, `expo`, `sens`, `sensY`, `turn`, `q`, `costHi/costLo`, `smooth`, `smoothAt`, `smoothSpr`, `smoothSprAt`, `minimap`, `crosshair`, `viewmodel`.
 El smoke test (`tools/smoke-test.js`) abre `index.html?vista=1p`, juega un rato en primera persona y falla con cualquier error.
