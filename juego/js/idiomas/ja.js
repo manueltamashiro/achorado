@@ -434,6 +434,10 @@
     '¡GUARDIA ROTA!': "ガードブレイク！",
     'La comba del maestro de obra. Lenta, pesada y manda a volar a todos. Rompe la guardia del macizo.': "現場監督の大ハンマー。遅くて重いが、全員ふっ飛ばす。ヘルメットの奴のガードを砕く。",
     'rompe cascos': "ヘルメット砕き",
-    'Daño {a} · alcance {b} · {c} golpes · rompe cascos': "攻撃 {a} · 間合い {b} · {c}回 · ヘルメット砕き"
+    'Daño {a} · alcance {b} · {c} golpes · rompe cascos': "攻撃 {a} · 間合い {b} · {c}回 · ヘルメット砕き",
+    /* ---- v0.19 (REVISION-JUEGO.md) ---- */
+    'Vuelve al inicio de un distrito al que ya llegaste, con tu mochila. Los apagados se abren jugando.': "もう着いた地区のスタートにリュックごと戻る。暗いところはプレイすると開く。",
+    'I mochila': "I リュック",
+    'ESC, E o L cerrar': "ESC・E・L 閉じる"
   });
 })();

@@ -129,3 +129,9 @@ html #eqBench .eb-ing i.no { color: var(--pink, #ff2e88); }
 html #eqBench .eb-row.ok { border-color: var(--green, #1fe07a); background: #1e2620; }
 html #eqBench .eb-row.sel { border-color: var(--yellow, #ffe500); background: #2e2836; box-shadow: calc(var(--u) * 2) calc(var(--u) * 2) 0 var(--pink, #ff2e88); }
 html #eqBench .eb-go:not(:disabled) { background: #ff8a30; color: var(--ink, #131015); border-color: var(--ink, #131015); box-shadow: calc(var(--u) * 1.5) calc(var(--u) * 1.5) 0 var(--pink, #ff2e88); }
+
+/* v0.19 it. 10: SEGUIR en la mesa, igual que en el recetario */
+html #eqBench .eb-btns { display: flex; flex-direction: column; align-items: stretch; gap: calc(var(--u) * 2); flex: none; }
+html #eqBench .eb-trk { font-family: var(--pixel); font-size: calc(var(--u) * 4); background: #1d1a22; color: #3ad6ff; border: calc(var(--u) * .75) solid #3ad6ff;
+  padding: var(--u) calc(var(--u) * 2); cursor: pointer; outline: none; }
+html #eqBench .eb-trk.on { background: #3ad6ff; color: #131015; }

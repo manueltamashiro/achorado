@@ -14,16 +14,19 @@ revisé en el código (`inventario.js`, `catalogo.js`, `equipo.js`, `dificultad.
 
 ## Puntajes
 
-| Criterio | Antes | It. 1 (UI) | It. 2 (crafteo) | It. 3 (dificultad) | It. 4 (mecánicas y disfrute) | It. 5 (calor del nivel) | It. 6 (crafteo e interfaz) | It. 7 (armas de la correa) |
-|---|---|---|---|---|---|---|---|---|
-| 1. Interfaz y menús | 7,0 | 8,0 | 8,2 | 8,2 | 8,4 | 8,4 | 8,6 | **8,6** |
-| 2. Mecánicas | 7,6 | 7,6 | 7,6 | 8,0 | 8,2 | 8,2 | 8,2 | **8,6** |
-| 3. Dificultad | 6,3 | 6,3 | 6,3 | 7,6 | 7,6 | 8,2 | 8,2 | **8,2** |
-| 4. Crafteo | 6,0 | 6,0 | 7,6 | 7,6 | 8,0 | 8,0 | 8,5 | **8,5** |
-| 5. Disfrute en general | 7,2 | 7,5 | 7,7 | 7,9 | 8,3 | 8,4 | 8,5 | **8,6** |
-| **Promedio** | **6,8** | **7,1** | **7,5** | **7,9** | **8,1** | **8,2** | **8,4** | **8,5** |
+| Criterio | Antes | It. 1 | It. 2 | It. 3 | It. 4 | It. 5 | It. 6 | It. 7 | It. 8 | It. 9 | It. 10 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1. Interfaz y menús | 7,0 | 8,0 | 8,2 | 8,2 | 8,4 | 8,4 | 8,6 | 8,6 | 8,6 | 8,6 | **8,8** |
+| 2. Mecánicas | 7,6 | 7,6 | 7,6 | 8,0 | 8,2 | 8,2 | 8,2 | 8,6 | 8,6 | 8,9 | **8,9** |
+| 3. Dificultad | 6,3 | 6,3 | 6,3 | 7,6 | 7,6 | 8,2 | 8,2 | 8,2 | 8,5 | 8,5 | **8,5** |
+| 4. Crafteo | 6,0 | 6,0 | 7,6 | 7,6 | 8,0 | 8,0 | 8,5 | 8,5 | 8,5 | 8,6 | **8,8** |
+| 5. Disfrute en general | 7,2 | 7,5 | 7,7 | 7,9 | 8,3 | 8,4 | 8,5 | 8,6 | 8,7 | 8,8 | **8,8** |
+| **Promedio** | **6,8** | **7,1** | **7,5** | **7,9** | **8,1** | **8,2** | **8,4** | **8,5** | **8,6** | **8,7** | **8,8** |
 
-Las iteraciones 5 a 7 (la segunda tanda) atacan la lista «Lo que queda para pasar de 8» de la primera.
+Iteraciones: 1 interfaz · 2 crafteo · 3 dificultad (el macizo) · 4 mecánicas y disfrute · 5 calor del nivel · 6 crafteo e
+interfaz · 7 armas de la correa · 8 dificultad medible y a la vista · 9 el arma en la mano y la comba · 10 un panel por lugar.
+
+Cada tanda (1–4, 5–7, 8–10) ataca la lista de pendientes que dejó la anterior.
 
 ## La revisión (antes)
 
@@ -196,6 +199,15 @@ pantalla de personaje, la muralla de teclas, morir sin entender por qué y un cr
 - **combat-lab**: `weapon` por escenario (pelea con un arma de la correa) y el bot `breaker`. Ojo: aun a paso fijo, lo que
   dejó el escenario anterior mueve un poco los números (el macizo a ciegas dio 21, 23 y 28 de promedio en tres corridas).
 
+## Iteración 10: un panel por lugar y ELEGIR DISTRITO terminado
+- **En tu cuarto, L abre la MESA DE TRABAJO** (`base.js`, `equipo.js`): la mesa ya lista todas las recetas y cuenta los
+  baúles, así que en el cuarto hay un solo lugar para armar. En la calle, L sigue abriendo el recetario. Dentro de la mesa,
+  I pasa a la mochila y L (o ESC, o E) la cierra.
+- **SEGUIR en la mesa**: cada receta tiene su botón SEGUIR / SIGUIENDO, igual que en el recetario (antes solo con la tecla T).
+- **ELEGIR DISTRITO solo abre a donde ya llegaste** (`saltos.js`): el Callao siempre, los niveles que ganaste y el que sigue
+  a uno ganado. Los demás salen apagados, con su nombre, y no hacen nada. El texto lo explica: «Los apagados se abren
+  jugando.». Para probar todos (la dueña): `ACH.cfg.saltosTodo = true` o `?prueba` en la dirección.
+
 ## Cómo se verificó
 - `for s in build*.sh; do sh "$s"; done` → `node tools/smoke-test.js` (las 14 cargas sin errores de JS) →
   `node tools/i18n-check.js` (0 sin traducir: todos los textos nuevos están en `en.js` / `ja.js`).
@@ -204,16 +216,22 @@ pantalla de personaje, la muralla de teclas, morir sin entender por qué y un cr
 - Capturas de cada pantalla tocada: título (con y sin partida guardada), personaje, muerte, HUD, recetario (en la calle y en
   el cuarto), mesa, pista táctil, armadura en las 4 direcciones, victoria y el golpe del machete y la comba (5 momentos × 4
   direcciones).
+- Segunda tanda: `node tools/combat-lab.js --seeds=8` (las tablas de las iteraciones 8 y 9), la barrita del calor en sus
+  tres colores y escondida en Papaya, el arma en la mano en las 4 direcciones, la comba que corta el amago sin contar como
+  ¡CONTRA!, L en el cuarto → mesa → SEGUIR → I → mochila, y ELEGIR DISTRITO con una partida nueva (solo el Callao) y con
+  `?prueba` (todos).
 - Pruebas en la página: el calor sube los macizos de 8 % a 20 % en Achorado (41 % en Bravazo, 0 en Papaya) y los dos avisos
   salen una vez; A LA MESA abre la mesa con la receta y armarla gasta la chatarra del baúl; la comba conecta con 0,13 s de
   congelado y sacudida.
 
-## Lo que queda (después de la iteración 7)
-- **Mecánicas:** con el arma en la mano y sin pegar, el arma todavía flota al lado de Alexander (no hay pose de «sostener»), y
-  el barrido es el arte del ícono girado: un cuadro dibujado a mano por arma se vería mejor.
-- **Dificultad:** los números del calor (36 zombis o 10 min, ×0,6–×1,4 de macizos) salen del laboratorio. Hay que probarlos
-  jugando de verdad, sobre todo en los niveles largos (el Cerro).
-- **Interfaz:** ELEGIR DISTRITO sigue dependiendo de `ACH.cfg.saltos` (la herramienta de la dueña). Si se queda como función
-  del juego, conviene que solo ofrezca los distritos que ya ganaste.
-- **Crafteo:** el recetario y la mesa ya cuentan igual y se ven parecidos, pero siguen siendo dos paneles. Unirlos en uno
-  (con la pestaña REPARAR solo en el cuarto) sería el paso siguiente.
+## Lo que queda (después de la iteración 10)
+- **Mecánicas:** el golpe y el arma en la mano son el arte del ícono girado; un cuadro dibujado a mano por arma se vería
+  mejor. El machete vuelve fáciles a los macizos aun pegando a ciegas (6,5 de daño promedio): si molesta, que el macizo le
+  resista el filo, o que el machete se gaste más contra él.
+- **Dificultad:** pegar a ciegas a los macizos todavía sale gratis 1 de cada 4 veces; los números del calor (36 zombis o
+  10 min) siguen saliendo del laboratorio y falta jugarlos de verdad. El laboratorio quedó a paso fijo, pero lo que deja un
+  escenario todavía mueve un poco al siguiente.
+- **Interfaz:** ELEGIR DISTRITO decide «a dónde llegaste» con el progreso de niveles ganados (`achorado.progreso.v1`). Se
+  probó con una partida nueva y con `?prueba`; falta probarlo con una partida avanzada de verdad.
+- **Crafteo:** no se puede armar de a varios (5 vendas de una vez), y el recetario sigue en la mochila también dentro del
+  cuarto (pestaña RECETARIO), aunque L ya lleva a la mesa.

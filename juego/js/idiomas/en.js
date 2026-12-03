@@ -433,6 +433,10 @@
     '¡GUARDIA ROTA!': "GUARD BROKEN!",
     'La comba del maestro de obra. Lenta, pesada y manda a volar a todos. Rompe la guardia del macizo.': "The foreman's sledgehammer. Slow, heavy, and sends everyone flying. Breaks the hard-hat's guard.",
     'rompe cascos': "breaks hard hats",
-    'Daño {a} · alcance {b} · {c} golpes · rompe cascos': "Damage {a} · reach {b} · {c} hits · breaks hard hats"
+    'Daño {a} · alcance {b} · {c} golpes · rompe cascos': "Damage {a} · reach {b} · {c} hits · breaks hard hats",
+    /* ---- v0.19 (REVISION-JUEGO.md) ---- */
+    'Vuelve al inicio de un distrito al que ya llegaste, con tu mochila. Los apagados se abren jugando.': "Go back to the start of a district you've already reached, with your backpack. The dimmed ones open up as you play.",
+    'I mochila': "I backpack",
+    'ESC, E o L cerrar': "ESC, E or L close"
   });
 })();
