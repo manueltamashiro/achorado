@@ -569,6 +569,7 @@
   /* ---------------- E y F ---------------- */
   function aimVec(p) {
     if (p.moving && (p.mx || p.my)) return { x: p.mx, y: p.my };
+    if (ACH.ent.facingAng) { var a = ACH.ent.facingAng(p); return { x: Math.cos(a), y: Math.sin(a) }; }   // vista 3D: también en diagonal
     var v = ACH.ent.DIRV[p.dir] || [1, 0]; return { x: v[0], y: v[1] };
   }
   function grab(G, L) {

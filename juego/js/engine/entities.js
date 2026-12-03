@@ -144,6 +144,25 @@
     if (cur && (horiz ? ay < ax * DIR_HYST : ax < ay * DIR_HYST)) return horiz ? (x < 0 ? 'left' : x > 0 ? 'right' : cur) : (y < 0 ? 'up' : y > 0 ? 'down' : cur);
     return dirFromVec(x, y);
   }
+  // Vista 3D (iso3d.js, ISO3D.md): Alexander mira y golpea en 8 direcciones (o en ángulo libre con joystick). p.faceAng = ángulo
+  // de mundo del último movimiento; solo cuenta con la 3D prendida y si no contradice a p.dir (que otro código puede fijar a mano).
+  function facingAng(p) {
+    var v = DIRV[p.dir] || DIRV.down, a4 = Math.atan2(v[1], v[0]);
+    if (typeof p.faceAng !== 'number' || !(ACH.iso3d && ACH.iso3d.on && ACH.iso3d.on())) return a4;
+    var da = p.faceAng - a4;
+    while (da > Math.PI) da -= 2 * Math.PI;
+    while (da < -Math.PI) da += 2 * Math.PI;
+    return Math.abs(da) <= 1.05 ? p.faceAng : a4;
+  }
+  // la mirada libre se asienta: un ángulo nuevo cuenta tras FACE_SETTLE s estable (al soltar W+D, una tecla sube un cuadro
+  // antes que la otra: sin esto Alexander quedaría mirando de lado en vez de en diagonal). Desde quieto, al toque.
+  var FACE_SETTLE = 0.07;
+  function faceTo(p, a, dt) {
+    if (typeof p.faceAng !== 'number' || !p.wasMoving) { p.faceAng = a; p.faPend = a; p.faT = 0; return; }
+    if (typeof p.faPend !== 'number' || Math.abs(Math.atan2(Math.sin(a - p.faPend), Math.cos(a - p.faPend))) > 0.02) { p.faPend = a; p.faT = 0; }
+    p.faT += dt;
+    if (p.faT >= FACE_SETTLE || Math.abs(Math.atan2(Math.sin(a - p.faceAng), Math.cos(a - p.faceAng))) < 0.02) p.faceAng = p.faPend;
+  }
   function dist(ax, ay, bx, by) { var dx = bx - ax, dy = by - ay; return Math.sqrt(dx * dx + dy * dy); }
   function rand(a, b) { return a + Math.random() * (b - a); }
   // v0.5: sonido. Sin motor de audio no pasa nada.
@@ -245,7 +264,7 @@
   function startSwing(G, faceX, faceY) {
     var p = G.player, w = curWeapon(p);
     if (!w || p.atkT >= 0 || p.atkCD > 0 || p.stamina < w.cost) return false;
-    if (faceX !== undefined) p.dir = dirFromVec(faceX - p.x, faceY - p.y);
+    if (faceX !== undefined) { p.dir = dirFromVec(faceX - p.x, faceY - p.y); p.faceAng = Math.atan2(faceY - p.y, faceX - p.x); }
     p.atkW = w;
     p.atkT = 0; p.atkHit = false; p.atkCD = w.cd;
     p.stamina -= w.cost; p.restT = 0;
@@ -272,7 +291,7 @@
     return best;
   }
   function swingHit(G) {
-    var p = G.player, v = DIRV[p.dir], facing = Math.atan2(v[1], v[0]), w = p.atkW || curWeapon(p) || {};
+    var p = G.player, facing = facingAng(p), v = [Math.cos(facing), Math.sin(facing)], w = p.atkW || curWeapon(p) || {};
     var range = w.range || CFG.atkRange, arcW = w.arc || CFG.atkArc, kind = w.kind || 'guitar';
     if (arcW < 6) { var aim = aimAssist(G, p, facing, range); if (aim !== null) { facing = aim; v = [Math.cos(aim), Math.sin(aim)]; } }
     p.aimAng = facing;
@@ -485,13 +504,18 @@
       spd *= sm; upRun = wantRun && ax.y < 0 && sm < 1;
       var vx = ax.x / len * spd * dt, vy = ax.y / len * spd * dt;
       ACH.world.moveCircle(p, vx, vy, CFG.radius);
-      if (p.atkT < 0 && !slinging) p.dir = analog ? dirHyst(p.dir, ax.x, ax.y) : dirFromVec(ax.x, ax.y);
+      if (p.atkT < 0 && !slinging) {
+        faceTo(p, Math.atan2(ax.y, ax.x), dt);
+        if (ACH.iso3d && ACH.iso3d.on && ACH.iso3d.on()) p.dir = dirFromVec(Math.cos(p.faceAng), Math.sin(p.faceAng));   // vista 3D: la mirada asentada manda
+        else p.dir = analog ? dirHyst(p.dir, ax.x, ax.y) : dirFromVec(ax.x, ax.y);
+      }
       var f0 = Math.floor(p.animT);
       p.animT += dt * CFG.animFps * spd / CFG.animRefSpeed; // en cuadros: los pasos siguen a la velocidad
       var f1 = Math.floor(p.animT);   // paso: al entrar a los cuadros 1 y 3 del ciclo de 4 (2 por ciclo)
       if (f1 !== f0 && (f1 & 1)) sfx('step', { x: p.x, y: p.y, surface: surfaceAt(p.x, p.y), run: wantRun });
       p.mx = ax.x / len; p.my = ax.y / len;
     } else { p.animT = 0; p.mx = 0; p.my = 0; }
+    p.wasMoving = p.moving;
 
     if (wantRun) {
       p.stamina = Math.max(0, p.stamina - CFG.runCost * (mods ? mods.runCost : 1) * (upRun ? SLOPE.runUpCost : 1) * dt); p.restT = 0;
@@ -530,7 +554,7 @@
       if (!p.atkHit && p.atkT >= aFrame) { p.atkHit = true; p.aimAng = null; swingHit(G); if (aw.kind !== 'punch') ACH.fx.swing(G, p); }   // v0.18: el golpe primero, así la estela sigue a la puntería
       // paso al frente durante el cuadro activo
       if (p.atkT >= aFrame && p.atkT < aFrame * 2) {
-        var lv = DIRV[p.dir], ls = CFG.lungeStep / aFrame * dt * (aw.kind === 'punch' ? 0.5 : 1);
+        var la = facingAng(p), lv = [Math.cos(la), Math.sin(la)], ls = CFG.lungeStep / aFrame * dt * (aw.kind === 'punch' ? 0.5 : 1);
         ACH.world.moveCircle(p, lv[0] * ls, lv[1] * ls, CFG.radius);
       }
       if (p.atkT >= aDur) p.atkT = -1;
@@ -1149,7 +1173,7 @@
     spawnInitial: spawnInitial, updatePlayer: updatePlayer, updateTitina: updateTitina,
     updateZombies: updateZombies, updateRespawn: updateRespawn, updateNoises: updateNoises,
     makeNPCs: makeNPCs, updateNPCs: updateNPCs,
-    startSwing: startSwing, emitNoise: emitNoise, hurtPlayer: hurtPlayer, dirFromVec: dirFromVec,
+    startSwing: startSwing, emitNoise: emitNoise, hurtPlayer: hurtPlayer, dirFromVec: dirFromVec, facingAng: facingAng,
     hitZombie: hitZombie, hitDog: hitDog, say: say, surfaceAt: surfaceAt,
     nightMul: nightMul, sightMul: sightMul, hearMul: hearMul, curWeapon: curWeapon,
     JUMP: JUMP, SLOPE: SLOPE, slopeMul: slopeMul, carrying: carrying,   // v0.9
