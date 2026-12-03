@@ -327,6 +327,8 @@
     // v0.15 (A): con #world a K× (personajes HD), N se calcula sobre la vista LÓGICA (lw = sw/K): A mide lo mismo que en v0.14
     var K = this.main && ACH.render && ACH.render.K ? ACH.render.K() | 0 : 1;
     if (K < 1 || sw % K || sh % K) K = 1;
+    // primera persona (primera.js): #world trae el cuadro del raycaster 1:1 (2,25× la vista lógica): todo es detalle fino, sin rejilla lógica
+    if (K > 1 && this.main && ACH.primera && ACH.primera.active && ACH.primera.active()) K = 1;
     var lw = sw / K, lh = sh / K;
     var N = Math.max(1, Math.min(6, Math.round(W * (1 + tw * 0.5) / lw)));
     if (K > 1 && N > 1 && N % K) N = Math.min(6, Math.max(K, Math.round(N / K) * K));   // texel fino = N/K px enteros (nítido parejo)

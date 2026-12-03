@@ -48,10 +48,24 @@ trabajo sueltan el mouse.
 ## Cómo se dibuja (`js/engine/primera.js`)
 Raycaster por software con **profundidad por píxel**. Todo con el arte que ya existe.
 
-**Detalle (pedido 2026-12-03: «50 % más detalle, menos pixelado»)**
-- Resolución: **1,5×** la vista lógica (720×405 en una vista de 480×270), `P.q`. Automática (`P.q = 0`): pasos 1 · 1,25 · 1,5 · 2
-  según el costo del cuadro (baja si pasa de `P.costHi` = 13 ms, sube bajo `P.costLo` = 6 ms; los cuadros > 50 ms no cuentan).
-  En táctil arranca en 1,25 y no pasa de 1,5. `#world` se pone a 2× como mínimo mientras tanto (render.js lo devuelve al salir).
+**Detalle (pedidos 2026-12-03: «50 % más detalle, menos pixelado» y después «50 % más resolución: no se leen los letreros ni el E/F»)**
+- Resolución: **2,25×** la vista lógica (1080×608 en una vista de 480×270; antes 1,5×), `P.q`. Automática (`P.q = 0`, arranca en
+  `P.qStart` = 2,25): pasos 1 · 1,25 · 1,5 · 1,75 · 2 · 2,25 · 2,5 · 3 según el costo del cuadro (baja si pasa de `P.costHi` = 13 ms, sube
+  bajo `P.costLo` = 6 ms; los cuadros > 50 ms no cuentan), sin pasar de los píxeles reales de `#world` en pantalla. En táctil arranca en
+  `P.qStartTouch` = 1,5 y no pasa de `P.qMaxTouch` = 2.
+- `#world` mide **exactamente** lo que el raycaster (`putImageData` 1:1, sin estirarlo con filtro); la mano, la mira y los avisos se dibujan
+  encima con la escala `RW / 480`. La lente de `postfx.js` lo trata como imagen fina (K = 1, sin la rejilla lógica del modo HD) mientras
+  la vista está activa. render.js lo devuelve a VIEW×K al salir.
+- **Bloques de 2×2 de cerca** (`P.halfAt` = 4): donde cada texel cubre ≥ 4 px del raycaster (piso, paredes y sprites muy cercanos, que ya
+  no tienen más detalle que dar) se calcula un píxel de cada 2×2 y se copia (filas impares desde la de arriba, columnas impares desde la
+  de al lado si las dos son lo mismo). Así la resolución alta va a lo de media y larga distancia (letreros, fachadas, gente) y cuesta
+  poco más que 1,5×. `P.halfAt = 0` lo apaga.
+- Los umbrales del filtro (`smoothAt`, `smoothSprAt`) son de pantalla: se escalan con `q / 1,5`, así subir la resolución no emborrona
+  los letreros con el bilineal.
+- **Avisos**: «E agarrar…» / «F lanzar…» bajo la mira con la letra del HUD (`P.uiFont`, Pixelify Sans, 12 px lógicos ≈ 27 px reales) y la
+  tecla en su casilla amarilla, a la altura del 68 % de la pantalla (no tapa lo que apuntas); se traduce entero antes de partirlo. Los
+  textos del golpe (¡PUM!) y la N del mapita también usan esa letra, más grande.
+- La capa dinámica del piso (cadáveres, charcos, vidrio) se filtra de cerca como el piso: sin bloques gigantes a los pies.
 - Texturas ×2 con **Scale2x / EPX** (`epx2`): el suelo, las fachadas, barricadas, calamina, el cerro, los costados de los vehículos
   y los sprites sin arte HD. Los personajes usan el **arte HD de `hd.js`** (con sus variantes) desde media distancia. Muy de cerca,
   otra pasada de Scale2x (×4) redondea las escaleras del pixel art.
@@ -89,6 +103,6 @@ Raycaster por software con **profundidad por píxel**. Todo con el arte que ya e
 ## API y QA
 `ACH.primera = { on(), active(), set(b), toggle(), step(G, dt), render(ctx, G), look(yawGrados, pitch), P, S, stats() }`.
 `ACH.debug.primera(on?)` → `stats()`: `{on, active, yaw, pitch, q, ms, msAvg, bills, scratch, locked, buildMs, walls, prof}`
-(`P.prof = true` llena `prof` con el costo por etapa). F3 agrega el costo del cuadro en pantalla.
-`P` (en vivo): `vfov`, `eye`, `back`, `maxDist`, `fogNear/fogFar/fogMax`, `expo`, `sens`, `sensY`, `turn`, `q`, `costHi/costLo`, `smooth`, `smoothAt`, `smoothSpr`, `smoothSprAt`, `minimap`, `crosshair`, `viewmodel`.
+(`P.prof = true` llena `prof` con el costo por etapa: luz, capa del piso, paredes, piso, sprites, cables, brillos, presentación). F3 agrega el costo del cuadro en pantalla.
+`P` (en vivo): `vfov`, `eye`, `back`, `maxDist`, `fogNear/fogFar/fogMax`, `expo`, `sens`, `sensY`, `turn`, `q`, `qStart`, `qStartTouch`, `qMaxTouch`, `costHi/costLo`, `halfAt`, `smooth`, `smoothAt`, `smoothSpr`, `smoothSprAt`, `uiFont`, `minimap`, `crosshair`, `viewmodel`.
 El smoke test (`tools/smoke-test.js`) abre `index.html?vista=1p`, juega un rato en primera persona y falla con cualquier error.
