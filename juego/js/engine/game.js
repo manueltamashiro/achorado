@@ -327,6 +327,7 @@
         G.hitstop = 0;
         G.time += dt;
         ACH.input.setCam(Math.round(G.cam.x), Math.round(G.cam.y));
+        tryCall(ACH.primera, 'step', G, dt);                      // vista en primera persona: la mirada manda (PRIMERA-PERSONA.md)
         ACH.ent.updatePlayer(G, dt);
         if (ACH.armas) ACH.armas.update(G, dt);                   // v0.8: E / F, objetos sueltos y lanzados, temporizadores
         tryCall(ACH.equipo, 'update', G, dt);                     // v0.17: linterna, correa de armas, remate y planchazo
@@ -802,7 +803,8 @@
     acc += dt;
     while (acc >= STEP) { update(STEP); if (!G.holdInput) ACH.input.endStep(); acc -= STEP; }
     ACH.render.render(ctx, G);
-    if (ACH.audio && ACH.audio.setListener) ACH.audio.setListener(G.cam.x + ACH.render.VIEW.w / 2, G.cam.y + ACH.render.VIEW.h / 2);
+    var fp1 = !!(ACH.primera && ACH.primera.active() && G.player && G.state !== 'title');   // vista en primera persona: el oído va con Alexander
+    if (ACH.audio && ACH.audio.setListener) { if (fp1) ACH.audio.setListener(G.player.x, G.player.y); else ACH.audio.setListener(G.cam.x + ACH.render.VIEW.w / 2, G.cam.y + ACH.render.VIEW.h / 2); }
     feedAudio(dt);
     fpsN++; fpsT += dt;
     if (fpsT >= 0.5) { G.fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }

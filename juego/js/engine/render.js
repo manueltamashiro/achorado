@@ -702,6 +702,7 @@
     W.lights.length = 0; W.lotsBaked.length = 0;
     for (var i = 0; i < W.LOTS.length; i++) {
       var f = W.LOTS[i], res = bakeLot(f), lx = f.c0 * T, ly = f.r0 * T;
+      f._res = res;   // primera.js (vista en primera persona): la fachada y su capa alta, para las paredes
       if (!(VOL() && ACH.volumen.lot(g, res, f, lx, ly))) g.drawImage(res.canvas, lx, ly);   // v0.14 (B): fachada con volumen
       if (res.over && isCanvas(res.over)) hg.drawImage(res.over, lx + (res.overX || 0), ly + (res.overY || 0));
       // x, y = centro del rectángulo de luz; w, h = tamaño de la ventana (el brillo la llena). Nunca se asume `face`: sale del lote.
@@ -1041,9 +1042,20 @@
     return s;
   }
   function drawLightMap(ctx, G, cx, cy) {
-    var F = ACH.ent.CFG.fx, LS = ACH.sprites && ACH.sprites.light, nt = nightT();
+    var F = ACH.ent.CFG.fx;
     if (!(F.light > 0)) return;
     if (!lm) { lm = mkGpu(VIEW.w, VIEW.h); lmg = lm.getContext('2d'); lmg.imageSmoothingEnabled = false; }
+    fillLight(lmg, G, cx, cy, VIEW.w, VIEW.h);
+    lmg.globalAlpha = 1; lmg.globalCompositeOperation = 'source-over';
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.drawImage(lm, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  // El relleno del mapa de luz (ambiente + luces), en el contexto que sea: (cx, cy) = esquina de mundo, (vw, vh) = tamaño a cubrir.
+  // primera.js lo llama en coordenadas de mundo (escala ¼) para la vista en primera persona. false = la luz está apagada (CFG.fx.light).
+  function fillLight(lmg, G, cx, cy, vw, vh) {
+    var F = ACH.ent.CFG.fx, LS = ACH.sprites && ACH.sprites.light, nt = nightT(), VIEW = { w: vw, h: vh };
+    if (!(F.light > 0)) return false;
     lmg.globalCompositeOperation = 'source-over'; lmg.globalAlpha = 1;
     lmg.fillStyle = nt > 0 && ACH.noche.ambient ? ACH.noche.ambient(F.lightAmbient) : F.lightAmbient; lmg.fillRect(0, 0, VIEW.w, VIEW.h);
     lmg.globalCompositeOperation = 'lighter';
@@ -1089,9 +1101,7 @@
     var LH = ACH.lightHooks;   // v0.17: luces de otros módulos (la linterna): fn(lmg, G, cx, cy) en modo 'lighter'
     if (LH && LH.length) for (var lh = 0; lh < LH.length; lh++) { try { LH[lh](lmg, G, cx, cy); } catch (eL) { if (!dhErr['l' + lh]) { dhErr['l' + lh] = 1; console.warn('[ACHORADO] lightHooks', eL); } } lmg.globalCompositeOperation = 'lighter'; }
     lmg.globalAlpha = 1; lmg.globalCompositeOperation = 'source-over';
-    ctx.globalCompositeOperation = 'multiply';
-    ctx.drawImage(lm, 0, 0);
-    ctx.globalCompositeOperation = 'source-over';
+    return true;
   }
   function drawEmissive(ctx, G, cx, cy) {
     var F = ACH.ent.CFG.fx, nt = nightT();
@@ -1598,6 +1608,11 @@
 
   var lastClock = 0;
   function render(ctx, G) {
+    // vista en primera persona (primera.js, PRIMERA-PERSONA.md): solo la Gambetta; si no puede dibujar (devuelve false), la vista de siempre
+    if (ACH.primera && G.player && G.state !== 'title' && ACH.primera.active()) {
+      var fpOk = false; try { fpOk = ACH.primera.render(ctx, G) !== false; } catch (eFp) { if (!render.fpErr) { render.fpErr = 1; console.warn('[ACHORADO] primera.render', eFp); } }
+      if (fpOk) return;
+    }
     var W = ACH.world, cam = G.cam, cx = Math.round(cam.x) + (G.shakeX || 0), cy = Math.round(cam.y) + (G.shakeY || 0);
     var dt = Math.max(0, Math.min(0.1, G.clock - lastClock)); lastClock = G.clock;
     var FX7 = ACH.ent.CFG.fx;
@@ -2001,5 +2016,9 @@
     bakeMs: function () { return bakeMs; }, rebake: function () { buildGround(); }, addLight: addLight, drawHooks: DH, lights: function () { return { lights: LIGHTS.length, emit: EMIT.length }; }, audioLamps: audioLamps, layers: function () { return { ground: ground, high: high }; },
     // v0.14 (B): internos de solo lectura para js/engine/volumen.js
     vol: { VIEW: VIEW, playerSprite: playerSprite, jumpSprite: jumpSprite, zombieSprite: zombieSprite, dogSprite: dogSprite, invisible: invisible,
-      lights: function () { return LIGHTS; }, drawLoose: drawLooseItem } };
+      lights: function () { return LIGHTS; }, drawLoose: drawLooseItem },
+    // vista en primera persona (primera.js, PRIMERA-PERSONA.md): internos de solo lectura para dibujar el mismo mundo desde los ojos de Alexander
+    fp: { curSpr: function (pr) { propSpr(pr); return curSpr(pr); }, propSprite: function (k, v) { return prop(k, v); }, zombieSprite: zombieSprite,
+      zVar: zVar, deadSprite: function (z) { return (ACH.zvar && ACH.zvar.frame(z)) || zombie(skinType(z, 'dead'), 'dead', 0); }, dogSprite: dogSprite, titina: titina,
+      lights: function () { if (!ground) buildGround(); return LIGHTS; }, lightS: lightS, flickAt: flickAt, fillLight: fillLight, motorLot: motorLot, poleTops: poleTops } };
 })();

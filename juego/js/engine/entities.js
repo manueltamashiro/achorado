@@ -144,9 +144,10 @@
     if (cur && (horiz ? ay < ax * DIR_HYST : ax < ay * DIR_HYST)) return horiz ? (x < 0 ? 'left' : x > 0 ? 'right' : cur) : (y < 0 ? 'up' : y > 0 ? 'down' : cur);
     return dirFromVec(x, y);
   }
-  // Vista 3D (iso3d.js, ISO3D.md): Alexander mira y golpea en 8 direcciones (o en ángulo libre con joystick). p.faceAng = ángulo
+  // Primera persona: la mira (p.fpYaw). Vista 3D (iso3d.js, ISO3D.md): Alexander mira y golpea en 8 direcciones (o en ángulo libre con joystick). p.faceAng = ángulo
   // de mundo del último movimiento; solo cuenta con la 3D prendida y si no contradice a p.dir (que otro código puede fijar a mano).
   function facingAng(p) {
+    if (typeof p.fpYaw === 'number') return p.fpYaw;   // primera persona (primera.js): el golpe va a la mira
     var v = DIRV[p.dir] || DIRV.down, a4 = Math.atan2(v[1], v[0]);
     if (typeof p.faceAng !== 'number' || !(ACH.iso3d && ACH.iso3d.on && ACH.iso3d.on())) return a4;
     var da = p.faceAng - a4;
@@ -291,7 +292,7 @@
     return best;
   }
   function swingHit(G) {
-    var p = G.player, facing = facingAng(p), v = [Math.cos(facing), Math.sin(facing)], w = p.atkW || curWeapon(p) || {};
+    var p = G.player, facing = facingAng(p), v = [Math.cos(facing), Math.sin(facing)], w = p.atkW || curWeapon(p) || {};   // 4 lados en 2D; 8 en la vista 3D; la mira en primera persona
     var range = w.range || CFG.atkRange, arcW = w.arc || CFG.atkArc, kind = w.kind || 'guitar';
     if (arcW < 6) { var aim = aimAssist(G, p, facing, range); if (aim !== null) { facing = aim; v = [Math.cos(aim), Math.sin(aim)]; } }
     p.aimAng = facing;
@@ -506,7 +507,8 @@
       ACH.world.moveCircle(p, vx, vy, CFG.radius);
       if (p.atkT < 0 && !slinging) {
         faceTo(p, Math.atan2(ax.y, ax.x), dt);
-        if (ACH.iso3d && ACH.iso3d.on && ACH.iso3d.on()) p.dir = dirFromVec(Math.cos(p.faceAng), Math.sin(p.faceAng));   // vista 3D: la mirada asentada manda
+        if (typeof p.fpYaw === 'number') p.dir = dirFromVec(Math.cos(p.fpYaw), Math.sin(p.fpYaw));   // primera persona: mira adonde mira la cámara
+        else if (ACH.iso3d && ACH.iso3d.on && ACH.iso3d.on()) p.dir = dirFromVec(Math.cos(p.faceAng), Math.sin(p.faceAng));   // vista 3D: la mirada asentada manda
         else p.dir = analog ? dirHyst(p.dir, ax.x, ax.y) : dirFromVec(ax.x, ax.y);
       }
       var f0 = Math.floor(p.animT);

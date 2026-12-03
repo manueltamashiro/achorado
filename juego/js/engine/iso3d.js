@@ -65,6 +65,7 @@
   function want() { return forced !== null ? forced : user; }
   function set(b) {
     b = !!b; forced = null; user = b;
+    if (b && ACH.primera && ACH.primera.on && ACH.primera.on()) { try { ACH.primera.set(false, true); } catch (e) { /* nada */ } }   // la primera persona (PRIMERA-PERSONA.md) no va junto
     try { window.localStorage.setItem(KEY, b ? '1' : '0'); } catch (e) { /* nada */ }
     sync();
     return b;

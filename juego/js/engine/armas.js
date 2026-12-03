@@ -1065,6 +1065,7 @@
     fanning: fanning, throwHeavy: function () { return ACH.G ? throwHeavy(ACH.G) : false; }, grabProps: GRAB_PROPS,   // v0.9 (H3)
     pose: pose, poseFrame: poseFrame, alexSet: alexSet,
     update: update, reset: reset, onDeath: onDeath, onRespawn: onRespawn, ensure: ensure,
-    drawLoose: drawLoose, ysortItems: ysortItems, drawGround: drawGround, drawFx: drawFx
+    drawLoose: drawLoose, ysortItems: ysortItems, drawGround: drawGround, drawFx: drawFx,
+    prompt: function () { var G = ACH.G; return G && ctx.prompt && G.state === 'playing' && !eBlocked(G) ? ctx.prompt : null; }   // primera persona: el aviso «E agarrar…» va bajo la mira
   };
 })();

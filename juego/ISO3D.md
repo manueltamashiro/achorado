@@ -5,7 +5,8 @@ Pedido del usuario (2026-12-02): probar, **solo en el primer nivel**, pasar de l
 la 3D se prende a mano.
 
 ## Cómo se prende
-- **Pausa ▸ OPCIONES ▸ VISTA: 2D | 3D (EXPERIMENTO)** (`pausa.js`, índice 9, después de IDIOMA). Fuera de la Gambetta dice
+- **Pausa ▸ OPCIONES ▸ VISTA: 2D → 3D (EXPERIMENTO) → PRIMERA PERSONA** (`pausa.js`, índice 9, después de IDIOMA; la primera persona es
+  `primera.js`, PRIMERA-PERSONA.md, y no va junto con la 3D: prender una apaga la otra). Fuera de la Gambetta dice
   `2D (SOLO EN LA GAMBETTA)` y no cambia.
 - **F4** en cualquier momento (en la Gambetta) prende/apaga, con un aviso.
 - `?iso=1` / `?iso=0` en la URL lo fuerza sin guardarlo (QA). Se guarda en `localStorage['ach.iso3d']` (`'1' | '0'`).
