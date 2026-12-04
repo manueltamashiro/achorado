@@ -43,6 +43,8 @@ server.listen(0, async () => {
       }
       const rl = await page.evaluate(() => ACH.iso3d.stats().relief);   // the painted stairs and the S2 rooftop (ISO3D.md «Relieve»)
       if (!rl || rl[1] - rl[0] < 50) errors.push(`${p}: no 3D relief on the Gambetta (${JSON.stringify(rl)})`);
+      const m3 = await page.evaluate(() => [ACH.iso3d.stats().models, ACH.modelos3d && ACH.modelos3d.stats()]);   // ISO3D.md «Modelos 3D (v5)»
+      if (!(m3[0] > 0) || !m3[1] || !(m3[1].chars > 0) || m3[1].fails) errors.push(`${p}: 3D models missing or broken (${JSON.stringify(m3)})`);
       await page.evaluate(() => ACH.iso3d.set(false));
       await page.waitForTimeout(300);
     }
@@ -131,6 +133,12 @@ server.listen(0, async () => {
         const RELIEF = { cerro: [50, 0], barranco: [50, 2], costaverde: [300, 2], gambetta: [50, 0], miraflores: [3, 0], jesusmaria: [3, 0], sanfelipe: [3, 0], pueblolibre: [3, 0], loreto: [3, 0] };
         const want = iso && RELIEF[W.id || W.level];
         if (want && (!st.relief || st.relief[1] - st.relief[0] < want[0] || st.relief[2] < want[1])) return 'no 3D relief (' + JSON.stringify(st) + ')';
+        // 3D models (ISO3D.md «Modelos 3D (v5)»): Alexander, the zombies and the props are meshes, and none failed to build
+        if (iso && ACH.modelos3d) {
+          const m3 = ACH.modelos3d.stats();
+          if (!(st.models > 0) || !(m3.chars > 0) || !(m3.props > 0)) return 'no 3D models (' + JSON.stringify([st.models, m3]) + ')';
+          if (m3.fails) return 'some 3D models failed to build (' + JSON.stringify(m3) + ')';
+        }
         if (!on()) return 'view turned itself off';
         if (iso) ACH.iso3d.set(false); else ACH.primera.set(false);
         return iso ? (st.frames > 0 || 'no 3D frames (' + JSON.stringify(st) + ')') : (st.ms > 0 || 'no first-person frames (' + JSON.stringify(st) + ')');

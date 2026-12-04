@@ -5,6 +5,9 @@
 > la Costa Verde, Barranco, Jesús María, San Felipe, Pueblo Libre y Loreto. Todos comparten la forma de `ACH.world` (`LOTS`, `grid`,
 > `isSolidTile`), así que la escena se arma igual. No la tienen la Vía Expresa (otro motor: la persecución) ni la cima (cine).
 > Lo que cambió para eso está en «Todos los niveles», al final.
+>
+> **Modelos 3D (v5, pedido 2026-12-04).** Los personajes, los animales, los props y los objetos sueltos dejaron de ser tarjetas planas:
+> son mallas 3D armadas a partir de sus sprites 2D, Alexander y los zombies con esqueleto y animación. Ver «Modelos 3D (v5)», al final.
 
 Pedido del usuario (2026-12-02): probar, **solo en el primer nivel**, pasar de la vista 2D a una vista **3D isométrica**
 «como Diablo / Diablo 3», donde se vea más del entorno en 3D. Es un experimento: la vista 2D sigue siendo la de siempre y
@@ -109,7 +112,9 @@ Cables entre postes, niebla baja de callejón, garúa, mapa de luz por multiplic
 - `solidProp(pr, s)`: ¿el prop es un sólido en 3D? (lo usa `render.js` al hornear `layers().iso`).
 - `stats()` → `{on, want, failed, yaw, zoom, boxes, cards, solids, pdir, pturn, slashes, slots, faded, draws, frames, stripMiss, relief, pz, ms, canvas}`.
 - `entities.js` expone `ACH.ent.facingAng(p)` (la mirada de 8 direcciones en 3D; en 2D, la de `p.dir`).
-- `render.js` expone para esto `ACH.render.iso = { scene, draw, ground, top, fliers, screen, tick, curSpr, propSpr, arrow, nightT, invisible, flick, lights, emit }`.
+- `render.js` expone para esto `ACH.render.iso = { scene, draw, ground, top, fliers, screen, tick, curSpr, propSpr, arrow, nightT, invisible, flick, lights, emit }`
+  (v5: cada entrada de `fliers` trae `bird` y `kind`; `m3frame` = el cuadro en que la 3D dibujó los cadáveres como modelos).
+- `ACH.modelos3d` (v5): ver «Modelos 3D (v5)».
 
 ## QA
 `node juego/tools/smoke-test.js` carga `index.html?iso=1`, juega un momento en 3D por las dos veredas, la salida y el cerro, y vuelve a 2D.
@@ -199,3 +204,53 @@ Fuentes: [war3map.w3e (Hive Workshop)](https://wiki.hiveworkshop.com/index.php/W
 [V Rising, notas de Gloomrot](https://primagames.com/tips/v-rising-secrets-of-gloomrot-update-full-patch-notes-listed) ·
 [Stunlock, dev update](https://blog.stunlock.com/?p=5375) ·
 [V Rising, la cámara y los pisos](https://feedback.playvrising.com/suggestions/638460/comment/709270)
+
+## Modelos 3D (v5, pedido 2026-12-04)
+Pedido: «algunos objetos, como las bicis, se ven hundidos en el piso, y otros objetos y personajes también. Rehaz cada personaje y cada
+componente para que se vean como objetos 3D en la vista isométrica; usa como plantilla la versión 2D. Lo mismo con el personaje
+principal: un personaje 3D que de verdad mueva los brazos, corra, camine, en todos los niveles».
+
+**Por qué se hundían.** Las bicis y carretillas (`tir_bici`, `jm_bici`, `tir_carretilla`, `jm_carretilla`) son anchas y bajas: la
+3D las tomaba por «sólidos» y las extruía como bloques (sin ficha en `VEH`, T = 0), una caja oscura con el dibujo pegado. Y las
+tarjetas se paran en el ancla del sprite: lo que el dibujo tiene debajo del ancla (ruedas, patas) quedaba bajo el suelo. Ahora
+esas cosas son modelos con su forma, apoyados en el suelo (z = 0 en su fila más baja de verdad, no en el ancla).
+
+**Archivo:** `js/engine/modelos3d.js` (cargado antes de `iso3d.js` en las 8 páginas). Solo arma mallas; `iso3d.js` las dibuja con un
+programa propio (`progM`: posición, normal, uv, color + emisivo, hueso; hasta 12 huesos por malla). No toca lógica ni colisiones.
+- **Personajes (Alexander, zombies, jefes, señoras, músicos):** un muñeco de vóxeles con 7 huesos (cadera, torso, cabeza, brazo
+  derecho e izquierdo, pierna derecha e izquierda). Sale de los píxeles:
+  - la familia «de frente» (20 px de ancho, ancla en los pies: Alexander, los zombies base) busca el cuello y de ahí corta la cabeza,
+    el polo (6 filas), el short y las piernas. Con perfil y espalda (Alexander), la cabeza es la intersección de las dos siluetas y
+    cada costado lleva su arte;
+  - la familia «de perfil» (los zombies variados de `zombies.js`, las señoras, los `gb_*`/`br_*`) toma los colores de cada franja
+    (pelo, piel, polo, pantalón, zapatos) y pega el perfil en los costados de la cabeza.
+  El aspecto de Alexander (`aspecto.js`) recolorea los sprites: `aspecto.on` sube la versión y los muñecos se rearman.
+- **Animación (procedural):** caminar y correr (piernas y brazos opuestos, balanceo, inclinación al correr; la fase sale de
+  `p.animT`), respiración en reposo, guitarrazo en tres tiempos (atrás, barrido cruzado, vuelta) con la guitarra en la mano (si no,
+  colgada en la espalda, con sus cintas según `guitarState()`), puñete, patada, cargar (la tele sobre la cabeza), lanzar (molotov,
+  honda), el giro de la escoba, mareo, salto, caída al morir, parpadeo del golpe e invisibilidad. Titina va en el hombro con las alas
+  plegadas. Los zombies: brazos al frente, ataque, golpeado (destello) y la forma de moverse de cada loco: cojo, muletas (con sus
+  muletas), silla de ruedas, gusano, en cuatro patas, skate, bici, moto, carretilla, cantor, señoras con olla o balde. Al morir se
+  tumban (cadáver 3D con un charco; `render.js` ya no los pinta en el suelo) y se desvanecen a los 9 s.
+- **Animales:** perros y gatos de cuatro patas (cuerpo, cabeza, cola, patas que trotan; sentados, ladrando), gallinazos y Titina con
+  alas que aletean.
+- **Props:** hechos a mano para lo que se veía mal: bicis (cuadro del color del sprite), carretilla de fruta, carrito de
+  supermercado de alambre, conos, silla de ruedas. Los árboles y palmeras: el sprite «inflado» con grosor redondo (copa gorda,
+  tronco cilíndrico). Letreros, rejas, toldos: láminas delgadas. Piletas y flores: acostadas en el suelo. Lo demás: el sprite inflado
+  (cada celda con el grosor de un cilindro a lo ancho y a lo alto, la cara de adelante y la de atrás con el arte). Los vehículos y
+  puestos siguen con su ficha sólida de v2 (`VEH`). Los cartelitos colgados (`pr.lift`) siguen como tarjeta.
+- **Objetos sueltos (`armas.js`):** bici y moto tiradas de costado (de pie mientras ruedan o se empujan), carretilla, skate, silla.
+  Lo demás que llega con solo una función `draw` (botín, vendedores, NPC de cada nivel) se dibuja en un lienzo, se recorta y se
+  infla; la malla se guarda por el contenido del cuadro (`P.looseMax` en caché).
+- **Luz y sombras:** cada modelo toma el sol por su normal (la cara que mira al noroeste, clara), el cielo desde arriba, los postes y
+  la niebla como el resto; de noche, el mismo «lift» que tenían los personajes. Su sombra es su propia malla aplastada en el suelo a lo
+  largo del sol (de noche, lejos del poste que más alumbra), con el stencil para no oscurecer dos veces. Los árboles y postes que tapan
+  a Alexander se desvanecen (primero su profundidad, después el color).
+- **Si algo falla** (un sprite raro, sin WebGL suficiente), esa cosa vuelve a la tarjeta de v4; `stats().fails` lo cuenta.
+
+**Parámetros:** `ACH.iso3d.P.models` (0 = todo como en v4). `ACH.modelos3d.P = { on, props, loose, walkLeg, walkArm, runLeg, runArm,
+runLean, bob, zReach, inflMax, looseMax }`.
+**API:** `ACH.modelos3d = { P, FL, STATS, alexPose, zombiePose, dogPose, catPose, birdPose, prop(pr, s, solid), loose(e, G, dt, draw, frame),
+corpses(), inflate(canvas, opt), refresh(), stats() }`. Las poses devuelven `{ mesh, mats (huesos, de mundo), atts [{ mesh, m | mats }],
+alpha, flash, tint, shadow, h }`. `ACH.iso3d.stats().models` = modelos en el cuadro.
+**QA:** el smoke test falla si en algún nivel en 3D no hay modelos, si no se armó ningún personaje o prop, o si alguno falló.

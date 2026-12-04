@@ -57,6 +57,7 @@
     reliefK: 1,        // × las alturas de cada nivel (terrazas, acantilados, quebradas) (pide rebuild())
     slopeK: 0.25,      // luz de las pendientes (las que miran al sol, más claras)
     camZSmooth: 5,     // la cámara sube y baja con Alexander (suavizado)
+    models: 1,         // v5 (modelos3d.js): personajes, animales, props y objetos sueltos como mallas 3D (0 = las tarjetas de v4)
     dprMax: 2, maxW: 2400,
     atlas: 1024, slot: 128, slotAx: 64, slotAy: 104
   };
@@ -88,7 +89,7 @@
   function active() { return want() && available() && !!ensureGL(); }
 
   // ---------------- Lienzo y WebGL ----------------
-  var cv = null, gl = null, progW = null, progC = null, lost = false, ui = null, uiG = null;
+  var cv = null, gl = null, progW = null, progC = null, progM = null, lost = false, ui = null, uiG = null;
   function ensureCanvas() {
     if (cv && cv.isConnected) return cv;
     var w = document.getElementById('world'); if (!w || !w.parentNode) return null;
@@ -236,6 +237,43 @@
     '  gl_FragColor = vec4(mix(c, u_fogCol, v_fog), t.a * v_col.a);\n' +
     '}\n';
 
+  // v5, MODELOS 3D (modelos3d.js, ISO3D.md «Modelos 3D (v5)»): mallas de verdad con esqueleto. Vértice: posición, normal, uv,
+  // color (rgb + emisivo), hueso. u_B = las matrices de los huesos (de mundo). La luz: la del sol por la normal (la cara que mira
+  // al noroeste, clara; la de atrás, en sombra), el cielo desde arriba, los postes por posición, la niebla. u_shadow = 1: la misma
+  // malla aplastada en el suelo a lo largo del sol (su sombra de verdad, con el stencil para no oscurecer dos veces).
+  var NB = 12;
+  var VS_M =
+    'attribute vec3 a_pos; attribute vec3 a_nrm; attribute vec2 a_uv; attribute vec4 a_col; attribute float a_bone;\n' +
+    'uniform mat4 u_mvp; uniform mat4 u_B[' + NB + ']; uniform float u_shadow; uniform vec3 u_sd; uniform float u_gz;\n' +
+    'varying vec3 v_p; varying vec3 v_n; varying vec2 v_uv; varying vec4 v_col;\n' +
+    'void main() {\n' +
+    '  mat4 B = u_B[int(a_bone + 0.5)];\n' +
+    '  vec4 w = B * vec4(a_pos, 1.0);\n' +
+    '  v_n = (B * vec4(a_nrm, 0.0)).xyz; v_uv = a_uv; v_col = a_col;\n' +
+    '  if (u_shadow > 0.5) { float h = max(0.0, w.z - u_gz); w.xy += u_sd.xy * h * u_sd.z; w.z = u_gz + 0.35; }\n' +
+    '  v_p = w.xyz; gl_Position = u_mvp * w;\n' +
+    '}\n';
+  var FS_M = HEAD + LIGHT_FN + FOG_FN +
+    'uniform sampler2D u_tex; uniform float u_useTex; uniform float u_cut; uniform float u_alpha; uniform float u_flash; uniform vec4 u_tint;\n' +
+    'uniform vec3 u_sunW; uniform float u_sunK; uniform float u_lift; uniform float u_shadow; uniform vec4 u_shCol;\n' +
+    'varying vec3 v_p; varying vec3 v_n; varying vec2 v_uv; varying vec4 v_col;\n' +
+    'void main() {\n' +
+    '  vec4 t = u_useTex > 0.5 ? texture2D(u_tex, v_uv) : vec4(1.0);\n' +
+    '  if (t.a < u_cut) discard;\n' +
+    '  if (u_shadow > 0.5) { gl_FragColor = u_shCol; return; }\n' +
+    '  vec3 n = normalize(v_n);\n' +
+    '  float sun = max(0.0, dot(n, u_sunW)), sky = 0.5 + 0.5 * n.z;\n' +
+    '  float k = 0.5 + 0.28 * sky + (0.42 * sun) * u_sunK + 0.22 * (1.0 - u_sunK) * sky;\n' +
+    '  vec3 base = t.rgb * v_col.rgb;\n' +
+    '  vec3 l = lightAt(v_p + vec3(0.0, 0.0, 4.0));\n' +
+    '  l = mix(l, max(l, vec3(1.0)), u_lift);\n' +
+    '  vec3 c = base * k * l;\n' +
+    '  c = mix(c, base * 1.15, v_col.a);\n' +   // emisivo: faroles, focos, pantallas
+    '  c = mix(c, u_tint.rgb * dot(c, vec3(0.35, 0.45, 0.2)) * 1.6, u_tint.a);\n' +
+    '  c = mix(c, vec3(1.0), u_flash);\n' +
+    '  gl_FragColor = vec4(fogged(c, v_p), u_alpha);\n' +
+    '}\n';
+
   function compile(type, src) {
     var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('shader: ' + gl.getShaderInfoLog(s));
@@ -254,6 +292,8 @@
   function buildPrograms() {
     progW = program(VS_W, FS_W, ['a_pos', 'a_uv', 'a_shade', 'a_box', 'a_zb']);
     progC = program(VS_C, FS_C, ['a_pos', 'a_feet', 'a_uv', 'a_col', 'a_lit']);
+    try { progM = program(VS_M, FS_M, ['a_pos', 'a_nrm', 'a_uv', 'a_col', 'a_bone']); }
+    catch (eM) { progM = null; console.warn('[ACHORADO] iso3d: sin modelos 3D (' + (eM && eM.message) + ')'); }
     cardBuf = gl.createBuffer();
   }
 
@@ -1584,6 +1624,7 @@
     var Lw = [-SDIR[0] * Math.cos(e), -SDIR[1] * Math.cos(e), Math.sin(e)];
     var x = Lw[0] * C.r[0] + Lw[1] * C.r[1] + Lw[2] * C.r[2], y = Lw[0] * C.u[0] + Lw[1] * C.u[1] + Lw[2] * C.u[2], z = -(Lw[0] * C.f[0] + Lw[1] * C.f[1] + Lw[2] * C.f[2]);
     SUN = [x, y, z, 1 - 0.85 * nt];
+    SUNW = Lw;
   }
   // hacia dónde mira Alexander en pantalla → sprite de 4 lados + cuánto gira la tarjeta (diagonales)
   function playerLook(p, dt) {
@@ -1671,7 +1712,14 @@
     function exOf(e) { return e.prop ? e.prop.x : e.z ? e.z.x : e.player ? e.player.x : e.dog ? e.dog.x : e.cat ? e.cat.x : e.loose ? e.loose.x : undefined; }
     function eyOf(e) { return e.prop ? e.prop.y : e.z ? e.z.y : e.player ? e.player.y : e.dog ? e.dog.y : e.cat ? e.cat.y : e.loose ? (typeof e.loose.x === 'number' ? e.loose.y : e.y) : e.y; }
     function dist2(e) { var x = exOf(e), y = eyOf(e); if (typeof x !== 'number') return 1e12; return (x - p.x) * (x - p.x) + (y - p.y) * (y - p.y); }
-    var flat = [], shadows = [], solids = [], chars = [];
+    var flat = [], shadows = [], solids = [], chars = [], models = [], pools = [], M = M3(), frameId = stats.frames + 1;
+    var faceA = null; try { faceA = ACH.ent && ACH.ent.facingAng ? ACH.ent.facingAng(p) : null; } catch (eF) { faceA = null; }
+    function addModel(ps, x, y, zg, ch, extra) {
+      var it = { mesh: ps.mesh, mats: ps.mats, atts: ps.atts || [], alpha: ps.alpha === undefined ? 1 : ps.alpha, flash: ps.flash || 0, tint: ps.tint || null,
+        char: !!ch, shadow: ps.shadow !== false, gz: zg, x: x, y: y, h: ps.h || ps.mesh.max[2] };
+      if (extra) for (var k in extra) it[k] = extra[k];
+      models.push(it); return it;
+    }
     var saveDir = p.dir; p.dir = playerLook(p, dt);
     for (i = 0; i < list.length; i++) {
       var e = list[i], ex = exOf(e), ey = eyOf(e);
@@ -1679,6 +1727,15 @@
         var pr = e.prop; if (!near(pr.x, pr.y)) continue;
         var s = ISO.curSpr(pr); if (!s || !s.width) continue;
         var sp = solidSpec(pr, s);
+        if (M) {   // v5: el prop como modelo 3D (bicis, carretillas, conos, árboles, postes, letreros…), apoyado en el suelo
+          var pm = null; try { pm = M.prop(pr, s, !!sp); } catch (ePm) { pm = null; }
+          if (pm && pm.mesh) {
+            var zgp = zAt(pr.x, pr.y), mp = wmat(pr.x, pr.y, zgp, pm.m);
+            addModel({ mesh: pm.mesh, mats: mp }, pr.x, pr.y, zgp, false, { prop: pr, tall: pm.tall, kind: pm.kind });
+            if (pm.kind !== 'tree' && pm.kind !== 'thin' && pm.kind !== 'infl') shadows.push({ x: pr.x, y: pr.y - 1, z: zgp, w: Math.min(30, (pm.mesh.max[0] - pm.mesh.min[0]) * 0.95), a: 0.7 });
+            continue;
+          }
+        }
         if (sp) {
           var so = solidOf(s, Math.round(Math.max(4, pr.fh || 0)), sp, /W$/.test(pr.k));
           if (so) { solids.push({ so: so, x: pr.x, y: pr.y, pr: pr, z: zAt(pr.x, pr.y) }); continue; }
@@ -1693,6 +1750,29 @@
       if (e.loose && e.loose.deck3d && RL && RL.decks.length) continue;   // el puente de Barranco: con relieve es geometría (deckSuspiros/deckPeatonal)
       if (typeof ex !== 'number' || (e.loose && e.loose.flat3d)) { flat.push(e); continue; }   // sin x (o un tablero caminable, flat3d: el puente de Barranco sin relieve): pegado al suelo
       if (!near(ex, ey)) continue;
+      if (M) {   // v5: personajes y objetos sueltos como modelos 3D (si algo falla, la tarjeta de siempre)
+        if (e.z && e.ghost) continue;   // el muerto recién caído: lo dibuja el bucle de cadáveres de abajo
+        var ps = null, zge = RL ? zAt(ex, ey, entOf(e)) : 0;
+        if (e.player) ps = M.alexPose(e.player, G, dt, zge, faceA);
+        else if (e.z) ps = M.zombiePose(e.z, G, dt, zge);
+        else if (e.dog) ps = M.dogPose(e.dog, G, dt, zge);
+        else if (e.cat) ps = M.catPose(e.cat, G, dt, zge);
+        else if (e.loose) {
+          var lr = M.loose(e, G, dt, (function (e2) { return function (g, cx, cy) { ISO.draw(g, e2, G, cx, cy); }; })(e), frameId);
+          if (lr && lr.none) continue;
+          if (lr && lr.mesh) {
+            var zgl = RL ? zAt(ex, ey, null) : 0, lm = lr.face ? mulM(rotZ(Math.atan2(C.r[1], C.r[0])), lr.m) : lr.m;
+            addModel({ mesh: lr.mesh, mats: wmat(ex, ey, zgl, lm), shadow: lr.shadow }, ex, ey, zgl, true);
+            if (lr.shadow) shadows.push({ x: ex, y: ey, z: zgl, w: Math.min(16, (lr.mesh.max[0] - lr.mesh.min[0]) * 0.8), a: 0.7 });
+            continue;
+          }
+        }
+        if (ps) {
+          addModel(ps, ex, ey, zge, true, e.player ? { player: true } : null);
+          if (ps.shadow) shadows.push({ x: ex, y: ey, z: zge, w: e.dog ? 16 : (e.z && e.z.type === 'escolar') ? 11 : 14 });
+          continue;
+        }
+      }
       (function (e) {
         var c = slotCard(ex, ey, function (g, cx, cy) { ISO.draw(g, e, G, cx, cy); }, 0);
         if (!c) return;
@@ -1705,10 +1785,26 @@
       })(e);
     }
     p.dir = saveDir;
+    // v5: cadáveres 3D (se tumban; render.js no los pinta en el suelo: ISO.m3frame)
+    if (M && M.corpses()) {
+      for (i = 0; i < G.zombies.length; i++) {
+        var zd = G.zombies[i];
+        if (zd.state !== 'muerto' || !(zd.deadT < 10) || !near(zd.x, zd.y)) continue;
+        var zgd = RL ? zAt(zd.x, zd.y, zd) : 0, pd = M.zombiePose(zd, G, dt, zgd);
+        if (!pd) continue;
+        addModel(pd, zd.x, zd.y, zgd, true); zd._m3f = frameId;
+        if (zd.deadT > 0.25 && !zd.noBlood) pools.push({ x: zd.x - 3, y: zd.y + 1, z: zgd, w: Math.min(22, 6 + zd.deadT * 30), a: 0.62 * pd.alpha });
+      }
+    }
+    ISO.m3frame = M ? frameId : -1;
     // aves y Titina en vuelo
     var fl = ISO.fliers(G);
     for (i = 0; i < fl.length; i++) {
       if (!near(fl[i].x, fl[i].y)) continue;
+      if (M && fl[i].bird) {
+        var fzb = RL ? zAt(fl[i].x, fl[i].y) : 0, pb = M.birdPose(fl[i].bird, G, dt, fzb, fl[i].kind);
+        if (pb) { if (fl[i].alpha !== undefined) pb.alpha = fl[i].alpha; addModel(pb, fl[i].x, fl[i].y, fzb, true); shadows.push({ x: fl[i].x, y: fl[i].y, z: fzb, w: 7, a: 0.6 }); continue; }
+      }
       var fc = slotCard(fl[i].x, fl[i].y, fl[i].draw, 0), fz = RL ? zAt(fl[i].x, fl[i].y) : 0; if (fc) fc.z = fz;
       shadows.push({ x: fl[i].x, y: fl[i].y, z: fz, w: 7, a: 0.6 });
     }
@@ -1739,6 +1835,22 @@
       pr2._isoA += (wantA - pr2._isoA) * Math.min(1, dt * 8);
       if (Math.abs(pr2._isoA - wantA) < 0.01) pr2._isoA = wantA;
       cd.col = [1, 1, 1, pr2._isoA];
+    }
+    // --- v5: desvanecer modelos altos (árboles, postes) que tapan a Alexander
+    for (i = 0; i < models.length; i++) {
+      var md = models[i]; if (!md.prop || !md.tall) continue;
+      var mm = md.mats, mn = md.mesh.min, mx = md.mesh.max, bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9, bdm = 1e9, wantM = 1;
+      for (j = 0; j < 8; j++) {
+        var lx = j & 1 ? mx[0] : mn[0], ly = j & 2 ? mx[1] : mn[1], lz = j & 4 ? mx[2] : mn[2];
+        var q3 = project(mm[0] * lx + mm[4] * ly + mm[8] * lz + mm[12], mm[1] * lx + mm[5] * ly + mm[9] * lz + mm[13], mm[2] * lx + mm[6] * ly + mm[10] * lz + mm[14]);
+        bx0 = Math.min(bx0, q3.x); bx1 = Math.max(bx1, q3.x); by0 = Math.min(by0, q3.y); by1 = Math.max(by1, q3.y); bdm = Math.min(bdm, q3.d);
+      }
+      var fpM = project(md.x, md.y, md.gz);
+      if (fpM.d < pf.d - 3 && pc.x > bx0 && pc.x < bx1 && pc.y > by0 && pc.y < by1) wantM = md.kind === 'tree' ? 0.42 : 0.5;
+      var prM = md.prop; if (prM._isoA === undefined) prM._isoA = 1;
+      prM._isoA += (wantM - prM._isoA) * Math.min(1, dt * 8);
+      if (Math.abs(prM._isoA - wantM) < 0.01) prM._isoA = wantM;
+      md.alpha = prM._isoA;
     }
     // --- desvanecer sólidos (vehículos) del lado de la cámara que tapan a Alexander
     for (i = 0; i < solids.length; i++) {
@@ -1783,6 +1895,10 @@
       var so3 = solids[i].so, ex0 = solids[i].x + so3.x0, ex1 = solids[i].x + so3.x1, ey0 = solids[i].y + so3.yB, ey1 = solids[i].y + so3.yF, mx = 3 + (ex1 - ex0) * 0.06, my = 2.5;
       o = flatVerts(CV, o, ex0 - mx, ey0 - my, ex1 + mx, ey1 + my, (solids[i].z || 0) + 0.22 + zl, [0, 0, 1, 1], [0, 0, 0, P.solidAO * (solids[i].a === undefined ? 1 : solids[i].a)], 1);
     }
+    for (i = 0; i < pools.length && o < CV.length - 100; i++) {   // charco bajo los cadáveres 3D
+      var bp = pools[i];
+      o = flatVerts(CV, o, bp.x - bp.w / 2, bp.y - bp.w * 0.3, bp.x + bp.w / 2, bp.y + bp.w * 0.3, (bp.z || 0) + 0.2 + zl, [0, 0, 1, 1], [0.32, 0.02, 0.04, bp.a], 1);
+    }
     drawCards(o, shadowT);
     // 2b. sombras de silueta de los personajes (sol de día, postes de noche); el stencil evita que se oscurezcan dos veces
     var nt = ISO.nightT(), sc = P.shadowCol;
@@ -1804,12 +1920,38 @@
     o = 0;   // sombras del sol de los sólidos (mismo stencil: donde ya hay sombra no se repite)
     if (sunA > 0.03) for (i = 0; i < solids.length && o < CV.length - 400; i++) o = solidShadowVerts(CV, o, solids[i], SDIR, P.shadowLen, [sc[0], sc[1], sc[2], sunA * (solids[i].a === undefined ? 1 : solids[i].a)]);
     drawCards(o, whiteT);
+    if (M && models.length) {   // v5: la sombra de cada modelo, su propia malla aplastada en el suelo (sol de día, el poste de noche)
+      gl.useProgram(progM.p); setSharedM(); gl.uniform1f(progM.U.u_shadow, 1);
+      gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2);
+      for (i = 0; i < models.length; i++) {
+        var mo = models[i]; if (!mo.shadow || mo.alpha < 0.2) continue;
+        if (nt > 0.05 && mo.char) {
+          var bestM = null, bkM = 0;
+          for (j = 0; j < NL; j++) {
+            if (LU[j * 4 + 3] <= 0) continue;
+            var mdx = mo.x - LU[j * 4], mdy = mo.y - LU[j * 4 + 1], mdl = Math.hypot(mdx, mdy), kqm = (1 - mdl / (LU[j * 4 + 2] * 1.25)) * Math.min(1.2, LU[j * 4 + 3]);
+            if (kqm > bkM && mdl > 2) { bkM = kqm; bestM = [mdx / mdl, mdy / mdl, mdl / LU[j * 4 + 2]]; }
+          }
+          if (bestM && bkM > 0.05) { gl.uniform3f(progM.U.u_sd, bestM[0], bestM[1], 0.3 + 0.6 * Math.min(1, bestM[2])); gl.uniform4f(progM.U.u_shCol, sc[0], sc[1], sc[2], P.lampShadowA * Math.min(1, bkM * 1.4) * nt); gl.uniform1f(progM.U.u_gz, mo.gz); drawModel(mo, true); }
+        }
+        if (sunA > 0.03) { gl.uniform3f(progM.U.u_sd, SDIR[0], SDIR[1], P.shadowLen); gl.uniform4f(progM.U.u_shCol, sc[0], sc[1], sc[2], sunA * Math.min(1, mo.alpha)); gl.uniform1f(progM.U.u_gz, mo.gz); drawModel(mo, true); }
+      }
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+      gl.uniform1f(progM.U.u_shadow, 0);
+      gl.useProgram(progC.p);
+    }
     gl.disable(gl.STENCIL_TEST);
     // 3. tarjetas opacas (corte de alfa, escriben profundidad), agrupadas por textura; y los sólidos
     gl.disable(gl.BLEND); gl.depthMask(true); gl.uniform1f(progC.U.u_bias, 0.0); gl.uniform1f(progC.U.u_cut, 0.5);
     var solid = cards.filter(function (c) { return c.col[3] >= 0.995; }), soft = cards.filter(function (c) { return c.col[3] < 0.995; });
     drawCardGroups(solid);
     drawSolids(solids.filter(function (s) { return s.a >= 0.995; }));
+    var softM = [];
+    if (M && models.length) {   // v5: los modelos opacos
+      gl.useProgram(progM.p); setSharedM();
+      for (i = 0; i < models.length; i++) { if (models[i].alpha >= 0.995) drawModel(models[i]); else if (models[i].alpha > 0.01) softM.push(models[i]); }
+      gl.useProgram(progC.p);
+    }
     // 4. cajas desvanecidas
     if (faded) {
       gl.useProgram(progW.p); gl.enable(gl.BLEND); gl.depthMask(false); gl.uniform1f(progW.U.u_pass, 1);
@@ -1824,6 +1966,17 @@
       drawSolids(softS);
       gl.colorMask(true, true, true, true); gl.depthMask(false); gl.enable(gl.BLEND);
       drawSolids(softS);
+    }
+    if (softM.length) {   // v5: modelos desvanecidos (lo que tapa a Alexander, el parpadeo del golpe, la invisibilidad): de atrás hacia adelante
+      gl.useProgram(progM.p); setSharedM();
+      softM.forEach(function (m) { m._d = project(m.x, m.y, m.gz).d; });
+      softM.sort(function (a, b) { return b._d - a._d; });
+      for (i = 0; i < softM.length; i++) {
+        gl.colorMask(false, false, false, false); gl.depthMask(true); gl.disable(gl.BLEND); drawModel(softM[i]);
+        gl.colorMask(true, true, true, true); gl.depthMask(false); gl.enable(gl.BLEND); drawModel(softM[i]);
+      }
+      gl.depthMask(true);
+      gl.useProgram(progC.p);
     }
     if (soft.length) {
       gl.enable(gl.BLEND); gl.depthMask(false);
@@ -1845,6 +1998,7 @@
     if (ui.width !== V.w || ui.height !== V.h) { ui.width = V.w; ui.height = V.h; }
     uiG.setTransform(1, 0, 0, 1, 0, 0); uiG.clearRect(0, 0, V.w, V.h); uiG.imageSmoothingEnabled = false;
     try { ISO.screen(uiG, G, Math.round(p.x - pf.x), Math.round(p.y - pf.y)); } catch (eS) { warnOnce('screen', eS); }
+    stats.models = models.length;
     stats.cards = cards.length; stats.solids = solids.length; stats.faded = faded; stats.ms = performance.now() - t0; stats.frames++;
   }
   // manto: la malla del suelo (y las caras de arriba de los tableros) otra vez, con una capa plana proyectada desde arriba
@@ -1898,6 +2052,47 @@
       o = solidVerts(CV, 0, s.so, s.x, s.y, s.a === undefined ? 1 : s.a, s.z);
       drawCards(o, s.so.tex, 0);
     }
+  }
+  // ---------------- Modelos 3D (v5, modelos3d.js) ----------------
+  var MBUF = typeof WeakMap === 'function' ? new WeakMap() : null, SUNW = [0, 0, 1];
+  function M3() { var m = ACH.modelos3d; if (!(progM && m && m.P && m.P.on && P.models)) return null; if (!m.dropMesh) m.dropMesh = dropMesh; return m; }
+  function mbufOf(m) {
+    var b = MBUF ? MBUF.get(m) : m.__isoBuf;
+    if (b) return b;
+    if (!m.n) return null;
+    b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, m.v, gl.STATIC_DRAW);
+    if (MBUF) MBUF.set(m, b); else m.__isoBuf = b;
+    return b;
+  }
+  function dropMesh(m) { var b = MBUF ? MBUF.get(m) : m.__isoBuf; if (b && gl) { gl.deleteBuffer(b); if (MBUF) MBUF.delete(m); else m.__isoBuf = null; } }
+  function mulM(a, b) {   // columnas (como modelos3d.js)
+    var o = new Float32Array(16);
+    for (var c = 0; c < 4; c++) for (var r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+    return o;
+  }
+  function rotZ(a) { var c = Math.cos(a), s = Math.sin(a); return new Float32Array([c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); }
+  function wmat(x, y, z, local) { var o = new Float32Array(local || [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); o[12] += x; o[13] += y; o[14] += z; return o; }
+  function setSharedM() {
+    setShared(progM); var U = progM.U;
+    gl.uniform3f(U.u_sunW, SUNW[0], SUNW[1], SUNW[2]); gl.uniform1f(U.u_sunK, 1 - 0.85 * ACH.render.iso.nightT());
+    gl.uniform1i(U.u_tex, 0); gl.uniform1f(U.u_shadow, 0);
+  }
+  function drawMM(mesh, mats) {
+    var U = progM.U, b = mesh && mbufOf(mesh); if (!b) return;
+    gl.uniformMatrix4fv(U.u_B, false, mats);
+    var t = mesh.tex ? texOf(mesh.tex) : null;
+    gl.bindTexture(gl.TEXTURE_2D, t || whiteT); gl.uniform1f(U.u_useTex, t ? 1 : 0); gl.uniform1f(U.u_cut, t ? (mesh.cut || 0.5) : 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, b); bindAttribs(progM, [3, 3, 2, 4, 1]); gl.drawArrays(gl.TRIANGLES, 0, mesh.n); stats.draws++;
+  }
+  function drawModel(it, shadowPass) {
+    var U = progM.U;
+    if (!shadowPass) {
+      gl.uniform1f(U.u_alpha, Math.min(1, it.alpha)); gl.uniform1f(U.u_flash, it.flash || 0);
+      var tn = it.tint; if (tn) gl.uniform4f(U.u_tint, tn[0], tn[1], tn[2], tn[3]); else gl.uniform4f(U.u_tint, 1, 1, 1, 0);
+      gl.uniform1f(U.u_lift, it.char ? P.entLift * ACH.render.iso.nightT() : 0);
+    }
+    drawMM(it.mesh, it.mats);
+    for (var i = 0; i < it.atts.length; i++) { var a = it.atts[i]; if (a && a.mesh) drawMM(a.mesh, a.mats || a.m); }
   }
   var warned = {};
   function warnOnce(k, e) { if (!warned[k]) { warned[k] = 1; console.warn('[ACHORADO] iso3d.' + k, e); } }
@@ -2000,7 +2195,7 @@
     pick: pick, rebuild: function () { built = null; },
     // render.js, al hornear el suelo: ¿este prop es un sólido en 3D? (su sombra horneada no va al suelo de la 3D)
     solidProp: function (pr, s) { try { return !!solidSpec(pr, s || (ACH.render.iso && ACH.render.iso.propSpr(pr))); } catch (e) { return false; } },
-    stats: function () { return { on: active(), want: want(), failed: failed, yaw: +C.yaw.toFixed(1), zoom: +C.zoom.toFixed(2), boxes: BOX.length, cards: stats.cards, solids: stats.solids, pdir: C.pdir, pturn: +(C.pturn || 0).toFixed(2), slashes: slashes.length, slots: stats.slots, faded: stats.faded, draws: stats.draws, frames: stats.frames, stripMiss: stats.stripMiss, relief: RL ? [Math.round(RL.min), Math.round(RL.max), RL.decks.length] : null, pz: +(C.pz || 0).toFixed(1), ms: +stats.ms.toFixed(2), canvas: cv ? [cv.width, cv.height] : null }; }
+    stats: function () { return { on: active(), want: want(), failed: failed, yaw: +C.yaw.toFixed(1), zoom: +C.zoom.toFixed(2), boxes: BOX.length, cards: stats.cards, solids: stats.solids, models: stats.models || 0, pdir: C.pdir, pturn: +(C.pturn || 0).toFixed(2), slashes: slashes.length, slots: stats.slots, faded: stats.faded, draws: stats.draws, frames: stats.frames, stripMiss: stats.stripMiss, relief: RL ? [Math.round(RL.min), Math.round(RL.max), RL.decks.length] : null, pz: +(C.pz || 0).toFixed(1), ms: +stats.ms.toFixed(2), canvas: cv ? [cv.width, cv.height] : null }; }
   };
   function toggle() { set(!want()); return want(); }
 })();

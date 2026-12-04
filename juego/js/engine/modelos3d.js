@@ -1,0 +1,1172 @@
+/* ACHORADO — js/engine/modelos3d.js «Modelos 3D» (v5 de la vista 3D isométrica) — contrato juego/ISO3D.md «Modelos 3D (v5)»
+ * Pedido (2026-12-04): «rehaz cada personaje y cada componente como un objeto 3D de verdad, usando el 2D como plantilla; Alexander,
+ * un personaje 3D que mueve los brazos, camina y corre». Esto arma, SOLO A PARTIR DE LOS SPRITES 2D que ya existen, mallas 3D:
+ *   - PERSONAJES (Alexander, los zombies de todos los niveles, jefes, señoras): un muñeco de vóxeles con esqueleto (cadera, torso,
+ *     cabeza, dos brazos, dos piernas, la mano y el hombro para lo que lleva). La cara, el polo, el short y los zapatos salen de los
+ *     píxeles del sprite (cara de frente, perfil, espalda); los brazos y las piernas se animan (caminar, correr, guitarrazo, golpe,
+ *     muerte, salto, la forma de moverse de cada zombie: cojo, muletas, silla de ruedas, gusano, en cuatro patas, skate, bici, moto…);
+ *   - ANIMALES: perros y gatos de cuatro patas, gallinazos y Titina con alas que aletean;
+ *   - PROPS: modelos hechos a mano para lo que más se ve (bicis, carretillas, carritos, conos, tachos, postes, faroles, árboles,
+ *     palmeras, bancas, semáforos, señales) con los colores sacados de su sprite; lo demás, el sprite «inflado»: cada píxel con su
+ *     grosor (redondo donde el dibujo es redondo, delgado donde es una lámina), con el arte pegado en la cara de adelante y de atrás;
+ *   - OBJETOS SUELTOS Y NPC de otros módulos (que solo traen una función de dibujo): el cuadro inflado, cacheado por su contenido.
+ * No toca lógica ni colisiones: iso3d.js pregunta aquí y dibuja. Sin WebGL o sin iso3d.js, esto no hace nada.
+ * Vértice (13 floats): x y z · nx ny nz · u v · r g b emisivo · hueso. Espacio local de un personaje: +X adelante, +Y su derecha,
+ * +Z arriba, pies en el origen. Props: x este, y sur (la cara del sprite mira al sur, como en el 2D), z arriba.
+ * API: ACH.modelos3d = { P, character(e, G), pose(e, G, dt, ...), prop(pr, s), loose(canvas, key), corpse(z), FL, mats…, stats() } */
+(function () {
+  'use strict';
+  var ACH = window.ACH = window.ACH || {};
+  var FL = 13;   // floats por vértice
+  var P = {
+    on: 1,             // 0 = las tarjetas de siempre (v4)
+    props: 1,          // props 3D (0 = tarjetas)
+    loose: 1,          // objetos sueltos / NPC inflados
+    walkLeg: 0.62, walkArm: 0.5, runLeg: 0.95, runArm: 1.05, runLean: 0.22, bob: 0.7,
+    zReach: 1.32,      // brazos de zombie hacia adelante (rad)
+    inflMax: 9,        // grosor máximo (a cada lado) de un sprite inflado
+    looseMax: 140      // cuadros sueltos en caché (GPU)
+  };
+  var STATS = { chars: 0, props: 0, loose: 0, looseHit: 0, looseMiss: 0, verts: 0, fails: 0 };
+
+  /* ======================== utilidades ======================== */
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function lum(r, g, b) { return 0.3 * r + 0.59 * g + 0.11 * b; }
+  var scr = null, scrG = null;
+  function pixels(c) {   // RGBA de un lienzo (cacheado en el lienzo; los sprites no cambian salvo el recoloreo de aspecto.js)
+    if (!c || !c.width) return null;
+    if (c.__m3px && c.__m3px.w === c.width && c.__m3px.ver === VER) return c.__m3px;
+    var d = null;
+    try {
+      if (!scr) { scr = document.createElement('canvas'); scrG = scr.getContext('2d', { willReadFrequently: true }); }
+      if (scr.width < c.width || scr.height < c.height) { scr.width = Math.max(scr.width, c.width); scr.height = Math.max(scr.height, c.height); }
+      scrG.globalCompositeOperation = 'copy'; scrG.drawImage(c, 0, 0); scrG.globalCompositeOperation = 'source-over';
+      d = scrG.getImageData(0, 0, c.width, c.height).data;
+    } catch (e) { d = null; }
+    if (!d) return null;
+    var o = { w: c.width, h: c.height, d: d, ver: VER, ax: c.ax === undefined ? (c.width >> 1) : c.ax, ay: c.ay === undefined ? c.height - 1 : c.ay };
+    try { c.__m3px = o; } catch (e2) { /* nada */ }
+    return o;
+  }
+  function px(I, x, y) { if (x < 0 || y < 0 || x >= I.w || y >= I.h) return null; var i = (y * I.w + x) * 4; return I.d[i + 3] < 128 ? null : [I.d[i], I.d[i + 1], I.d[i + 2], I.d[i + 3]]; }
+  // contorno: el negro del sprite (#141216) y la luz de borde fría (outlineRim de sprites.js): no son cuerpo
+  function isOutline(c) { if (!c) return true; var l = lum(c[0], c[1], c[2]); if (l < 30) return true; return (c[0] === 213 && c[1] === 219 && c[2] === 224) || (c[0] === 159 && c[1] === 176 && c[2] === 196); }
+  function body(I, x, y) { var c = px(I, x, y); return c && !isOutline(c) ? c : null; }
+  function modeOf(list, skip) {   // el color más común (agrupado de a 8 por canal)
+    var cnt = {}, best = null, bn = 0;
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i]; if (!c) continue;
+      if (skip && skip(c)) continue;
+      var k = (c[0] >> 3) + ',' + (c[1] >> 3) + ',' + (c[2] >> 3);
+      var e = cnt[k] || (cnt[k] = { n: 0, c: c }); e.n++;
+      if (e.n > bn) { bn = e.n; best = e.c; }
+    }
+    return best;
+  }
+  function near(a, b, t) { return a && b && Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) <= (t || 40); }
+  function hex(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16), 255]; }
+  function sh(c, k) { return [clamp(Math.round(c[0] * k), 0, 255), clamp(Math.round(c[1] * k), 0, 255), clamp(Math.round(c[2] * k), 0, 255), 255]; }
+  function sat(c) { var mx = Math.max(c[0], c[1], c[2]), mn = Math.min(c[0], c[1], c[2]); return mx ? (mx - mn) / mx : 0; }
+  function hsh(a, b) { var h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+  var VER = 1;   // sube al cambiar el aspecto de Alexander (los sprites se recolorean en su lugar)
+
+  /* ======================== matrices (columna mayor, como WebGL) ======================== */
+  function mI() { return new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); }
+  function mMul(a, b, o) {
+    o = o || new Float32Array(16);
+    var r = new Float32Array(16);
+    for (var c = 0; c < 4; c++) for (var rr = 0; rr < 4; rr++) r[c * 4 + rr] = a[rr] * b[c * 4] + a[4 + rr] * b[c * 4 + 1] + a[8 + rr] * b[c * 4 + 2] + a[12 + rr] * b[c * 4 + 3];
+    o.set(r); return o;
+  }
+  function mT(x, y, z) { var m = mI(); m[12] = x; m[13] = y; m[14] = z; return m; }
+  function mS(x, y, z) { var m = mI(); m[0] = x; m[5] = y; m[10] = z; return m; }
+  function mRx(a) { var c = Math.cos(a), s = Math.sin(a), m = mI(); m[5] = c; m[6] = s; m[9] = -s; m[10] = c; return m; }
+  function mRy(a) { var c = Math.cos(a), s = Math.sin(a), m = mI(); m[0] = c; m[2] = -s; m[8] = s; m[10] = c; return m; }   // +Z → +X con a > 0
+  function mRz(a) { var c = Math.cos(a), s = Math.sin(a), m = mI(); m[0] = c; m[1] = s; m[4] = -s; m[5] = c; return m; }
+  function chain() { var m = arguments[0]; for (var i = 1; i < arguments.length; i++) m = mMul(m, arguments[i]); return m; }
+  function apply(m, p) { return [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]]; }
+
+  /* ======================== constructor de mallas ======================== */
+  function MB() { this.a = []; this.min = [1e9, 1e9, 1e9]; this.max = [-1e9, -1e9, -1e9]; }
+  MB.prototype.v = function (p, n, uv, c, bone) {
+    var a = this.a;
+    a.push(p[0], p[1], p[2], n[0], n[1], n[2], uv ? uv[0] : 0, uv ? uv[1] : 0, c[0] / 255, c[1] / 255, c[2] / 255, c[4] || 0, bone || 0);
+    for (var k = 0; k < 3; k++) { if (p[k] < this.min[k]) this.min[k] = p[k]; if (p[k] > this.max[k]) this.max[k] = p[k]; }
+  };
+  // cuadrilátero a b c d (en orden), normal n, color c ([r,g,b,a,emisivo]), uvs (4 pares) opcionales
+  MB.prototype.quad = function (a, b, c, d, n, col, uvs, bone) {
+    if (!n) { var u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [d[0] - a[0], d[1] - a[1], d[2] - a[2]]; n = norm([u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]); }
+    var U = uvs || [null, null, null, null];
+    this.v(a, n, U[0], col, bone); this.v(b, n, U[1], col, bone); this.v(c, n, U[2], col, bone);
+    this.v(a, n, U[0], col, bone); this.v(c, n, U[2], col, bone); this.v(d, n, U[3], col, bone);
+  };
+  MB.prototype.tri = function (a, b, c, n, col, bone) {
+    if (!n) { var u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; n = norm([u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]); }
+    this.v(a, n, null, col, bone); this.v(b, n, null, col, bone); this.v(c, n, null, col, bone);
+  };
+  // caja alineada; col = color o {t, b, n (−y), s (+y), e (+x), w (−x)}
+  MB.prototype.box = function (x0, y0, z0, x1, y1, z1, col, bone, noBottom) {
+    var t_; if (x0 > x1) { t_ = x0; x0 = x1; x1 = t_; } if (y0 > y1) { t_ = y0; y0 = y1; y1 = t_; } if (z0 > z1) { t_ = z0; z0 = z1; z1 = t_; }
+    var C = col.length ? { t: col, b: col, n: col, s: col, e: col, w: col } : col;
+    this.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], C.t || C.s, null, bone);
+    if (!noBottom) this.quad([x0, y1, z0], [x1, y1, z0], [x1, y0, z0], [x0, y0, z0], [0, 0, -1], C.b || C.s, null, bone);
+    this.quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0], C.s, null, bone);
+    this.quad([x1, y0, z1], [x0, y0, z1], [x0, y0, z0], [x1, y0, z0], [0, -1, 0], C.n || C.s, null, bone);
+    this.quad([x1, y1, z1], [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [1, 0, 0], C.e || C.s, null, bone);
+    this.quad([x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [x0, y0, z0], [-1, 0, 0], C.w || C.s, null, bone);
+  };
+  // tubo de a a b (radio r, n lados) con tapas
+  MB.prototype.tube = function (a, b, r, n, col, bone, r2, caps) {
+    n = n || 6; r2 = r2 === undefined ? r : r2;
+    var d = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), t = Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+    var u = norm(cross(d, t)), w = cross(d, u), i;
+    var ra = [], rb = [], ns = [];
+    for (i = 0; i < n; i++) {
+      var an = (i + 0.5) / n * Math.PI * 2, cs = Math.cos(an), sn = Math.sin(an), dir = [u[0] * cs + w[0] * sn, u[1] * cs + w[1] * sn, u[2] * cs + w[2] * sn];
+      ra.push([a[0] + dir[0] * r, a[1] + dir[1] * r, a[2] + dir[2] * r]); rb.push([b[0] + dir[0] * r2, b[1] + dir[1] * r2, b[2] + dir[2] * r2]); ns.push(dir);
+    }
+    for (i = 0; i < n; i++) {
+      var j = (i + 1) % n, nn = norm([ns[i][0] + ns[j][0], ns[i][1] + ns[j][1], ns[i][2] + ns[j][2]]);
+      this.quad(ra[i], ra[j], rb[j], rb[i], nn, col, null, bone);
+    }
+    if (caps !== false) for (i = 1; i + 1 < n; i++) { this.tri(rb[0], rb[i], rb[i + 1], d, col, bone); if (r > 0.01) this.tri(ra[0], ra[i + 1], ra[i], [-d[0], -d[1], -d[2]], col, bone); }
+  };
+  // elipsoide de baja resolución (centro c, radios r[3]); colFn(normal) opcional para variar el color
+  MB.prototype.ell = function (c, r, seg, col, bone, colFn) {
+    seg = seg || 6; var rows = Math.max(3, seg >> 1) + 1, i, j;
+    function pt(i, j) { var th = i / (rows - 1) * Math.PI, ph = j / seg * Math.PI * 2; return [Math.sin(th) * Math.cos(ph), Math.sin(th) * Math.sin(ph), Math.cos(th)]; }
+    for (i = 0; i < rows - 1; i++) for (j = 0; j < seg; j++) {
+      var q = [pt(i, j), pt(i, j + 1), pt(i + 1, j + 1), pt(i + 1, j)], nn = norm([q[0][0] + q[2][0], q[0][1] + q[2][1], q[0][2] + q[2][2]]);
+      var P4 = q.map(function (v) { return [c[0] + v[0] * r[0], c[1] + v[1] * r[1], c[2] + v[2] * r[2]]; });
+      var cc = colFn ? colFn(nn, i, j) : col;
+      if (i === 0) this.tri(P4[0], P4[3], P4[2], nn, cc, bone);
+      else if (i === rows - 2) this.tri(P4[0], P4[3], P4[1], nn, cc, bone);
+      else this.quad(P4[0], P4[3], P4[2], P4[1], nn, cc, null, bone);
+    }
+  };
+  // cilindro vertical (eje z) con radios rx, ry
+  MB.prototype.cyl = function (cx, cy, z0, z1, rx, ry, n, col, bone, topCol, rTop) {
+    n = n || 8; var i, k = rTop === undefined ? 1 : rTop;
+    for (i = 0; i < n; i++) {
+      var a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2, am = (a0 + a1) / 2;
+      var p0 = [cx + Math.cos(a0) * rx, cy + Math.sin(a0) * ry], p1 = [cx + Math.cos(a1) * rx, cy + Math.sin(a1) * ry];
+      var q0 = [cx + Math.cos(a0) * rx * k, cy + Math.sin(a0) * ry * k], q1 = [cx + Math.cos(a1) * rx * k, cy + Math.sin(a1) * ry * k];
+      this.quad([q0[0], q0[1], z1], [q1[0], q1[1], z1], [p1[0], p1[1], z0], [p0[0], p0[1], z0], norm([Math.cos(am), Math.sin(am), (1 - k) * rx / Math.max(0.1, z1 - z0)]), col, null, bone);
+      if (k > 0.01) this.tri([cx, cy, z1], [q1[0], q1[1], z1], [q0[0], q0[1], z1], [0, 0, 1], topCol || col, bone);
+    }
+  };
+  MB.prototype.add = function (o) { if (o && o.a) { for (var i = 0; i < o.a.length; i++) this.a.push(o.a[i]); for (var k = 0; k < 3; k++) { this.min[k] = Math.min(this.min[k], o.min[k]); this.max[k] = Math.max(this.max[k], o.max[k]); } } };
+  MB.prototype.done = function (extra) {
+    var o = { v: new Float32Array(this.a), n: this.a.length / FL, min: this.min.slice(), max: this.max.slice() };
+    if (extra) for (var k in extra) o[k] = extra[k];
+    STATS.verts += o.n; return o;
+  };
+  function norm(v) { var l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+
+  /* ======================== vóxeles (mallado voraz) ========================
+     V = { nx, ny, nz, x0, y0, z0, s (lado del vóxel), occ: Uint8Array } ; color(i, j, k, cara) → [r,g,b] (cara: 0 +x, 1 −x, 2 +y, 3 −y, 4 +z, 5 −z)
+     Junta en rectángulos las caras vecinas del mismo color: una cabeza de 8×8×10 sale en ~60 cuadros. */
+  function voxel(nx, ny, nz, x0, y0, z0, s) { return { nx: nx, ny: ny, nz: nz, x0: x0, y0: y0, z0: z0, s: s || 1, occ: new Uint8Array(nx * ny * nz) }; }
+  function vI(V, i, j, k) { return (k * V.ny + j) * V.nx + i; }
+  function vGet(V, i, j, k) { return i >= 0 && j >= 0 && k >= 0 && i < V.nx && j < V.ny && k < V.nz && V.occ[vI(V, i, j, k)]; }
+  var FN = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+  function voxMesh(mb, V, color, bone) {
+    var dims = [V.nx, V.ny, V.nz], s = V.s;
+    for (var f = 0; f < 6; f++) {
+      var ax = f >> 1, sg = (f & 1) ? -1 : 1, ua = (ax + 1) % 3, va = (ax + 2) % 3, nu = dims[ua], nv = dims[va];
+      var mask = new Array(nu * nv);
+      for (var sl = 0; sl < dims[ax]; sl++) {
+        var any = false, u, v, q = [0, 0, 0];
+        for (v = 0; v < nv; v++) for (u = 0; u < nu; u++) {
+          q[ax] = sl; q[ua] = u; q[va] = v;
+          var m = null;
+          if (vGet(V, q[0], q[1], q[2])) {
+            var nb = [q[0], q[1], q[2]]; nb[ax] += sg;
+            if (!vGet(V, nb[0], nb[1], nb[2])) { var c = color(q[0], q[1], q[2], f); if (c) { m = c; any = true; } }
+          }
+          mask[v * nu + u] = m;
+        }
+        if (!any) continue;
+        for (v = 0; v < nv; v++) for (u = 0; u < nu;) {
+          var c0 = mask[v * nu + u]; if (!c0) { u++; continue; }
+          var w = 1; while (u + w < nu && same(mask[v * nu + u + w], c0)) w++;
+          var h = 1, ok = true;
+          while (v + h < nv && ok) { for (var k = 0; k < w; k++) if (!same(mask[(v + h) * nu + u + k], c0)) { ok = false; break; } if (ok) h++; }
+          for (var hh = 0; hh < h; hh++) for (var ww = 0; ww < w; ww++) mask[(v + hh) * nu + u + ww] = null;
+          // cuadro en el plano ax = sl (+1 si mira hacia +)
+          var pl = sl + (sg > 0 ? 1 : 0), A = [0, 0, 0], Bq = [0, 0, 0], Cq = [0, 0, 0], D = [0, 0, 0];
+          A[ax] = Bq[ax] = Cq[ax] = D[ax] = pl;
+          A[ua] = u; A[va] = v; Bq[ua] = u + w; Bq[va] = v; Cq[ua] = u + w; Cq[va] = v + h; D[ua] = u; D[va] = v + h;
+          var P4 = [A, Bq, Cq, D].map(function (p) { return [V.x0 + p[0] * s, V.y0 + p[1] * s, V.z0 + p[2] * s]; });
+          if (sg > 0) mb.quad(P4[0], P4[1], P4[2], P4[3], FN[f], c0, null, bone);
+          else mb.quad(P4[0], P4[3], P4[2], P4[1], FN[f], c0, null, bone);
+          u += w;
+        }
+      }
+    }
+  }
+  function same(a, b) { return a && b && a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && (a[4] || 0) === (b[4] || 0); }
+
+  /* ======================== sprite inflado (texturado) ========================
+     Cada celda (cs×cs px) del sprite tiene un grosor a cada lado: el menor entre su perfil redondo a lo ancho (la corrida horizontal
+     de píxeles que la contiene, como un cilindro) y a lo alto (la corrida vertical): un poste sale redondo, una cruceta o un letrero
+     delgados, una copa gorda. La cara de adelante y la de atrás llevan el arte (textura, recorte por alfa); los costados, el color
+     del borde. Ancla: x = ax, z = 0 en la última fila sólida (lo de abajo del ancla no se entierra), la cara de adelante mira a +y. */
+  function inflate(c, opt) {
+    opt = opt || {};
+    var I = pixels(c); if (!I) return null;
+    var w = I.w, h = I.h, d = I.d, x, y, i;
+    var thr = opt.thr || 200, bot = -1, top = h, cL = w, cR = -1;
+    var op = new Uint8Array(w * h);
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) { i = (y * w + x) * 4; if (d[i + 3] >= thr) { op[y * w + x] = 1; if (y > bot) bot = y; if (y < top) top = y; if (x < cL) cL = x; if (x > cR) cR = x; } }
+    if (bot < 0) return null;
+    if (opt.bot !== undefined) bot = opt.bot;
+    var cs = opt.cs || (Math.max(w, h) > 150 ? 3 : Math.max(w, h) > 70 ? 2 : 1);
+    var gw = Math.ceil(w / cs), gh = Math.ceil(h / cs), g = new Uint8Array(gw * gh), gx, gy;
+    for (gy = 0; gy < gh; gy++) for (gx = 0; gx < gw; gx++) {
+      var n = 0; for (y = gy * cs; y < Math.min(h, gy * cs + cs); y++) for (x = gx * cs; x < Math.min(w, gx * cs + cs); x++) n += op[y * w + x];
+      g[gy * gw + gx] = n * 2 >= cs * cs ? 1 : (n && cs === 1 ? 1 : 0);
+    }
+    // grosor por celda
+    var T = new Float32Array(gw * gh), maxT = opt.maxT === undefined ? P.inflMax : opt.maxT, kT = opt.k || 1, minT = opt.minT === undefined ? 0.7 : opt.minT;
+    for (gy = 0; gy < gh; gy++) {
+      for (gx = 0; gx < gw;) {
+        if (!g[gy * gw + gx]) { gx++; continue; }
+        var e = gx; while (e + 1 < gw && g[gy * gw + e + 1]) e++;
+        var R = (e - gx + 1) * cs / 2, cc = (gx + e + 1) * cs / 2;
+        for (var q = gx; q <= e; q++) { var dx = (q + 0.5) * cs - cc; T[gy * gw + q] = Math.sqrt(Math.max(0, R * R - dx * dx)) + 0.5; }
+        gx = e + 1;
+      }
+    }
+    for (gx = 0; gx < gw; gx++) {
+      for (gy = 0; gy < gh;) {
+        if (!g[gy * gw + gx]) { gy++; continue; }
+        var e2 = gy; while (e2 + 1 < gh && g[(e2 + 1) * gw + gx]) e2++;
+        var R2 = (e2 - gy + 1) * cs / 2, c2 = (gy + e2 + 1) * cs / 2;
+        for (var q2 = gy; q2 <= e2; q2++) { var dy = (q2 + 0.5) * cs - c2, tv = Math.sqrt(Math.max(0, R2 * R2 - dy * dy)) + 0.5, k2 = gy * gw + gx + (q2 - gy) * gw; T[k2] = Math.max(minT, Math.min(T[k2], tv, maxT) * kT); }
+        gy = e2 + 1;
+      }
+    }
+    // cuantizado (para juntar caras): de a 1 px (de a cs en los grandes)
+    var qz = opt.q || (cs > 1 ? cs * 0.5 : 0.5);
+    for (i = 0; i < T.length; i++) if (g[i]) T[i] = Math.max(qz, Math.round(T[i] / qz) * qz);
+    var ax = opt.ax !== undefined ? opt.ax : I.ax, zb = bot + 1, mb = new MB(), W1 = 1 / w, H1 = 1 / h, white = [255, 255, 255, 255, 0];
+    var em = opt.emissive || 0; if (em) white = [255, 255, 255, 255, em];
+    function X(px_) { return px_ - ax; } function Z(py_) { return (zb - py_) * (opt.kz || 1); }
+    // caras de adelante y atrás: rectángulos de igual grosor
+    var used = new Uint8Array(gw * gh);
+    for (gy = 0; gy < gh; gy++) for (gx = 0; gx < gw; gx++) {
+      var k0 = gy * gw + gx; if (!g[k0] || used[k0]) continue;
+      var t0 = T[k0], ww = 1; while (gx + ww < gw && g[k0 + ww] && !used[k0 + ww] && T[k0 + ww] === t0) ww++;
+      var hh = 1, ok = true;
+      while (gy + hh < gh && ok) { for (var kk = 0; kk < ww; kk++) { var k3 = (gy + hh) * gw + gx + kk; if (!g[k3] || used[k3] || T[k3] !== t0) { ok = false; break; } } if (ok) hh++; }
+      for (var a1 = 0; a1 < hh; a1++) for (var b1 = 0; b1 < ww; b1++) used[(gy + a1) * gw + gx + b1] = 1;
+      var x0 = gx * cs, x1 = Math.min(w, (gx + ww) * cs), y0 = gy * cs, y1 = Math.min(h, (gy + hh) * cs);
+      var uv = [[x0 * W1, y0 * H1], [x1 * W1, y0 * H1], [x1 * W1, y1 * H1], [x0 * W1, y1 * H1]];
+      mb.quad([X(x0), t0, Z(y0)], [X(x1), t0, Z(y0)], [X(x1), t0, Z(y1)], [X(x0), t0, Z(y1)], [0, 1, 0], white, uv, 0);
+      mb.quad([X(x1), -t0, Z(y0)], [X(x0), -t0, Z(y0)], [X(x0), -t0, Z(y1)], [X(x1), -t0, Z(y1)], [0, -1, 0], white, [uv[1], uv[0], uv[3], uv[2]], 0);
+    }
+    // costados: donde la vecina es más delgada (o no hay), una pared de su grosor al nuestro (adelante y atrás)
+    function Tn(xx, yy) { return xx < 0 || yy < 0 || xx >= gw || yy >= gh || !g[yy * gw + xx] ? 0 : T[yy * gw + xx]; }
+    function edgeUV(xx, yy, ddx, ddy) {   // el píxel opaco del borde de la celda hacia (ddx, ddy)
+      var bx = xx * cs + (ddx > 0 ? cs - 1 : 0), by = yy * cs + (ddy > 0 ? cs - 1 : 0), sx = bx, sy = by;
+      for (var s2 = 0; s2 < cs; s2++) {
+        sx = ddx ? clamp(bx - ddx * s2, 0, w - 1) : clamp(xx * cs + (cs >> 1), 0, w - 1);
+        sy = ddy ? clamp(by - ddy * s2, 0, h - 1) : clamp(yy * cs + (cs >> 1), 0, h - 1);
+        if (op[sy * w + sx]) break;
+      }
+      return [(sx + 0.5) * W1, (sy + 0.5) * H1];
+    }
+    // paredes horizontales (arriba/abajo de la celda): juntadas a lo largo de x
+    [-1, 1].forEach(function (ddy) {
+      for (gy = 0; gy < gh; gy++) for (gx = 0; gx < gw;) {
+        var t = g[gy * gw + gx] ? T[gy * gw + gx] : 0, tn = Tn(gx, gy + ddy);
+        if (t <= tn) { gx++; continue; }
+        var e3 = gx; while (e3 + 1 < gw && g[gy * gw + e3 + 1] && T[gy * gw + e3 + 1] === t && Tn(e3 + 1, gy + ddy) === tn) e3++;
+        var yy = ddy < 0 ? gy * cs : Math.min(h, (gy + 1) * cs), xa = gx * cs, xb = Math.min(w, (e3 + 1) * cs);
+        var ua = edgeUV(gx, gy, 0, ddy), ub = edgeUV(e3, gy, 0, ddy), nrm = [0, 0, ddy < 0 ? 1 : -1];
+        var UVq = [ua, [ub[0], ua[1]], [ub[0], ua[1]], ua];
+        if (ddy < 0) {
+          mb.quad([X(xa), tn, Z(yy)], [X(xb), tn, Z(yy)], [X(xb), t, Z(yy)], [X(xa), t, Z(yy)], nrm, white, UVq, 0);
+          mb.quad([X(xa), -t, Z(yy)], [X(xb), -t, Z(yy)], [X(xb), -tn, Z(yy)], [X(xa), -tn, Z(yy)], nrm, white, UVq, 0);
+        } else {
+          mb.quad([X(xa), t, Z(yy)], [X(xb), t, Z(yy)], [X(xb), tn, Z(yy)], [X(xa), tn, Z(yy)], nrm, white, UVq, 0);
+          mb.quad([X(xa), -tn, Z(yy)], [X(xb), -tn, Z(yy)], [X(xb), -t, Z(yy)], [X(xa), -t, Z(yy)], nrm, white, UVq, 0);
+        }
+        gx = e3 + 1;
+      }
+    });
+    // paredes verticales (izquierda/derecha): juntadas a lo largo de y
+    [-1, 1].forEach(function (ddx) {
+      for (gx = 0; gx < gw; gx++) for (gy = 0; gy < gh;) {
+        var t = g[gy * gw + gx] ? T[gy * gw + gx] : 0, tn = Tn(gx + ddx, gy);
+        if (t <= tn) { gy++; continue; }
+        var e4 = gy; while (e4 + 1 < gh && g[(e4 + 1) * gw + gx] && T[(e4 + 1) * gw + gx] === t && Tn(gx + ddx, e4 + 1) === tn) e4++;
+        var xx = ddx < 0 ? gx * cs : Math.min(w, (gx + 1) * cs), ya = gy * cs, yb = Math.min(h, (e4 + 1) * cs);
+        var va = edgeUV(gx, gy, ddx, 0), vb = edgeUV(gx, e4, ddx, 0), nrm = [ddx, 0, 0];
+        var UVq = [va, va, [va[0], vb[1]], [va[0], vb[1]]];
+        mb.quad([X(xx), t, Z(ya)], [X(xx), tn, Z(ya)], [X(xx), tn, Z(yb)], [X(xx), t, Z(yb)], nrm, white, UVq, 0);
+        mb.quad([X(xx), -tn, Z(ya)], [X(xx), -t, Z(ya)], [X(xx), -t, Z(yb)], [X(xx), -tn, Z(yb)], nrm, white, UVq, 0);
+        gy = e4 + 1;
+      }
+    });
+    var o = mb.done({ tex: c, cut: 0.5, top: Z(top), zb: zb });
+    return o;
+  }
+
+  /* ======================== PERSONAJES: muñeco de vóxeles con esqueleto ========================
+     Huesos: 0 cadera · 1 torso · 2 cabeza · 3 brazo derecho · 4 brazo izquierdo · 5 pierna derecha · 6 pierna izquierda.
+     Cada hueso guarda su malla en coordenadas propias (el pivote en el origen): el torso sube desde la cintura, la cabeza desde el
+     cuello, los brazos cuelgan del hombro, las piernas de la cadera.
+     Dos familias de sprites (sprites.js y zombies.js):
+       - DE FRENTE (Alexander, los zombies base y los músicos): plantilla de 20 px de ancho, ancla en (10, pies). Se busca el cuello
+         (la fila más angosta entre la cabeza y el polo) y desde ahí todo cae en su sitio: cabeza, polo (6 filas), short, piernas.
+         La cara, el polo y el short salen tal cual (vóxel por píxel); con perfil y espalda (Alexander) la cabeza es la intersección
+         de las dos siluetas (la de frente y la de perfil) y cada costado lleva su arte;
+       - DE PERFIL (los zombies variados, las señoras, los jefes): la cabeza lleva el perfil del sprite en sus costados; el cuerpo,
+         los colores de cada franja (pelo, piel, polo, pantalón, zapatos). */
+  function rowCount(I, r, c0, c1) { var n = 0; for (var x = c0; x <= c1; x++) if (body(I, x, r)) n++; return n; }
+  function findNeck(F) {
+    var ax = F.ax, ay = F.ay, best = -1, bn = 99;
+    for (var r = ay - 18; r <= ay - 9; r++) {
+      var n = rowCount(F, r, ax - 5, ax + 4);
+      if (n >= 1 && n <= 4 && rowCount(F, r - 1, ax - 5, ax + 4) >= 4 && rowCount(F, r + 1, ax - 5, ax + 4) >= 7 && n < bn) { bn = n; best = r; }
+    }
+    return best;
+  }
+  function frontOk(F) { return F && F.w >= 18 && F.w <= 24 && findNeck(F) > 0; }
+  function edgeCol(I, r, c0, c1, fromLeft) {
+    if (fromLeft) { for (var x = c0; x <= c1; x++) { var c = body(I, x, r); if (c) return c; } }
+    else for (var x2 = c1; x2 >= c0; x2--) { var c2 = body(I, x2, r); if (c2) return c2; }
+    return null;
+  }
+  function colTop(I, x, r0, r1) { for (var r = r0; r <= r1; r++) { var c = body(I, x, r); if (c) return c; } return null; }
+  function colBot(I, x, r0, r1) { for (var r = r1; r >= r0; r--) { var c = body(I, x, r); if (c) return c; } return null; }
+
+  // una parte de la plantilla de frente: columnas [c0, c1], filas [r0, r1] del sprite F; profundidad por fila depth(r) → [xa, xb)
+  // (o la silueta de perfil S: columnas [s0, s1]). piv = [x, y, z] del pivote en coordenadas del modelo (z desde los pies).
+  function frontPart(mb, F, B, S, o, bone, piv) {
+    var c0 = o.c0, c1 = o.c1, r0 = o.r0, r1 = o.r1, ax = F.ax, ay = F.ay, nW = c1 - c0 + 1, nH = r1 - r0 + 1;
+    var xa = 1e9, xb = -1e9, r, i, j, k;
+    var dep = [];
+    for (r = r0; r <= r1; r++) {
+      var dd = o.depth(r); dep.push(dd); if (dd) { xa = Math.min(xa, dd[0]); xb = Math.max(xb, dd[1]); }
+    }
+    if (xa > xb) return;
+    var nD = xb - xa, V = voxel(nD, nW, nH, xa - piv[0], ax - 1 - c1 - piv[1], ay - r1 - piv[2], 1);
+    for (k = 0; k < nH; k++) {
+      r = r1 - k; var d2 = dep[r - r0]; if (!d2) continue;
+      for (j = 0; j < nW; j++) {
+        var sx = c1 - j; if (!body(F, sx, r)) continue;
+        for (i = 0; i < nD; i++) {
+          var X = xa + i; if (X < d2[0] || X >= d2[1]) continue;
+          if (o.chamfer && (i === 0 || i === nD - 1) && (j === 0 || j === nW - 1)) continue;
+          if (o.sideMask && !o.sideMask(X, r)) continue;
+          V.occ[vI(V, i, j, k)] = 1;
+        }
+      }
+    }
+    var hair = o.hair;
+    voxMesh(mb, V, function (i, j, k, f) {
+      var sx = c1 - j, rr = r1 - k, X = xa + i, c = null;
+      switch (f) {
+        case 0: c = body(F, sx, rr); break;
+        case 1: if (B) c = body(B, B.ax + (ax - 1 - c1 + j), rr); if (!c) c = o.back ? o.back(sx, rr) : body(F, sx, rr); break;
+        case 2: if (o.side) c = o.side(X, rr); if (!c) c = edgeCol(F, rr, c0, c1, true); break;
+        case 3: if (o.side) c = o.side(X, rr); if (!c) c = edgeCol(F, rr, c0, c1, false); break;
+        case 4: c = (o.topCol && o.topCol(sx, X)) || colTop(F, sx, r0, r1); break;
+        case 5: c = colBot(F, sx, r0, r1); if (c) c = sh(c, 0.75); break;
+      }
+      return c || hair || [128, 128, 128, 255];
+    }, bone);
+  }
+  // un brazo sintetizado: 2×2, manga arriba (si la hay) y mano abajo, colgando del hombro (z de 0 a −L)
+  function armMesh(mb, bone, L, sleeve, skin, nS, w) {
+    w = w || 2; var h = w / 2;
+    if (nS > 0) mb.box(-h, -h, -nS, h, h, 0, sleeve, bone);
+    mb.box(-h, -h, -L, h, h, -nS, skin, bone, false);
+    mb.box(-h - 0.01, -h - 0.01, -L, h + 0.01, h + 0.01, -L + 1, sh(skin, 1.08), bone);   // la mano, un pelito más clara
+  }
+  function armCols(F, cols, r0, r1) {
+    var out = [];
+    for (var r = r0; r <= r1; r++) { var best = null; for (var q = 0; q < cols.length; q++) { var c = body(F, cols[q], r); if (c) { best = c; break; } } if (best) out.push(best); }
+    return out;
+  }
+  function buildFront(F, B, S, opts) {
+    opts = opts || {};
+    var ax = F.ax, ay = F.ay, N = findNeck(F); if (N < 0) return null;
+    var hc0 = ax - 5, hc1 = ax + 4, top = -1, r, x;
+    for (r = 0; r < N && top < 0; r++) if (rowCount(F, r, hc0, hc1)) top = r;
+    var hx0 = 99, hx1 = -1;
+    for (r = top; r <= N; r++) for (x = hc0; x <= hc1; x++) if (body(F, x, r)) { hx0 = Math.min(hx0, x); hx1 = Math.max(hx1, x); }
+    var hipR = N + 7, hipZ = ay - hipR, neckZ = ay - N, small = ay - N < 12;
+    var mb = new MB(), rig = { hipZ: hipZ, torsoH: neckZ - hipZ, neckZ: neckZ, shY: 6, shZ: neckZ - hipZ - 0.5, legY: 2, armL: small ? 4 : 5, headH: neckZ + 1 - (ay - top), H: ay - top + 1 };
+    var hair = modeOf([body(F, ax - 1, top), body(F, ax, top), body(F, ax - 2, top + 1), body(F, ax + 1, top + 1), body(F, ax, top + 1)]) || [50, 40, 30, 255];
+    rig.hair = hair;
+    // cabeza (con el cuello): perfil si hay, si no una caja con las esquinas redondeadas
+    var hs0 = 0, hs1 = -1, sideMask = null, side = null, hD = 8;
+    if (S) {
+      hs0 = 99; for (r = top; r <= N; r++) for (x = 0; x < S.w; x++) if (body(S, x, r)) { hs0 = Math.min(hs0, x); hs1 = Math.max(hs1, x); }
+      if (hs1 - hs0 >= 5 && hs1 - hs0 <= 11) {
+        var sc = (hs0 + hs1 + 1) / 2;
+        hD = hs1 - hs0 + 1;
+        sideMask = function (X, rr) { return !!body(S, Math.floor(X + sc), rr); };
+        side = function (X, rr) { return body(S, Math.floor(X + sc), rr); };
+      }
+    }
+    var faceBot = N - 1;
+    frontPart(mb, F, B, S, { c0: hx0, c1: hx1, r0: top, r1: N, hair: hair, chamfer: !sideMask, sideMask: sideMask, side: side,
+      depth: function (rr) { if (rr === N) return [-1, 1]; return [-Math.floor(hD / 2), Math.ceil(hD / 2)]; },
+      back: function (sx, rr) { return rr >= faceBot ? (body(F, sx, rr) && sh(body(F, sx, rr), 0.85)) : hair; } }, 2, [0, 0, neckZ]);
+    // torso: polo + la primera fila del short
+    var tD = S ? 6 : (small ? 5 : 6);
+    frontPart(mb, F, B, null, { c0: ax - 5, c1: ax + 4, r0: N + 1, r1: hipR, depth: function () { return [-Math.floor(tD / 2), Math.ceil(tD / 2)]; } }, 1, [0, 0, hipZ]);
+    // piernas: el resto del short, la pierna y el zapato (que asoma adelante)
+    function legDepth(rr) {
+      if (rr === ay) return [-1, 2];
+      var lw = rowCount(F, rr, ax - 4, ax - 1);
+      return lw >= 3 ? [-2, 2] : [-1, 1];
+    }
+    frontPart(mb, F, null, null, { c0: ax - 4, c1: ax - 1, r0: hipR + 1, r1: ay, depth: legDepth }, 5, [0, 2, hipZ]);
+    frontPart(mb, F, null, null, { c0: ax, c1: ax + 3, r0: hipR + 1, r1: ay, depth: legDepth }, 6, [0, -2, hipZ]);
+    rig.legY = 2;
+    // brazos: colores de las columnas de los brazos del sprite (manga y piel)
+    var skin = modeOf(armCols(F, [ax - 7, ax - 6, ax + 5, ax + 6], N + 1, hipR + 2)) || [168, 113, 76, 255];
+    var aR = armCols(F, [ax - 7, ax - 6], N - 3, hipR + 1), sleeve = aR.length ? aR[0] : skin;
+    var nS = near(sleeve, skin, 30) ? 0 : 2;
+    if (opts.skin) skin = opts.skin;
+    rig.skin = skin; rig.sleeve = nS ? sleeve : null;
+    armMesh(mb, 3, rig.armL, sleeve, skin, nS); armMesh(mb, 4, rig.armL, sleeve, skin, nS);
+    rig.shY = 6;
+    return { mesh: mb.done({ rig: rig }), rig: rig };
+  }
+
+  // familia de perfil: el sprite mira a la derecha
+  function buildProfile(S, opts) {
+    opts = opts || {};
+    var ax = S.ax, ay = S.ay, top = -1, r, x, w = S.w;
+    for (r = 0; r <= ay && top < 0; r++) for (x = 0; x < w; x++) if (body(S, x, r)) { top = r; break; }
+    if (top < 0) return null;
+    var H = ay - top + 1; if (H < 12) return null;
+    var hH = clamp(Math.round(H * (opts.headK || 0.34)), 6, 11), hipZ = Math.round(H * (opts.hipK || 0.4)), neckZ = H - hH;
+    // centro del cuerpo: el promedio de las columnas a la altura de la cadera
+    var sx = 0, sn = 0;
+    for (r = ay - hipZ - 2; r <= ay - hipZ + 2; r++) for (x = 0; x < w; x++) if (body(S, x, r)) { sx += x; sn++; }
+    var cx = sn ? Math.round(sx / sn) : ax;
+    function band(z0, z1, c0, c1) { var L = []; for (var zz = z0; zz <= z1; zz++) { var rr = ay - zz; for (var xx = c0; xx <= c1; xx++) L.push(body(S, xx, rr)); } return L; }
+    var headRows = [ay - H + 1, ay - neckZ];
+    var hs0 = 99, hs1 = -1;
+    for (r = headRows[0]; r <= headRows[1]; r++) for (x = 0; x < w; x++) if (body(S, x, r)) { hs0 = Math.min(hs0, x); hs1 = Math.max(hs1, x); }
+    var hair = modeOf(band(H - 2, H, 0, w - 1)) || [50, 40, 30, 255];
+    var skin = opts.skin || modeOf(band(neckZ, H - 2, hs0, hs1), function (c) { return near(c, hair, 24); }) || [147, 160, 131, 255];
+    var shirt = opts.shirt || modeOf(band(hipZ + 1, neckZ - 1, cx - 2, cx + 2), function (c) { return near(c, skin, 20); }) || [107, 90, 71, 255];
+    var pants = opts.pants || modeOf(band(2, hipZ - 1, cx - 4, cx + 4), function (c) { return near(c, skin, 18); }) || [61, 65, 73, 255];
+    var shoe = modeOf(band(0, 1, 0, w - 1)) || [43, 38, 34, 255];
+    var eye = null, eyeR = -1, eyeX = -1;
+    for (r = headRows[0]; r <= headRows[1]; r++) for (x = hs0; x <= hs1; x++) { var c = body(S, x, r); if (c && lum(c[0], c[1], c[2]) > 185 && (!eye || x > eyeX)) { eye = c; eyeR = r; eyeX = x; } }
+    var mb = new MB(), rig = { hipZ: hipZ, torsoH: neckZ - hipZ, neckZ: neckZ, H: H, headH: hH, hair: hair, skin: skin, sleeve: null, armL: Math.max(4, Math.round((neckZ - hipZ) * 0.85)), legY: 1.7 };
+    // cabeza: alto hH, ancho 7, profundidad la del perfil
+    var hD = clamp(hs1 - hs0 + 1, 5, 10), hW = opts.headW || 7, sc = (hs0 + hs1 + 1) / 2, V = voxel(hD, hW, hH, -hD / 2, -hW / 2, 0, 1), i, j, k;
+    for (k = 0; k < hH; k++) for (i = 0; i < hD; i++) {
+      var rr = ay - (neckZ + k), sxx = Math.floor(i - hD / 2 + sc);
+      if (!body(S, sxx, rr) && !(k === 0 && i > 1 && i < hD - 2)) continue;
+      for (j = 0; j < hW; j++) { if ((j === 0 || j === hW - 1) && (i === 0 || i === hD - 1 || k === hH - 1)) continue; V.occ[vI(V, i, j, k)] = 1; }
+    }
+    var mouth = sh(skin, 0.45), eyeC = eye || [233, 236, 213, 255];
+    voxMesh(mb, V, function (i, j, k, f) {
+      var rr = ay - (neckZ + k), sxx = Math.floor(i - hD / 2 + sc);
+      if (f === 2 || f === 3) return body(S, sxx, rr) || skin;
+      if (f === 4) return hair;
+      if (f === 5) return sh(skin, 0.8);
+      if (f === 1) return edgeCol(S, rr, hs0, hs1, true) || hair;
+      // la cara (de frente): el color del borde de adelante del perfil, con los ojos y la boca
+      var cc = edgeCol(S, rr, hs0, hs1, false) || skin;
+      if (eye && rr === eyeR && (j === 1 || j === hW - 2)) return eyeC;
+      if (eye && rr === eyeR + 2 && (j === (hW >> 1) || j === (hW >> 1) - 1) && !opts.human) return mouth;
+      return cc;
+    }, 2);
+    // torso: caja con el perfil del polo en los costados (franjas, chalecos, bandas)
+    var tW = opts.torsoW || 8, tD = 5, tH = neckZ - hipZ;
+    var V2 = voxel(tD, tW, tH, -tD / 2, -tW / 2, 0, 1);
+    for (k = 0; k < tH; k++) for (i = 0; i < tD; i++) for (j = 0; j < tW; j++) if (!((j === 0 || j === tW - 1) && (i === 0 || i === tD - 1) && k === tH - 1)) V2.occ[vI(V2, i, j, k)] = 1;
+    voxMesh(mb, V2, function (i, j, k, f) {
+      var rr = ay - (hipZ + k), sxx = cx - 2 + i, c;
+      if (f === 2 || f === 3) c = body(S, sxx, rr);
+      else if (f === 0) c = body(S, cx + 2, rr);
+      else if (f === 1) c = body(S, cx - 3, rr);
+      if (c && near(c, skin, 14) && f !== 4) c = shirt;   // el brazo pintado encima del polo: se ve el polo
+      return c || shirt;
+    }, 1);
+    // piernas y brazos (colores)
+    var legL = hipZ;
+    [5, 6].forEach(function (b) {
+      mb.box(-1.25, -1.25, -legL + 1, 1.25, 1.25, 0, pants, b);
+      mb.box(-1.5, -1.3, -legL, 2.5, 1.3, -legL + 1, shoe, b);
+    });
+    armMesh(mb, 3, rig.armL, shirt, skin, 2); armMesh(mb, 4, rig.armL, shirt, skin, 2);
+    rig.shY = tW / 2 + 1;
+    rig.skirt = !!opts.skirt;
+    if (opts.skirt) mb.box(-3, -3.6, -Math.round(hipZ * 0.6), 3, 3.6, 0.5, pants, 0);
+    return { mesh: mb.done({ rig: rig }), rig: rig, cols: { hair: hair, skin: skin, shirt: shirt, pants: pants, shoe: shoe } };
+  }
+
+  /* ======================== ACCESORIOS (cosas que se llevan o en las que se va) ========================
+     Cada uno es una malla suelta (hueso 0) con su origen donde se agarra o donde toca el suelo. */
+  var ACC = {};
+  function acc(k, fn) { if (ACC[k] && ACC[k].ver === VER) return ACC[k]; var m = null; try { m = fn(); } catch (e) { warn('acc.' + k, e); } if (m) m.ver = VER; ACC[k] = m; return m; }
+  // guitarra: origen en el agarre (el mástil cerca del clavijero), la caja hacia −Z, la tapa mira a +X
+  function guitarMesh(wood, dmg) {
+    var mb = new MB(), wd = sh(wood, 0.62), hd = [58, 42, 30, 255], tape = [203, 191, 152, 255], hole = [30, 20, 14, 255];
+    mb.box(-0.6, -1.1, 0.4, 0.6, 1.1, 3.2, hd, 0);                              // clavijero
+    mb.box(-0.3, -1.5, 1.2, 0.3, 1.5, 1.6, [201, 201, 190, 255], 0);            // clavijas
+    mb.box(-0.5, -0.7, -9.5, 0.5, 0.7, 0.6, wd, 0);                             // mástil
+    mb.ell([0, 0, -11.6], [1.2, 2.6, 2.6], 8, wood, 0);                          // caja: parte de arriba
+    mb.ell([0, 0, -15.2], [1.3, 3.4, 3.3], 8, wood, 0);                          // parte de abajo
+    mb.box(1.05, -0.9, -13.3, 1.35, 0.9, -11.6, hole, 0);                       // boca
+    mb.box(1.1, -1.4, -16.6, 1.45, 1.4, -16.0, wd, 0);                           // puente
+    if (dmg >= 1) mb.box(1.2, 1.2, -15.6, 1.5, 2.6, -14.8, tape, 0);             // cinta de la rajadura
+    if (dmg >= 2) mb.box(1.2, -2.4, -13.0, 1.5, -1.0, -12.3, tape, 0);
+    return mb.done();
+  }
+  function guitarFor(p) {
+    var st = 0; try { st = ACH.armas && ACH.armas.guitarState ? ACH.armas.guitarState() : 0; } catch (e) { st = 0; }
+    if (st >= 3) return null;
+    var wood = [168, 110, 56, 255];
+    try { var I = pixels(spriteOf('alex.nobird.idle.up')); var m = I && modeOf(armRegion(I, 7, 14, 13, 21)); if (m && sat(m) > 0.25) wood = m; } catch (e2) { /* nada */ }
+    return acc('guitar|' + st + '|' + wood.join(','), function () { return guitarMesh(wood, st); });
+  }
+  function armRegion(I, x0, x1, y0, y1) { var L = []; for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) L.push(body(I, x, y)); return L; }
+  // rueda en el plano XZ (eje y), centro (x, y, z), radio r
+  function wheel(mb, x, y, z, r, w, tire, hub, bone, spokes) {
+    var n = 12, i;
+    for (i = 0; i < n; i++) {
+      var a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2, am = (a0 + a1) / 2;
+      var p0 = [x + Math.cos(a0) * r, z + Math.sin(a0) * r], p1 = [x + Math.cos(a1) * r, z + Math.sin(a1) * r];
+      var q0 = [x + Math.cos(a0) * (r - 1), z + Math.sin(a0) * (r - 1)], q1 = [x + Math.cos(a1) * (r - 1), z + Math.sin(a1) * (r - 1)];
+      mb.quad([p0[0], y - w / 2, p0[1]], [p1[0], y - w / 2, p1[1]], [p1[0], y + w / 2, p1[1]], [p0[0], y + w / 2, p0[1]], [Math.cos(am), 0, Math.sin(am)], tire, null, bone);
+      [-1, 1].forEach(function (sd) {
+        var yy = y + sd * w / 2;
+        mb.quad([p0[0], yy, p0[1]], [p1[0], yy, p1[1]], [q1[0], yy, q1[1]], [q0[0], yy, q0[1]], [0, sd, 0], tire, null, bone);
+      });
+    }
+    if (spokes) { mb.box(x - r + 1, y - 0.15, z - 0.2, x + r - 1, y + 0.15, z + 0.2, hub, bone); mb.box(x - 0.2, y - 0.15, z - r + 1, x + 0.2, y + 0.15, z + r - 1, hub, bone); }
+    else mb.cyl(x, y, z - 0.01, z + 0.01, 0.1, 0.1, 4, hub, bone);
+    mb.box(x - 0.8, y - w / 2 - 0.2, z - 0.8, x + 0.8, y + w / 2 + 0.2, z + 0.8, hub, bone);
+  }
+  // bicicleta de costado (largo en X), origen en el suelo bajo el centro
+  function bikeMesh(frame, opt) {
+    opt = opt || {};
+    var mb = new MB(), tire = [34, 34, 38, 255], hub = [176, 180, 186, 255], r = opt.r || 4.6, L = opt.L || 8.4, seat = [40, 34, 32, 255];
+    wheel(mb, -L, 0, r, r, 1.1, tire, hub, 0, true); wheel(mb, L, 0, r, r, 1.1, tire, hub, 0, true);
+    var BB = [-1, 0, r - 0.5], ST = [-2.6, 0, r + 5.6], HT = [L - 2.2, 0, r + 6], HB = [L - 1.6, 0, r + 3];
+    mb.tube([-L, 0, r], BB, 0.45, 4, frame, 0); mb.tube([-L, 0, r], ST, 0.45, 4, frame, 0);
+    mb.tube(BB, ST, 0.55, 4, frame, 0); mb.tube(BB, HB, 0.55, 4, frame, 0); mb.tube(ST, HT, 0.5, 4, frame, 0);
+    mb.tube(HB, [L, 0, r], 0.45, 4, frame, 0); mb.tube(HB, HT, 0.5, 4, frame, 0);
+    mb.tube(HT, [L - 2.6, 0, r + 7.6], 0.4, 4, hub, 0);
+    mb.tube([L - 2.6, -3, r + 7.6], [L - 2.6, 3, r + 7.6], 0.45, 4, tire, 0);          // manubrio
+    mb.box(-4.2, -1.1, r + 5.9, -1.2, 1.1, r + 6.7, seat, 0);                         // asiento
+    mb.box(-1.6, -2.2, r - 0.8, -0.4, 2.2, r - 0.2, [60, 60, 64, 255], 0);              // pedales
+    return mb.done({ seatZ: r + 6.7, barX: L - 2.6, barZ: r + 7.6 });
+  }
+  function motoMesh(col) {
+    var mb = new MB(), tire = [28, 28, 30, 255], dk = [40, 40, 44, 255], chrome = [190, 194, 200, 255], r = 4.6;
+    wheel(mb, -9, 0, r, r, 2.2, tire, chrome, 0); wheel(mb, 9, 0, r, r, 2.2, tire, chrome, 0);
+    mb.box(-6, -2, r + 1, 5, 2, r + 5, col, 0);                                         // tanque y carenado
+    mb.box(-8.5, -2.2, r + 5, -1, 2.2, r + 6.4, dk, 0);                                 // asiento
+    mb.box(-3, -2.4, r - 1.5, 3, 2.4, r + 1.5, dk, 0);                                  // motor
+    mb.box(-11, -3.5, r + 3, -6, 3.5, r + 7, [200, 40, 40, 255], 0);                    // la caja del delivery
+    mb.tube([5, 0, r + 5], [9, 0, r], 0.6, 4, chrome, 0);
+    mb.tube([6.5, -3.2, r + 8], [6.5, 3.2, r + 8], 0.5, 4, dk, 0); mb.tube([5, 0, r + 5], [6.5, 0, r + 8], 0.6, 4, chrome, 0);
+    mb.box(7, -1, r + 5.5, 8.5, 1, r + 7, [250, 240, 180, 255, 0.8], 0);                // faro
+    return mb.done({ seatZ: r + 6.4, barX: 6.5, barZ: r + 8 });
+  }
+  function skateMesh(col) {
+    var mb = new MB(), w = [230, 226, 210, 255], tr = [150, 156, 160, 255];
+    mb.box(-8, -2.5, 2, 8, 2.5, 2.9, col, 0); mb.box(-9, -2.2, 2.4, -8, 2.2, 3.3, col, 0); mb.box(8, -2.2, 2.4, 9, 2.2, 3.3, col, 0);
+    mb.box(-6, -2, 1.4, -4, 2, 2, tr, 0); mb.box(4, -2, 1.4, 6, 2, 2, tr, 0);
+    [-5, 5].forEach(function (x) { [-2.4, 2.4].forEach(function (y) { mb.box(x - 0.9, y - 0.7, 0, x + 0.9, y + 0.7, 1.6, w, 0); }); });
+    return mb.done();
+  }
+  function chairMesh() {   // silla de ruedas: el zombie se sienta en z ≈ 7, mirando a +X
+    var mb = new MB(), m = [150, 156, 166, 255], seat = [52, 60, 92, 255], tire = [30, 30, 34, 255];
+    wheel(mb, -1.5, 4.5, 5.5, 5.5, 1, tire, m, 0, true); wheel(mb, -1.5, -4.5, 5.5, 5.5, 1, tire, m, 0, true);
+    wheel(mb, 5.5, 3.2, 1.4, 1.4, 0.8, tire, m, 0); wheel(mb, 5.5, -3.2, 1.4, 1.4, 0.8, tire, m, 0);
+    mb.box(-3.5, -3.6, 6.2, 3.5, 3.6, 7, seat, 0);                                      // asiento
+    mb.box(-4.2, -3.6, 7, -3.4, 3.6, 13.5, seat, 0);                                    // respaldo
+    [-3.8, 3.8].forEach(function (y) { mb.tube([-4, y, 6.6], [-4, y, 14.5], 0.4, 4, m, 0); mb.tube([-4, y, 6.6], [5.5, y * 0.85, 2], 0.4, 4, m, 0); mb.tube([-4, y, 10], [3, y, 10], 0.35, 4, m, 0); });
+    mb.box(4.5, -3, 1.6, 7, 3, 2.1, m, 0);                                              // apoyapiés
+    return mb.done();
+  }
+  function cartMesh(col) {   // carretilla de obra: tolva, una rueda adelante, mangos hacia atrás (los agarra en x = 0)
+    var mb = new MB(), dk = sh(col, 0.6), w = [70, 52, 36, 255], tire = [30, 30, 34, 255];
+    wheel(mb, 13, 0, 2.6, 2.6, 1.4, tire, [140, 140, 140, 255], 0);
+    mb.box(3, -4, 4, 12, 4, 7.5, col, 0); mb.box(4, -3.2, 3, 11, 3.2, 4, dk, 0);
+    [-2.6, 2.6].forEach(function (y) { mb.tube([0, y * 1.2, 7.2], [13, y * 0.4, 2.6], 0.4, 4, w, 0); mb.tube([5, y, 3], [5, y, 0], 0.35, 4, w, 0); });
+    return mb.done();
+  }
+  function crutchMesh() {   // origen en la axila, cae a −Z
+    var mb = new MB(), m = [160, 160, 150, 255], rub = [40, 40, 40, 255];
+    mb.box(-1.5, -0.4, -0.2, 1.5, 0.4, 0.4, rub, 0); mb.tube([-1.2, 0, 0], [0, 0, -5], 0.3, 4, m, 0); mb.tube([1.2, 0, 0], [0, 0, -5], 0.3, 4, m, 0);
+    mb.tube([0, 0, -5], [0, 0, -15], 0.35, 4, m, 0); mb.box(-0.5, -0.5, -15.6, 0.5, 0.5, -15, rub, 0);
+    return mb.done();
+  }
+  function potMesh(col, bucket) {   // olla / balde, origen en el asa (se lleva con las dos manos)
+    var mb = new MB(), dk = sh(col, 0.55);
+    if (bucket) { mb.cyl(0, 0, -7, 0, 3.2, 3.2, 10, col, 0, dk, 1.25); mb.tube([0, -4, 0], [0, -4, 2], 0.25, 3, dk, 0); mb.tube([0, 4, 0], [0, 4, 2], 0.25, 3, dk, 0); mb.tube([0, -4, 2], [0, 4, 2], 0.25, 3, dk, 0); }
+    else { mb.cyl(0, 0, -5, 0, 4.2, 4.2, 10, col, 0, dk); mb.box(-0.8, -5.6, -1.6, 0.8, 5.6, -0.8, dk, 0); mb.cyl(0, 0, 0, 0.8, 3.6, 3.6, 10, sh(col, 1.15), 0, [230, 220, 200, 255], 0.3); }
+    return mb.done();
+  }
+
+  /* ======================== ANIMALES ========================
+     Perro y gato: cuerpo, cabeza con hocico y orejas, cola y cuatro patas (huesos 0 cuerpo, 1 cabeza, 2 cola, 3–6 patas: DD DI TD TI).
+     Colores del sprite (el más común es el pelaje). Aves: cuerpo, cabeza y dos alas (huesos 0, 1 ala derecha, 2 ala izquierda). */
+  function quadMesh(fur, dark, opt) {
+    var mb = new MB(), L = opt.L, W = opt.W, Hb = opt.Hb, legH = opt.legH, nose = [36, 30, 28, 255], eye = [20, 18, 18, 255];
+    mb.box(-L / 2, -W / 2, 0, L / 2, W / 2, Hb, { t: sh(fur, 1.06), b: dark, s: fur, n: fur, e: fur, w: fur }, 0);   // cuerpo (origen = la cadera a media altura)
+    if (opt.spots) mb.box(-L / 4, -W / 2 - 0.05, Hb * 0.4, L / 6, W / 2 + 0.05, Hb + 0.05, dark, 0);
+    var hW = opt.hW, hH = opt.hH;
+    mb.box(0, -hW / 2, 0, opt.hL, hW / 2, hH, fur, 1);                                                // cabeza
+    mb.box(opt.hL, -hW * 0.3, 0, opt.hL + opt.snout, hW * 0.3, hH * 0.55, sh(fur, 1.08), 1);           // hocico
+    mb.box(opt.hL + opt.snout - 0.6, -0.6, hH * 0.3, opt.hL + opt.snout + 0.1, 0.6, hH * 0.6, nose, 1);
+    [-1, 1].forEach(function (s) {
+      mb.box(opt.hL - 1.6, s * hW * 0.25 - 0.4, hH * 0.55, opt.hL - 0.6 + 0.05, s * hW * 0.25 + 0.4, hH * 0.8, eye, 1);
+      if (opt.cat) mb.tri([0.4, s * hW / 2, hH], [2.2, s * hW / 2, hH], [1.2, s * (hW / 2 - 0.8), hH + 2.2], null, dark, 1);
+      else mb.box(0, s * (hW / 2 - 0.1) - 0.6, hH * 0.2, 1.6, s * (hW / 2 - 0.1) + 0.6, hH + 0.6, dark, 1);
+    });
+    mb.tube([0, 0, 0], [-opt.tail, 0, opt.tail * (opt.cat ? 0.9 : 0.5)], opt.cat ? 0.5 : 0.7, 4, opt.cat ? fur : dark, 2);
+    for (var b = 3; b <= 6; b++) mb.box(-0.75, -0.75, -legH, 0.75, 0.75, 0, b === 3 || b === 4 ? fur : sh(fur, 0.9), b);
+    return mb.done();
+  }
+  function birdMesh(bodyC, headC, wingC, beak, eye, opt) {
+    opt = opt || {};
+    var mb = new MB(), k = opt.k || 1;
+    mb.ell([0, 0, 3.2 * k], [3.4 * k, 2 * k, 2.2 * k], 8, bodyC, 0);
+    mb.ell([2.8 * k, 0, 5.6 * k], [1.5 * k, 1.3 * k, 1.4 * k], 6, headC, 0);
+    mb.box(4.1 * k, -0.4 * k, 5.1 * k, 5.3 * k, 0.4 * k, 5.7 * k, beak, 0);
+    mb.box(3.5 * k, -1.25 * k, 5.8 * k, 3.9 * k, 1.25 * k, 6.2 * k, eye, 0);
+    mb.quad([-2.6 * k, -1 * k, 3.6 * k], [-2.6 * k, 1 * k, 3.6 * k], [-5.6 * k, 1.6 * k, 3.2 * k], [-5.6 * k, -1.6 * k, 3.2 * k], [0, 0, 1], wingC, null, 0);   // cola
+    mb.tube([0.4 * k, 0.8 * k, 1.2 * k], [0.6 * k, 0.8 * k, 0], 0.25 * k, 3, beak, 0); mb.tube([0.4 * k, -0.8 * k, 1.2 * k], [0.6 * k, -0.8 * k, 0], 0.25 * k, 3, beak, 0);
+    [[1, 1], [2, -1]].forEach(function (q) {   // alas: pivote en el hombro (0, ±1.6, 4), se extienden a lo ancho
+      var s = q[1], b = q[0], span = (opt.span || 6) * k;
+      mb.box(-2.4 * k, 0, -0.3 * k, 1.6 * k, s * span, 0.3 * k, wingC, b);
+      mb.box(-3.2 * k, s * span * 0.45, -0.25 * k, -1.2 * k, s * span * 1.05, 0.25 * k, sh(wingC, 0.75), b);
+    });
+    return mb.done();
+  }
+
+  /* ======================== de qué sprite sale cada uno ======================== */
+  var warned = {};
+  function warn(k, e) { if (!warned[k]) { warned[k] = 1; console.warn('[ACHORADO] modelos3d.' + k, e); } STATS.fails++; }
+  function dig(path) { var o = ACH.sprites, ps = path.split('.'); for (var i = 0; i < ps.length && o != null; i++) o = o[ps[i]]; return o; }
+  function first(o) { if (Array.isArray(o)) o = o[0]; return o && o.width ? o : null; }
+  function spriteOf(path) { return first(dig(path)); }
+  var CH = {};   // caché de muñecos por clave
+  function cacheBy(key, fn) {
+    var e = CH[key];
+    if (e && e.ver === VER) return e.m;
+    var m = null; try { m = fn(); } catch (err) { warn('build', err); m = null; }
+    CH[key] = { m: m, ver: VER }; if (m) STATS.chars++;
+    return m;
+  }
+  function alexModel(p) {
+    return cacheBy('alex', function () {
+      var F = pixels(spriteOf('alex.nobird.idle.down')), B = pixels(spriteOf('alex.nobird.idle.up')), S = pixels(spriteOf('alex.nobird.idle.right'));
+      if (!F || !frontOk(F)) return null;
+      return buildFront(F, B, S);
+    });
+  }
+  var HUMAN_SKIN = /^(gb_|trabajador|vendedor|senor|vecin)/;
+  function zombieModel(z) {
+    var skin = z.skin, set = skin && ACH.sprites && ACH.sprites.zvar && ACH.sprites.zvar[skin];
+    if (set) {
+      var base = skin;
+      // sobre ruedas o arrastrándose el cuadro trae el vehículo o el cuerpo echado: el cuerpo sale del mismo atuendo caminando
+      var m = /^(cojo|muletas|silla|gusano|cuatro|skate|bici|carretilla|cantor|moto)_(.*)$/.exec(skin);
+      if (m && ACH.sprites.zvar['camina_' + m[2]]) base = 'camina_' + m[2];
+      return cacheBy('zv|' + base, function () {
+        var c = first(ACH.sprites.zvar[base].move) || first(set.move); var I = pixels(c); if (!I) return null;
+        if (frontOk(I)) return buildFront(I, null, null);
+        var sen = /^senora|^presidenta/.test(base);
+        return buildProfile(I, { skirt: sen, headK: sen ? 0.32 : 0.34, hipK: sen ? 0.34 : 0.4, torsoW: sen ? 9 : 8, human: HUMAN_SKIN.test(base) });
+      });
+    }
+    var t = z.sling && dig('zombie.escolarSling.walk') ? 'escolarSling' : z.type;
+    return cacheBy('z|' + t, function () {
+      var I = pixels(spriteOf('zombie.' + t + '.walk')); if (!I) return null;
+      return frontOk(I) ? buildFront(I, null, null) : buildProfile(I, {});
+    });
+  }
+  function dogModel(d) {
+    return cacheBy('dog', function () {
+      var I = pixels(first(dig('npc.perro.idle')) || first(dig('npc.perro.walk.right')));
+      var fur = (I && modeOf(armRegion(I, 0, I.w - 1, 0, I.h - 1))) || [201, 167, 122, 255];
+      return { mesh: quadMesh(fur, sh(fur, 0.62), { L: 11, W: 5, Hb: 5, legH: 5, hW: 4.4, hH: 4.4, hL: 3.4, snout: 2.4, tail: 4 }), quad: { hipZ: 5.5, L: 11, W: 5, Hb: 5 } };
+    });
+  }
+  function catModel(c) {
+    var key = 'cat|' + (c.coat || c.fur || c.col || c.v || 0);
+    return cacheBy(key, function () {
+      var fur = [120, 110, 100, 255];
+      try {
+        var cv = document.createElement('canvas'); cv.width = 48; cv.height = 40; var g = cv.getContext('2d');
+        var st = c.state; c.state = 'sit'; ACH.inter.drawCat(g, c, Math.round(c.x) - 24, Math.round(c.y - (c.z || 0)) - 30); c.state = st;
+        var I = pixels(cv); delete cv.__m3px; var m = I && modeOf(armRegion(I, 0, 47, 0, 39)); if (m) fur = m;
+      } catch (e) { /* nada */ }
+      return { mesh: quadMesh(fur, sh(fur, 0.6), { L: 7.5, W: 3.4, Hb: 3.4, legH: 3.4, hW: 3.6, hH: 3.2, hL: 2.8, snout: 0.8, tail: 4.5, cat: true }), quad: { hipZ: 3.7, L: 7.5, W: 3.4, Hb: 3.4 } };
+    });
+  }
+  function birdModel(kind) {
+    return cacheBy('bird|' + kind, function () {
+      if (kind === 'titina') {
+        var I = pixels(first(dig('titina.fly'))), grey = (I && modeOf(armRegion(I, 0, I.w - 1, 0, I.h - 1))) || [142, 147, 155, 255];
+        return { mesh: birdMesh(grey, sh(grey, 0.92), sh(grey, 0.72), [59, 52, 54, 255], [224, 122, 42, 255], { k: 0.75, span: 5.5 }) };
+      }
+      return { mesh: birdMesh([34, 32, 36, 255], [120, 100, 98, 255], [28, 26, 30, 255], [200, 190, 170, 255], [200, 60, 40, 255], { k: 1.05, span: 8 }) };
+    });
+  }
+
+  /* ======================== POSES ======================== */
+  var ST = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function stOf(e) { var s = ST ? ST.get(e) : e.__m3st; if (!s) { s = { ang: null, lx: e.x, ly: e.y, spd: 0, ph: 0, t: 0 }; if (ST) ST.set(e, s); else e.__m3st = s; } return s; }
+  function angLerp(a, b, k) { var d = Math.atan2(Math.sin(b - a), Math.cos(b - a)); return a + d * k; }
+  function track(e, s, dt, want) {
+    var dx = e.x - s.lx, dy = e.y - s.ly, d = Math.hypot(dx, dy);
+    if (dt > 0) { var v = d / dt; if (d > 40) v = 0; s.spd += (v - s.spd) * Math.min(1, dt * 10); }
+    s.lx = e.x; s.ly = e.y; s.t += dt;
+    if (want === null || want === undefined) want = d > 0.05 && d < 40 ? Math.atan2(dy, dx) : s.ang;
+    if (s.ang === null) s.ang = want || 0;
+    else if (want !== null && want !== undefined) s.ang = angLerp(s.ang, want, Math.min(1, dt * 12 + (dt <= 0 ? 1 : 0)));
+  }
+  function Q() { return { bob: 0, lean: 0, twist: 0, roll: 0, hp: 0, hy: 0, hr: 0, aR: [0, 0.06], aL: [0, 0.06], lR: 0, lL: 0, root: null, hip: null }; }
+  // matrices de los 7 huesos de un muñeco (E = la entidad en el mundo)
+  function humanMats(rig, E, q, out) {
+    var hz = (q.hip === null || q.hip === undefined ? rig.hipZ : q.hip) + q.bob;
+    var M0 = q.root ? mMul(E, q.root) : E;
+    var Mp = mMul(M0, mT(0, 0, hz));
+    var Mt = chain(Mp, mRz(q.twist), mRy(q.lean), mRx(q.roll));
+    var Mh = chain(Mt, mT(0, 0, rig.torsoH), mRy(q.hp), mRz(q.hy), mRx(q.hr));
+    var Ma = chain(Mt, mT(0, rig.shY, rig.torsoH - 0.2), mRy(-q.aR[0]), mRx(q.aR[1]));
+    var Mb = chain(Mt, mT(0, -rig.shY, rig.torsoH - 0.2), mRy(-q.aL[0]), mRx(-q.aL[1]));
+    var Ml = chain(Mp, mT(0, rig.legY, 0), mRy(-q.lR));
+    var Mm = chain(Mp, mT(0, -rig.legY, 0), mRy(-q.lL));
+    [Mp, Mt, Mh, Ma, Mb, Ml, Mm].forEach(function (m, i) { out.set(m, i * 16); });
+    return { Mp: Mp, Mt: Mt, Mh: Mh, Ma: Ma, Mb: Mb, hand: function (side) { return mMul(side < 0 ? Mb : Ma, mT(0, 0, -rig.armL + 0.6)); } };
+  }
+  function ent(x, y, z, ang, s) { var E = mMul(mT(x, y, z), mRz(ang)); return s && s !== 1 ? mMul(E, mS(s, s, s)) : E; }
+  function walkQ(q, ph, A, run) {
+    var s = Math.sin(ph);
+    q.lR = s * A[0]; q.lL = -s * A[0]; q.aR[0] = -s * A[1]; q.aL[0] = s * A[1];
+    q.bob = (1 - Math.cos(ph * 2)) * 0.5 * (run ? P.bob * 1.5 : P.bob);
+    q.twist = s * (run ? 0.12 : 0.06); q.lean = run ? P.runLean : 0.03;
+    q.hy = -q.twist * 0.6;
+  }
+
+  // ---- Alexander ----
+  function alexPose(p, G, dt, zg, faceAng) {
+    var mdl = alexModel(p); if (!mdl) return null;
+    var s = stOf(p), rig = mdl.rig, q = Q(), now = (G && G.clock) || 0, CFG = ACH.ent && ACH.ent.CFG || {};
+    track(p, s, dt, faceAng);
+    var ps = null; try { ps = ACH.armas && ACH.armas.pose ? ACH.armas.pose(p) : null; } catch (e) { ps = null; }
+    var w = p.atkW || {}, dur = w.dur || CFG.atkDur || 0.27, t = p.atkT >= 0 ? clamp(p.atkT / dur, 0, 1) : -1;
+    var held = null, guitar = 'back', run = p.moving && p.running;
+    if (p.moving) walkQ(q, p.animT / 4 * Math.PI * 2, run ? [P.runLeg, P.runArm] : [P.walkLeg, P.walkArm], run);
+    else { q.bob = Math.sin(now * 2.2) * 0.18; q.aR[0] = Math.sin(now * 1.3) * 0.04; q.aL[0] = -q.aR[0]; }
+    var hd = p.held && ACH.armas && ACH.armas.defs ? ACH.armas.defs[p.held.id] : null;
+    if (hd) held = { spr: hd.spr || p.held.id, carry: hd.mode === 'carry', push: hd.mode === 'push' };
+    if (ps === 'kick') { var kt = clamp(1 - (p.kickT || 0) / 0.24, 0, 1); q.lR = Math.sin(kt * Math.PI) * 1.4; q.lean = -0.2; q.aL[0] = 0.5; q.aR[0] = -0.4; }
+    else if (ps === 'carry' || ps === 'carryThrow') { q.aR = [2.9, 0.15]; q.aL = [2.9, 0.15]; if (p.carryCharging) { q.lean = -0.25; } }
+    else if (ps === 'throwMolotov' || ps === 'sling' || (p.atkT < 0 && ACH.inter && ACH.G && ACH.inter.slingPose && ACH.inter.slingPose(ACH.G))) {
+      var sp = ps === 'throwMolotov' ? (ACH.inter.molotovPose ? ACH.inter.molotovPose(ACH.G) : 0) : (ACH.inter.slingPose(ACH.G) === 'charge' ? 0 : 2);
+      if (sp < 2) { q.aR = [2.8 + Math.sin(now * 18) * 0.3, 0.3 + Math.cos(now * 18) * 0.3]; q.twist = 0.35; }
+      else { q.aR = [1.4, -0.1]; q.twist = -0.3; q.lean = 0.15; }
+      q.aL[0] = 0.6;
+    } else if (ps === 'escobaSpin') {
+      var spin = p.fanT >= 0 ? now * 14 : (t >= 0 ? t * Math.PI * 2 : 0);
+      q.twist = spin; q.aR = [1.5, 0.3]; q.aL = [1.5, 0.3];
+    } else if (t >= 0 && (ps === 'punch')) {
+      var pk = Math.sin(t * Math.PI); q.aR = [1.6 * pk, -0.15 * pk]; q.twist = -0.35 * pk; q.lean = 0.12 * pk; q.aL[0] = 0.5;
+    } else if (t >= 0) {
+      // el guitarrazo (o el arma en la mano): arriba y atrás → barre hacia adelante y cruzado → vuelve
+      var a, tw, sp2;
+      if (t < 0.28) { var u = t / 0.28; a = 0.3 + (2.75 - 0.3) * u; tw = 0.45 * u; sp2 = 0.25 * u; }
+      else if (t < 0.6) { var u2 = (t - 0.28) / 0.32, e2 = 1 - Math.pow(1 - u2, 2); a = 2.75 + (1.05 - 2.75) * e2; tw = 0.45 - 1.05 * e2; sp2 = 0.25 - 0.6 * e2; }
+      else { var u3 = (t - 0.6) / 0.4; a = 1.05 - 0.75 * u3; tw = -0.6 * (1 - u3); sp2 = -0.35 * (1 - u3); }
+      q.aR = [a, sp2]; q.twist = tw; q.lean = 0.08 + 0.1 * Math.sin(t * Math.PI); q.aL = [0.5 - 0.3 * t, 0.25];
+      if (!held) guitar = 'hand';
+    }
+    if (held && !held.carry && t < 0 && ps !== 'escobaSpin') { q.aR = [held.push ? 1.2 : 0.55, 0.05]; if (held.push) q.aL = [1.2, 0.05]; }
+    if (ps === 'sick') { q.lean = 0.32 + Math.sin(now * 6) * 0.04; q.hp = 0.25; q.aR = [0.5, 0.1]; q.aL = [0.5, 0.1]; }
+    // salto: p.z arriba, las piernas recogidas
+    var lift = 0;
+    if (p.jumpT >= 0 || p.z > 0) { lift = p.z || 0; q.lR = 0.9; q.lL = 0.5; q.aR[0] = Math.max(q.aR[0], 1.2); q.aL[0] = Math.max(q.aL[0], 1.2); q.bob = 0; }
+    // caído
+    var dead = p.hp <= 0;
+    if (dead) { var ft = clamp((G && G.deadT || 0) / 0.35, 0, 1); q.root = mMul(mT(0, 0, ft * 2.6), mRx(ft * Math.PI / 2)); q.aR = [0.3, 0.9 * ft]; q.aL = [0.3, 0.9 * ft]; }
+    var out = new Float32Array(16 * 7), E = ent(p.x, p.y, zg + lift, s.ang), H = humanMats(rig, E, q, out), atts = [];
+    if (guitar === 'hand' && !held) { var gm = guitarFor(p); if (gm) atts.push({ mesh: gm, m: mMul(H.hand(1), mRy(-0.25)) }); }
+    else { var gb = guitarFor(p); if (gb) atts.push({ mesh: gb, m: chain(H.Mt, mT(-4.3, 2.2, rig.torsoH + 2.5), mRx(-0.42), mRz(Math.PI)) }); }
+    if (held) {
+      var hm = heldMesh(held.spr);
+      if (hm && !held.push) {   // la bici / moto empujada la dibuja su objeto suelto (loose), no la mano
+        if (held.carry) atts.push({ mesh: hm, m: chain(H.Mt, mT(0, 0, rig.torsoH + rig.headH + 1.5)) });
+        else atts.push({ mesh: hm, m: chain(H.hand(1), mRx(-Math.PI / 2), mT(0, 0, 0)) });
+      }
+    }
+    if (p.bird) { var tb = birdModel('titina'); if (tb) atts.push({ mesh: tb.mesh, mats: birdMats(chain(H.Mt, mT(0.5, rig.shY - 0.6, rig.torsoH + 0.2)), 0.75, Math.sin(now * 3) > 0.97 ? 0.6 : 0, true), nb: 3 }); }
+    var a = 1, tint = null;
+    if (p.hurtT > 0 && Math.floor(p.hurtT * 20) % 2 === 0) a = 0.45;
+    var inv = p.invisT > 0 && p.hp > 0;
+    if (inv) { a = 0.28 + 0.08 * Math.sin(now * 9); tint = [0.75, 0.92, 1.0, 0.5]; }
+    if (p.sickT > 0) tint = [0.55, 0.85, 0.35, 0.35];
+    return { mesh: mdl.mesh, mats: out, nb: 7, atts: atts, alpha: a, tint: tint, flash: 0, ang: s.ang, shadow: !inv && !dead, h: rig.H };
+  }
+  // lo que Alexander lleva en la mano: su sprite de prop inflado (skate, escoba, tele…)
+  function heldMesh(k) {
+    var c = null; try { c = ACH.render && ACH.render.fp ? ACH.render.fp.propSprite(k) : null; } catch (e) { c = null; }
+    if (!c || !c.width) return null;
+    return acc('held|' + k, function () { return inflate(c, { maxT: 2.5 }); });
+  }
+  // huesos de un ave: cuerpo + dos alas (plegadas a lo largo del lomo o abiertas aleteando)
+  function birdMats(E, k, flap, folded) {
+    var o = new Float32Array(48), sy = 1.6 * k, sz = 4 * k;
+    o.set(E, 0);
+    if (folded) {
+      o.set(chain(E, mT(0, sy * 0.7, sz), mRz(Math.PI / 2 - 0.12), mRx(-0.25 - flap)), 16);
+      o.set(chain(E, mT(0, -sy * 0.7, sz), mRz(-(Math.PI / 2 - 0.12)), mRx(0.25 + flap)), 32);
+    } else {
+      o.set(chain(E, mT(0, sy, sz), mRx(flap)), 16);
+      o.set(chain(E, mT(0, -sy, sz), mRx(-flap)), 32);
+    }
+    return o;
+  }
+
+  // ---- zombies (y jefes, señoras, trabajadores: todo lo que está en G.zombies) ----
+  var ZFPS = { cojo: 11, muletas: 6, gusano: 4, cuatro: 12, carretilla: 6, cantor: 7 };
+  function zombiePose(z, G, dt, zg) {
+    if (z.soc) return null;   // músicos y bailarines: su cuadro 2D inflado (traen instrumentos y bailes propios)
+    var mdl = zombieModel(z); if (!mdl) return null;
+    var s = stOf(z), rig = mdl.rig, q = Q(), now = (G && G.clock) || 0, p = G && G.player, loco = z.loco || 'camina';
+    var dead = z.state === 'muerto', want = null;
+    if (!dead && !z.moving && p && (z.state === 'perseguir' || z.state === 'atacar' || z.state === 'golpeado' || z.pokeT > 0 || z.leap === 1 || z.windT > 0)) want = Math.atan2(p.y - z.y, p.x - z.x);
+    if (typeof z.hd === 'number' && /^(bici|moto|skate|silla)$/.test(loco)) want = z.hd;
+    if (s.ang === null) s.ang = z.flip ? Math.PI : 0;
+    if (dead) want = s.ang;
+    track(z, s, dt, want);
+    var ZT = ACH.ent && ACH.ent.ZT && ACH.ent.ZT[z.type], fps = (ZFPS[loco] || (ZT && ZT.anim) || 6);
+    var ph = z.animT * fps / 4 * Math.PI * 2, mv = z.moving && !dead;
+    var atts = [], scale = 1, hip = null, seed = (z.id || 0) * 0.37 + (z.x0 || z.homeY || 0) * 0.01;
+    // la base: caminar arrastrando los pies, brazos hacia adelante
+    if (mv) walkQ(q, ph, [0.45, 0.12], false);
+    q.aR[0] += P.zReach + Math.sin(ph + 1) * 0.12; q.aL[0] += P.zReach + Math.sin(ph) * 0.12;
+    q.lean += 0.1; q.hr = Math.sin(now * 1.3 + seed) * 0.16; q.roll = Math.sin(ph * 0.5) * 0.06; q.hp = 0.12;
+    if (!mv) { q.bob = Math.sin(now * 2 + seed) * 0.2; q.aR[0] += Math.sin(now * 1.7 + seed) * 0.08; }
+    var type = z.type;
+    if (type === 'ciego') { q.aR = [0.5, 1.1 + Math.sin(ph) * 0.15]; q.aL = [0.5, 1.1 - Math.sin(ph) * 0.15]; }
+    else if (type === 'cobrador') { q.aR = [2.9 + Math.sin(now * 5) * 0.1, 0.1]; }
+    else if (/^senora|presidenta/.test(type)) {
+      q.aR = [0.85, -0.25]; q.aL = [0.85, -0.25];
+      var zp = z.zpose, zf = z.zposeF | 0;
+      if (zp === 'windup') { q.aR = [2.8, 0.1]; q.aL = [2.8, 0.1]; q.lean = -0.15; }
+      else if (zp === 'attack') { q.aR = [1.2 + zf * 0.2, 0]; q.aL = [1.2 + zf * 0.2, 0]; q.lean = 0.3; }
+      var pot = potFor(type);
+      if (pot) atts.push({ kind: 'pot', mesh: pot });
+    }
+    if (z.sling) { q.aR = [2.8 + Math.sin(now * 16) * 0.3, 0.3 + Math.cos(now * 16) * 0.3]; }
+    if (z.state === 'atacar' || z.lungeT > 0) { var at = Math.sin(now * 14); q.aR[0] = 1.7 + at * 0.35; q.aL[0] = 1.7 - at * 0.35; q.lean = 0.25; }
+    // formas de moverse
+    switch (loco) {
+      case 'cojo':
+        q.lL = 0.15; q.lR = mv ? Math.sin(ph) * 0.5 : 0; q.bob = z.hop ? Math.abs(Math.sin(ph)) * 2.5 : 0; q.roll = 0.18; break;
+      case 'muletas':
+        q.aR = [0.35 + (mv ? Math.sin(ph) * 0.25 : 0), 0.35]; q.aL = [0.35 + (mv ? Math.sin(ph) * 0.25 : 0), 0.35];
+        q.lR = mv ? Math.sin(ph) * 0.5 : 0.1; q.lL = 0.6;
+        if (z.pokeT > 0) q.aR = [1.6, 0.1];
+        atts.push({ kind: 'crutch', side: 1 }, { kind: 'crutch', side: -1 }); break;
+      case 'silla':
+        hip = 7.2; q.lR = 1.45; q.lL = 1.45; q.lean = 0.05; q.aR = [0.35 + Math.sin(ph * 2) * 0.35, 0.45]; q.aL = [0.35 + Math.sin(ph * 2 + 1) * 0.35, 0.45];
+        atts.push({ kind: 'chair' }); break;
+      case 'gusano':
+        q.root = chain(mT(-rig.H * 0.45, 0, 2.6), mRy(Math.PI / 2 - 0.1));
+        q.aR = [Math.PI - 0.5 + Math.sin(ph) * 0.45, 0.25]; q.aL = [Math.PI - 0.5 - Math.sin(ph) * 0.45, 0.25];
+        q.lR = Math.sin(ph) * 0.2; q.lL = -Math.sin(ph) * 0.2; q.hp = -0.9; q.bob = 0; break;
+      case 'cuatro':
+        var ln = z.leap === 1 ? 1.45 : 1.25; q.lean = ln; hip = rig.hipZ * 0.85;
+        q.aR = [ln + (mv ? Math.sin(ph) * 0.5 : 0), 0.15]; q.aL = [ln - (mv ? Math.sin(ph) * 0.5 : 0), 0.15];
+        q.lR = mv ? -Math.sin(ph) * 0.5 : 0.2; q.lL = mv ? Math.sin(ph) * 0.5 : 0.2; q.hp = -1.1; break;
+      case 'skate':
+        q.lR = 0.3; q.lL = -0.3; q.aR = [0.4, 0.7 + Math.sin(now * 2) * 0.1]; q.aL = [0.4, 0.7]; q.lean = 0.12; q.roll = Math.sin(now * 1.6) * 0.06; q.bob = 0;
+        atts.push({ kind: 'skate' }); break;
+      case 'bici': case 'moto':
+        var vh = loco === 'bici' ? bikeFor(z) : motoFor(z), pd = z.animT * 9;
+        hip = vh ? vh.seatZ + 0.3 : 10; q.lean = 0.45; q.aR = [1.35, -0.12]; q.aL = [1.35, -0.12]; q.hp = -0.35;
+        if (loco === 'bici') { q.lR = 0.9 + Math.sin(pd) * 0.5; q.lL = 0.9 - Math.sin(pd) * 0.5; } else { q.lR = 1.1; q.lL = 1.1; }
+        q.bob = 0; atts.push({ kind: loco, mesh: vh }); break;
+      case 'carretilla':
+        q.aR = [1.05, -0.1]; q.aL = [1.05, -0.1]; q.lean = 0.28; atts.push({ kind: 'cart' }); break;
+      case 'cantor':
+        q.aR = [1.9 + Math.sin(now * 3) * 0.2, 0.6]; q.aL = [1.9 - Math.sin(now * 3) * 0.2, 0.6]; q.hp = -0.35; break;
+    }
+    // golpeado: echado para atrás, brazos sueltos
+    var flash = 0;
+    if (z.state === 'golpeado' || z.clangT > 0) { q.lean = -0.35; q.aR[0] *= 0.4; q.aL[0] *= 0.4; q.hp = -0.4; flash = z.state === 'golpeado' ? 0.85 : 0.4; }
+    if (z.squash > 0) scale = 1;
+    var alpha = 1;
+    if (dead) {
+      if (z.deadT < ((ACH.ent && ACH.ent.CFG.fx.killFlashT) || 0.05)) flash = 1;
+      var ft = clamp(z.deadT / 0.4, 0, 1), fe = 1 - Math.pow(1 - ft, 3);
+      q.root = mMul(mT(-fe * 1.5, 0, fe * 2.4), mRy(-fe * Math.PI / 2)); q.aR = [0.4 + fe * 2.2, 0.5]; q.aL = [0.4 + fe * 2.0, 0.6]; q.lR = 0.2; q.lL = -0.1; q.hr = 0.5 * fe; q.lean = 0; q.bob = 0;
+      atts = atts.filter(function (a) { return a.kind === 'chair' || a.kind === 'bici' || a.kind === 'moto' || a.kind === 'skate' || a.kind === 'cart'; });
+      if (z.deadT > 9) alpha = Math.max(0, 10 - z.deadT);
+      hip = null;
+    }
+    q.hip = hip;
+    var out = new Float32Array(16 * 7), E = ent(z.x, z.y, zg, s.ang, scale), H = humanMats(rig, E, q, out);
+    var fa = [];
+    atts.forEach(function (a) {
+      switch (a.kind) {
+        case 'pot': fa.push({ mesh: a.mesh, m: chain(H.Mt, mT(4.5, 0, rig.torsoH * 0.15)) }); break;
+        case 'crutch': { var cm = acc('crutch', crutchMesh); if (cm) fa.push({ mesh: cm, m: chain(H.Mt, mT(0.5, a.side * (rig.shY + 1), rig.torsoH - 1.2), mRy(-(a.side > 0 ? q.aR[0] : q.aL[0]) * 0.6 - 0.1)) }); break; }
+        case 'chair': { var ch = acc('chair', chairMesh); if (ch) fa.push({ mesh: ch, m: mMul(E, dead ? mT(-6, 0, 0) : mT(1.5, 0, 0)) }); break; }
+        case 'skate': { var sk = skateFor(z); if (sk) fa.push({ mesh: sk, m: mMul(E, mRz(0)) }); break; }
+        case 'bici': case 'moto': if (a.mesh) fa.push({ mesh: a.mesh, m: dead ? chain(E, mT(-8, 6, 1.4), mRx(Math.PI / 2)) : mMul(E, mT(-1.5, 0, 0)) }); break;
+        case 'cart': { var cr = acc('cart', function () { return cartMesh([120, 124, 128, 255]); }); if (cr) fa.push({ mesh: cr, m: mMul(E, mT(rig.armL + 2, 0, 0)) }); break; }
+      }
+    });
+    return { mesh: mdl.mesh, mats: out, nb: 7, atts: fa, alpha: alpha, flash: flash, tint: null, ang: s.ang, shadow: !dead || z.deadT < 0.4, h: rig.H, dead: dead };
+  }
+  function potFor(type) { return /Balde/.test(type) ? acc('balde', function () { return potMesh([70, 120, 190, 255], true); }) : acc('olla', function () { return potMesh([120, 122, 128, 255], false); }); }
+  function bikeFor(z) { var c = [[200, 40, 40, 255], [40, 110, 200, 255], [40, 160, 80, 255], [220, 180, 40, 255]][Math.abs(Math.floor((z.homeY || z.y || 0) / 7)) % 4]; return acc('bike|' + c.join(), function () { return bikeMesh(c); }); }
+  function motoFor() { return acc('moto', function () { return motoMesh([200, 40, 40, 255]); }); }
+  function skateFor(z) { return acc('skate', function () { return skateMesh([180, 70, 50, 255]); }); }
+
+  // ---- perros y gatos ----
+  function quadPose(mdl, e, G, dt, zg, run, sit, bark) {
+    var s = stOf(e), Qd = mdl.quad, now = (G && G.clock) || 0, want = null;
+    if (typeof e.face === 'number' && !(s.spd > 4)) want = e.face < 0 ? Math.PI : 0;
+    track(e, s, dt, s.spd > 4 ? undefined : want);
+    var mv = s.spd > 4, ph = s.t * (run ? 16 : 9), sw = mv ? (run ? 0.8 : 0.5) : 0, E = ent(e.x, e.y, zg + (e.z || 0), s.ang);
+    var L = Qd.L, W = Qd.W, hz = Qd.hipZ + (mv ? Math.abs(Math.sin(ph)) * 0.6 : 0), o = new Float32Array(16 * 7);
+    var Mb = chain(E, mT(0, 0, hz), sit ? mRy(-0.6) : mI());
+    o.set(Mb, 0);
+    o.set(chain(Mb, mT(L / 2 - 0.5, 0, Qd.Hb - 1), mRy(bark ? -0.25 + Math.sin(now * 20) * 0.15 : (sit ? 0.5 : 0)), mRz(mv ? 0 : Math.sin(now * 0.7) * 0.3)), 16);
+    o.set(chain(Mb, mT(-L / 2, 0, Qd.Hb - 1), mRz(Math.sin(now * (mv ? 14 : 6)) * 0.5)), 32);
+    var legs = [[L / 2 - 1, W / 2 - 0.8, sw], [L / 2 - 1, -W / 2 + 0.8, -sw], [-L / 2 + 1, W / 2 - 0.8, -sw], [-L / 2 + 1, -W / 2 + 0.8, sw]];
+    legs.forEach(function (lg, i) {
+      var a = Math.sin(ph) * lg[2];
+      if (sit && i >= 2) a = 1.2;
+      o.set(chain(Mb, mT(lg[0], lg[1], 0.5), mRy(-a)), 48 + i * 16);
+    });
+    return { mesh: mdl.mesh, mats: o, nb: 7, atts: [], alpha: 1, flash: 0, tint: null, ang: s.ang, shadow: true, h: 10 };
+  }
+  function dogPose(d, G, dt, zg) { var m = dogModel(d); return m && quadPose(m, d, G, dt, zg, d.state === 'flee' || d.state === 'chase', !d.moving && d.state !== 'bark', d.state === 'bark'); }
+  function catPose(c, G, dt, zg) { var m = catModel(c); return m && quadPose(m, c, G, dt, zg, c.state === 'run', c.state === 'sit' || c.state === 'sleep' || c.state === 'lick' || c.state === 'hide', false); }
+  // ---- aves (gallinazos posados o en vuelo, Titina volando) ----
+  function birdPose(b, G, dt, zg, kind) {
+    var m = birdModel(kind); if (!m) return null;
+    var s = stOf(b), now = (G && G.clock) || 0, perch = b.state === 'perch' || b.state === 'hombro';
+    track(b, s, dt, perch ? (b.flip ? Math.PI : (s.ang === null ? Math.PI : s.ang)) : (typeof b.ang === 'number' ? b.ang : undefined));
+    var flap = perch ? 0 : Math.sin(now * (kind === 'titina' ? 22 : 9) + (b.x || 0)) * 0.9;
+    var k = kind === 'titina' ? 0.75 : 1.05, E = ent(b.x, b.y, zg + (b.z || 0), s.ang);
+    if (!perch) E = mMul(E, mRy(0.15));
+    return { mesh: m.mesh, mats: birdMats(E, k, flap, perch), nb: 3, atts: [], alpha: 1, flash: 0, tint: null, ang: s.ang, shadow: true, h: 6 };
+  }
+
+  /* ======================== PROPS ========================
+     prop(pr, s, solid) → { mesh, m (matriz local: se compone con la posición del prop en el suelo) } o null (sigue como estaba: la
+     ficha de vehículo de iso3d.js o la tarjeta). Lo que se veía «hundido» (bicis, carretillas, carritos extruidos como bloques
+     oscuros, o tarjetas con las ruedas bajo el ancla) se arma aquí con su forma de verdad, apoyado en el suelo. */
+  var PCH = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function satColor(I, def, minS) {   // el color vivo más común del sprite (el cuadro de la bici, el naranja del cono)
+    var L = [], x, y;
+    for (y = 0; y < I.h; y++) for (x = 0; x < I.w; x++) { var c = body(I, x, y); if (c && sat(c) > (minS || 0.4) && lum(c[0], c[1], c[2]) > 45) L.push(c); }
+    return modeOf(L) || def;
+  }
+  function rowColors(I, r0, r1) { var L = []; for (var y = r0; y <= r1; y++) for (var x = 0; x < I.w; x++) { var c = body(I, x, y); if (c && sat(c) > 0.3) L.push(c); } return L; }
+  function coneMesh(I) {
+    var mb = new MB(), or = satColor(I, [236, 112, 32, 255]), wh = [236, 232, 226, 255], base = [44, 40, 40, 255];
+    var h = Math.max(8, Math.round((I.h - 2) * 0.85)), r = Math.max(2.2, I.w * 0.26), bw = r * 1.45;
+    mb.box(-bw, -bw, 0, bw, bw, 1, base, 0);
+    function rz(z) { return r * (1 - 0.86 * z / h); }
+    var cuts = [1, h * 0.38, h * 0.58, h * 0.62, h * 0.74, h];
+    for (var i = 0; i + 1 < cuts.length; i++) mb.cyl(0, 0, cuts[i], cuts[i + 1], rz(cuts[i]), rz(cuts[i]), 10, i === 1 || i === 3 ? wh : or, 0, or, rz(cuts[i + 1]) / rz(cuts[i]));
+    return mb.done();
+  }
+  function shopCartMesh() {   // carrito de supermercado: canasta de alambre, cuatro rueditas, manubrio rojo (a −X)
+    var mb = new MB(), m = [178, 184, 192, 255], dk = [96, 100, 108, 255], red = [196, 44, 44, 255], tire = [34, 34, 38, 255];
+    var x0 = -6.5, x1 = 6.5, y0 = -4.5, y1 = 4.5, z0 = 5, z1 = 12;
+    mb.box(x0, y0, z0, x1, y1, z0 + 0.5, dk, 0);                                         // fondo
+    [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]].forEach(function (e) { mb.tube([e[0], e[1], z1], [e[2], e[3], z1], 0.35, 4, m, 0); mb.tube([e[0], e[1], z0 + 0.5], [e[2], e[3], z0 + 0.5], 0.3, 4, m, 0); });
+    for (var x = x0 + 2; x < x1; x += 2) { mb.tube([x, y0, z0], [x, y0, z1], 0.2, 3, m, 0); mb.tube([x, y1, z0], [x, y1, z1], 0.2, 3, m, 0); }
+    for (var y = y0 + 1.8; y < y1; y += 1.8) mb.tube([x1, y, z0], [x1, y, z1], 0.2, 3, m, 0);
+    for (var z = z0 + 2.2; z < z1; z += 2.2) { mb.tube([x0, y0, z], [x1, y0, z], 0.15, 3, m, 0); mb.tube([x0, y1, z], [x1, y1, z], 0.15, 3, m, 0); }
+    mb.tube([x0, y0, z1], [x0 - 2.2, y0, z1 + 1.5], 0.35, 4, m, 0); mb.tube([x0, y1, z1], [x0 - 2.2, y1, z1 + 1.5], 0.35, 4, m, 0);
+    mb.tube([x0 - 2.2, y0 - 0.5, z1 + 1.5], [x0 - 2.2, y1 + 0.5, z1 + 1.5], 0.55, 6, red, 0);   // manubrio
+    [[x0 + 1, y0 + 1], [x0 + 1, y1 - 1], [x1 - 1, y0 + 1], [x1 - 1, y1 - 1]].forEach(function (q) { mb.tube([q[0], q[1], z0], [q[0], q[1], 1.6], 0.3, 4, m, 0); wheel(mb, q[0], q[1], 1.2, 1.2, 0.8, tire, m, 0); });
+    return mb.done();
+  }
+  function vendorCartMesh(I) {   // carretilla de fruta: cajón con la fruta arriba, dos ruedas a cada lado, el mango hacia +X
+    var mb = new MB(), bodyC = satColor(I, [60, 110, 200, 255], 0.35), fr = rowColors(I, 0, Math.min(I.h - 1, 4)), tire = [36, 36, 40, 255], hub = [120, 120, 124, 255];
+    var dk = sh(bodyC, 0.6), wood = [120, 84, 52, 255];
+    mb.box(-12, -6, 6, 9, 6, 15, { t: sh(bodyC, 1.1), b: dk, n: sh(bodyC, 0.85), s: bodyC, e: sh(bodyC, 0.9), w: sh(bodyC, 0.9) }, 0);
+    mb.box(-12.5, -6.5, 14.4, 9.5, 6.5, 15.6, dk, 0);                                    // borde
+    var cols = fr.length ? fr : [[236, 140, 40, 255], [230, 200, 40, 255], [200, 40, 50, 255], [110, 180, 60, 255]];
+    for (var i = 0; i < 4; i++) for (var j = 0; j < 3; j++) { var c = cols[Math.floor((i * 3 + j) * cols.length / 12)] || cols[0]; mb.box(-11 + i * 5, -5 + j * 3.4, 15.6, -7.4 + i * 5, -2.2 + j * 3.4, 17.4 + ((i + j) % 2) * 0.6, c, 0); }
+    [-7.5, 4.5].forEach(function (x) { wheel(mb, x, -6.8, 3.6, 3.6, 1.2, tire, hub, 0); wheel(mb, x, 6.8, 3.6, 3.6, 1.2, tire, hub, 0); });
+    mb.tube([-7.5, -7.4, 3.6], [-7.5, 7.4, 3.6], 0.35, 4, hub, 0); mb.tube([4.5, -7.4, 3.6], [4.5, 7.4, 3.6], 0.35, 4, hub, 0);
+    mb.tube([9, -4, 12], [15, -4, 13.5], 0.45, 4, wood, 0); mb.tube([9, 4, 12], [15, 4, 13.5], 0.45, 4, wood, 0); mb.tube([15, -4.4, 13.5], [15, 4.4, 13.5], 0.5, 4, wood, 0);
+    return mb.done();
+  }
+  function woodCartMesh(I) {   // la carretilla suelta (armas.js): la de obra, de madera, con la fruta
+    var mb = new MB(), wood = [128, 88, 52, 255], fr = rowColors(I, 0, 6);
+    mb.add(acc('cart|wood', function () { return cartMesh(wood); }));
+    for (var i = 0; i < 5; i++) { var c = fr[Math.floor(i * fr.length / 5)] || [220, 60, 50, 255]; mb.ell([5 + i * 1.5, (i % 3 - 1) * 2, 8.2], [1.4, 1.4, 1.2], 6, c, 0); }
+    return mb.done();
+  }
+  // pone una malla acostada (rotada en x) con lo más bajo en z = 0
+  function lying(mesh, rx, rz) {
+    var R = mMul(mRz(rz || 0), mRx(rx)), lo = 1e9;
+    for (var i = 0; i < 8; i++) { var p = apply(R, [i & 1 ? mesh.max[0] : mesh.min[0], i & 2 ? mesh.max[1] : mesh.min[1], i & 4 ? mesh.max[2] : mesh.min[2]]); lo = Math.min(lo, p[2]); }
+    return mMul(mT(0, 0, -lo * 0.88), R);
+  }
+  // dibujados casi desde arriba (piletas, flores): se acuestan en el suelo, con el arte mirando al cielo
+  var FLAT = /pileta|flores|alfombra|charco|tapaBuzon|rejilla/i;
+  var THIN = /senal|señal|cartel|letrero|pizarra|bandera|afiche|reja|porton|portón|manga|toldo|cortina|retablo|mampara|baranda|muroMosaico|solMosaico|arco(?!Pizz)|caballete|atril|pecera/i;
+  function propKind(pr, s, solid) {
+    var k = pr.k || '';
+    if (pr.lift) return null;
+    if (/bici$/i.test(k)) return 'bike';
+    if (/carretilla$/i.test(k)) return 'vcart';
+    if (/carrito$/i.test(k)) return 'shop';
+    if (/(^|_)cono$/i.test(k)) return 'cone';
+    if (/sillaRuedas$/i.test(k)) return 'chair';
+    if (solid) return null;   // vehículos, puestos, bancas: la ficha sólida de iso3d.js (ya apoyada en el suelo)
+    if (pr.tree && !/pergola|arco/i.test(k)) return 'tree';
+    if (FLAT.test(k)) return 'flat';
+    return THIN.test(k) ? 'thin' : 'infl';
+  }
+  function propMesh(kind, s) {
+    var I = pixels(s); if (!I) return null;
+    switch (kind) {
+      case 'bike': { var fc = satColor(I, [200, 40, 40, 255]); return { mesh: acc('pbike|' + fc.join(), function () { return bikeMesh(fc); }), m: mI() }; }
+      case 'vcart': return { mesh: vendorCartMesh(I), m: mT(1.5, -1, 0) };
+      case 'shop': return { mesh: acc('shop', shopCartMesh), m: mT(1, -1, 0) };
+      case 'cone': return { mesh: coneMesh(I), m: mT(0, -1, 0) };
+      case 'chair': return { mesh: acc('chair', chairMesh), m: mMul(mT(0, -3, 0), mRz(Math.PI)) };
+      case 'tree': { var cs = Math.max(s.width, s.height) > 150 ? 3 : 2; return { mesh: inflate(s, { maxT: Math.max(8, s.width * 0.3), q: cs * 1.5, cs: cs, minT: 1 }), m: mI(), tree: 1 }; }
+      case 'flat': { var fm = inflate(s, { maxT: 1.2, minT: 0.5 }); return fm && { mesh: fm, m: chain(mT(0, 2, 1.3), mRx(Math.PI / 2), mS(1, 1, 0.85)) }; }
+      case 'thin': return { mesh: inflate(s, { maxT: 1.4, minT: 0.6 }), m: mI() };
+      default: return { mesh: inflate(s, { maxT: Math.max(4, Math.min(16, s.width * 0.22)), k: 0.9 }), m: mI() };
+    }
+  }
+  function prop(pr, s, solid) {
+    if (!P.on || !P.props || !s || !s.width) return null;
+    var kind = propKind(pr, s, solid); if (!kind) return null;
+    var key = kind + '|' + VER, e = PCH ? PCH.get(s) : s.__m3prop;
+    if (!e || e.key !== key) {
+      var r = null; try { r = propMesh(kind, s); } catch (er) { warn('prop.' + (pr.k || '?'), er); r = null; }
+      e = { key: key, r: r && r.mesh ? r : null };
+      if (e.r) STATS.props++;
+      if (PCH) PCH.set(s, e); else try { s.__m3prop = e; } catch (e2) { /* nada */ }
+    }
+    if (!e.r) return null;
+    // de fondo: el pie del prop (su huella va de y − fh a y); lo delgado se para en la línea de la huella
+    var r2 = e.r, m = r2.m;
+    if (kind === 'infl' || kind === 'thin') { var dz = Math.min((pr.fh || 0) / 2, r2.mesh.max[1]); if (dz > 0) m = mMul(mT(0, -dz, 0), m); }
+    return { mesh: r2.mesh, m: m, kind: kind, tall: kind === 'tree' || r2.mesh.max[2] > 34 };
+  }
+
+  /* ======================== OBJETOS SUELTOS (armas.js) Y DIBUJABLES DE OTROS MÓDULOS ========================
+     Los de armas.js con forma propia (bici, moto, carretilla, skate, silla de ruedas) se arman a mano: tirados de costado en el
+     suelo, de pie mientras ruedan o Alexander los empuja. El resto (lo que solo trae una función draw: botín, vendedores, NPC de
+     cada nivel) se dibuja en un lienzo, se recorta y se infla; la malla se guarda por el contenido del cuadro (un NPC animado
+     repite sus pocos cuadros). */
+  var LS = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function looseArmas(L, G, dt) {
+    var id = L.id || (L.def && L.def.name), held = L.state === 'held', broken = L.state === 'broken' || L.state === 'wrecked', I = null;
+    var spd = Math.hypot(L.vx || 0, L.vy || 0), s = LS ? LS.get(L) : L.__m3ls;
+    if (!s) { s = { ang: L.flip ? Math.PI : 0, roll: 0 }; if (LS) LS.set(L, s); else L.__m3ls = s; }
+    if (spd > 8) s.ang = Math.atan2(L.vy, L.vx);
+    else if (held && G && G.player) { var fa = ACH.ent && ACH.ent.facingAng ? ACH.ent.facingAng(G.player) : null; if (typeof fa === 'number') s.ang = angLerp(s.ang, fa, Math.min(1, dt * 12)); }
+    var up = held || spd > 8, mesh = null, m = mI(), lift = held ? 0 : Math.round(L.z || 0);
+    switch (id) {
+      case 'bici': mesh = acc('lbike', function () { return bikeMesh([200, 40, 40, 255]); }); if (!up) m = lying(mesh, Math.PI / 2 - 0.22); break;
+      case 'moto': mesh = acc('lmoto', function () { return motoMesh([200, 40, 40, 255]); }); if (!up || broken) m = lying(mesh, Math.PI / 2 - 0.15); break;
+      case 'carretilla': {
+        try { I = pixels(spriteOf('props.carretillaSuelta') || (ACH.render.fp && ACH.render.fp.propSprite('carretillaSuelta'))); } catch (e) { I = null; }
+        mesh = acc('lcart', function () { return I ? woodCartMesh(I) : cartMesh([128, 88, 52, 255]); });
+        m = broken ? lying(mesh, Math.PI / 2 - 0.3) : mT(-7, 0, 0);
+        break;
+      }
+      case 'skate': if (held) return null; mesh = acc('lskate', function () { return skateMesh([180, 40, 40, 255]); }); if (broken) m = mS(0.55, 1, 1); break;
+      case 'silla': mesh = acc('chair', chairMesh); if (broken) m = lying(mesh, Math.PI / 2); break;
+      default: return undefined;   // no es de los de forma propia
+    }
+    if (!mesh) return null;
+    if (L.thrown && L.z > 0) m = mMul(mRy(((G && G.clock) || 0) * 9), m);   // por el aire, dando vueltas
+    return { mesh: mesh, m: mMul(mMul(mT(0, 0, lift), mRz(s.ang)), m), shadow: true };
+  }
+  var LC = {}, LCn = [], lcv = null, lcg = null, missN = 0, missFrame = -1;
+  function hashPx(d, w, h) { var a = 2166136261 | 0, b = w * 131 + h; for (var i = 0; i < d.length; i += 4) { if (d[i + 3] < 8) { b = (b * 33 + i) | 0; continue; } a = Math.imul(a ^ d[i], 16777619); a = Math.imul(a ^ d[i + 1], 16777619); a = Math.imul(a ^ (d[i + 2] + (d[i + 3] << 8)), 16777619); } return (a >>> 0).toString(36) + '.' + (b >>> 0).toString(36); }
+  // e: la entrada de isoScene ({ loose }); draw(g, cx, cy) la pinta con los pies en (cx, cy)
+  function loose(e, G, dt, draw, frameN) {
+    if (!P.on || !P.loose) return null;
+    var L = e.loose;
+    if (L && L.loose && typeof L.loose.x === 'number' && (L.loose.id || L.loose.def)) { var ra = looseArmas(L.loose, G, dt || 0); if (ra !== undefined) return ra; }
+    if (!draw) return null;
+    var S = 128, AX = 64, AY = 104;
+    if (!lcv) { lcv = document.createElement('canvas'); lcv.width = S; lcv.height = S; lcg = lcv.getContext('2d', { willReadFrequently: true }); }
+    lcg.setTransform(1, 0, 0, 1, 0, 0); lcg.clearRect(0, 0, S, S);
+    try { draw(lcg, AX, AY); } catch (er) { return null; }
+    var d = lcg.getImageData(0, 0, S, S).data, x0 = S, y0 = S, x1 = -1, y1 = -1, x, y;
+    for (y = 0; y < S; y++) for (x = 0; x < S; x++) if (d[(y * S + x) * 4 + 3] >= 128) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) return { none: true };
+    // lo que toca el borde del cuadro (algo más grande que 128 px) o vuela muy alto: mejor como estaba (tarjeta)
+    if (x0 === 0 || y0 === 0 || x1 === S - 1 || y1 === S - 1) return null;
+    var w = x1 - x0 + 1, h = y1 - y0 + 1, sub = lcg.getImageData(x0, y0, w, h), key = hashPx(sub.data, w, h) + '|' + VER;
+    var hit = LC[key];
+    if (hit) { STATS.looseHit++; hit.t = frameN || 0; }
+    else {
+      if (missFrame !== frameN) { missFrame = frameN; missN = 0; }
+      if (++missN > 6) return null;   // muchos cuadros nuevos a la vez: los demás, en la tarjeta, hasta el próximo cuadro
+      STATS.looseMiss++;
+      var c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(sub, 0, 0);
+      c.ax = AX - x0; c.ay = AY - y0;
+      var mesh = null; try { mesh = inflate(c, { maxT: Math.max(2, Math.min(6, w * 0.2)), k: 0.9, ax: AX - x0 }); } catch (er2) { warn('loose', er2); }
+      hit = LC[key] = { mesh: mesh, t: frameN || 0, lift: Math.max(0, AY - y1 - 1), key: key };
+      LCn.push(key);
+      if (LCn.length > P.looseMax) {   // fuera los más viejos (iso3d.js suelta sus búferes con dropMesh)
+        LCn.sort(function (a, b) { return (LC[a] ? LC[a].t : 0) - (LC[b] ? LC[b].t : 0); });
+        var drop = LCn.splice(0, LCn.length - Math.floor(P.looseMax * 0.8));
+        drop.forEach(function (k) { if (LC[k] && LC[k].mesh && API.dropMesh) API.dropMesh(LC[k].mesh); delete LC[k]; });
+      }
+    }
+    if (!hit.mesh) return null;
+    STATS.loose++;
+    // lo que flota sobre sus pies (algo en el aire, una pelota que rebota) sube lo mismo
+    return { mesh: hit.mesh, m: mT(0, 0, hit.lift), shadow: hit.lift < 3, face: true };
+  }
+  // cadáveres 3D: los muertos se tumban con zombiePose; render.js deja de pintarlos en el suelo mientras esto esté prendido
+  function corpses() { return !!P.on; }
+
+  var API = {
+    P: P, FL: FL, STATS: STATS,
+    alexPose: function (p, G, dt, zg, fa) { if (!P.on) return null; try { return alexPose(p, G, dt, zg, fa); } catch (e) { warn('alex', e); return null; } },
+    zombiePose: function (z, G, dt, zg) { if (!P.on) return null; try { return zombiePose(z, G, dt, zg); } catch (e) { warn('zombie.' + (z && z.type), e); return null; } },
+    dogPose: function (d, G, dt, zg) { if (!P.on) return null; try { return dogPose(d, G, dt, zg); } catch (e) { warn('dog', e); return null; } },
+    catPose: function (c, G, dt, zg) { if (!P.on) return null; try { return catPose(c, G, dt, zg); } catch (e) { warn('cat', e); return null; } },
+    birdPose: function (b, G, dt, zg, kind) { if (!P.on) return null; try { return birdPose(b, G, dt, zg, kind); } catch (e) { warn('bird', e); return null; } },
+    prop: prop, loose: function (e, G, dt, draw, fr) { try { return loose(e, G, dt, draw, fr); } catch (er) { warn('loose', er); return null; } },
+    corpses: corpses, inflate: inflate,
+    dropMesh: null,   // lo pone iso3d.js (suelta el búfer de GL de una malla)
+    refresh: function () { VER++; CH = {}; },   // el aspecto de Alexander cambió: se rearman los muñecos
+    stats: function () { var o = {}; for (var k in STATS) o[k] = STATS[k]; o.ver = VER; o.looseCache = LCn.length; return o; }
+  };
+  ACH.modelos3d = API;
+  // aspecto.js recolorea los sprites en su lugar: cuando cambia, se rearma todo lo que sale de ellos
+  (function hookAspecto(n) {
+    var A = ACH.aspecto;
+    if (A && typeof A.on === 'function') { try { A.on(function () { API.refresh(); }); } catch (e) { /* nada */ } return; }
+    if (n > 0) setTimeout(function () { hookAspecto(n - 1); }, 500);
+  })(20);
+})();

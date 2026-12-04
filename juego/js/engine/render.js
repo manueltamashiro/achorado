@@ -1936,6 +1936,7 @@
     for (i = 0; i < G.zombies.length; i++) {
       z = G.zombies[i];
       if (z.state !== 'muerto' || z.deadT < FX7.killFlashT) continue;
+      if (z._m3f !== undefined && z._m3f === ISO.m3frame) continue;   // la vista 3D lo dibuja tumbado (modelos3d.js)
       g.globalAlpha = z.deadT > 9 ? Math.max(0, 10 - z.deadT) : 1;
       drawSpr(g, (ACH.zvar && ACH.zvar.frame(z)) || zombie(skinType(z, 'dead'), 'dead', 0), Math.round(z.x) - cx, Math.round(z.y) - cy, z.flip);
       g.globalAlpha = 1;
@@ -1959,7 +1960,7 @@
     var out = [], i;
     if (G.npcs) for (i = 0; i < G.npcs.birds.length; i++) (function (b, i) {
       if (b.state === 'gone') return;
-      out.push({ x: b.x, y: b.y, draw: function (g, cx, cy) {
+      out.push({ x: b.x, y: b.y, bird: b, kind: 'gallinazo', draw: function (g, cx, cy) {
         isoReset();
         var x = Math.round(b.x) - cx, y = Math.round(b.y - b.z) - cy, CF = ACH.ent.CFG;
         if (b.state === 'perch') drawSpr(g, gallinazo('perch', (Math.floor((b.anim + i * 1.7) / 1.3) % 4) === 3 ? 1 : 0), x, y, false);
@@ -1967,7 +1968,7 @@
       } });
     })(G.npcs.birds[i], i);
     var ti = G.titina, p = G.player;
-    if (ti && ti.state !== 'hombro') out.push({ x: ti.x, y: ti.y, draw: function (g, cx, cy) {
+    if (ti && ti.state !== 'hombro') out.push({ x: ti.x, y: ti.y, bird: ti, kind: 'titina', alpha: invisible(p) ? 0.3 : undefined, draw: function (g, cx, cy) {
       isoReset();
       if (invisible(p)) g.globalAlpha = 0.25 + 0.1 * Math.abs(Math.sin((G.clock || 0) * 9));
       drawSpr(g, titina(Math.floor(ti.anim * 10)), Math.round(ti.x) - cx, Math.round(ti.y - ti.z) - cy, ti.state === 'volando' ? Math.sin(ti.ang) > 0 : (p.x < ti.x));
