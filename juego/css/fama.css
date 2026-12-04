@@ -1,0 +1,67 @@
+/* ACHORADO — css/fama.css: el SALÓN DE LA FAMA y «¿cómo te dicen?» (js/engine/fama.js, RANKING.md). --u = 1 píxel lógico. */
+.fama { position: fixed; inset: 0; z-index: 48; display: none; align-items: center; justify-content: center;
+  background: rgba(10, 8, 12, .86); padding: calc(var(--u) * 6); box-sizing: border-box; }
+.fama.on { display: flex; }
+.fama-box { position: relative; display: flex; flex-direction: column; gap: calc(var(--u) * 4); box-sizing: border-box;
+  width: min(calc(var(--u) * 300), 100%); max-height: 100%; padding: calc(var(--u) * 9) calc(var(--u) * 11) calc(var(--u) * 8);
+  background: var(--ink, #131015); border: calc(var(--u) * 2) solid var(--pink, #ff2e88); box-shadow: calc(var(--u) * 4) calc(var(--u) * 4) 0 var(--yellow, #ffe500);
+  color: #f2f2ea; font-family: var(--hand); transform: rotate(-.6deg); }
+.fama-kick { margin: 0; font-family: var(--display); font-size: calc(var(--u) * 16); line-height: 1; color: var(--pink, #ff2e88);
+  text-shadow: calc(var(--u) * 1.2) calc(var(--u) * 1.2) 0 var(--yellow, #ffe500), calc(var(--u) * 2.4) calc(var(--u) * 2.4) 0 var(--green, #1fe07a); letter-spacing: .02em; }
+.fama-nombre .fama-kick { font-size: calc(var(--u) * 12); }
+.fama-nota { margin: 0; font-size: calc(var(--u) * 7.5); line-height: 1.25; color: #cfcad6; }
+
+/* tu tarjeta */
+.fama-yo { border: var(--u) dashed #4a4452; padding: calc(var(--u) * 4) calc(var(--u) * 5); background: #1c1820; }
+.fama-yo-nom { display: flex; align-items: baseline; justify-content: space-between; gap: calc(var(--u) * 4); }
+.fama-yo-nom b { font-family: var(--display); font-weight: 400; font-size: calc(var(--u) * 10); color: var(--yellow, #ffe500); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fama-yo-pts { font-family: var(--display); font-size: calc(var(--u) * 10); color: var(--green, #1fe07a); white-space: nowrap; }
+.fama-yo-puesto { margin: calc(var(--u) * 1) 0 calc(var(--u) * 2); font-size: calc(var(--u) * 7); color: #cfcad6; }
+.fama-desglose { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(var(--u) * 2); }
+.fama-desglose li { display: flex; flex-direction: column; align-items: flex-start; font-family: var(--pixel); font-size: calc(var(--u) * 4.5); color: #9a96a2; letter-spacing: .05em; }
+.fama-desglose b { font-family: var(--display); font-weight: 400; font-size: calc(var(--u) * 8); color: #f2f2ea; letter-spacing: 0; }
+.fama-desglose em { font-style: normal; color: var(--green, #1fe07a); }
+
+/* la lista */
+.fama-lista { flex: 1 1 auto; min-height: calc(var(--u) * 40); max-height: calc(var(--u) * 120); overflow-y: auto; overscroll-behavior: contain;
+  border-top: var(--u) solid #4a4452; border-bottom: var(--u) solid #4a4452; scrollbar-color: var(--pink, #ff2e88) transparent; }
+.fama-msg { margin: calc(var(--u) * 6) 0; font-size: calc(var(--u) * 7.5); color: #cfcad6; text-align: center; }
+.fama-tabla { list-style: none; margin: 0; padding: 0; }
+.fama-fila { display: grid; grid-template-columns: calc(var(--u) * 22) 1fr auto calc(var(--u) * 44); align-items: baseline; gap: calc(var(--u) * 3);
+  padding: calc(var(--u) * 1.5) calc(var(--u) * 3); font-size: calc(var(--u) * 8); border-bottom: var(--u) solid #2a2630; }
+.fama-fila:nth-child(odd) { background: #18151c; }
+.fama-pu { font-family: var(--pixel); font-size: calc(var(--u) * 5.5); color: #9a96a2; }
+.fama-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fama-nom b { font-weight: 400; }
+.fama-tu { margin-left: calc(var(--u) * 3); font-family: var(--pixel); font-size: calc(var(--u) * 4.5); color: var(--ink, #131015); background: var(--pink, #ff2e88); padding: 0 calc(var(--u) * 1.5); vertical-align: middle; }
+.fama-dif { font-family: var(--pixel); font-size: calc(var(--u) * 4); color: #6d6878; letter-spacing: .05em; }
+.fama-pts { font-family: var(--display); font-size: calc(var(--u) * 7); text-align: right; color: var(--green, #1fe07a); }
+.fama-fila.podio .fama-pu { font-family: var(--display); font-size: calc(var(--u) * 7); }
+.fama-fila.p1 .fama-pu, .fama-fila.p1 .fama-nom { color: var(--yellow, #ffe500); }
+.fama-fila.p2 .fama-pu, .fama-fila.p2 .fama-nom { color: #e4e1ea; }
+.fama-fila.p3 .fama-pu, .fama-fila.p3 .fama-nom { color: #ff9a4a; }
+.fama-fila.yo { background: #3a1a2c; outline: var(--u) solid var(--pink, #ff2e88); outline-offset: calc(var(--u) * -1); }
+.fama-sep { text-align: center; color: #6d6878; padding: calc(var(--u) * 1) 0; font-size: calc(var(--u) * 8); }
+
+/* nombre */
+.fama-input { font-family: var(--display); font-size: calc(var(--u) * 12); color: var(--ink, #131015); background: var(--yellow, #ffe500);
+  border: calc(var(--u) * 1.5) solid var(--pink, #ff2e88); padding: calc(var(--u) * 3) calc(var(--u) * 4); width: 100%; box-sizing: border-box; border-radius: 0; outline: none;
+  box-shadow: calc(var(--u) * 2) calc(var(--u) * 2) 0 var(--pink, #ff2e88); }
+.fama-input:focus { box-shadow: calc(var(--u) * 2) calc(var(--u) * 2) 0 var(--green, #1fe07a); }
+.fama-err { margin: 0; min-height: 1em; font-size: calc(var(--u) * 7); color: var(--pink, #ff2e88); }
+
+/* botones (como los del título) */
+.fama-row { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 3); justify-content: flex-end; }
+.fama-btn { cursor: pointer; font-family: var(--display); font-weight: 400; font-size: calc(var(--u) * 8); line-height: 1; letter-spacing: .03em;
+  color: var(--yellow, #ffe500); background: transparent; border: var(--u) solid transparent; padding: calc(var(--u) * 2.5) calc(var(--u) * 4); margin: 0; border-radius: 0;
+  -webkit-tap-highlight-color: transparent; }
+.fama-btn.alt { color: var(--green, #1fe07a); }
+.fama-btn.f { color: var(--ink, #131015); background: var(--yellow, #ffe500); border-color: var(--pink, #ff2e88); box-shadow: calc(var(--u) * 2) calc(var(--u) * 2) 0 var(--pink, #ff2e88); transform: rotate(-1deg); }
+.fama-btn.alt.f { background: var(--green, #1fe07a); }
+.fama-btn:active { transform: translate(var(--u), var(--u)); }
+
+@media (max-height: 420px) {
+  .fama-box { gap: calc(var(--u) * 2.5); padding-top: calc(var(--u) * 6); padding-bottom: calc(var(--u) * 5); }
+  .fama-kick { font-size: calc(var(--u) * 12); }
+  .fama-lista { max-height: none; }
+}

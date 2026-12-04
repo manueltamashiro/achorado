@@ -215,3 +215,19 @@ ALIANZA
 LA U
 PERÚ
 CHALACO
+
+# RANKING.md (perfil.js / fama.js): default nicknames (they're player names, shown with translate="no"), HTTP bits, CSS classes, internal error text
+COMPADRE
+PATA
+BRODER
+CHOCHE
+MOSTRO
+BACÁN
+JEFE
+TROME
+Bearer {x}
+POST
+HTTP {x}
+sin ranking en línea
+fama on fama-{x}
+ podio p{x}
