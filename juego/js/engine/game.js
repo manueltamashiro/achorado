@@ -820,7 +820,7 @@
   }
 
   /* ---------------- Bucle ---------------- */
-  var acc = 0, lastT = 0, fpsN = 0, fpsT = 0;
+  var acc = 0, lastT = 0, fpsN = 0, fpsT = 0, preStep = [];
   function frame(now) {
     // lienzo.js: con el contexto de #world (o un búfer GPU) perdido, ni se actualiza ni se dibuja; al volver se rehornea
     if (ACH.lienzo && ACH.lienzo.paused()) { lastT = 0; requestAnimationFrame(frame); return; }
@@ -828,7 +828,11 @@
     var dt = lastT ? now - lastT : STEP; lastT = now;
     if (dt > 0.25) dt = 0.25;
     acc += dt;
-    while (acc >= STEP) { update(STEP); if (!G.holdInput) ACH.input.endStep(); acc -= STEP; }
+    while (acc >= STEP) {
+      for (var ps = 0; ps < preStep.length; ps++) { try { preStep[ps](G); } catch (ePs) { /* nada */ } }   // ISO3D.md «Movimiento suave»: foto de posiciones antes del paso
+      update(STEP); if (!G.holdInput) ACH.input.endStep(); acc -= STEP; G.simN = (G.simN || 0) + 1;
+    }
+    G.alpha = acc / STEP;   // qué tanto del siguiente paso fijo ya pasó (0..1): la vista 3D interpola posiciones con esto
     ACH.render.render(ctx, G);
     var fp1 = !!(ACH.primera && ACH.primera.active() && G.player && G.state !== 'title');   // vista en primera persona: el oído va con Alexander
     if (ACH.audio && ACH.audio.setListener) { if (fp1) ACH.audio.setListener(G.player.x, G.player.y); else ACH.audio.setListener(G.cam.x + ACH.render.VIEW.w / 2, G.cam.y + ACH.render.VIEW.h / 2); }
@@ -943,7 +947,8 @@
     return ACH.debug.audio();
   };
 
-  ACH.game = { G: G, update: update, step: function (n) { for (var i = 0; i < (n || 1); i++) { update(STEP); if (!G.holdInput) ACH.input.endStep(); } },
+  ACH.game = { G: G, update: update, step: function (n) { for (var i = 0; i < (n || 1); i++) { update(STEP); if (!G.holdInput) ACH.input.endStep(); } G.alpha = 1; },
+    onPreStep: function (fn) { if (typeof fn === 'function') preStep.push(fn); },   // ISO3D.md «Movimiento suave»: fn(G) antes de cada paso fijo de 1/60 s
     respawn: respawn, startIntro: startIntro, arrive: arrive, carryState: carryState, openMap: openMap, winGo: winGo, autoPause: autoPause, loadLevel: loadLevel, levelId: function () { return levelId; }, nextLevel: nextLevel, fit: function () { fit(); }, view: function () { return G.view; },
     // v0.11 (agente C): pausa, mapa desde la pausa, viajes y el cuarto
     state: function () { return G.state; }, resume: resume, goBase: goBase, openMapPause: openMapPause, travel: travel, toTitle: toTitle,
