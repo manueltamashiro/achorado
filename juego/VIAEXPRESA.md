@@ -124,3 +124,8 @@ Con un bot de prueba que solo dispara y esquiva, antes: 18 muertes; ahora en Ach
   vida del jefe 36 / 48 / 64 / 80 y aviso de su embestida más largo.
 - Don Lucho explica el cañón, la bocina y el acelerón en el diálogo de entrada; un recordatorio de la bocina a los 3400 px.
 - Debug: `ACH.debug.vx.dif('papaya' | 'tranqui' | 'achorado' | 'bravazo')` cambia la dificultad (se aplica al reaparecer o con `tp`).
+
+## Después: Lince (plan del 2026-12-04)
+Pedido: **Vía Expresa → Lince → Chorrillos → San Isidro**. Hoy el final abre Chorrillos en el mapa; con `LINCE.md` (§1–§2) cambia: la radio
+de la combi pide una computadora potente para el laboratorio, Don Lucho los lleva a Lince y ENTER viaja a `lince.html` (ya no al mapa).
+`TRAS.viaexpresa = ['lince']`. Se hace en la pasada P1 de Lince; mientras tanto, esto sigue como está.
