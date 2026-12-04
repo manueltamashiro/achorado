@@ -92,6 +92,108 @@
     });
   }
 
+  /* ---------------- Cuerpos 3D (vista en primera persona, js/engine/cuerpos3d.js) ----------------
+     El muestreo del sprite lee mal estas skins (el sombrero rojo sale piel, el blusón sale pelo): looks a mano con los colores de
+     arte-personajes.js (OUT.* y ZS.*). Rampas de 4 [hondo, sombra, base, luz]. Solo dibujo: no toca el comportamiento. */
+  var C3T = (function () {
+    var TN = { verde: ['#3f4a44', '#5f6b55', '#7f8c71', '#a3ad8a'], gris: ['#3a3f46', '#575d66', '#7a8189', '#a2a8aa'], palido: ['#4d4543', '#736760', '#9a8d7d', '#c2b7a0'],
+      amarillo: ['#47432f', '#6b663c', '#948a52', '#bab172'], rojizo: ['#4a3436', '#6f4a46', '#966a60', '#bd9484'] };
+    var HC = { negro: ['#0e0c0e', '#241e1f', '#3e3434', '#5a4c46'], casta: ['#1c120f', '#3a2519', '#5e402b', '#85603f'], gris: ['#3a3a3a', '#6a6964', '#9a988e', '#c4c1b3'] };
+    var SHOE = ['#0e0c0e', '#1e1c1c', '#352f2b', '#4f4640'], CHAR = ['#0c0c10', '#1c1c22', '#34343c', '#55555e'], WH = ['#6a6c78', '#a4a6b0', '#dcdcda', '#fbfaf2'];
+    var STRAW = ['#7a6430', '#a88f4c', '#d8c48f', '#efe0aa'], CREAM = ['#8a7f60', '#b8ad8a', '#e2d8b8', '#f6f0d8'], BROWN = ['#2a1c14', '#4a3224', '#6a4a34', '#8a6a4c'];
+    // base de todo zombie de Barranco: lo que el muestreo pudo haber inventado se pisa (sombrero, mangas, bolso, short)
+    function Z(o) { var L = { eyes: 'zombie', rot: 1, mouth: 'slack', hat: null, slvR: null, legs: 'long', bag: null, backpack: null, deco: '', skirt: null, acc: null, belly: 0, fat: 0, thin: 0 }; for (var k in o) L[k] = o[k]; return L; }
+    var poeta = Z({ H: 28, thin: 1, tw: 7, skin: TN.palido, hair: { s: 'largo', c: HC.negro }, top: '#35264a', slv: 'long', bot: CHAR, shoe: SHOE,
+      deco: 'jacket', shirt: CREAM, trim: '#c8942a', mouth: 'wide', acc: [{ k: 'libro', c: '#6a3a24' }], seed: 401 });
+    var poetaRojo = Z({ H: 28, thin: 1, tw: 7, skin: TN.verde, hair: { s: 'largo', c: HC.casta }, top: '#26382e', slv: 'long', bot: '#3a3226', shoe: SHOE,
+      deco: 'jacket', shirt: CREAM, hat: { k: 'sombrero', c: '#c4202c', band: '#6a0a14' }, mouth: 'wide', blood: 1, acc: [{ k: 'libro', c: '#b8202c' }], seed: 412 });
+    var pintor = Z({ H: 28, skin: TN.verde, hair: { s: 'cana', c: HC.gris }, top: '#cfc09a', slv: 'long', bot: '#3a3a4a', shoe: BROWN, deco: 'floreada',
+      hat: { k: 'boina', c: '#2a6a78' }, acc: [{ k: 'pincel', c: '#e8382c' }, { k: 'paleta', hand: 'L' }], seed: 423 });
+    var MUS = {
+      zampona: Z({ H: 28, skin: TN.gris, hair: { s: 'corto', c: HC.negro }, top: '#8a5a3a', slv: 'long', bot: CHAR, shoe: SHOE, deco: 'stripes', trim: '#e8d8a0',
+        hat: { k: 'chullo', c: '#b8452c' }, zombieArms: false, mouth: 'closed', acc: [{ k: 'zampona' }], seed: 434 }),
+      guitarra: Z({ H: 28, fat: 1, belly: 1, tw: 10, skin: TN.amarillo, hair: { s: 'cana', c: HC.gris }, top: CREAM, slv: 'short', bot: '#4a3a2a', shoe: SHOE,
+        deco: 'vstripe', trim: '#b8ad8a', hat: { k: 'paja', c: STRAW, band: '#a02a1c' }, zombieArms: false, blood: 1, acc: [{ k: 'guitarra' }], seed: 445 }),
+      cajon: Z({ H: 28, skin: TN.verde, hair: { s: 'corto', c: HC.negro }, top: WH, slv: 'long', bot: ['#06060a', '#14141a', '#26262e', '#42424c'], shoe: SHOE,
+        deco: 'tie', shirt: WH, trim: '#c4202c', hat: { k: 'boina', c: '#3a3a44' }, zombieArms: false, mouth: 'wide', acc: [{ k: 'caja', c: ['#5a3416', '#7a4a22', '#b07a45', '#d29a5c'] }], seed: 456 })
+    };
+    var novio = Z({ H: 28, skin: TN.verde, hair: { s: 'corto', c: HC.negro }, top: '#5e1c2c', slv: 'long', bot: '#2c2630', shoe: SHOE, deco: 'terno',
+      shirt: '#d8cba6', trim: '#d8142a', blood: 1, acc: [{ k: 'ramo', hand: 'L' }], seed: 467 });
+    var novia = Z({ H: 27, thin: 1, tw: 7, skin: TN.gris, hair: { s: 'grena', c: HC.casta }, top: '#b8a0d8', slv: 'none', bot: '#b8a0d8', shoe: '#b8202c',
+      skirt: { c: '#b8a0d8', hem: '#d8142a', len: 1.6 }, faceBlood: 1, seed: 478 });
+    var jaranero = Z({ H: 28, skin: TN.verde, hair: { s: 'corto', c: HC.negro }, top: '#5e1c2c', slv: 'long', slvR: WH, bot: '#d8ccaa', shoe: BROWN,
+      deco: 'jacket', shirt: WH, hat: { k: 'paja', c: STRAW, band: '#d8142a' }, mouth: 'wide', seed: 489 });
+    function cp(o, extra) { var L = {}, k; for (k in o) L[k] = o[k]; for (k in extra || {}) L[k] = extra[k]; return L; }
+    var T3 = {
+      br_poeta: poeta, br_poetaRojo: poetaRojo, br_pintor: pintor, br_novio: novio, br_novia: novia, br_jaranero: jaranero,
+      br_musico: function (z) { return MUS[z.brInst] || MUS[String(z.skin || '').replace('br_musico_', '')] || MUS.guitarra; },
+      // despechado: el mismo novio o la misma novia, la cara roja de llorar, boca abierta, los brazos que buscan
+      br_despechado: function (z) {
+        var ella = /novia/.test(String(z.skin || '')) || z.brSide === 1;
+        return cp(ella ? novia : novio, { skin: TN.rojizo, mouth: 'wide', faceBlood: 1, acc: null, zombieArms: true, seed: ella ? 479 : 468 });
+      }
+    };
+    // la skin manda sobre el tipo (el poeta del cuaderno de Lucía es br_poeta con skin br_poetaRojo; los músicos van por instrumento)
+    function pick(z) {
+      var sk = String(z.skin || '');
+      if (sk === 'br_poetaRojo') return poetaRojo;
+      if (/^br_musico_/.test(sk)) return MUS[sk.slice(10)] || null;
+      var t = T3[z.type]; return typeof t === 'function' ? t(z) : t;
+    }
+    var REG = ACH.c3tipos = ACH.c3tipos || {};
+    ['br_poeta', 'br_poetaRojo', 'br_pintor', 'br_musico', 'br_novio', 'br_novia', 'br_despechado', 'br_jaranero'].forEach(function (k) {
+      REG[k] = function (z) { var o = pick(z); return o ? cp(o) : null; };
+    });
+    return { looks: T3, MUS: MUS, pick: pick };
+  })();
+  /* BR.c3: ayudas para los dibujables de Barranco con cuerpo 3D a medida (vecinos.js, refuerzos.js, jaranon.js).
+     humano(key, look, add) → build(C3) de un humanoide con piezas extra (add(M, C3, d, L): sillas, guitarras, pedestales…);
+     tag(o) → etiqueta m3d kind 'modelo' que se anima con la pose de las personas (poseHuman: anim, pose, hurt) + dead/yaw;
+     guitarra(M, C3, d) → hueso de una guitarra criolla cruzada al pecho (M.guit); tocar(p, HB, t, M, k) = rasgueo. */
+  BR.c3 = {
+    humano: function (key, look, add) {
+      return function (C3) {
+        var L = {}, k; for (k in C3.HUMAN_DEF) L[k] = C3.HUMAN_DEF[k];
+        C3.merge(L, typeof look === 'function' ? look() : look);
+        L.seed = L.seed || C3.strHash(key) % 9973; L.key = 'tag:' + key;
+        var M = C3.buildHumanoid(L);
+        if (add) add(M, C3, M.d, L);
+        return M;
+      };
+    },
+    // o = {key, ent, look, add?, anim, pose?, hurt?, flash?, dead? (0..1), yaw?, turn?, scale?, seatZ?, lookR?}
+    tag: function (o) {
+      var m = { key: o.key, ent: o.ent, kind: 'modelo', yaw: o.yaw, turn: o.turn !== false, scale: o.scale || 1, hurt: o.hurt, flash: o.flash || 0,
+        build: BR.c3.humano(o.key, o.look, o.add) };
+      m.hide = o.hide || null;
+      m.animate = function (inst, p, t, st, cam) {
+        var C3 = ACH.cuerpos3d, ph = st.ph, sc = m.scale;
+        // los grandes dan pasos largos: la fase del paso avanza ×1/scale (track la cuenta en px de mundo)
+        if (sc > 1) { if (st.phS === undefined) { st.phS = ph; st.phL = ph; } st.phS += (ph - st.phL) / sc; st.phL = ph; st.ph = st.phS; }
+        try { C3.poseHuman(inst, { anim: o.anim, pose: o.pose, hurt: o.hurt, seatZ: o.seatZ, lookR: o.lookR, zombie: o.zombie }, cam); } finally { st.ph = ph; }
+        if (o.dead) { var e = Math.max(0, Math.min(1, o.dead)); C3.setP(p, C3.HB.base, 0, e * 1.52, 0); C3.setT(p, C3.HB.base, 0, 0, e * (inst.d.td || 4) * 0.5); }
+      };
+      return m;
+    },
+    guitarra: function (M, C3, d, wood) {
+      var HB = C3.HB, W = wood || C3.R4(['#5a3416', '#7a4a22', '#b07a45', '#d29a5c']), dark = C3.R4(['#140c08', '#2a1a10', '#3a2418', '#4a3220']);
+      var g = M.bone(HB.torso, 0, d.td / 2 + 1.5, d.torso * 0.3);
+      M.cbox(g, -4.2, -1.2, -4.2, 8.4, 2.4, 6.2, W, 811, 0.06, function (t, f) { if (f === 2) { C3.rect(t, t.w / 2 - 2, t.h * 0.5 - 1, 4, 4, C3.K.black); C3.hline(t, Math.round(t.h * 0.82), W[0], 2, t.w - 2); } if (f < 4) C3.hline(t, 0, W[3]); }, 'acc');   // caja grande
+      M.cbox(g, -3.2, -1.1, 1.9, 6.4, 2.2, 3.6, W, 812, 0.06, function (t, f) { if (f < 4) C3.hline(t, 0, W[3]); }, 'acc');                         // la cintura de arriba
+      M.cbox(g, -0.7, -0.4, 5.4, 1.4, 1.2, 9, dark, 813, 0, function (t, f) { if (f === 2) C3.vline(t, Math.round(t.w / 2), C3.C('#e8dcb8')); }, 'acc');   // mástil
+      M.cbox(g, -1.1, -0.6, 14.2, 2.2, 1.4, 2.8, dark, 814, 0, function (t, f) { if (f === 2) { C3.px(t, 0, 1, C3.C('#d8c8a0')); C3.px(t, t.w - 1, 3, C3.C('#d8c8a0')); } }, 'acc');   // clavijero
+      M.guit = g;
+      return g;
+    },
+    // rasgueo: la guitarra cruzada (el mástil a la izquierda), la derecha rasguea sobre la boca, la izquierda en el mástil
+    tocar: function (p, HB, t, M, k) {
+      var C3 = ACH.cuerpos3d, s = Math.sin(t * (k || 9));
+      if (M && M.guit !== undefined) C3.setP(p, M.guit, 0, -0.12, -0.95);
+      C3.setP(p, HB.uaR, 0.3, 0.45, -0.1); C3.setP(p, HB.faR, 0.35, 1.2 + s * 0.22, 0);
+      C3.setP(p, HB.uaL, 0.2, 1.0, 0.5); C3.setP(p, HB.faL, -0.2, 1.1, 0);
+    }
+  };
+
   /* ---------------- Aparición ---------------- */
   var SP = [];
   function buildSpawns() {

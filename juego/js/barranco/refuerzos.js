@@ -291,6 +291,35 @@
   }
 
   /* ---------------- dibujo ---------------- */
+  /* cuerpos 3D de los criollos (vista en primera persona, js/engine/cuerpos3d.js): looks a mano con los colores de musSpr (COL).
+     Guitarrista de pie con la guitarra cruzada, cajonero sentado en su cajón golpeando la tapa, cantora con la mano al aire. */
+  var CRIO3 = {
+    guitarra: { H: 27, skin: COL.piel, hair: { s: 'corto', c: COL.pelo }, top: COL.blanco, slv: 'long', deco: 'tie', shirt: COL.blanco, trim: COL.negro,
+      bot: COL.negro, shoe: '#1c1a22', hat: { k: 'paja', c: COL.paja, band: COL.cinta }, mouth: 'smile' },
+    cajon: { H: 27, skin: COL.pielS, hair: { s: 'corto', c: COL.pelo }, top: COL.rojo, slv: 'short', deco: 'polo', trim: COL.blanco, bot: COL.negro, shoe: '#1c1a22', mouth: 'wide' },
+    canto: { H: 26, skin: COL.piel, hair: { s: 'largo', c: COL.pelo }, top: COL.blanco, slv: 'short', deco: 'olla', trim: COL.panuelo, bot: COL.rojo, shoe: '#5a1a1a',
+      skirt: { c: COL.rojo, hem: COL.faldaB, len: 1.9 }, hat: { k: 'cofia', c: COL.rojo }, mouth: 'wide' }
+  };
+  function mus3d(m, p) {
+    var dx = p ? p.x - m.x : 0, dy = p ? p.y - m.y : 0, yaw = Math.atan2(dy, dx), C = BR.c3;
+    if (m.k === 'canto') return { key: 'br_crio_canto', ent: m, look: CRIO3.canto, anim: 'wave', yaw: yaw };
+    if (!C) return { key: 'br_crio_' + m.k, ent: m, look: CRIO3[m.k], anim: m.k === 'cajon' ? 'sit' : 'play', acc: null, yaw: yaw };
+    if (m.k === 'guitarra') return C.tag({ key: 'br_crio_guitarra', ent: m, look: CRIO3.guitarra, add: function (M, C3, d) { C.guitarra(M, C3, d); }, anim: 'idle', yaw: yaw,
+      pose: function (pp, HB, t, st, inst) { C.tocar(pp, HB, t, inst.model, 11); ACH.cuerpos3d.setT(pp, HB.hips, 0, 0, Math.abs(Math.sin(t * 5)) * 0.4); } });
+    // el cajonero: sentado en el cajón (caja bajo la cadera), inclinado, las manos se turnan sobre la tapa de adelante
+    return C.tag({ key: 'br_crio_cajon', ent: m, look: CRIO3.cajon, anim: 'sit', seatZ: 9.2, yaw: yaw,
+      add: function (M, C3) {
+        var W = C3.R4(['#4a2810', '#6a3e1c', COL.cajon, '#c08a52']);
+        M.cbox(0, -3.8, -4.5, 0, 7.6, 7.6, 8.8, W, 821, 0.08, function (t, f) { if (f === 3) C3.rect(t, t.w / 2 - 2, t.h * 0.35, 5, 5, C3.K.black); if (f < 4) C3.hline(t, 0, W[3]); if (f === 2) C3.hline(t, 1, W[1]); }, 'acc');
+      },
+      pose: function (pp, HB, t) {
+        var C3 = ACH.cuerpos3d, a = Math.max(0, Math.sin(t * 16)), b = Math.max(0, -Math.sin(t * 16));
+        C3.setP(pp, HB.torso, 0, -0.45, 0); C3.addP(pp, HB.head, 1, 0.35);
+        C3.setP(pp, HB.thR, 0, 1.5, -0.45); C3.setP(pp, HB.thL, 0, 1.5, 0.45);   // rodillas abiertas, la tapa entre las piernas
+        C3.setP(pp, HB.uaR, -0.2, 0.55 + a * 0.35, -0.15); C3.setP(pp, HB.faR, 0, 0.9 - a * 0.5, 0);
+        C3.setP(pp, HB.uaL, 0.2, 0.55 + b * 0.35, 0.15); C3.setP(pp, HB.faL, 0, 0.9 - b * 0.5, 0);
+      } });
+  }
   function shadow(g, x, y, w) { g.fillStyle = 'rgba(28,26,34,.35)'; g.fillRect(Math.round(x - w / 2), Math.round(y - 1), w, 3); }
   function drawables(G, out) {
     var t = G.clock || 0;
@@ -307,7 +336,7 @@
     var p = G.player;
     band.mus.forEach(function (m) {
       if (!inView(G, m.x, m.y, 40)) return;
-      out.push({ y: m.y, x: m.x, draw: function (g, cx, cy) {
+      out.push({ y: m.y, x: m.x, m3d: mus3d(m, p), draw: function (g, cx, cy) {
         var f = Math.floor((t + m.cd) * (m.k === 'cajon' ? 8 : 5)) & 3, s = musSpr(m.k, f);
         shadow(g, m.x - cx, m.y - cy + 1, 16);
         blit(g, s, m.x - cx, m.y - cy, !!(p && p.x < m.x - 2));
