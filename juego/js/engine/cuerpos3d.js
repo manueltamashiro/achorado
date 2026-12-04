@@ -160,7 +160,7 @@
   }
   // polígono de trabajo (hasta 8 vértices × [lat, dep, h, u, v])
   var PA = new Float64Array(64), PB = new Float64Array(64), SV = new Float64Array(64);
-  var BX0 = 0, BX1 = 0, BY0 = 0, BY1 = 0;      // caja de lo pintado por el modelo en curso (para el contorno)
+  var BX0 = 0, BX1 = 0, BY0 = 0, BY1 = 0, RX0 = new Int32Array(0), RX1 = new Int32Array(0);   // y por fila (el contorno recorre solo lo pintado)      // caja de lo pintado por el modelo en curso (para el contorno)
   var CUR = { id: 0, kr: 1, kg: 1, kb: 1, fr: 0, fg: 0, fb: 0, fl: 0, zoff: 0, noTest: false };
   function face(V, i0, i1, i2, i3, tex) {
     // V: Float64Array de 8 esquinas × 3 (lat, dep, h); esquinas en orden TL, TR, BR, BL con uv (0,0) (w,0) (w,h) (0,h)
@@ -186,6 +186,7 @@
     }
     for (k = 1; k + 1 < n; k++) tri(0, k * 5, (k + 1) * 5, tex);
   }
+  var EDG = [new Float64Array(4), new Float64Array(4), new Float64Array(4)];
   function tri(a, b, c, tex) {
     var ax = SV[a], ay = SV[a + 1], bx = SV[b], by = SV[b + 1], cx = SV[c], cy = SV[c + 1];
     var area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
@@ -204,7 +205,7 @@
     var udx = (du1 * e2y - du2 * e1y) * ia, udy = (du2 * e1x - du1 * e2x) * ia;
     var vdx = (dv1 * e2y - dv2 * e1y) * ia, vdy = (dv2 * e1x - dv1 * e2x) * ia;
     // aristas (área > 0: dentro cuando las tres son ≥ 0). E(p) = (q.x-p0.x)(p.y-p0.y) - (q.y-p0.y)(p.x-p0.x)
-    var E = [[ax, ay, bx, by], [bx, by, cx, cy], [cx, cy, ax, ay]];
+    var E = EDG; E[0][0] = ax; E[0][1] = ay; E[0][2] = bx; E[0][3] = by; E[1][0] = bx; E[1][1] = by; E[1][2] = cx; E[1][3] = cy; E[2][0] = cx; E[2][1] = cy; E[2][2] = ax; E[2][3] = ay;
     var buf = CAM.buf, zb = CAM.zb, td = tex.d, tw = tex.w, th = tex.h, twm = tw - 0.001, thm = th - 0.001;
     var kr = CUR.kr, kg = CUR.kg, kb = CUR.kb, fr = CUR.fr, fg = CUR.fg, fb = CUR.fb, fl = CUR.fl, ifl = 1 - fl, flw = 255 * fl, id = CUR.id, zoff = CUR.zoff, noTest = CUR.noTest;
     for (var y = minY; y <= maxY; y++) {
@@ -218,6 +219,7 @@
       }
       if (!ok || xr <= xl) continue;
       if (y < BY0) BY0 = y; if (y > BY1) BY1 = y; if (xl < BX0) BX0 = xl; if (xr - 1 > BX1) BX1 = xr - 1;
+      if (xl < RX0[y]) RX0[y] = xl; if (xr - 1 > RX1[y]) RX1[y] = xr - 1;
       var fx = xl + 0.5 - ax, fy = py - ay;
       var iz = za + zdx * fx + zdy * fy, uz = ua + udx * fx + udy * fy, vz = va + vdx * fx + vdy * fy;
       var row = y * RW;
@@ -241,8 +243,8 @@
     if (BX1 < BX0) return;
     var RW = CAM.RW, RH = CAM.RH, buf = CAM.buf, zb = CAM.zb;
     for (var y = BY0; y <= BY1; y++) {
-      var row = y * RW;
-      for (var x = BX0; x <= BX1; x++) {
+      var row = y * RW, xa = RX0[y], xb = RX1[y];
+      for (var x = xa; x <= xb; x++) {
         var i = row + x; if (STAMP[i] !== id) continue;
         var d = zb[i], thr = d * 0.05 + 1.6, edge = false, n;
         if (x - o < 0 || x + o >= RW || y - o < 0 || y + o >= RH) edge = true;
@@ -289,6 +291,7 @@
     stampId++; if (stampId > 2e9) { stampId = 1; STAMP.fill(0); }
     CUR.id = stampId; CUR.fl = inst.flash || 0; CUR.zoff = opts && opts.view ? 0.001 : 0; CUR.noTest = false;
     BX0 = 1e9; BX1 = -1; BY0 = 1e9; BY1 = -1;
+    if (RX0.length !== cam.RH) { RX0 = new Int32Array(cam.RH); RX1 = new Int32Array(cam.RH); } RX0.fill(1e9); RX1.fill(-1);
     var cY2 = cam.cosY, sY2 = cam.sinY, eye = cam.eye, inv = 1 / s;
     for (var pi = 0; pi < M.parts.length; pi++) {
       var pt = M.parts[pi]; if (pt.hide || (inst.hide && inst.hide[pt.tag])) continue;
@@ -1417,10 +1420,132 @@
   }
 
   /* =====================================================================================================
+   *  Primera persona de Alexander: el antebrazo, el puño y la guitarra de garrote (y Titina en el hombro izquierdo),
+   *  en espacio de cámara (x = derecha, y = adelante, z = arriba, origen en el ojo). Texturas más finas (8 texels por px):
+   *  están a un palmo de la cara.
+   * ===================================================================================================== */
+  var VM = { key: '', M: null, inst: null, tkey: '', TM: null, tinst: null, view: new Float64Array(12) };
+  function vmBuild(o) {
+    var key = [o.kind, o.skin, o.sA, o.sB, o.guitar, o.crack | 0].join('|');
+    if (VM.key === key && VM.M) return VM.M;
+    var td0 = P.td; P.td = 8;
+    var M = new Model();
+    try {
+      var root = M.bone(-1, 0, 0, 0), arm = M.bone(root, 0, 0, 0), hand = M.bone(root, 0, 0, 0), gt = M.bone(hand, 0, 0, 0);
+      var sk = R4(o.skin || '#a8714c'), sA = R4(o.sA || '#1f2f66'), sB = R4(o.sB || '#e6e6e0'), wood = R4(o.guitar || '#a86e38');
+      var dark = rampOf(sh(wood[2], 0.55)), fret = C('#d2c296'), strC = C('#f0f0f6'), blk = C('#0e0a0c');
+      // antebrazo: del codo (atrás, abajo) a la muñeca; la manga del polo a rayas en la punta del codo
+      var Lf = 10;
+      M.cbox(arm, -1.15, -Lf, -1.05, 2.3, Lf - 0.9, 2.1, sk, 5, 0.05, function (t, f) {
+        if (f === 4 || f === 0 || f === 1) for (var y = 0; y < t.h; y += 9) { px(t, (y * 7) % t.w, y, sk[1]); }   // vello y pecas
+        if (f < 4) shadeV(t, sk, 0, 1);
+      }, 'arm');
+      M.cbox(arm, -1.45, -Lf - 0.2, -1.35, 2.9, 3.2, 2.7, sA, 6, 0.05, function (t, f) {
+        var horiz = f === 0 || f === 1 || f === 4 || f === 5, n = horiz ? t.w : t.h;
+        for (var i = 0; i < n; i++) if (Math.floor(i / 5) % 2) { if (horiz) vline(t, i, sB[2]); else hline(t, i, sB[2]); }
+      }, 'arm');
+      // el puño cerrado sobre el mástil: nudillos arriba, el pulgar por delante
+      M.cbox(hand, -1.35, -1.1, -1.35, 2.7, 2.3, 2.7, sk, 7, 0.04, function (t, f) {
+        if (f === 3 || f === 0 || f === 4) for (var k = 1; k < 4; k++) hline(t, Math.round(t.h * k / 4), sk[1]);
+        if (f === 4) for (var x = 0; x < t.w; x += 5) px(t, x + 2, 2, sk[3]);
+      }, 'hand');
+      M.cbox(hand, -1.5, -1.45, -0.2, 1.1, 1.0, 1.5, sk, 8, 0.03, null, 'hand');   // pulgar
+      for (var fg = 0; fg < 4; fg++) M.cbox(hand, -1.3 + fg * 0.66, 0.95, -0.9 + (fg === 0 || fg === 3 ? 0.15 : 0), 0.6, 0.6, 2.1 - (fg === 3 ? 0.3 : 0), sk, 20 + fg, 0.02, function (t, f) { hline(t, 0, sk[3]); if (f === 2) hline(t, Math.round(t.h * 0.5), sk[1]); }, 'hand');   // nudillos y dedos doblados
+      if (o.kind === 'guitar') {
+        var g = gt, cr = o.crack | 0;
+        // clavijero (abajo, bajo la mano) con sus clavijas
+        M.cbox(g, -0.85, -0.35, -3.6, 1.7, 0.7, 3.2, dark, 9, 0.06, function (t, f) { if (f === 3) { vline(t, 2, wood[3]); } }, 'gtr');
+        for (var k = 0; k < 3; k++) { M.cbox(g, -1.35, -0.2, -3.2 + k * 0.95, 0.5, 0.4, 0.45, rampOf('#d8d0b8'), 10, 0, null, 'gtr'); M.cbox(g, 0.85, -0.2, -3.2 + k * 0.95, 0.5, 0.4, 0.45, rampOf('#d8d0b8'), 11, 0, null, 'gtr'); }
+        // mástil: diapasón oscuro con trastes y tres cuerdas
+        M.cbox(g, -0.6, -0.45, -0.4, 1.2, 0.9, 7.0, rampOf('#3a2418'), 12, 0.05, function (t, f) {
+          if (f === 3) { for (var y = 4; y < t.h; y += 7) hline(t, y, fret); for (var s2 = 0; s2 < 3; s2++) vline(t, Math.round(t.w * (0.25 + s2 * 0.25)), strC); }
+          if (f === 2) vline(t, Math.round(t.w * 0.7), rampOf('#5a3a26')[2]);
+        }, 'gtr');
+        function strings(t) { for (var s3 = 0; s3 < 3; s3++) vline(t, Math.round(t.w / 2 + (s3 - 1) * 2.4), strC); }
+        function rim(t, f) { if (f === 0 || f === 1 || f === 4 || f === 5) { t.d.fill(dark[1]); hline(t, 0, dark[3]); } }
+        // caja: hombro (con la boca), cintura y cadera ancha arriba (el lado que pega)
+        M.cbox(g, -2.3, -0.8, 6.0, 4.6, 1.6, 2.8, wood, 13, 0.08, function (t, f) {
+          rim(t, f);
+          if (f === 3) { var cx = t.w / 2, cy = t.h * 0.15, r0 = t.w * 0.2;   // la boca, que sigue en la cintura
+            for (var y = 0; y < t.h; y++) for (var x = 0; x < t.w; x++) { var dd = Math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)); if (dd < r0 + 1.5 && dd >= r0) px(t, x, y, C('#e6d6b0')); else if (dd < r0) px(t, x, y, blk); }
+            strings(t); rect(t, t.w * 0.72, t.h * 0.45, t.w * 0.16, t.h * 0.4, dark[2]); }
+        }, 'gtr');
+        M.cbox(g, -1.9, -0.8, 8.7, 3.8, 1.6, 1.5, wood, 14, 0.08, function (t, f) {
+          rim(t, f);
+          if (f === 3) { var cx = t.w / 2, cy = t.h + 2.6, r0 = 4.6 * 8 * 0.2; strings(t);   // la parte de arriba de la boca
+            for (var y = 0; y < t.h; y++) for (var x = 0; x < t.w; x++) { var dd = Math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)); if (dd < r0 + 1.5 && dd >= r0) px(t, x, y, C('#e6d6b0')); else if (dd < r0) px(t, x, y, blk); } }
+        }, 'gtr');
+        M.cbox(g, -2.9, -0.8, 10.1, 5.8, 1.6, 4.3, wood, 15, 0.08, function (t, f) {
+          rim(t, f);
+          if (f === 3) {
+            strings(t);
+            rect(t, t.w * 0.28, t.h * 0.3, t.w * 0.44, t.h * 0.12, C('#1c1418')); rect(t, t.w * 0.3, t.h * 0.32, t.w * 0.4, t.h * 0.07, C('#4a2c1c')); hline(t, Math.round(t.h * 0.4), C('#efe4c8'));   // puente
+            vline(t, 2, wood[3]); vline(t, 3, wood[3]);
+            if (cr > 0) {   // rajaduras: la guitarra gastada
+              var R = rng(77), n = cr * 3;
+              for (var c2 = 0; c2 < n; c2++) { var x0 = R() * t.w, y0 = R() * t.h, dx = R() < 0.5 ? -1 : 1; for (var j = 0; j < 6 + R() * 8; j++) { px(t, x0, y0, blk); y0 += 1; if (R() < 0.4) x0 += dx; } }
+              if (cr >= 3) for (var q = 0; q < t.d.length; q++) t.d[q] = sh(t.d[q], 0.8);
+            }
+          }
+          if (f === 4) { t.d.fill(dark[2]); hline(t, 1, dark[3]); }
+        }, 'gtr');
+        // el canto de las esquinas redondeado: dos tacos que achaflanan la cadera
+        M.cbox(g, -2.5, -0.75, 14.3, 5.0, 1.5, 0.5, wood, 16, 0.08, function (t, f) { rim(t, f); }, 'gtr');
+      } else if (o.kind === 'skate') {   // el skate agarrado de una punta: la lija hacia Alexander, los ejes y las ruedas atrás
+        var dk = rampOf('#c43a34');
+        M.cbox(gt, -2.5, -0.35, -1.5, 5.0, 0.7, 15.5, dk, 3, 0.04, function (t, f) { if (f === 3) { t.d.fill(C('#22222a')); grain(t, rampOf('#22222a'), 5, 0.5); } if (f === 2) { rect(t, t.w * 0.2, t.h * 0.3, t.w * 0.6, t.h * 0.2, C('#f2c81c')); } }, 'gtr');
+        [2.5, 10.5].forEach(function (z, i) {
+          M.cbox(gt, -1.8, 0.35, z - 0.4, 3.6, 0.7, 0.8, K.metal, 30 + i, 0, null, 'gtr');
+          M.cbox(gt, -2.9, 0.9, z - 0.7, 1.2, 1.2, 1.4, rampOf('#f0ead0'), 32 + i, 0, null, 'gtr'); M.cbox(gt, 1.7, 0.9, z - 0.7, 1.2, 1.2, 1.4, rampOf('#f0ead0'), 34 + i, 0, null, 'gtr');
+        });
+      } else if (o.kind === 'escoba') {   // la escoba: palo largo y la paja arriba
+        M.cbox(gt, -0.45, -0.45, -3, 0.9, 0.9, 15, K.wood, 40, 0.1, null, 'gtr');
+        M.cbox(gt, -2.6, -1.0, 12, 5.2, 2.0, 1.2, rampOf('#c83a2a'), 41, 0.1, null, 'gtr');
+        M.cbox(gt, -2.8, -1.1, 13.1, 5.6, 2.2, 4.2, rampOf('#d8b040'), 42, 0.35, function (t, f) { if (f < 4) for (var x = 0; x < t.w; x += 2) vline(t, x, rampOf('#d8b040')[1]); }, 'gtr');
+      }
+    } finally { P.td = td0; }
+    VM.key = key; VM.M = M; VM.inst = { model: M, pose: poseArr(M), x: 0, y: 0, z: 0, yaw: 0, scale: 1, flash: 0, hide: null };
+    return M;
+  }
+  function vmTitina(col) {
+    var key = 'vt:' + (col || '');
+    if (VM.tkey === key && VM.TM) return VM.TM;
+    var L = {}; for (var k in TITINA) L[k] = TITINA[k]; if (col) { L.body = col; L.head = col; L.wing = sh(C(col), 0.86); }
+    var td0 = P.td; P.td = 6; try { VM.TM = buildBird(L); } finally { P.td = td0; }
+    VM.tkey = key; VM.tinst = { model: VM.TM, pose: poseArr(VM.TM), x: 0, y: 0, z: 0, yaw: 0, scale: 1, flash: 0, hide: HIDE_OPEN };
+    return VM.TM;
+  }
+  // raíz de la vista: rotación (yaw, pitch, roll) y posición (lat, dep, h desde el ojo)
+  function vmView(out, lat, dep, h, yaw, pit, rol) { local(out, lat, dep, h + (CAM ? CAM.eye : 0), yaw || 0, pit || 0, rol || 0); return out; }
+  /* o = { kind: 'guitar'|'punch', skin, sA, sB, guitar, crack,
+   *       hand: [lat, dep, h], rot: [yaw, pitch, roll] (de la mano y la guitarra), elbow: [lat, dep, h] (de dónde sale el brazo),
+   *       titina: null | { col, t, lat, dep, h, look } , light: [r,g,b] }
+   * Se dibuja sin la inclinación de la mirada (el horizonte al centro): la mano no sube ni baja con el pitch. */
+  function viewmodel(o) {
+    if (!P.on || !CAM) return false;
+    var hy0 = CAM.hy; CAM.hy = CAM.RH / 2;
+    try {
+      var M = vmBuild(o), inst = VM.inst, p = inst.pose; zero(p);
+      var H = o.hand, E = o.elbow, dx = H[0] - E[0], dy = H[1] - E[1], dz = H[2] - E[2], dl = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+      // el antebrazo apunta del codo a la mano
+      S(p, 1, Math.atan2(-dx, dy), Math.asin(clamp(dz / dl, -1, 1)), 0); T(p, 1, H[0], H[1], H[2]);
+      S(p, 2, o.rot[0], o.rot[1], o.rot[2]); T(p, 2, H[0], H[1], H[2]);
+      draw(inst, o.light, { view: vmView(VM.view, 0, 0, 0, 0, 0, 0) });
+      if (o.titina) {
+        var tt = o.titina, TM = vmTitina(tt.col), ti = VM.tinst, q = ti.pose; zero(q);
+        S(q, AB.head, tt.look || 0, Math.sin(tt.t * 1.3) * 0.12, 0); S(q, AB.tail, 0, 0.2, 0);
+        S(q, AB.wR, 0, 0.05, -0.04); S(q, AB.wL, 0, 0.05, 0.04);
+        draw(ti, o.light, { view: vmView(VM.view, tt.lat, tt.dep, tt.h, tt.yaw || 0, 0, 0) });
+      }
+    } finally { CAM.hy = hy0; }
+    return true;
+  }
+
+  /* =====================================================================================================
    *  API
    * ===================================================================================================== */
   ACH.cuerpos3d = {
-    P: P, begin: begin, draw: draw, forZombie: forZombie, forTag: forTag, forDog: forDog, forCat: forCat, forBird: forBird, forTitina: forTitina, forLoose: forLoose,
+    P: P, begin: begin, draw: draw, forZombie: forZombie, forTag: forTag, forDog: forDog, forCat: forCat, forBird: forBird, forTitina: forTitina, forLoose: forLoose, viewmodel: viewmodel,
     buildQuad: buildQuad, buildBird: buildBird, poseQuad: poseQuad, poseBird: poseBird, poseHuman: poseHuman, QB: QB, AB: AB, HUMAN_DEF: HUMAN_DEF,
     // para extender desde otros módulos (y cuerpos3d-tipos): looks por tipo, humanoides genéricos
     ZTYPE: ZTYPE, LOOKS: LOOKS, MODELS: MODELS, buildHumanoid: buildHumanoid, lookFromSprite: lookFromSprite, merge: merge, rampOf: rampOf, R4: R4, C: C,

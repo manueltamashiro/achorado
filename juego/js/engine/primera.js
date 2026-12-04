@@ -1305,6 +1305,8 @@
 
     // ---- a la pantalla ----
     tm = mark('glow', tm);
+    F.vm3 = false;
+    if (C3 && P.viewmodel && p.hp > 0 && G.state !== 'dead') { try { F.vm3 = vm3d(G, C3, lightAt, LT); } catch (e) { F.vm3 = false; warnOnce('vm3d', e); } }
     ctx.putImageData(F.img, 0, 0);   // 1:1, sin reescalar
     ctx.setTransform(RW / V.w, 0, 0, RH / V.h, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.imageSmoothingEnabled = false;
@@ -1769,6 +1771,53 @@
     px(4, 18, 4, 8, dk); px(4, 18, 1, 8, out);                                            // ala
     vmCache[key] = art2(c); return vmCache[key];
   }
+  // La mano, la guitarra y Titina en 3D (cuerpos3d.viewmodel), con las mismas claves del barrido que la versión plana.
+  // Pasa los puntos de la vista lógica (480 × 270, mano en 0,74 del ancho) al espacio de cámara a la profundidad D.
+  function vm3d(G, C3, lightAt, LT) {
+    var p = G.player, A = ACH.armas, col = colors() || {}, w = null;
+    try { w = A && A.weapon ? A.weapon(p) : null; } catch (e) { w = null; }
+    var kind = w ? (w.kind || 'guitar') : (p.held ? 'held' : 'none');
+    if (kind !== 'guitar' && kind !== 'punch' && kind !== 'skate' && kind !== 'escoba') return false;   // lo que se empuja o se carga sigue plano
+    var V = ACH.render.VIEW, fl = focalLogical(), cxv = V.w / 2, cyv = V.h / 2;
+    var CF = ACH.ent && ACH.ent.CFG || {}, dur = (p.atkW && p.atkW.dur) || CF.atkDur || 0.27;
+    var k = p.atkT >= 0 ? Math.min(1, p.atkT / dur) : -1;
+    var mv = p.moving ? (p.running ? 1.5 : 1) : 0, clock = G.clock || 0;
+    var bobX = Math.sin(S.bobT) * 3 * mv, bobY = Math.abs(Math.cos(S.bobT)) * 3 * mv, breathe = Math.sin(clock * 1.6) * 1.2;
+    function cam(sx, sy, D) { return [(sx - cxv) / fl * D, D, -(sy - cyv) / fl * D]; }
+    var o = { kind: kind, skin: col.piel || '#a8714c', sA: col.poloA || '#1f2f66', sB: col.poloB || '#e6e6e0', guitar: col.guitarra || '#a86e38', crack: 0, light: null };
+    var hand, rot, D;
+    if (kind !== 'punch') {   // la guitarra, el skate o la escoba: el mismo barrido
+      var gs = 0; try { gs = kind === 'guitar' && A && A.guitarState ? (A.guitarState(p) | 0) : 0; } catch (e) { gs = 0; }
+      if (w && w.dur) dur = w.dur;
+      k = p.atkT >= 0 ? Math.min(1, p.atkT / dur) : -1;
+      o.crack = Math.max(0, Math.min(3, gs));
+      // ang: giro en el plano de la pantalla (+ = la caja a la derecha); pit: la caja se aleja (−) o se acerca (+); yw: barre en profundidad
+      var ang = 0.5, dx = 0, dy = 0, pit = -0.55, yw = -0.15; D = 11;
+      if (k >= 0) {
+        if (k < 0.28) { var a1 = k / 0.28, e1 = a1 * a1; ang = 0.5 + 0.55 * e1; dx = 22 * e1; dy = -14 * e1; pit = -0.55 + 0.75 * e1; yw = -0.15 - 0.35 * e1; }
+        else if (k < 0.62) { var a2 = (k - 0.28) / 0.34, e = a2 * a2 * (3 - 2 * a2); ang = 1.05 - 2.6 * e; dx = 22 - 190 * e; dy = -14 + 18 * Math.sin(e * Math.PI); pit = 0.2 - 1.25 * e; yw = -0.5 + 1.1 * e; D = 11 + 4 * Math.sin(e * Math.PI); }
+        else { var a3 = (k - 0.62) / 0.38, e3 = 1 - (1 - a3) * (1 - a3); ang = -1.55 + 2.05 * e3; dx = -168 + 168 * e3; dy = 4 - 4 * e3; pit = -1.05 + 0.5 * e3; yw = 0.6 - 0.75 * e3; }
+      }
+      if (p.running && k < 0) { ang += 0.12; dy += 6; pit -= 0.15; }
+      dx += S.kick * -4; dy += S.kick * 3;
+      hand = cam(V.w * 0.73 + bobX + dx, V.h - 16 + bobY + breathe + dy, D);
+      rot = [yw, pit, ang];
+    } else {   // el puño: sale hacia el centro y adelante
+      var pk = k >= 0 ? Math.sin(Math.min(1, k * 1.6) * Math.PI) : 0;
+      D = 8 + pk * 6;
+      hand = cam(V.w * 0.68 + bobX - pk * 70, V.h - 36 + bobY + breathe - pk * 40, D);
+      rot = [0.25 + pk * 0.2, 0.35 - pk * 0.3, -0.2];
+    }
+    o.hand = hand; o.rot = rot;
+    o.elbow = [hand[0] + 4.5, hand[1] - 7.5, hand[2] - 5];   // el codo atrás, abajo y a la derecha
+    lightAt(p.x, p.y, LT); o.light = LT;
+    if (p.bird && G.titina && G.titina.state === 'hombro') {
+      var look = Math.floor(clock / 2.3) % 4 === 3 ? 0.9 : Math.sin(clock * 0.7) * 0.25 - 0.25, tb = Math.sin(clock * 2.2) * 1.5 + bobY * 0.6;
+      var tp = cam(40 - bobX * 0.4, V.h + 12 + tb, 24);
+      o.titina = { col: col.titina, t: clock, lat: tp[0], dep: tp[1], h: tp[2], look: look, yaw: -2.0 };
+    }
+    return C3.viewmodel(o);
+  }
   function viewmodel(ctx, G, V, o) {
     var p = G.player, A = ACH.armas, col = colors() || {}, w = null;
     try { w = A && A.weapon ? A.weapon(p) : null; } catch (e) { w = null; }
@@ -1790,6 +1839,7 @@
     if (p.running && k < 0) { ang += 0.12; dy += 6; }
     dx += S.kick * -4; dy += S.kick * 3;
     var hx = V.w * 0.74 + bobX + dx, hy = V.h + 4 + bobY + breathe + dy;   // la mano (pivote)
+    if (F.vm3) kind = 'vm3';   // ya va en 3D (vm3d), con Titina
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     if (kind === 'guitar') {
@@ -1814,14 +1864,14 @@
       var pk = k >= 0 ? Math.sin(Math.min(1, k * 1.6) * Math.PI) : 0;
       ctx.translate(V.w * 0.66 + bobX - pk * 60, V.h + 6 + bobY - pk * 30); ctx.rotate(-0.25 - pk * 0.3); ctx.scale(SC * 1.2, SC * 1.2);
       drawArt(ctx, handArt(skin, sA, sB), -17, -20);
-    } else if (p.held) {   // lo que va en la mano (skate, escoba, tele…): su sprite grande, con la mano debajo
+    } else if (p.held && kind !== 'vm3') {   // lo que va en la mano (skate, escoba, tele…): su sprite grande, con la mano debajo
       var hs = heldSprite(p.held.id);
       if (hs) { ctx.save(); ctx.translate(hx, hy - 10); ctx.rotate((ang - 0.62) * 0.6 + 0.2); var sc = Math.min(3, 90 / Math.max(hs.width, hs.height)); ctx.scale(sc, sc); ctx.drawImage(hs, -hs.width / 2, -hs.height); ctx.restore(); }
       ctx.save(); ctx.translate(hx, hy); ctx.scale(SC, SC); drawArt(ctx, handArt(skin, sA, sB), -17, -14); ctx.restore();
     }
     ctx.restore();
     // Titina en el hombro izquierdo (se asoma; de vez en cuando voltea la cabeza)
-    if (p.bird && G.titina && G.titina.state === 'hombro') {
+    if (p.bird && G.titina && G.titina.state === 'hombro' && kind !== 'vm3') {
       var ti = titinaArt(col.titina), tb = Math.sin((G.clock || 0) * 2.2) * 1.5 + bobY * 0.6, look = Math.floor((G.clock || 0) / 2.3) % 4 === 3;
       ctx.save(); ctx.imageSmoothingEnabled = false;
       ctx.translate(26 - bobX * 0.4, V.h - 22 + tb); ctx.scale(look ? -2 : 2, 2); drawArt(ctx, ti, -12, -13);

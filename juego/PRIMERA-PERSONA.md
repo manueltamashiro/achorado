@@ -100,7 +100,7 @@ Raycaster por software con **profundidad por píxel**. Todo con el arte que ya e
   distancia gris «panza de burro» de día, azul noche de noche; los faroles brillan de noche.
 - **Cielo** (en la Gambetta; los otros niveles, al final): panorama propio (360°): nubes bajas, la ciudad baja, el cerro con casitas y su cruz al este (hacia donde se va), las grúas
   del puerto al oeste; de noche, ventanitas prendidas.
-- **Encima** (2D): la mano derecha con la guitarra como garrote (color de `aspecto.js`, rajaduras según el estado de la guitarra,
+- **Encima** (2D; con los cuerpos 3D prendidos la mano, la guitarra y Titina van en 3D, ver «Cuerpos 3D»): la mano derecha con la guitarra como garrote (color de `aspecto.js`, rajaduras según el estado de la guitarra,
   barrido con estela al golpear), el puño sin guitarra, lo que va en la mano, Titina asomada en el hombro izquierdo, chispas y textos
   del golpe en 3D, la vista de paloma (flechas rosadas sobre los zombis y en los bordes), la mira (amarilla si hay zombi a tiro),
   el aviso «E agarrar…» bajo la mira, un mapita que gira con la mirada (zombis y la escalera) y la viñeta.
@@ -137,6 +137,13 @@ Más lejos vuelve la tarjeta de siempre. `?cuerpos=0` (o `ACH.cuerpos3d.P.on = f
 su ropa de `sprites/zombies.js` vía `ACH.sprites.zlook`, la señora con su olla o balde), su caída y su cadáver (hasta que el
 cuerpo se va), perros, gatos, los gallinazos (posados con las alas plegadas o volando), Titina cuando vuela, los objetos sueltos
 que se montan (bici, moto, skate, silla de ruedas, carretilla) y todo dibujable de los ganchos que traiga la etiqueta `m3d`.
+
+**La mano de Alexander** (`cuerpos3d.viewmodel`, armada en `vm3d` de `primera.js`): el antebrazo con la manga a rayas del polo, el puño
+con sus nudillos y la guitarra de garrote (clavijero, mástil con trastes y tres cuerdas, caja con la boca y el puente, rajaduras según
+`guitarState`), en espacio de cámara con texturas de 8 texels por px y la luz del punto donde está. El barrido usa las mismas claves que
+la versión plana y además gira en profundidad (se levanta atrás, barre hacia adelante y a la izquierda, vuelve). Sin guitarra, el puño
+sale al centro. Titina asomada en el hombro izquierdo es el mismo modelo de paloma, mirando alrededor. El skate y la escoba en la mano
+también son 3D (con el mismo barrido); lo que se empuja o se carga (bici, moto, carretilla, tele…) sigue plano. La mano no sube ni baja con la inclinación de la mirada.
 
 **Animación** (procedural, por entidad, con su estado en un `WeakMap`): el rumbo sale del movimiento (o de una pista), el paso
 avanza con la distancia recorrida (piernas, brazos que se balancean, cadera que sube y baja), la cabeza busca a Alexander cuando
