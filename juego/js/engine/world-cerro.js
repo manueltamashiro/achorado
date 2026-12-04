@@ -1022,7 +1022,9 @@
       ollaComun: OLLA_C, cisterna: CIST, cruz: cruzBase, losa: { x: LOSA.c0 * T, y: LOSA.r0 * T, gate: LOSA.gate },
       cfgNoche: { triggerX: null, triggerY: 70 * T, atTime: 300, kicker: 'A.H. LUCERO ALTO · 7:00 P.M.' },
       lookAheadY: 40, progress: function (p) { return Math.max(0, Math.min(1, 1 - p.y / (ROWS * T))); },
-      bandOf: function (y) { return bandOf(Math.floor(y / T)); }
+      bandOf: function (y) { return bandOf(Math.floor(y / T)); },
+      // ISO3D.md «Relieve»: los muros de terraza por columna (fila de la corona, filas de cara, última columna) para la vista 3D
+      relief: { wrow: L.wrow, wface: L.wface, wend: L.wend, r1Of: L.r1Of, tw: TW }
     };
   }
 

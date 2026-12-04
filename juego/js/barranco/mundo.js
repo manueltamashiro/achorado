@@ -821,9 +821,26 @@
     g.drawImage(which === 'rail' ? foot.rail : foot.body, Math.round(FPX.x0 - cx), Math.round(FPX.y0 - foot.top - cy));
   }
   var FOOT_RAIL = { x: 0, y: 0, vol: false, draw: function (g, cx, cy) { drawFoot(g, cx, cy, 'rail'); } };
-  // flat3d: en las vistas 3D (iso3d.js, primera.js) el puente es un tablero caminable visto desde arriba, no una tarjeta parada
-  var BR_BODY = { x: 0, y: 0, vol: false, flat3d: true, draw: function (g, cx, cy, G) { blitBridge(g, cx, cy, 'body', G); } };
-  var BR_RAIL = { x: 0, y: 0, vol: false, flat3d: true, draw: function (g, cx, cy) { blitBridge(g, cx, cy, 'rail'); } };
+  // flat3d: en la primera persona (primera.js) el puente es un tablero caminable visto desde arriba, no una tarjeta parada.
+  // deck3d: la vista isométrica (iso3d.js, ISO3D.md «Relieve») lo arma en 3D con bridges3d() y no usa estos ganchos.
+  var BR_BODY = { x: 0, y: 0, vol: false, flat3d: true, deck3d: true, draw: function (g, cx, cy, G) { blitBridge(g, cx, cy, 'body', G); } };
+  var BR_RAIL = { x: 0, y: 0, vol: false, flat3d: true, deck3d: true, draw: function (g, cx, cy) { blitBridge(g, cx, cy, 'rail'); } };
+  FOOT_RAIL.deck3d = true;
+  function iso3dDecks() { var I = ACH.iso3d; return !!(I && I.decksOn && I.decksOn()); }
+  /* ISO3D.md «Relieve»: lo que la vista isométrica necesita para armar los puentes en 3D (px de mundo y los lienzos horneados de aquí).
+     suspiros: tablero = filas [top, top + dh) del cuerpo; la baranda norte y sus faroles, lo de arriba de esas filas; la sur, el lienzo
+     `rail` hasta top + dh + 4; la fascia, las filas [top + dh, top + dh + fas). El tablero se camina hasta `xWalk` (después, el descanso).
+     peatonal: tablero de dx0 a dx1 (px del lienzo), escaleras de sw0 a dx0 y de dx1 a sx1; `el` = alto del tablero sobre la pista. */
+  function bridges3d() {
+    if (!brg) bakeBridge();
+    if (!foot) bakeFoot();
+    return {
+      suspiros: { x0: DECKPX.x0, y0: DECKPX.y0, x1: DECKPX.x1, y1: DECKPX.y1, xWalk: LANDING.c0 * T, body: brg.body, rail: brg.rail, top: brg.top,
+        dh: DECKPX.y1 - DECKPX.y0, fas: 12, piers: [65.5 * T, 75 * T], pierW: 22 },
+      peatonal: { x0: FPX.x0, y0: FPX.y0, x1: FPX.x1, y1: FPX.y1, body: foot.body, rail: foot.rail, top: foot.top, dh: FPX.y1 - FPX.y0, el: 30,
+        dx0: (ROAD.c0 - 26) * T, dx1: (ROAD.c1 + 1 - 26) * T, sw0: (ROAD.c0 - 28) * T, sx1: (ROAD.c1 + 3 - 26) * T, cols: [(ROAD.c0 - 26) * T + 27, (ROAD.c1 + 1 - 26) * T - 25] }
+    };
+  }
   function bridgeVisible(cx, cy) {
     var V = (ACH.render && ACH.render.VIEW) || { w: 480, h: 270 }, h = brg ? brg.h : 180, top = brg ? brg.top : 60;
     return !(DECKPX.x0 - cx > V.w || DECKPX.x1 - cx < 0 || DECKPX.y0 - top - cy > V.h || DECKPX.y0 - top + h - cy < 0);
@@ -844,7 +861,7 @@
   function isBR() { return ACH.world && ACH.world.id === 'barranco'; }
   ACH.drawHooks.ground.unshift(function (ctx, G, cx, cy) { if (isBR()) drawSea(ctx, G, cx, cy); });
   // v0.16: el puente va en el orden por profundidad (ver bakeBridge); el motor le pasa la lista para ordenar a quien está arriba
-  ACH.drawHooks.ground.push(function (ctx, G, cx, cy) { if (isBR() && footVisible(cx, cy)) drawFoot(ctx, cx, cy, 'body'); });
+  ACH.drawHooks.ground.push(function (ctx, G, cx, cy) { if (isBR() && footVisible(cx, cy) && !iso3dDecks()) drawFoot(ctx, cx, cy, 'body'); });
   ACH.drawHooks.ysort.push(function (G) {
     if (!isBR() || !G || !G.cam || !footVisible(Math.round(G.cam.x), Math.round(G.cam.y))) return null;
     FOOT_RAIL.x = (FPX.x0 + FPX.x1) / 2; FOOT_RAIL.y = FPX.y1 + 5;
@@ -996,6 +1013,8 @@
     // claves nuevas de Barranco (§2)
     id: 'barranco', zona: zona, deck: DECKPX, overlap: OZPX, pena: PENAPX, bajada: { pts: BAJ.pts, half: BAJ.half, wall: BAJ.wall, dist: bajDist },
     sea: SEA, corral: CORRAL_PX, layerAt: function (x, y, up) { return collideL(x, y, 1, !!up) ? 'solido' : (up ? 'arriba' : 'abajo'); }, onDeck: onDeck, fixLayer: fixLayer, collideLayer: collideL,
+    // ISO3D.md «Relieve»: los dos puentes como piezas 3D (tablero, barandas, estribos) para la vista isométrica. Solo presentación.
+    bridges3d: bridges3d,
     inPena: inPena, penaGate: gate, regions: { beach: BEACH, ermita: ERMITA, mirador: MIRADOR, gardel: GARDEL, zepita: ZEPITA, parque: PARQUE, grau: GRAU, calleA: CALLE_A, calleB: CALLE_B, union: UNION, zaguan: ZAGUAN }
   };
 
