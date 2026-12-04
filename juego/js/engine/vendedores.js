@@ -292,7 +292,8 @@
         } });
         return;
       }
-      out.push({ y: v.y, x: v.x, draw: function (g, cx, cy) { drawNpc(g, v, cx, cy, G); } });
+      var F3 = npcFrames(v.id);   // en primera persona: un muñeco 3D con los colores del sprite (cuerpos3d.js)
+      out.push({ y: v.y, x: v.x, m3d: { key: 'vend:' + v.id, sprite: F3 && F3.idle && F3.idle[0], ent: v, anim: v.talkT > 0 ? 'talk' : 'sell' }, draw: function (g, cx, cy) { drawNpc(g, v, cx, cy, G); } });
       if (v.puesto === 'bodeguita') out.push({ y: v.y - 3, x: v.x, draw: function (g, cx, cy) { var s = puestoSpr('bodeguita'); blit(g, Array.isArray(s) ? s[0] : s, v.x - cx, v.y - 3 - cy); } });
       else if (v.puesto === 'caballetes') {
         var s = puestoSpr('caballetes');

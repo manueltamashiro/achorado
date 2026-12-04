@@ -675,12 +675,12 @@ function buildDead(spec, bd, ou) {
   return pool.toCanvas(Math.round(W / 2) - 1, cy);
 }
 
-var zvar = {}, zvarList = [];
+var zvar = {}, zvarList = [], zlook = {};
 function bake(spec) {
   var bd = bodyOf(spec.body), ou = OUTFITS[spec.outfit], key = spec.loco + '_' + spec.body + '_' + spec.outfit;
   var r = buildMove(spec, spec.loco, bd);
   var e = { move: r.move, hurt: r.hurt, dead: buildDead(spec, bd, ou) };
-  zvar[key] = e;
+  zvar[key] = e; zlook[key] = { spec: spec, bd: bd, ou: ou };   // zlook: la vista en primera persona arma su modelo 3D con esto (cuerpos3d.js)
   zvarList.push({ skin: key, loco: spec.loco, height: bd.h, outfit: spec.outfit, body: spec.body, hpx: bd.hpx, tone: spec.tone || 'verde', n: r.move.length });
   return e;
 }
@@ -1775,9 +1775,11 @@ SENORA_SKINS.forEach(function (r, i) {
   e.extra = { kind: r[0], tipo: r[0] === 'balde' ? 'senoraBalde' : 'senoraOlla', bucket: spec.bucket, height: SBODY[r[1]].hpx,
               hot: e.hotattack, hotWindup: e.hotwindup };      // hot = punto (relativo a ax/ay, mirando a la derecha) de la boca del balde (de donde sale el chorro) o del centro de la olla, por cuadro de attack / windup
   delete e.hotattack; delete e.hotwindup;
-  zvar[key] = e; SENORA_LIST[r[0]].push(key);
+  zvar[key] = e; SENORA_LIST[r[0]].push(key); zlook[key] = { spec: spec, bd: SBODY[r[1]], ou: SOUT[r[2]], senora: true };
 });
 S.senoraList = SENORA_LIST;
+/* Datos de los atuendos para los modelos 3D de la primera persona (cuerpos3d.js): no enumerable, como zvar */
+Object.defineProperty(S, 'zlook', { value: { skins: zlook, OUTFITS: OUTFITS, SOUT: SOUT, TONES: TONES, HAIRS: HAIRS, BUCKETS: BUCKETS, HEIGHTS: HEIGHTS, SBODY: SBODY, bodyOf: bodyOf }, enumerable: false, writable: true, configurable: true });
 
 /* ======================== PASAJERO DE CARRETILLA ======================== */
 /* Zombie sentado de piernas cruzadas, 2 cuadros (brazos arriba gritando / agarrado al borde). ax/ay = el trasero sobre la carga.
