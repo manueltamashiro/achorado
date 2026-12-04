@@ -1175,6 +1175,127 @@
     drawC(ctx, c, d.x - cx, d.y - cy - d.z, d.face < 0);
     ctx.globalAlpha = 1;
   }
+  /* ---------------- Cuerpos 3D (vista en primera persona, cuerpos3d.js) ----------------
+     El maestro es un muñeco de cajas a ×2,35 (66 px como su sprite) con lo que trae el arte (arte-personajes.js, «EL MAESTRO WANTAN»):
+     toque alto, chaquetilla blanca con ribete rojo, mandil crema con manchas, pantalón a cuadros, bigote, wok a la espalda, cucharón al
+     cinto y palitos en las manos. Poses propias por cada cuadro del sprite: idle, alza, lanza, llama, salta, sentado, hurt, cae, dead.
+     Los dumplings y baozis: bollos con pliegues, ojitos y boca que muerde. */
+  var CH3 = { wh: ['#8c8a93', '#bdb9ab', '#e6e2d4', '#fbf8ec'], red: ['#5e1010', '#a0201c', '#d4382e', '#f2705a'], ap: ['#8a7e60', '#b8ad8a', '#dcd2b4', '#f4ecd4'],
+    sk: ['#8c5a44', '#b88068', '#dba583', '#f0c9a4'], blk: ['#0e0c12', '#26242c', '#3e3c44', '#5a5860'], st: ['#232831', '#3c4552', '#5e6a7a', '#a4b0bc'],
+    wd: ['#4a2e18', '#6b4223', '#a06a36', '#c99458'], hair: ['#0e0c0e', '#241e1f', '#3e3434', '#5a4c46'] };
+  var CHEF_SC = 2.35, chefDeadYaw, chefLastYaw = Math.PI / 2;
+  function chefBuild(C3) {
+    var L = {}, k; for (k in C3.HUMAN_DEF) L[k] = C3.HUMAN_DEF[k];
+    C3.merge(L, { H: 28, head: 9, hip: 9, tw: 12.5, td: 7.6, fat: true, belly: true, skin: CH3.sk, hair: { s: 'corto', c: CH3.hair }, hat: { k: 'toque', c: CH3.wh }, top: CH3.wh, slv: 'long', deco: 'cocinero', trim: CH3.red,
+      bot: ['#0e0c12', '#bdb9ab', '#e6e2d4', '#fbf8ec'], legPat: 'check', shoe: CH3.blk, gloves: CH3.red, mustache: true, mouth: 'wide', eyes: 'human' });
+    L.seed = 4471; L.key = 'tag:cv_chef';
+    var M = C3.buildHumanoid(L), d = M.d, HB = C3.HB, R = C3.R4, td = d.td + 0.8, tw = d.tw;
+    var blood = function (t) { var r = C3.rng(77); for (var i = 0; i < t.w * t.h / 40; i++) C3.rect(t, r() * t.w, r() * t.h, 1 + r() * 2, 1 + r() * 2, C3.C(r() < 0.5 ? '#c83a2e' : '#8a1a16')); };
+    // mandil: peto en el torso y falda delante de los muslos (con bolsillo y manchas)
+    M.cbox(HB.torso, -tw * 0.32, td / 2 + 0.05, d.torso * 0.05, tw * 0.64, 0.5, d.torso * 0.5, R(CH3.ap), 11, 0.08, function (t, f) { if (f === 2) { blood(t); C3.hline(t, t.h - 1, C3.C(CH3.ap[0])); } }, 'mandil');
+    M.cbox(HB.hips, -tw * 0.42, td / 2 - 0.2, -d.thigh * 1.25, tw * 0.84, 0.6, d.thigh * 1.25 + 1.2, R(CH3.ap), 12, 0.08, function (t, f) {
+      if (f === 2) { blood(t); C3.rect(t, t.w * 0.3, t.h * 0.2, t.w * 0.4, t.h * 0.25, C3.C(CH3.ap[1])); C3.hline(t, Math.round(t.h * 0.2), C3.C(CH3.ap[0])); C3.hline(t, t.h - 1, C3.C(CH3.red[1])); }
+    }, 'mandil');
+    M.cbox(HB.hips, -tw / 2 - 0.1, -td / 2 + 0.2, 0, tw + 0.2, td - 0.4, 0.9, R(CH3.red), 13, 0, null, 'mandil');   // cinta roja del mandil
+    // wok a la espalda (un octágono de dos cajas) con su mango de madera
+    var wok = M.bone(HB.torso, 0, -td / 2 - 0.9, d.torso * 0.55);
+    var wokF = function (t, f) { if (f === 3) { C3.rect(t, t.w * 0.25, t.h * 0.25, t.w * 0.5, t.h * 0.5, C3.C(CH3.st[1])); } if (f === 2) C3.hline(t, 0, C3.C(CH3.st[3])); };
+    M.cbox(wok, -6.5, -0.7, -5.4, 13, 1.4, 10.8, R(CH3.st), 14, 0.05, wokF, 'wok'); M.cbox(wok, -5.4, -0.7, -6.5, 10.8, 1.4, 13, R(CH3.st), 15, 0.05, wokF, 'wok');
+    var mango = M.bone(wok, 5, -0.2, 4); M.cbox(mango, -0.6, -0.6, 0, 1.2, 1.2, 7.5, R(CH3.wd), 16, 0.1, null, 'wok'); M.cvMango = mango;
+    // cucharón al cinto (lado izquierdo)
+    M.cbox(HB.hips, -tw / 2 - 0.9, 0.4, -6, 0.7, 0.7, 6.5, R(CH3.wd), 17, 0, null, 'cucharon');
+    M.cbox(HB.hips, -tw / 2 - 2, -0.6, -8, 2.4, 2.4, 2, R(CH3.st), 18, 0, null, 'cucharon');
+    // palitos en las manos: un manojo en abanico (tres palitos con la punta roja), del puño hacia adelante
+    var hz = -d.fa - 0.3, stick = function (t, f) { if (f < 4) C3.rect(t, 0, t.h - 3, t.w, 3, C3.C(CH3.red[2])); };
+    [HB.faR, HB.faL].forEach(function (b, i) {
+      for (var j = 0; j < 3; j++) { var sb = M.bone(b, 0, 0.6, hz); M.cbox(sb, -0.25, -0.25, -6.5, 0.5, 0.5, 8, R(CH3.wd), 20 + i * 3 + j, 0, stick, 'palitos'); (M.cvStk = M.cvStk || []).push(sb); }
+    });
+    return M;
+  }
+  // la pose propia de cada cuadro del sprite (encima de la animación base de poseHuman)
+  function chefAnimate(inst, p, t, st, cam) {
+    var C3 = ACH.cuerpos3d, HB = C3.HB, S3 = C3.setP, A3 = C3.addP, M = inst.model, pose = poseNow(), w = Math.sin(t * 7);
+    var an = pose === 'sentado' ? 'sit' : 'idle';
+    C3.poseHuman(inst, { anim: an, seatZ: 1.4, hurt: pose === 'hurt' }, cam);
+    // los palitos se abren en abanico
+    if (M.cvStk) for (var i = 0; i < M.cvStk.length; i++) { var j = i % 3; S3(p, M.cvStk[i], 0, 1.25, (j - 1) * 0.28); }
+    S3(p, M.cvMango, 0, 0, 0.75);
+    switch (pose) {
+      case 'idle':   // palitos listos, a la altura de la panza
+        S3(p, HB.uaR, 0, 0.35 + w * 0.04, -0.45); S3(p, HB.faR, 0, 0.9, 0); S3(p, HB.uaL, 0, 0.35 - w * 0.04, 0.45); S3(p, HB.faL, 0, 0.9, 0);
+        break;
+      case 'alza': {   // los dos brazos arriba con los palitos, sacudiéndolos (aviso del abanico / la lluvia)
+        var sh = Math.sin(t * 16) * 0.12;
+        S3(p, HB.uaR, 0, 0.35, -2.55 + sh); S3(p, HB.faR, 0, 0.5, 0); S3(p, HB.uaL, 0, 0.35, 2.55 - sh); S3(p, HB.faL, 0, 0.5, 0);
+        A3(p, HB.torso, 1, 0.12); A3(p, HB.head, 1, 0.2); break;
+      }
+      case 'lanza': {   // el lanzamiento: de arriba atrás hacia adelante, con el torso que gira
+        var k = clamp(1 - Math.max(0, J.poseT) / 0.3, 0, 1), e = k * k * (3 - 2 * k);
+        S3(p, HB.uaR, 0, 3.0 - 2.1 * e, -0.3); S3(p, HB.faR, 0, 0.4 - 0.3 * e, 0); S3(p, HB.uaL, 0, 2.6 - 1.6 * e, 0.3); S3(p, HB.faL, 0, 0.3, 0);
+        S3(p, HB.torso, -0.35 + 0.6 * e, 0.15 - 0.4 * e, 0); A3(p, HB.head, 1, -0.1 * e); break;
+      }
+      case 'llama':   // llama a los wantancitos: puño arriba agitándose, el otro brazo señala la vaporera
+        S3(p, HB.uaR, 0, 0.4, -2.35 + w * 0.25); S3(p, HB.faR, 0, 0.9 + w * 0.3, 0);
+        S3(p, HB.uaL, 0.2, 1.35, 0.55); S3(p, HB.faL, 0, 0.15, 0);
+        A3(p, HB.torso, 1, 0.15); A3(p, HB.head, 1, 0.3); break;
+      case 'salta': {   // salto de wok: se agacha, sube con las rodillas recogidas y los brazos arriba, cae
+        var tt = J.actT;
+        if (tt < 0.25) { C3.setT(p, HB.hips, 0, 0, -3); S3(p, HB.thR, 0, 1.0, -0.1); S3(p, HB.thL, 0, 1.0, 0.1); S3(p, HB.shR, 0, -1.8, 0); S3(p, HB.shL, 0, -1.8, 0); S3(p, HB.torso, 0, -0.45, 0); S3(p, HB.uaR, 0, -0.6, -0.4); S3(p, HB.uaL, 0, -0.6, 0.4); }
+        else { S3(p, HB.thR, 0, 1.4, -0.2); S3(p, HB.thL, 0, 1.4, 0.2); S3(p, HB.shR, 0, -1.9, 0); S3(p, HB.shL, 0, -1.9, 0); S3(p, HB.uaR, 0, 0.3, -2.8); S3(p, HB.uaL, 0, 0.3, 2.8); S3(p, HB.faR, 0, 0.6, 0); S3(p, HB.faL, 0, 0.6, 0); S3(p, HB.torso, 0, tt < K.slamRise ? 0.15 : -0.3, 0); }
+        break;
+      }
+      case 'sentado': {   // cansado en el piso: piernas estiradas, se apoya en las manos y jadea con la cabeza gacha
+        S3(p, HB.thR, 0, 1.5, -0.25); S3(p, HB.thL, 0, 1.5, 0.25); S3(p, HB.shR, 0, -0.05, 0); S3(p, HB.shL, 0, -0.05, 0);
+        var pa = Math.sin(t * 9) * 0.06;
+        S3(p, HB.torso, 0, 0.22 + pa, 0); S3(p, HB.head, Math.sin(t * 0.8) * 0.3, -0.45 + pa, 0);
+        S3(p, HB.uaR, 0, -0.55, -0.55); S3(p, HB.faR, 0, 0.2, 0); S3(p, HB.uaL, 0, -0.55, 0.55); S3(p, HB.faL, 0, 0.2, 0);
+        inst.hide = { palitos: 1 }; break;
+      }
+      case 'hurt': A3(p, HB.torso, 1, 0.25); S3(p, HB.uaR, 0, 0.6, -1.2); S3(p, HB.uaL, 0, 0.6, 1.2); break;
+      case 'cae': case 'dead': {   // cae de espaldas, los brazos abiertos
+        var ft = J.state === 'muriendo' ? clamp((J.deadT - 0.25) / 0.5, 0, 1) : 1, ee = ft * ft;
+        S3(p, HB.base, 0, ee * 1.52, 0); C3.setT(p, HB.base, 0, 0, ee * M.d.td * 0.55);
+        S3(p, HB.uaR, 0, 0.4 * ee, -1.5 * ee); S3(p, HB.uaL, 0, 0.4 * ee, 1.5 * ee); S3(p, HB.head, 0.5 * ee, 0.2 * ee, 0);
+        S3(p, HB.thR, 0, 0.2 * ee, -0.2 * ee); S3(p, HB.thL, 0, 0.1 * ee, 0.2 * ee); inst.hide = { palitos: 1 }; break;
+      }
+    }
+    if (J.hurtT > 0.08) inst.flash = 0.6;
+  }
+  function chefM3d() {
+    var G = ACH.G, p = G && G.player, face = p && J.state !== 'muriendo' && J.state !== 'muerto' && !J.walking ? Math.atan2(p.y - J.y, p.x - J.x) : undefined;
+    if (J.state === 'muriendo' || J.state === 'muerto') { if (chefDeadYaw === undefined) chefDeadYaw = chefLastYaw; face = chefDeadYaw; }
+    else { chefDeadYaw = undefined; if (face !== undefined) chefLastYaw = face; }
+    return { kind: 'modelo', key: 'cv_chef', ent: J, z: J.z || 0, scale: CHEF_SC, yaw: face, build: chefBuild, animate: chefAnimate };
+  }
+  var DMP3 = { body: ['#8a7e60', '#c8b898', '#f2e6c8', '#fffaf0'], fold: ['#9a8c6a', '#d0c0a0', '#eadcbc', '#fbf4e2'] };
+  function dumpBuild(C3) {
+    var M = new C3.Model(), R = C3.R4, b = M.bone(-1, 0, 0, 0), bod = M.bone(b, 0, 0, 0), jaw = M.bone(bod, 0, 4.2, 2);
+    M.d = { H: 9 }; M.L = { seed: 5 };
+    // la cara: ojitos cerrados (arcos) y cachetes rosados al frente
+    M.cbox(bod, -5, -4.5, 0, 10, 9, 5.2, R(DMP3.body), 31, 0.06, function (t, f) {
+      if (f === 2) { var ey = Math.round(t.h * 0.3), K = C3.C('#2a1a1a'); C3.hline(t, ey, K, 3, 7); C3.px(t, 2, ey + 1, K); C3.px(t, 7, ey + 1, K); C3.hline(t, ey, K, t.w - 7, t.w - 3); C3.px(t, t.w - 8, ey + 1, K); C3.px(t, t.w - 3, ey + 1, K);
+        C3.rect(t, 1, ey + 3, 3, 2, C3.C('#f09a9a')); C3.rect(t, t.w - 4, ey + 3, 3, 2, C3.C('#f09a9a')); }
+    }, 'body');
+    // pliegues de arriba: dos pisos y el piquito
+    M.cbox(bod, -3.8, -3.4, 5.1, 7.6, 6.8, 2, R(DMP3.fold), 32, 0.08, function (t, f) { if (f < 4) for (var x = 1; x < t.w; x += 3) C3.vline(t, x, C3.C(DMP3.fold[1])); }, 'body');
+    M.cbox(bod, -2.2, -2, 7, 4.4, 4, 1.5, R(DMP3.fold), 33, 0.08, null, 'body');
+    M.cbox(bod, -0.8, -0.8, 8.4, 1.6, 1.6, 1.1, R(DMP3.fold), 34, 0, null, 'body');
+    // la boca (con dientes) es la mandíbula: al morder se abre
+    M.cbox(jaw, -2.6, 0, -1.4, 5.2, 0.6, 1.6, R(['#3a0e12', '#5a1a1e', '#7a2a2c', '#a03a3a']), 35, 0, function (t, f) { if (f === 2) C3.hline(t, 0, C3.C('#fbf8ec')); }, 'body');
+    M.cvBod = bod; M.cvJaw = jaw;
+    return M;
+  }
+  function dumpM3d(d) {
+    var G = ACH.G, p = G && G.player, yaw = p && d.state !== 'dead' ? Math.atan2(p.y - d.y, p.x - d.x) : (d.face < 0 ? Math.PI : 0);
+    return { kind: 'modelo', key: d.big ? 'cv_baozi' : 'cv_dumpling', ent: d, z: d.z || 0, scale: d.big ? 1.55 : 1, yaw: yaw, hurt: d.hurtT > 0.05, build: dumpBuild,
+      animate: function (inst, pp, t) {
+        var C3 = ACH.cuerpos3d, M = inst.model, b = M.cvBod;
+        if (d.state === 'dead') { var k = clamp(d.t / 0.45, 0, 1); C3.setP(pp, b, 0, -1.2 * k, 0.3 * k); C3.setT(pp, b, 0, 0, -4 * k); return; }
+        if (d.state === 'bite') { C3.setP(pp, b, 0, -0.45, 0); C3.setP(pp, M.cvJaw, 0, 1.1, 0); C3.setT(pp, b, 0, 1.5, 0); return; }
+        if ((d.z || 0) > 1) { C3.setP(pp, b, 0, -0.25, Math.sin(t * 9) * 0.15); C3.setP(pp, M.cvJaw, 0, 0.5, 0); return; }
+        C3.setP(pp, b, 0, Math.sin(t * 4 + d.id) * 0.06, Math.sin(t * 3 + d.id) * 0.08); C3.setP(pp, M.cvJaw, 0, 0.2 + Math.max(0, Math.sin(t * 5 + d.id)) * 0.3, 0);
+      } };
+  }
   function drawables(G, out) {
     if (!out || !G) return;
     var cx0 = G.cam ? G.cam.x : 0, cy0 = G.cam ? G.cam.y : 0, i, g = geo();
@@ -1200,8 +1321,9 @@
       if (s.mode !== 'stuck') return;
       out.push({ y: s.y, draw: function (ctx, cx, cy) { var a = s.t > K.stickStuck ? Math.max(0, 1 - (s.t - K.stickStuck) / 0.3) : 1; ctx.globalAlpha = a; drawC(ctx, stickSprite(true), s.x - cx, s.y - cy, Math.cos(s.ang || 0) < 0); ctx.globalAlpha = 1; } });
     })(STK[i]);
-    for (i = 0; i < DUMP.length; i++) (function (d) { out.push({ y: d.y, draw: function (ctx, cx, cy) { drawDump(ctx, d, cx, cy); } }); })(DUMP[i]);
-    if (chefVisible() && J.z < 30) out.push({ y: J.y + 0.1, x: J.x, draw: function (ctx, cx, cy) { drawChef(ctx, cx, cy); } });
+    for (i = 0; i < DUMP.length; i++) (function (d) { out.push({ y: d.y, x: d.x, m3d: dumpM3d(d), draw: function (ctx, cx, cy) { drawDump(ctx, d, cx, cy); } }); })(DUMP[i]);
+    // en 3D el maestro sigue en el aire durante el salto de wok (arriba lo dibuja drawTop: aquí no se dibuja dos veces)
+    if (chefVisible()) out.push({ y: J.y + 0.1, x: J.x, m3d: chefM3d(), draw: function (ctx, cx, cy) { if (J.z < 30) drawChef(ctx, cx, cy); } });
     if (wok) out.push({ y: wok.y, draw: function (ctx, cx, cy) {
       var pj = PJ(), c = (pj && pj.chef && good(frame(pj.chef.wok, 0))) ? frame(pj.chef.wok, 0) : ph().wok;
       ctx.save(); ctx.translate(Math.round(wok.x - cx), Math.round(wok.y - cy - 5)); if (!wok.done) ctx.rotate(Math.sin(wok.rot) * 0.4); ctx.drawImage(c, -c.ax, -c.ay + 5); ctx.restore();

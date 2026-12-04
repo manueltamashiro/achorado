@@ -109,6 +109,89 @@
     });
   }
 
+  /* ---------------- Cuerpos 3D (vista en primera persona, cuerpos3d.js): el look de cada tipo ----------------
+     Los colores salen del arte (arte-personajes.js: OUT.* y BR.*; js/sprites/zombis-v013.js: barista, rey del selfie, dronero).
+     Se escribe a mano porque el muestreo del sprite lee mal los skins propios (gorra roja → piel roja). */
+  var C3L = (function () {
+    var TONE = { verde: ['#3f4a44', '#5f6b55', '#7f8c71', '#a3ad8a'], gris: ['#3a3f46', '#575d66', '#7a8189', '#a2a8aa'], palido: ['#4d4543', '#736760', '#9a8d7d', '#c2b7a0'],
+      amarillo: ['#47432f', '#6b663c', '#948a52', '#bab172'], morado: ['#38343f', '#524c5e', '#736d7c', '#989299'], marron: ['#38292a', '#573f35', '#7a5a45', '#9f7d62'] };
+    var HAIR = { negro: ['#0e0c0e', '#241e1f', '#3e3434', '#5a4c46'], casta: ['#1c120f', '#3a2519', '#5e402b', '#85603f'], gris: ['#3a3a3a', '#6a6964', '#9a988e', '#c4c1b3'],
+      rubio: ['#4a3c20', '#7a6636', '#a88f4c', '#cdb468'], rojizo: ['#3a1812', '#6a2c1c', '#984628', '#c4683a'] };
+    var BLK = ['#06060a', '#14141a', '#26262e', '#42424c'], SHOE = ['#0e0c0e', '#1e1c1c', '#352f2b', '#4f4640'], WH = ['#6a6c78', '#a4a6b0', '#dcdcda', '#fbfaf2'];
+    var KHAKI = ['#5a4a30', '#826f46', '#ab9664', '#cebb8a'], JEAN = ['#0c101e', '#1a2036', '#2c385a', '#485a84'], CREAM = ['#8a7f60', '#b8ad8a', '#e2d8b8', '#f6f0d8'];
+    var BODY = { bajo: { H: 24 }, normal: { H: 28 }, alto: { H: 33 } };
+    function body(name) {   // 'altoFlaco' → {H, thin/fat/belly}
+      var m = /^(bajo|normal|alto)(Flaco|Ancho)?$/.exec(name || 'normal') || [0, 'normal', ''], o = { H: BODY[m[1]].H, thin: m[2] === 'Flaco', fat: m[2] === 'Ancho', belly: m[2] === 'Ancho' };
+      o.tw = m[2] === 'Flaco' ? 7 : m[2] === 'Ancho' ? 9.5 : 8; return o;
+    }
+    function base(bd, tone, hs, hc) {
+      var o = body(bd); o.skin = TONE[tone] || TONE.verde; o.hair = hs === 'calvo' ? { s: 'calvo', c: null } : { s: hs === 'cana' ? 'corto' : (hs || 'corto'), c: HAIR[hc] || HAIR.negro };
+      o.eyes = 'zombie'; o.rot = 1; o.mouth = 'slack'; return o;
+    }
+    function put(o, x) { for (var k in x) o[k] = x[k]; return o; }
+    // limpia lo que el muestreo del sprite haya inventado (sombrero, adornos, bolsos) antes de mezclar el look propio
+    function clean(L) { ['hat', 'slvR', 'deco', 'trim', 'acc', 'skirt', 'bag', 'backpack', 'fanny', 'apron', 'shirt', 'gloves', 'socks', 'legPat', 'stripeLeg', 'stripeArm', 'sandal', 'mustache'].forEach(function (k) { delete L[k]; }); }
+    var LK = {
+      cv_corredor: put(base('normalFlaco', 'verde', 'corto', 'casta'), { top: '#b8e82a', slv: 'none', bot: BLK, legs: 'short', shoe: '#ff3d8a', deco: 'logo', trim: WH, hat: { k: 'vincha', c: '#26262e' }, blood: 1, mouth: 'wide' }),
+      cv_turista: put(base('normalAncho', 'amarillo', 'corto', 'gris'), { top: '#2aa8a0', slv: 'short', deco: 'floreada', bot: KHAKI, legs: 'short', shoe: ['#2a1c14', '#4a3224', '#6a4a34', '#8a6a4c'],
+        hat: { k: 'paja', c: '#e8dcb0' }, fanny: BLK, mouth: 'wide', acc: [{ k: 'selfie' }, { k: 'camara', hand: 'L' }] }),
+      cv_surfista: put(base('alto', 'verde', 'largo', 'rubio'), { shoe: TONE.verde, top: '#1d3138', slv: 'long', bot: '#1d3138', legs: 'long', deco: 'vstripe', trim: '#ff8a2a', acc: [{ k: 'tabla', c: '#2ed0d0' }] }),
+      cv_parapentista: put(base('normal', 'palido', 'corto', 'negro'), { top: '#6a7480', slv: 'long', bot: '#3a3e4a', shoe: ['#241a12', '#3e2c1e', '#5c4430', '#7a5e44'], deco: 'chaleco', trim: '#f2d21a',
+        hat: { k: 'casco', c: '#f08a1c' }, backpack: '#ff5aa8', blood: 1 }),
+      cv_seguridad: put(base('altoAncho', 'verde', 'corto', 'negro'), { top: '#bcd82a', slv: 'short', slvR: '#1c2a4a', bot: '#14182a', shoe: SHOE, deco: 'chaleco', trim: '#e8ecef',
+        hat: { k: 'gorra', c: '#1c2a4a' }, blood: 1, acc: [{ k: 'palo', c: '#26262e' }] }),
+      cv_barista: put(base('normalFlaco', 'verde', 'corto', 'casta'), { H: 30, hunch: 1, hair: { s: 'corto', c: '#5a3a2a' }, top: '#e8e4d4', slv: 'short', deco: 'apron', apron: '#1d6a4c', bot: '#2c2a32', shoe: '#3a3a42',
+        hat: { k: 'gorra', c: '#1f7a5a' }, acc: [{ k: 'vaso' }] }),
+      cv_reySelfie: put(base('normal', 'verde', 'corto', 'negro'), { H: 30, tw: 9, hair: { s: 'corto', c: '#2a2830' }, top: '#7a4aa8', slv: 'long', deco: 'vstripe', trim: '#e0b82c', bot: '#d8d0b8', shoe: '#e8e4d4',
+        eyes: 'shades', acc: [{ k: 'corona' }, { k: 'capa', c: '#5a2a82' }, { k: 'selfie' }] }),
+      cv_dronero: put(base('altoAncho', 'amarillo', 'corto', 'gris'), { H: 38, tw: 10.5, skin: ['#4a4a34', '#6b663c', '#948a52', '#bab172'], top: '#cf7a2e', slv: 'short', slvR: '#d8cfa8', deco: 'jacket', shirt: '#d8cfa8',
+        bot: '#c9bd8e', legs: 'short', shoe: '#6a4a32', hat: { k: 'paja', c: '#cdbf8e', band: '#3a5a8a' }, eyes: 'shades', backpack: '#4a5a78', acc: [{ k: 'camara' }] }),
+      // la pareja: él (el otro cuerpo lo pone drawables, abrazado a su lado)
+      cv_pareja: put(base('normal', 'verde', 'corto', 'negro'), { top: '#34488a', slv: 'short', bot: BLK, shoe: SHOE, mouth: 'smile' }),
+      cv_novia: put(base('normal', 'verde', 'largo', 'casta'), { H: 26, top: '#e86a9a', slv: 'short', bot: '#e86a9a', skirt: { c: '#e86a9a', len: 1.3 }, shoe: '#c42a3a', mouth: 'smile' })
+    };
+    // trabajadores de Larcomar: el uniforme de su marca (BR de arte-personajes.js, en el mismo orden: el tono, el pelo y el cuerpo salen de ahí)
+    var BRK = ['nike', 'bananarepublic', 'tanta', 'mangos', 'koasian', 'popular', 'bonbonniere', 'fridays', 'pardos', 'cinepolis', 'hm', 'miniso', 'adidas', 'starbucks',
+      'freddo', 'cinnabon', 'salazar', 'haagendazs', 'masterkong', 'kiosco', 'deportes', 'fuente', 'granDragon'];
+    var BRBODY = { bananarepublic: 'normalFlaco', mangos: 'altoFlaco', koasian: 'normalAncho', popular: 'normalAncho', bonbonniere: 'bajo', pardos: 'normalAncho', cinepolis: 'alto', hm: 'normalFlaco',
+      miniso: 'bajo', adidas: 'alto', starbucks: 'normalFlaco', cinnabon: 'normalAncho', salazar: 'altoFlaco', masterkong: 'bajo', kiosco: 'normalAncho', deportes: 'alto', fuente: 'normalFlaco' };
+    var BRTONE = ['verde', 'gris', 'palido', 'verde', 'amarillo', 'gris', 'verde', 'marron'], BRHAIR = ['corto', 'largo', 'calvo', 'corto', 'cana', 'grena', 'largo', 'corto'], BRHC = ['negro', 'casta', 'negro', 'rubio', 'gris', 'rojizo', 'casta', 'negro'];
+    var CUP = { k: 'vaso' }, BOLSA = { k: 'caja', c: '#26262e' }, BANDEJA = { k: 'bandeja' };
+    var BR = {
+      nike: { top: BLK, slv: 'short', bot: '#4a4d55', deco: 'logo', trim: WH, acc: BOLSA }, bananarepublic: { top: '#6b7a45', slv: 'long', bot: KHAKI, deco: 'jacket', acc: { k: 'caja', c: '#c8b48a' } },
+      tanta: { top: '#e8541c', bot: BLK, hat: ['vincha', WH], apron: '#5a2e1c', acc: { k: 'caja', c: '#e8541c' } }, mangos: { top: WH, slv: 'long', bot: BLK, apron: BLK, acc: BOLSA },
+      koasian: { top: '#d01a1a', bot: BLK, hat: ['vincha', BLK], apron: BLK, acc: BANDEJA }, popular: { top: '#e0a62a', bot: JEAN, hat: ['gorra', '#5a2e1c'], apron: '#5a2e1c', acc: BANDEJA },
+      bonbonniere: { top: WH, slv: 'long', bot: BLK, hat: ['cofia', WH], deco: 'vstripe', trim: '#ff72b8', acc: BANDEJA }, fridays: { top: WH, bot: BLK, hat: ['vincha', '#d40a18'], deco: 'stripes', trim: '#d4142a', acc: BANDEJA },
+      pardos: { top: '#c86a14', bot: BLK, hat: ['gorra', '#c86a14'], apron: '#4a2a14', acc: BANDEJA }, cinepolis: { top: '#14306e', bot: BLK, hat: ['vincha', '#14306e'], deco: 'stripes', trim: '#ff8a2a', acc: { k: 'vaso', c: '#d4142a' } },
+      hm: { top: '#e50010', bot: BLK, deco: 'logo', trim: WH, acc: BOLSA }, miniso: { top: WH, bot: JEAN, apron: '#d4142a', acc: { k: 'caja', c: '#d4142a' } },
+      adidas: { top: BLK, slv: 'long', bot: BLK, shoe: WH, deco: 'vstripe', trim: '#f2f2ea', acc: BOLSA }, starbucks: { top: BLK, bot: BLK, hat: ['gorra', '#0a8258'], apron: '#0a8258', acc: CUP },
+      freddo: { top: '#3fa7d6', bot: WH, hat: ['cofia', WH], apron: WH, acc: { k: 'vaso', c: '#d9a63c' } }, cinnabon: { top: '#c8202a', bot: BLK, hat: ['gorra', '#c8202a'], apron: CREAM, acc: BANDEJA },
+      salazar: { top: WH, slv: 'long', bot: BLK, apron: BLK, acc: CUP }, haagendazs: { top: '#5a3a20', bot: BLK, hat: ['vincha', '#5a3a20'], apron: CREAM, acc: { k: 'vaso', c: '#d9a63c' } },
+      masterkong: { top: '#e8741a', bot: JEAN, hat: ['vincha', '#f2b21a'], deco: 'stripes', trim: '#ffd740', acc: BANDEJA }, kiosco: { top: '#2a9a90', bot: KHAKI, hat: ['gorra', '#f2b21a'], apron: '#f2b21a', acc: { k: 'caja', c: '#e8541c' } },
+      deportes: { top: '#2a62d0', bot: '#34343c', shoe: WH, deco: 'stripes', trim: WH }, fuente: { top: WH, bot: JEAN, hat: ['cofia', WH], apron: '#ff9ec8', acc: { k: 'vaso', c: '#d9a63c' } },
+      granDragon: { top: '#c8141c', slv: 'long', bot: BLK, shoe: BLK, deco: 'vstripe', trim: '#f2c81c', acc: BANDEJA }
+    };
+    function trab(brand) {
+      var b = BR[brand]; if (!b) return null;
+      var i = Math.max(0, BRK.indexOf(brand)), hs = BRHAIR[(i * 3 + 1) % 8];
+      var o = base(BRBODY[brand] || 'normal', BRTONE[i % 8], hs, BRHC[(i * 5 + 2) % 8]);
+      o.top = b.top; o.slv = b.slv || 'short'; o.bot = b.bot; o.shoe = b.shoe || SHOE; o.blood = i % 4 === 0 ? 1 : 0;
+      if (b.hat) o.hat = { k: b.hat[0], c: b.hat[1] };
+      if (b.apron) { o.deco = 'apron'; o.apron = b.apron; } else if (b.deco) { o.deco = b.deco; o.trim = b.trim; }
+      if (b.acc) o.acc = [b.acc];
+      return o;
+    }
+    function copy(o) { var r = {}; for (var k in o) r[k] = o[k]; return r; }
+    var REG = ACH.c3tipos = ACH.c3tipos || {};
+    Object.keys(LK).forEach(function (k) { REG[k] = function (z, L) { clean(L); return copy(LK[k]); }; });
+    REG.cv_trabajador = function (z, L) {
+      var b = z.brand || (/^cv_trab_(.+)$/.exec(String(z.skin || '')) || [])[1];
+      var o = trab(b); if (!o) return null;
+      clean(L); return o;
+    };
+    return { LK: LK, trab: trab };
+  })();
+
   /* ---------------- Aparición ---------------- */
   var SP = [];   // {type, x, y, extra}
   function px(c, r) { return { x: Math.round(c * T()), y: Math.round(r * T()) }; }
@@ -455,6 +538,59 @@
     return null;
   }
 
+  /* ---------------- Cuerpos 3D: la novia de la pareja y el parapentista que cae ---------------- */
+  // la pareja es un solo zombie con un sprite doble: en 3D él es el zombie y ella va abrazada a su izquierda (otro cuerpo, con etiqueta m3d)
+  var NOV = typeof WeakMap === 'function' ? new WeakMap() : null, NOOP = function () { /* nada: el sprite de la pareja ya la dibuja */ };
+  function noviaDrawables(G, out) {
+    if (!NOV) return;
+    var p = G.player;
+    (G.zombies || []).forEach(function (z) {
+      if (z.type !== 'cv_pareja' || z.state === 'muerto' || z.cvSplit) return;
+      var s = NOV.get(z);
+      if (!s) { s = { x: z.x, y: z.y, a: z.flip ? Math.PI : 0, ent: { x: z.x, y: z.y } }; NOV.set(z, s); }
+      var dx = z.x - s.x, dy = z.y - s.y, want = s.a;
+      if (dx * dx + dy * dy > 0.04) want = Math.atan2(dy, dx);
+      if (z.state === 'atacar' || z.tell > 0) want = Math.atan2(p.y - z.y, p.x - z.x);
+      s.a += wrap(want - s.a) * 0.15; s.x = z.x; s.y = z.y;
+      var nx = z.x + Math.sin(s.a) * 6.5, ny = z.y - Math.cos(s.a) * 6.5;
+      s.ent.x = nx; s.ent.y = ny;
+      out.push({ x: nx, y: ny, draw: NOOP, m3d: { key: 'cv_novia', ent: s.ent, zombie: true, anim: 'zombie', yaw: s.a, look: C3L.LK.cv_novia,
+        flash: z.state === 'golpeado' && z.stunT > 0.16 ? 0.5 : 0,
+        pose: function (pp, HB) { var C3 = ACH.cuerpos3d; C3.setP(pp, HB.uaR, 0.2, 0.25, -1.15); C3.setP(pp, HB.faR, 0, 1.2, 0); C3.addP(pp, HB.head, 0, -0.05); C3.addP(pp, HB.head, 2, 0.25); } } });
+    });
+  }
+  // el parapentista que cae del cielo: el cuerpo (el mismo look del tipo) colgado de la vela, con los brazos arriba en los frenos
+  function humModel(C3, look, key) {
+    var L = {}, k; for (k in C3.HUMAN_DEF) L[k] = C3.HUMAN_DEF[k];
+    C3.merge(L, look); L.seed = C3.strHash(key) % 9973; L.key = 'tag:' + key;
+    return C3.buildHumanoid(L);
+  }
+  function paraM3d(d, h) {
+    var col = CANOPY[d.col % CANOPY.length];
+    return { kind: 'modelo', key: 'cv_paraCae' + (d.col % CANOPY.length), ent: d, z: h, zombie: true,
+      build: function (C3) {
+        var M = humModel(C3, C3L.LK.cv_parapentista, 'cv_paraCae'), H = M.d.H, cr = C3.rampOf(col), wr = C3.rampOf('#f3efe2');
+        var cz = H + 16, cc = M.bone(0, 0, 0, cz), cR = M.bone(cc, 10, 0, 0), cL = M.bone(cc, -10, 0, 0);
+        var paint = function (t, f) { if (f === 4 || f === 5) { C3.hline(t, 0, wr[2]); C3.hline(t, t.h - 1, wr[2]); for (var x = 0; x < t.w; x += 6) C3.vline(t, x, cr[0]); } if (f === 2) C3.hline(t, 0, wr[3]); };
+        M.cbox(cc, -10, -6, 0, 20, 12, 2, cr, 3, 0.06, paint, 'vela');
+        M.cbox(cR, 0, -5.5, 0, 12, 11, 1.8, cr, 4, 0.06, paint, 'vela'); M.cbox(cL, -12, -5.5, 0, 12, 11, 1.8, cr, 5, 0.06, paint, 'vela');
+        // cuerdas: de los hombros a los bordes de la vela (cajitas finas, inclinadas con su hueso)
+        var lR = M.bone(0, 4, 0, M.d.hip + M.d.torso), lL = M.bone(0, -4, 0, M.d.hip + M.d.torso), ln = cz - (M.d.hip + M.d.torso) - 2;
+        M.cbox(lR, -0.2, -0.2, 0, 0.4, 0.4, ln, C3.rampOf('#c9c5b5'), 6, 0, null, 'cuerda'); M.cbox(lL, -0.2, -0.2, 0, 0.4, 0.4, ln, C3.rampOf('#c9c5b5'), 7, 0, null, 'cuerda');
+        M.cvCan = [cR, cL, lR, lL];
+        return M;
+      },
+      animate: function (inst, pose, t, st, cam) {
+        var C3 = ACH.cuerpos3d, HB = C3.HB, M = inst.model;
+        C3.poseHuman(inst, { anim: 'idle', zombie: true }, cam);
+        var sw = Math.sin(t * 3) * 0.12;
+        C3.setP(pose, HB.uaR, 0, 0.1, -2.75); C3.setP(pose, HB.uaL, 0, 0.1, 2.75); C3.setP(pose, HB.faR, 0, 0.2, 0); C3.setP(pose, HB.faL, 0, 0.2, 0);
+        C3.setP(pose, HB.thR, 0, 0.35 + sw, 0); C3.setP(pose, HB.thL, 0, 0.25 - sw, 0); C3.setP(pose, HB.shR, 0, -0.3, 0); C3.setP(pose, HB.shL, 0, -0.4, 0);
+        C3.setP(pose, HB.base, 0, 0, sw * 0.6);
+        if (M.cvCan) { C3.setP(pose, M.cvCan[0], 0, 0, 0.45); C3.setP(pose, M.cvCan[1], 0, 0, -0.45); C3.setP(pose, M.cvCan[2], 0, 0, 0.62); C3.setP(pose, M.cvCan[3], 0, 0, -0.62); }
+      } };
+  }
+
   CV.zombis = {
     TYPES: TYPES, crew: function () { return crew.slice(); },
     popText: function (s, x, y, col) { popText(s, x, y, col); }, flash: function (x, y) { flashes.push({ x: x, y: y, t: 0 }); },
@@ -480,6 +616,7 @@
       var cam = G.cam, V = (ACH.render && ACH.render.VIEW) || { w: 480, h: 270 };
       if (!SH) bakeFx();
       cups.forEach(function (c) { out.push({ y: c.gy + 2, x: c.x, draw: function (g, cx, cy) { drawCup(g, c, cx, cy); } }); });
+      if (ACH.primera && ACH.primera.active && ACH.primera.active()) noviaDrawables(G, out);   // solo en primera persona: en la vista de arriba el sprite ya trae a los dos
       (G.zombies || []).forEach(function (z) {
         if ((z.type !== 'cv_barista' && z.type !== 'cv_reySelfie') || z.state === 'muerto') return;
         if (z.x < cam.x - 30 || z.x > cam.x + V.w + 30 || z.y < cam.y - 10 || z.y > cam.y + V.h + 40) return;
@@ -499,7 +636,7 @@
       drops.forEach(function (d) {
         var k = Math.min(1, d.t / K.warn), sh = SH[Math.min(2, Math.floor(k * 3))];
         out.push({ y: -1e5, x: d.x, draw: function (g, cx, cy) { g.drawImage(sh, Math.round(d.x - cx - sh.width / 2), Math.round(d.y - cy - sh.height / 2)); } });
-        out.push({ y: d.y + 1, x: d.x, draw: function (g, cx, cy) {
+        out.push({ y: d.y + 1, x: d.x, m3d: paraM3d(d, (1 - k) * 150), draw: function (g, cx, cy) {
           var h = (1 - k) * 150, x = Math.round(d.x - cx), y = Math.round(d.y - cy - h), c = canopySpr(d.col);
           if (c) g.drawImage(c, x - (c.width >> 1), y - 36 - c.height);
           else { g.fillStyle = '#1c1a22'; g.fillRect(x - 15, y - 47, 30, 8); g.fillStyle = CANOPY[d.col]; g.fillRect(x - 14, y - 46, 28, 6); g.fillStyle = '#f3efe2'; g.fillRect(x - 14, y - 46, 28, 1); g.fillStyle = '#1c1a22'; g.fillRect(x - 12, y - 40, 1, 18); g.fillRect(x + 11, y - 40, 1, 18); }

@@ -57,6 +57,16 @@
     return (CACHE[k] = c);
   }
 
+  /* ---------------- primera persona: el perro en 3D (cuerpos3d.js, kind 'perro') ----------------
+     Machu: perro sin pelo, piel gris rosada con manchas y su copete blanco; Chaski: chusco marrón de pecho claro. Orejas paradas. */
+  var C3P = {
+    machu: { L: 12, H: 9, body: ['#3a2e2e', '#5a4a4a', '#7a6a6a', '#9a8a86'], belly: '#9a8a86', ear: '#5a4a4a', spots: '#6a5a5a', nose: '#2a1a1a', earsUp: true, tailC: '#6a5a5a', seed: 41 },
+    chaski: { L: 12, H: 9, body: ['#4a2a14', '#6a4024', '#9a6438', '#b07848'], belly: '#c89060', ear: '#6a4024', nose: '#2a1a1a', earsUp: true, seed: 43 }
+  };
+  function c3perro(id, ent, anim, face) {
+    return { kind: 'perro', key: 'pl:perro:' + id, ent: ent, look: C3P[id], anim: anim, yaw: face < 0 ? Math.PI : 0 };
+  }
+
   /* ---------------- adopción ---------------- */
   function placeStray() {
     stray = null;
@@ -220,13 +230,14 @@
       for (var i = marks.length - 1; i >= 0; i--) { marks[i].t -= dt; if (marks[i].t <= 0 || marks[i].z.state === 'muerto') marks.splice(i, 1); }
     },
     drawables: function (G, out) {
-      if (stray) out.push({ y: stray.y, x: stray.x, draw: function (g, cx, cy) {
+      if (stray) out.push({ y: stray.y, x: stray.x, m3d: c3perro(stray.id, stray, 'sit', stray.face), draw: function (g, cx, cy) {
         var s = sprite(stray.id, 0, true), x = Math.round(stray.x - cx), y = Math.round(stray.y - cy) + (Math.floor(stray.t * 6) % 2 && stray.whine > 4 ? 1 : 0);
         g.fillStyle = 'rgba(20,12,24,.3)'; g.fillRect(x - 7, y, 14, 2);
         g.save(); g.translate(x, y); if (stray.face < 0) g.scale(-1, 1); g.drawImage(s, -s.ax, -s.ay); g.restore();
       } });
       if (!D.cur || D.state === 'escondido' || D.state === 'off') return;
-      out.push({ y: D.y, x: D.x, draw: function (g, cx, cy) {
+      var quieto = D.state !== 'muerde' && dist(D.x, D.y, G.player.x, G.player.y) <= 32;
+      out.push({ y: D.y, x: D.x, m3d: c3perro(D.cur, D, D.state === 'muerde' ? 'bark' : quieto ? 'sit' : '', D.face), draw: function (g, cx, cy) {
         var moving = D.state === 'muerde' || dist(D.x, D.y, G.player.x, G.player.y) > 32, s = sprite(D.cur, Math.floor(D.anim) % 2, !moving), x = Math.round(D.x - cx), y = Math.round(D.y - cy);
         g.fillStyle = 'rgba(20,12,24,.3)'; g.fillRect(x - 7, y, 14, 2);
         g.save(); g.translate(x, y); if (D.face < 0) g.scale(-1, 1); g.drawImage(s, -s.ax, -s.ay); g.restore();

@@ -396,6 +396,17 @@
   function reset() { J.decided = false; J.z = null; J.summoned = []; J.dead = false; J.open = false; J.st = 'none'; J.act = null; J.result = null; setBoss(false); if (J.frozenByMe) freeze(false); }
   (ACH.levelHooks = ACH.levelHooks || []).push(function () { reset(); });
 
+  // Vista en primera persona (cuerpos3d.js): su look a mano (el set zvar.presidenta es la señora de la olla 25 % más grande, con permanente,
+  // banda de presidenta y prendedor; el muestreo del sprite no lee bien la permanente ni la banda). Con la olla en la mano y zombieArms
+  // apagado usa las poses de las señoras: olla arriba (z.zpose 'windup') y el golpe ('attack').
+  (ACH.c3tipos = ACH.c3tipos || {}).presidenta = {
+    H: 34, fat: 1, belly: 1, skin: ['#3f4a44', '#5f6b55', '#7f8c71', '#a3ad8a'], hair: { s: 'afro', c: ['#1c1622', '#2a2030', '#3a2e44', '#4c405a'] }, hat: null,
+    top: ['#2f5a0a', '#4a8a10', '#69b818', '#b2e84e'], slv: 'short', slvR: ['#3a5a78', '#5a86aa', '#8fb4d8', '#c8e0f2'], deco: 'olla', trim: ['#8a9a30', '#c8e04a', '#e6f69a', '#fbffe0'],
+    bot: ['#0c0c10', '#1a1a20', '#2a2a2e', '#44444c'], skirt: { c: ['#0c0c10', '#1a1a20', '#2a2a2e', '#44444c'], apron: ['#10201f', '#2a4645', '#456261', '#6c8e8a'], len: 1.3 },
+    apron: ['#10201f', '#2a4645', '#456261', '#6c8e8a'], shoe: ['#16305a', '#2a5a9a', '#3a78c8', '#78b0ee'], sandal: true,
+    eyes: 'zombie', mouth: 'wide', zombieArms: false, acc: [{ k: 'olla' }, { k: 'banda_pres' }]
+  };
+
   ACH.zbeh = ACH.zbeh || {};
   ACH.zbeh.presidenta = { init: function (G, z) { z.zpose = null; }, update: update, onHit: onHit, onDeath: onDeath };
 

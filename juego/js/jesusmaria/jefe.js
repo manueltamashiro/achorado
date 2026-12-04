@@ -261,6 +261,160 @@
     }, 900);
   }
 
+  /* ---------------- Primera persona: el jefe en 3D (cuerpos3d.js, PRIMERA-PERSONA.md «Cuerpos 3D») ----------------
+     Un humanoide a medida (kind 'modelo': ACH.cuerpos3d.buildHumanoid + piezas propias) del alto del sprite (~2× una persona), con
+     los colores de js/jesusmaria/arte.js. Poses propias: el aviso de cada ataque (fruta o jeringa en alto), el tiro, la embestida con
+     la carretilla o la camilla, el golpe al piso, el llamado, el mareo y la caída al morir. Solo lee J: no cambia la pelea. */
+  var C3J = { deadAt: -1, bones: null, hideIdle: { veh: 1 } };
+  var C3SKIN = ['#4a6250', '#64825f', '#86a67a', '#a9c294'];
+  var C3SCALE = SUB === 1 ? 2.0 : 2.1;
+  function c3look(C3, o) {
+    var L = {}, k; for (k in C3.HUMAN_DEF) L[k] = C3.HUMAN_DEF[k];
+    C3.merge(L, o); L.seed = 77 + SUB; L.key = 'jm:jefe:' + FICHA.id;
+    return L;
+  }
+  // tela a cuadros (vichy): rayas claras y oscuras cada 3 texels
+  function vichy(C3, r) { return function (t, f) { if (f > 3) return; for (var y = 0; y < t.h; y++) for (var x = 0; x < t.w; x++) { var a = x % 6 < 2, b = y % 6 < 2; if (a && b) t.d[y * t.w + x] = r[0]; else if (a || b) t.d[y * t.w + x] = r[1]; } C3.hline(t, 0, r[3]); }; }
+  function c3buildCaserita(C3) {
+    var R = C3.rampOf, HB = C3.HB;
+    var L = c3look(C3, { H: 27, head: 8, hip: 9, torso: 9.4, tw: 10, fat: 1, belly: 1, skin: C3SKIN, hair: { s: 'trenzas', c: ['#1e1c26', '#33303e', '#56526a', '#6e6a82'] },
+      hat: { k: 'paja', c: ['#8a7444', '#b49a5c', '#dcc68a', '#f6e8b8'], band: '#2e2630' }, top: ['#64101c', '#8e1622', '#c4202c', '#e65a4e'], slv: 'long',
+      bot: C3SKIN, shoe: '#5a4434', sandal: true, eyes: 'zombie', mouth: 'wide', rot: 1, belt: false });
+    var M = C3.buildHumanoid(L), d = M.d, tw = d.tw, td = d.td, hz = -d.fa - 0.3, s = 300;
+    var BL = R4(C3, ['#2e64a0', '#4a8ac4', '#7ab8e4', '#b0dcf6']), PK = R4(C3, ['#5e1238', '#8e1e4c', '#c8306a', '#ee5a92']), MET = R4(C3, ['#3a3e48', '#6a707c', '#a8aeb8', '#e4e8ee']);
+    // cuello de encaje y mandil a cuadros sobre la chompa
+    M.cbox(HB.torso, -tw * 0.32, -td / 2 + 0.6, d.torso - 0.9, tw * 0.64, td - 0.4, 1, R('#f3efe2'), s, 0.05, null, 'torso');
+    M.cbox(HB.torso, -tw * 0.36, td / 2, 0.3, tw * 0.72, 0.35, d.torso * 0.7, BL, s + 1, 0, vichy(C3, BL), 'torso');
+    // la pollera: dos tramos (se abre hacia abajo) con la basta bordada de colores, y el mandil que sigue encima
+    var sl = d.thigh * 1.6, w1 = tw * 1.08, d1 = td * 1.15, w2 = tw * 1.34, d2 = td * 1.5, zm = -sl * 0.45;
+    var basta = function (t, f) { if (f > 3) return; var y0 = t.h - 5, ZZ = ['#ffe500', '#1fe07a', '#3ad6ff', '#ff8a1c', '#ff2e88']; C3.rect(t, 0, y0, t.w, 5, C3.C('#3a1a40')); for (var x = 0; x < t.w; x += 2) { var zc = C3.C(ZZ[(x / 2 | 0) % 5]); C3.px(t, x, y0 + 1 + (x % 4 ? 1 : 0), zc); C3.px(t, x + 1, y0 + 2 + (x % 4 ? 0 : 1), zc); } for (var k = 3; k < t.w; k += 5) C3.vline(t, k, PK[1], 0, y0); };
+    M.cbox(HB.hips, -w1 / 2, -d1 / 2, zm, w1, d1, -zm + 0.6, PK, s + 2, 0.08, function (t, f) { if (f < 4) for (var k = 3; k < t.w; k += 5) C3.vline(t, k, PK[1]); }, 'skirt');
+    M.cbox(HB.hips, -w2 / 2, -d2 / 2, -sl, w2, d2, sl + zm, PK, s + 3, 0.08, basta, 'skirt');
+    M.cbox(HB.hips, -tw * 0.36, d1 / 2, zm, tw * 0.72, 0.35, -zm + 0.4, BL, s + 4, 0, vichy(C3, BL), 'skirt');
+    M.cbox(HB.hips, -tw * 0.4, d2 / 2, -sl + 1.2, tw * 0.8, 0.35, sl + zm - 1.2, BL, s + 5, 0, vichy(C3, BL), 'skirt');
+    // lazos fucsia al final de las trenzas y la flor del sombrero
+    M.cbox(HB.head, -d.hw / 2 - 0.75, -0.75, -d.hh * 0.9 - 1.1, 1.6, 1.6, 1.2, R('#ff2e88'), s + 6, 0, null, 'head');
+    M.cbox(HB.head, d.hw / 2 - 0.85, -0.75, -d.hh * 0.9 - 1.1, 1.6, 1.6, 1.2, R('#ff2e88'), s + 7, 0, null, 'head');
+    M.cbox(HB.head, -d.hw * 0.42, d.hd / 2 - 0.1, d.hh * 0.76, 1.8, 0.8, 1.6, R('#ff2e88'), s + 8, 0, function (t, f) { if (f === 2) C3.rect(t, t.w / 2 - 1, t.h / 2 - 1, 2, 2, C3.C('#ffe500')); }, 'hat');
+    // la balanza colgando de la mano izquierda (su propio hueso: cuelga derecha aunque el brazo se mueva)
+    var bal = M.bone(HB.faL, 0, 0.6, hz);
+    M.cbox(bal, -0.25, -0.25, -2.6, 0.5, 0.5, 2.8, MET, s + 9, 0, null, 'acc');
+    M.cbox(bal, -4, -0.35, -3.2, 8, 0.7, 0.7, MET, s + 10, 0, null, 'acc');
+    M.cbox(bal, -0.6, -0.6, -3.4, 1.2, 1.2, 1.2, R('#e8b83c'), s + 11, 0, null, 'acc');
+    [-3.4, 3.4].forEach(function (x, i) {
+      M.cbox(bal, x - 0.15, -0.15, -6, 0.3, 0.3, 2.8, MET, s + 12 + i, 0, null, 'acc');
+      M.cbox(bal, x - 1.6, -1.6, -6.5, 3.2, 3.2, 0.6, MET, s + 14 + i, 0, null, 'acc');
+    });
+    // la mandarina gigante en la derecha
+    M.cbox(HB.faR, -2.3, 0.2, hz - 4, 4.6, 4.6, 4.4, R4(C3, ['#a04a0c', '#c05a10', '#f08a1c', '#ffc070']), s + 16, 0.2, null, 'acc');
+    M.cbox(HB.faR, -0.4, 2, hz + 0.3, 0.8, 0.8, 1, R('#5a3a1a'), s + 17, 0, null, 'acc');
+    M.cbox(HB.faR, 0.3, 1.6, hz + 0.6, 2, 1.4, 0.5, R('#3e8a3a'), s + 18, 0, null, 'acc');
+    // la carretilla de fruta: solo se ve cuando embiste
+    C3.addCart(M, 'frutas');
+    M.parts.forEach(function (pt) { if (M.wheels && pt.b === M.wheels[0]) pt.tag = 'veh'; });   // la rueda también se esconde con la carretilla
+    C3J.bones = { bal: bal };
+    return M;
+  }
+  function c3buildGuardia(C3) {
+    var R = C3.rampOf, HB = C3.HB;
+    var CO = ['#86929e', '#b4c0ca', '#e6ecf0', '#ffffff'], SC = R4(C3, ['#1a4a56', '#256c7c', '#3a9aae', '#7ad2e0']), MET = R4(C3, ['#3a3e48', '#6a707c', '#a8aeb8', '#eef2f6']);
+    var L = c3look(C3, { H: 28, head: 8.4, hip: 10, torso: 9.6, tw: 10, skin: C3SKIN, hair: { s: 'corto', c: ['#3a3a40', '#6a6a72', '#9a9aa2', '#c4c4cc'] },
+      top: CO, slv: 'long', bot: ['#22405a', '#2e5272', '#4a7a9a', '#6a9aba'], shoe: '#e8ecef', gloves: '#5aa2d8', eyes: 'zombie', mouth: 'closed', rot: 1, blood: 1, belt: false });
+    var M = C3.buildHumanoid(L), d = M.d, tw = d.tw, td = d.td, hz = -d.fa - 0.3, s = 400, COr = R4(C3, CO);
+    // el ambo turquesa entre las solapas abiertas de la bata, con el escote en V
+    M.cbox(HB.torso, -tw * 0.2, td / 2, 0.4, tw * 0.4, 0.3, d.torso - 0.6, SC, s, 0.06, function (t, f) { if (f !== 2) return; for (var y = 0; y < t.h * 0.3; y++) { var hw = Math.round((1 - y / (t.h * 0.3)) * t.w * 0.3); C3.rect(t, t.w / 2 - hw, y, hw * 2, 1, L.skin[1]); } C3.rect(t, 1, t.h * 0.5, t.w * 0.4, t.h * 0.18, SC[1]); }, 'torso');
+    // estetoscopio al cuello y el fotocheck
+    M.cbox(HB.torso, -tw * 0.27, td / 2 + 0.3, d.torso * 0.4, 0.5, 0.4, d.torso * 0.55, R('#3a3a44'), s + 1, 0, null, 'torso');
+    M.cbox(HB.torso, tw * 0.22, td / 2 + 0.3, d.torso * 0.55, 0.5, 0.4, d.torso * 0.4, R('#3a3a44'), s + 2, 0, null, 'torso');
+    M.cbox(HB.torso, -tw * 0.32, td / 2 + 0.3, d.torso * 0.32, 1.4, 0.5, 1.4, MET, s + 3, 0, null, 'torso');
+    M.cbox(HB.torso, tw * 0.26, td / 2 + 0.25, d.torso * 0.42, 2.2, 0.3, 2.6, R('#f6f6f2'), s + 4, 0, function (t, f) { if (f === 2) { C3.rect(t, 0, 0, t.w, 2, C3.C('#2a8a5a')); C3.rect(t, 1, 3, 2, 2, L.skin[2]); } }, 'torso');
+    // el faldón de la bata (abierto adelante) con sus bolsillos y lapiceros
+    var fl = d.thigh * 1.55;
+    M.cbox(HB.hips, -tw * 0.56, -td * 0.6, -fl, tw * 1.12, td * 1.2, fl + 0.6, COr, s + 5, 0.05, function (t, f) {
+      if (f > 3) return;
+      C3.hline(t, t.h - 1, COr[0]);
+      if (f === 2) { C3.rect(t, t.w / 2 - 2, 0, 4, t.h, L.bot[1]); C3.vline(t, t.w / 2 - 3, COr[0]); C3.vline(t, t.w / 2 + 2, COr[0]); C3.rect(t, 3, t.h * 0.25, 7, 6, COr[1]); C3.rect(t, t.w - 10, t.h * 0.25, 7, 6, COr[1]); C3.rect(t, 4, t.h * 0.25 - 3, 1, 4, C3.C('#2a62d0')); C3.rect(t, 6, t.h * 0.25 - 3, 1, 4, C3.C('#c8202c')); }
+      if (f === 2 || f === 0) { C3.rect(t, t.w * 0.7, t.h * 0.6, 3, 2, C3.C('#7e1a22')); C3.px(t, t.w * 0.7 + 1, t.h * 0.6 + 2, C3.C('#7e1a22')); }
+    }, 'skirt');
+    // la mascarilla celeste
+    M.cbox(HB.head, -d.hw / 2 - 0.15, d.hd / 2 - 1.1, d.hh * 0.1, d.hw + 0.3, 1.3, d.hh * 0.38, R4(C3, ['#3a76ae', '#5aa2d8', '#a8daf6', '#d8f0ff']), s + 6, 0, function (t, f) { if (f === 2) for (var y = 2; y < t.h; y += 3) C3.hline(t, y, C3.C('#5aa2d8')); }, 'head');
+    // el portapapeles (izquierda) y la jeringa enorme (derecha, la aguja hacia abajo)
+    M.cbox(HB.faL, -2.6, 0.7, hz - 6.2, 5.2, 0.6, 7, R4(C3, ['#4a301c', '#7a5230', '#a87a48', '#c89a68']), s + 7, 0.05, function (t, f) { if (f === 2 || f === 3) { C3.rect(t, 1, 2, t.w - 2, t.h - 3, C3.C('#f3f3ea')); for (var y = 4; y < t.h - 2; y += 2) C3.hline(t, y, C3.C('#8a8a92'), 2, t.w - 3); C3.rect(t, t.w / 2 - 2, 0, 4, 2, MET[2]); } }, 'acc');
+    M.cbox(HB.faR, -1.1, -1.1, hz - 6.5, 2.2, 2.2, 7.4, R4(C3, ['#6a8a9a', '#a8c8d8', '#e8f0f4', '#ffffff']), s + 8, 0, function (t, f) { if (f < 4) { C3.rect(t, 0, t.h * 0.45, t.w, t.h * 0.55, C3.C('#7ae07a')); for (var y = 2; y < t.h * 0.5; y += 3) C3.hline(t, y, C3.C('#6a7a84'), 0, 2); } }, 'acc');
+    M.cbox(HB.faR, -0.2, -0.2, hz - 9.5, 0.4, 0.4, 3.1, MET, s + 9, 0, null, 'acc');
+    M.cbox(HB.faR, -1.8, -1.8, hz + 0.2, 3.6, 3.6, 0.5, MET, s + 10, 0, null, 'acc');
+    // la camilla: solo se ve cuando embiste
+    var sab = R4(C3, ['#8a96a2', '#b8c4ce', '#e6eef4', '#ffffff']);
+    M.cbox(0, -4.5, 5, 7.2, 9, 17, 1.4, sab, s + 11, 0.05, function (t, f) { if (f === 4) { C3.rect(t, 0, 0, t.w, 5, C3.C('#dfe6ec')); C3.hline(t, 6, C3.C('#9aa6b0')); } }, 'veh');
+    M.cbox(0, -4.8, 5, 6.4, 9.6, 17, 0.8, MET, s + 12, 0, null, 'veh');
+    [[-4.2, 6], [3.4, 6], [-4.2, 20.2], [3.4, 20.2]].forEach(function (q, i) {
+      M.cbox(0, q[0], q[1], 1.2, 0.8, 0.8, 5.2, MET, s + 13 + i, 0, null, 'veh');
+      M.cbox(0, q[0] - 0.2, q[1] - 0.4, 0, 1.2, 1.6, 1.4, R('#2a2a32'), s + 17 + i, 0, null, 'veh');
+    });
+    M.cbox(0, -4.8, 4, 8.6, 0.8, 1.2, 0.8, MET, s + 21, 0, null, 'veh');
+    M.cbox(0, 4, 4, 8.6, 0.8, 1.2, 0.8, MET, s + 22, 0, null, 'veh');
+    C3J.bones = {};
+    return M;
+  }
+  function R4(C3, a) { return C3.R4(a); }
+  function c3build(C3) { return FICHA.id === 'caserita' ? c3buildCaserita(C3) : c3buildGuardia(C3); }
+  // fase del jefe: {k, u} con k = idle · aviso-<ataque> · <ataque> · mareo · muere
+  function c3fase() {
+    if (J.state === 'muriendo') return { k: 'muere', u: C3J.deadAt >= 0 ? Math.min(1, (J.t - C3J.deadAt) / 0.6) : 0 };
+    if (J.dizzyT > 0) return { k: 'mareo', u: J.dizzyT };
+    var a = J.atk; if (!a) return { k: 'idle', u: 0 };
+    if (a.t < a.wind) return { k: 'aviso-' + a.k, u: a.t / a.wind };
+    return { k: a.k, u: a.t - a.wind };
+  }
+  function c3animate(inst, p, t, st, cam) {
+    var C3 = ACH.cuerpos3d, HB = C3.HB, S = C3.setP, T = C3.setT, A = C3.addP, M = inst.model, d = M.d, f = c3fase(), cas = FICHA.id === 'caserita';
+    C3.poseHuman(inst, { anim: f.k === 'idle' ? (cas ? 'sell' : 'idle') : 'idle', lookR: 260 }, cam);   // paso, respiración y mirada
+    C3.spin(M, p, st);
+    var w = Math.sin(t * 7), k = f.u;
+    switch (f.k) {
+      case 'idle':
+        if (!cas) { S(p, HB.uaL, 0, 0.55, 0.1); S(p, HB.faL, 0, 1.25, 0); A(p, HB.head, 1, -0.12 - Math.max(0, Math.sin(t * 0.7)) * 0.25); }   // lee su portapapeles
+        break;
+      case 'aviso-shot':   // la fruta o la jeringa en alto, echándose para atrás
+        S(p, HB.uaR, 0, 0.3, -2.5 - k * 0.3); S(p, HB.faR, 0, 0.5 + k * 0.4, 0); S(p, HB.uaL, 0, 0.4, cas ? 1.9 : 0.4); S(p, HB.faL, 0, cas ? 0.3 : 1.1, 0); A(p, HB.torso, 1, 0.12 * k); A(p, HB.torso, 0, -0.25 * k); break;
+      case 'shot':   // el lanzamiento
+        S(p, HB.uaR, 0, Math.max(0.6, 2.2 - k * 5), -0.2); S(p, HB.faR, 0, 0.1, 0); A(p, HB.torso, 1, -0.3); A(p, HB.torso, 0, 0.3); break;
+      case 'aviso-dash': case 'dash':   // empuja la carretilla o la camilla, agachada
+        S(p, HB.uaR, 0, cas ? 1.05 : 1.4, -0.05); S(p, HB.faR, 0, cas ? 0.35 : 0.1, 0); S(p, HB.uaL, 0, cas ? 1.05 : 1.4, 0.05); S(p, HB.faL, 0, cas ? 0.35 : 0.1, 0);
+        A(p, HB.torso, 1, -0.35); if (f.k === 'aviso-dash') { T(p, HB.hips, 0, -0.4, -1.2 * k); S(p, HB.thR, 0, 0.5 * k, 0); S(p, HB.shR, 0, -0.8 * k, 0); S(p, HB.thL, 0, 0.2 * k, 0); S(p, HB.shL, 0, -0.5 * k, 0); } break;
+      case 'aviso-slam':   // la balanza (o la jeringa) arriba con las dos manos
+        S(p, HB.uaR, 0, 2.7 + k * 0.3, -0.15); S(p, HB.faR, 0, 0.4, 0); S(p, HB.uaL, 0, 2.7 + k * 0.3, 0.15); S(p, HB.faL, 0, 0.4, 0); A(p, HB.torso, 1, 0.18 * k); T(p, HB.hips, 0, 0, 0.6 * k); break;
+      case 'slam': {   // ¡pum! contra el piso
+        var e = Math.min(1, k / 0.12);
+        S(p, HB.uaR, 0, 2.9 - e * 2.1, -0.1); S(p, HB.uaL, 0, 2.9 - e * 2.1, 0.1); S(p, HB.faR, 0, 0.2, 0); S(p, HB.faL, 0, 0.2, 0);
+        A(p, HB.torso, 1, -0.6 * e); T(p, HB.hips, 0, 0.6 * e, -2.4 * e); S(p, HB.thR, 0, 0.9 * e, -0.15); S(p, HB.shR, 0, -1.3 * e, 0); S(p, HB.thL, 0, 0.9 * e, 0.15); S(p, HB.shL, 0, -1.3 * e, 0); break;
+      }
+      case 'aviso-summon': case 'summon':   // llama a los suyos: brazos arriba (la casera) o señala con la jeringa (el doctor)
+        if (cas) { S(p, HB.uaR, 0, 0.3, -2.6 + w * 0.2); S(p, HB.uaL, 0, 0.3, 2.6 - w * 0.2); S(p, HB.faR, 0, 0.4, 0); S(p, HB.faL, 0, 0.4, 0); T(p, HB.hips, 0, 0, Math.max(0, w) * 0.5); }
+        else { S(p, HB.uaR, 0, 1.55, -0.1); S(p, HB.faR, 0, 0, 0); S(p, HB.uaL, 0, 0.3, 2.4 + w * 0.25); S(p, HB.faL, 0, 0.6, 0); }
+        break;
+      case 'mareo':   // da vueltas: el torso y la cabeza se bambolean, los brazos sueltos
+        S(p, HB.torso, Math.sin(t * 5) * 0.2, -0.1, Math.sin(t * 6) * 0.22); S(p, HB.head, Math.sin(t * 4) * 0.5, 0.25, Math.sin(t * 7) * 0.3);
+        S(p, HB.uaR, 0, 0.3, -0.7 - Math.sin(t * 6) * 0.3); S(p, HB.uaL, 0, 0.3, 0.7 - Math.sin(t * 6) * 0.3); S(p, HB.faR, 0, 0.4, 0); S(p, HB.faL, 0, 0.4, 0);
+        T(p, HB.hips, Math.sin(t * 6) * 0.8, 0, -0.6); break;
+      case 'muere': {   // cae de espaldas
+        var e2 = k * k;
+        S(p, HB.base, 0, e2 * 1.52, 0); T(p, HB.base, 0, 0, e2 * d.td * 0.5);
+        S(p, HB.uaR, 0, 2.4 * e2, -0.6 * e2); S(p, HB.uaL, 0, 2.1 * e2, 0.7 * e2); S(p, HB.head, 0.4 * e2, 0.3 * e2, 0); break;
+      }
+    }
+    if (f.k !== 'muere' && f.k !== 'mareo') A(p, HB.head, 1, -0.22);   // es alta: mira hacia abajo, a Alexander
+    // la balanza cuelga derecha: su hueso deshace el giro del torso y del brazo
+    var B = C3J.bones; if (B && B.bal !== undefined) S(p, B.bal, 0, -(p[HB.torso * 6 + 1] + p[HB.uaL * 6 + 1] + p[HB.faL * 6 + 1] + p[HB.base * 6 + 1]), -p[HB.uaL * 6 + 2]);
+  }
+  function c3tag() {
+    var G = ACH.G, p = G && G.player, a = J.atk, dash = !!(a && a.k === 'dash');
+    if (J.state === 'muriendo') { if (C3J.deadAt < 0) C3J.deadAt = J.t; } else C3J.deadAt = -1;
+    return { kind: 'modelo', key: 'jm:jefe:' + FICHA.id, ent: J, scale: C3SCALE, turn: true,
+      yaw: dash && a.dx !== undefined ? Math.atan2(a.dy, a.dx) : (p ? Math.atan2(p.y - J.y, p.x - J.x) : 0),
+      hurt: J.hurtT > 0, hide: dash ? null : C3J.hideIdle, build: c3build, animate: c3animate };
+  }
+
   /* ---------------- Dibujo ---------------- */
   function spr(which) { var A = JM.art; try { var S = A && A.jefe ? A.jefe(FICHA.id) : null; if (!S) return null; return which === 'hurt' ? S.hurt : which === 'wind' ? S.wind : S.idle[Math.floor(J.t * 5) % S.idle.length]; } catch (e) { return null; } }
   function blit(g, s, x, y, flip) {
@@ -271,7 +425,8 @@
   function drawables(G, out) {
     if (!visible() || J.state === 'vencido') return;
     var V = (ACH.render && ACH.render.VIEW) || { w: 480, h: 270 }, c = G.cam;
-    if (J.x < c.x - 80 || J.x > c.x + V.w + 80 || J.y < c.y - 40 || J.y > c.y + V.h + 90) return;
+    var pp = ACH.primera && ACH.primera.active && ACH.primera.active() ? 360 : 0;   // en primera persona se ve más allá de la pantalla 2D
+    if (J.x < c.x - 80 - pp || J.x > c.x + V.w + 80 + pp || J.y < c.y - 40 - pp || J.y > c.y + V.h + 90 + pp) return;
     // avisos en el piso (debajo de todo)
     if (J.atk && J.atk.t < J.atk.wind) {
       out.push({ y: -1e5 + J.y, x: J.x, draw: function (g, cx, cy) {
@@ -284,7 +439,7 @@
         g.globalAlpha = 1;
       } });
     }
-    out.push({ y: J.y, x: J.x, draw: function (g, cx, cy) {
+    out.push({ y: J.y, x: J.x, m3d: c3tag(), draw: function (g, cx, cy) {
       g.fillStyle = 'rgba(20,12,24,.35)'; g.beginPath(); g.ellipse(Math.round(J.x - cx), Math.round(J.y - cy), 16, 5, 0, 0, 6.283); g.fill();
       var s = J.hurtT > 0 ? spr('hurt') : (J.atk && J.atk.t < J.atk.wind ? spr('wind') : spr('idle'));
       var wob = J.dizzyT > 0 ? Math.round(Math.sin(J.t * 18) * 2) : 0;

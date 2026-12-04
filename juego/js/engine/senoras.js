@@ -387,5 +387,16 @@
     G.zombies.push(z); return G.zombies.length - 1;
   };
 
+  // Vista en primera persona (cuerpos3d.js): el look sale de la tabla del arte (zlook, con su olla o balde); a la de manta le falta la
+  // manta de colores anudada a la espalda (atuendo `manta` de sprites/zombies.js: rojo, terracota, dorado).
+  (function () {
+    var T3 = ACH.c3tipos = ACH.c3tipos || {};
+    function manta(z, L) {
+      if (!z.skin || !/_manta$/.test(z.skin)) return null;
+      return { acc: (L.acc || []).concat([{ k: 'costal', c: ['#7a1a14', '#b0463a', '#c0392b', '#e0b13a'] }]) };
+    }
+    T3.senoraBalde = manta; T3.senoraOlla = manta;
+  })();
+
   ACH.senoras = { K: K, puddles: puddles, puddleAt: puddleAt, text: text, tick: tick, reset: reset, info: info };
 })();

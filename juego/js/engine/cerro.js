@@ -230,12 +230,40 @@
     if (ps) blit(ctx, ps, sx, sy, flip);
     else { ctx.fillStyle = '#1c1a22'; ctx.fillRect(Math.round(sx) - 4, Math.round(sy) - 12, 8, 12); ctx.fillStyle = '#6f7a5e'; ctx.fillRect(Math.round(sx) - 3, Math.round(sy) - 11, 6, 10); }
   }
+  /* Vista en primera persona (cuerpos3d.js): la carretilla con su pasajero zombi sentado encima de la carga, en 3D.
+     El muñeco trae la carretilla de cuerpos3d (veh 'carretilla', la carga según la variante del arte) y se sienta en ella; la rueda gira
+     con lo recorrido. Looks de buildPasajero (sprites/zombies.js): el señor de terno con canas, la señora de manta y el escolar de buzo. */
+  var LOADS3 = ['frutas', 'verduras', 'chatarra', 'jabas'];
+  var PAS3 = {
+    senor: { H: 27, skin: ['#3f4a44', '#5f6b55', '#7f8c71', '#a3ad8a'], hair: { s: 'cana', c: ['#3a3a3a', '#6a6964', '#9a988e', '#c4c1b3'] }, top: ['#40322a', '#6a5444', '#9a7f5c', '#c8aa7c'],
+      slv: 'long', deco: 'terno', trim: ['#7a1a22', '#a02a30', '#c8443e', '#e0705c'], shirt: ['#7a7460', '#aaa386', '#d2cba8', '#ece6c8'], bot: ['#34281f', '#54443a', '#76604a', '#9c8672'],
+      shoe: ['#16141a', '#2c2832', '#4a4452', '#6c6678'] },
+    senora: { H: 24, fat: 1, skin: ['#3a3f46', '#575d66', '#7a8189', '#a2a8aa'], hair: { s: 'trenzas', c: ['#0e0c0e', '#241e1f', '#3e3434', '#5a4c46'] }, top: ['#1c2234', '#2f3c58', '#46587c', '#6a80a6'],
+      slv: 'long', bot: ['#3a1822', '#5a2634', '#6d3746', '#94526c'], skirt: { c: ['#3a1822', '#5a2634', '#6d3746', '#94526c'], hem: '#e0b13a', len: 1.3 }, shoe: ['#3a2210', '#6a4220', '#9a6836', '#c8955a'],
+      sandal: true, acc: [{ k: 'costal', c: '#b0463a' }], mouth: 'wide' },
+    escolar: { H: 22, skin: ['#4d4543', '#736760', '#9a8d7d', '#c2b7a0'], hair: { s: 'corto', c: ['#1c120f', '#3a2519', '#5e402b', '#85603f'] }, top: ['#26547e', '#4682b8', '#78b2e2', '#a8d8f6'],
+      slv: 'long', deco: 'buzo', trim: ['#6a6c78', '#a4a6b0', '#dcdcda', '#fbfaf2'], bot: ['#0e1432', '#1b2a5c', '#2d449c', '#4a62c0'], shoe: ['#6a6c78', '#a4a6b0', '#dcdcda', '#fbfaf2'] }
+  };
+  function cartTag(c) {
+    var kind = PAS3[c.kind] ? c.kind : 'senor', load = LOADS3[(c.alt | 0) % LOADS3.length], yell = Math.floor(c.anim * 6) % 2 === 0;
+    return { key: 'carretilla:' + kind + ':' + load, ent: c, zombie: true, look: PAS3[kind], veh: 'carretilla', vehLoad: load, anim: 'sit', yaw: Math.atan2(c.dy || 0, c.dx || 1),
+      pose: function (p, HB, t, st, inst) {
+        var C3 = ACH.cuerpos3d, S = C3.setP, T = C3.setT, d = inst.d;
+        T(p, HB.base, 0, -12, 0);                                   // la carretilla (que va delante del que empuja) queda centrada en su punto
+        T(p, HB.hips, 0, 11, 12.5 - d.hip);                         // sentado sobre la carga, de piernas cruzadas
+        S(p, HB.thR, 0.5, 1.45, -0.5); S(p, HB.shR, 0, -2.3, 0); S(p, HB.thL, -0.5, 1.45, 0.5); S(p, HB.shL, 0, -2.3, 0);
+        if (yell) { S(p, HB.uaR, 0, 0.3, -2.5 + Math.sin(t * 9) * 0.2); S(p, HB.uaL, 0, 0.3, 2.2); S(p, HB.faR, 0, 0.4, 0); S(p, HB.faL, 0, 0.6, 0); }   // brazos arriba, gritando
+        else { S(p, HB.uaR, 0, 0.6, -0.5); S(p, HB.faR, 0, 0.5, 0); S(p, HB.uaL, 0, 0.6, 0.5); S(p, HB.faL, 0, 0.5, 0); C3.addP(p, HB.torso, 1, -0.2); }   // agarrado al borde
+        C3.addP(p, HB.torso, 2, Math.sin(t * 14) * 0.06);           // el traqueteo
+        C3.spin(inst.model, p, st);
+      } };
+  }
   function ysort(G) {
     var out = [], V = ACH.render && ACH.render.VIEW, i;
     C.carts.forEach(function (c) {
       if (c.state !== 'roll') return;
       if (V && !onScreen(G, c.x, c.y, 40)) return;
-      out.push({ y: c.y, x: c.x, draw: function (ctx, cx, cy) { drawCart(ctx, c, cx, cy); } });
+      out.push({ y: c.y, x: c.x, m3d: cartTag(c), draw: function (ctx, cx, cy) { drawCart(ctx, c, cx, cy); } });
     });
     for (i = 0; i < C.broken.length; i++) (function (b) {
       if (V && !onScreen(G, b.x, b.y, 40)) return;

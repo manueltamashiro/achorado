@@ -88,6 +88,41 @@
     });
   }
 
+  /* ---------------- Primera persona: el look 3D de cada tipo (cuerpos3d.js, PRIMERA-PERSONA.md «Cuerpos 3D») ----------------
+     El sprite recoloreado se mide mal (el gorro sale piel, el mandil sale camisa): aquí va el look a mano, con las medidas del cuerpo
+     del caminante base (zlook.bodyOf), la piel de zombie de su tabla y los colores de la ropa de su sprite. Solo se lee: no cambia nada. */
+  var C3SK = {
+    verde: ['#3f4a44', '#5f6b55', '#7f8c71', '#a3ad8a'], gris: ['#3a3f46', '#575d66', '#7a8189', '#a2a8aa'],
+    amarillo: ['#47432f', '#6b663c', '#948a52', '#bab172'], morado: ['#38343f', '#524c5e', '#736d7c', '#989299'], marron: ['#38292a', '#573f35', '#7a5a45', '#9f7d62']
+  };
+  var C3HAIR = { negro: ['#0e0c0e', '#241e1f', '#3e3434', '#5a4c46'], casta: ['#1c120f', '#3a2519', '#5e402b', '#85603f'], gris: ['#3a3a3a', '#6a6964', '#9a988e', '#c4c1b3'] };
+  var C3CASCO = ['#8a6a0c', '#d29a10', '#f6c820', '#ffec7a'];
+  function c3look(body, o) {
+    var ZL = ACH.sprites && ACH.sprites.zlook, bd = null;
+    try { bd = ZL && ZL.bodyOf ? ZL.bodyOf(body) : null; } catch (e) { bd = null; }
+    var L = { eyes: 'zombie', rot: 1, zombieArms: true, slvR: null, hat: null, legs: 'long', skirt: null, acc: null, deco: '', apron: null, legPat: null, sandal: false, bag: null, backpack: null };
+    if (bd) { L.H = bd.hpx; L.head = bd.head - 0.5; L.hip = (bd.legD || 8) + 1.5; L.torso = bd.torso + 1; L.tw = (bd.tw || 9) - 1; L.fat = bd.fat; L.thin = bd.thin; L.hunch = bd.hunch; L.belly = bd.belly; }
+    for (var k in o) L[k] = o[k];
+    return L;
+  }
+  var C3T = {
+    // la beata: mantilla negra sobre la cabeza, blusa floreada, falda larga y su misal
+    pl_beata: function () { return c3look('normalJoroba', { skin: C3SK.gris, hair: { s: 'largo', c: C3HAIR.negro }, hat: { k: 'velo', c: ['#1a1820', '#2a2632', '#3f3948', '#5a5468'] }, top: ['#1a5a60', '#2a8890', '#48b8b4', '#7ad8d0'], deco: 'floreada', bot: ['#2a2432', '#3f3948', '#4a4455', '#5a5468'], skirt: { c: ['#2a2432', '#3f3948', '#4a4455', '#5a5468'], len: 1.7 }, shoe: '#141216', mouth: 'wide', acc: [{ k: 'libro', c: '#1c1a22', hand: 'L' }] }); },
+    // el mozo: chaqueta caqui, camisa blanca, corbata michi y su botella de vino
+    pl_mozo: function () { return c3look('altoFlaco', { skin: C3SK.morado, hair: { s: 'cana', c: C3HAIR.gris }, top: ['#54443a', '#76604a', '#9a7f5c', '#c8aa7c'], bot: ['#16141a', '#2c2832', '#4a4452', '#6c6678'], shoe: '#141216', deco: 'terno', shirt: '#d3d0c5', trim: '#1c1a22', mouth: 'slack', acc: [{ k: 'botella', c: '#5a1a2a', hand: 'L' }] }); },
+    // el cocinero: chaqueta y gorro blancos, pantalón a cuadros, cucharón
+    pl_cocinero: function () { return c3look('normalAncho', { skin: C3SK.amarillo, hair: { s: 'calvo' }, top: ['#5c5f6e', '#8f93a2', '#cdcfd2', '#f4f3ec'], bot: ['#16161c', '#34343c', '#7e7e86', '#c4c4c6'], legPat: 'check', shoe: '#1e1c1c', deco: 'cocinero', trim: '#4a4a52', hat: { k: 'toque', c: ['#6a6c78', '#a4a6b0', '#dcdcda', '#fbfaf2'] }, blood: 1, mouth: 'wide', acc: [{ k: 'cucharon' }] }); },
+    // el bodeguero: mandil de cuero sobre camisa óxido, casco amarillo
+    pl_bodeguero: function () { return c3look('bajoAncho', { skin: C3SK.verde, hair: { s: 'corto', c: C3HAIR.casta }, top: ['#5a2a18', '#7a3820', '#984628', '#b8603a'], slv: 'short', bot: ['#2a180c', '#3e2415', '#633a21', '#7e4c2c'], deco: 'overol', trim: '#d2d8d4', shoe: '#3a2418', hat: { k: 'casco', c: C3CASCO } }); },
+    // el recluta: buzo verde olivo con franjas blancas, botas
+    pl_recluta: function () { return c3look('normal', { skin: C3SK.verde, hair: { s: 'corto', c: C3HAIR.casta }, top: ['#2b3520', '#3a482b', '#495a36', '#6a7c50'], deco: 'buzo', trim: '#f2f2ea', bot: ['#16190f', '#222b19', '#3a482b', '#4b5d37'], shoe: '#141216' }); },
+    // el cachinero: chullo y chompa marrones viejos sobre la blusa floreada, con su caja de cachivaches
+    pl_cachinero: function () { return c3look('normalJoroba', { skin: C3SK.marron, hair: { s: 'grena', c: C3HAIR.negro }, hat: { k: 'chullo', c: ['#4a3a2a', '#6d5741', '#866b51', '#9f7f60'] }, top: ['#1a5a60', '#2a8890', '#48b8b4', '#7ad8d0'], deco: 'floreada', slvR: ['#4a3a2a', '#6d5741', '#866b51', '#9f7f60'], bot: ['#5a4a2e', '#826f46', '#ab9664', '#c8b488'], shoe: '#5a3a20', mouth: 'wide', acc: [{ k: 'caja', c: '#8a6a4a', hand: 'L' }] }); },
+    // el juguero: chaqueta y gorro naranjas, pantalón a cuadros, su vaso de jugo
+    pl_juguero: function () { return c3look('normalAncho', { skin: C3SK.amarillo, hair: { s: 'calvo' }, top: ['#8a4a12', '#c07020', '#f58f29', '#ffa52f'], bot: ['#16161c', '#34343c', '#ad651d', '#d77d24'], legPat: 'check', shoe: '#1e1c1c', deco: 'cocinero', trim: '#8a4a12', hat: { k: 'toque', c: ['#8a4a12', '#d17a23', '#ff962b', '#ffc070'] }, mouth: 'slack', acc: [{ k: 'vaso', hand: 'L' }] }); }
+  };
+  (function () { var CT = ACH.c3tipos = ACH.c3tipos || {}; for (var k in C3T) CT[k] = (function (f) { return function () { return f(); }; })(C3T[k]); })();
+
   /* ---------------- Aparición ---------------- */
   var SP = [];
   function buildSpawns() {
