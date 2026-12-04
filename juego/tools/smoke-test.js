@@ -81,6 +81,15 @@ server.listen(0, async () => {
       await page.evaluate(() => { try { ACH.debug.vx.win(); } catch (e) { /* no debug API */ } });
       await page.waitForTimeout(800);
     }
+    // La lancha (CHORRILLOS.md): sail the route, both bosses, win
+    if (p.split('?')[0] === 'lancha.html') {
+      for (const place of ['bahia', 'aguadulce', 'fork', 'barranco', 'miraflores', 'larcomar', 'jefes']) {
+        await page.evaluate(pl => { try { ACH.debug.lx.god(true); ACH.debug.lx.tp(pl); } catch (e) { /* no debug API */ } }, place);
+        await page.waitForTimeout(900);
+      }
+      await page.evaluate(() => { try { ACH.debug.lx.win(); } catch (e) { /* no debug API */ } });
+      await page.waitForTimeout(800);
+    }
     // First-person view of the Gambetta (js/engine/primera.js): play it, look around, walk, swing, go east into the night, use Q
     if (p === 'index.html?vista=1p') {
       const r = await page.evaluate(async () => {

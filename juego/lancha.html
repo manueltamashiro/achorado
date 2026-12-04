@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#131015">
+<title>ACHORADO · La Lancha</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Patrick+Hand&family=Silkscreen&display=swap">
+<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/idioma.css">
+<link rel="stylesheet" href="css/lancha.css">
+<link rel="stylesheet" href="css/fama.css">
+</head>
+<body data-state="title">
+<div id="stage">
+  <canvas id="world" width="480" height="270"></canvas>
+  <div id="hurt"></div>
+  <!-- HUD de la lancha -->
+  <div id="lxHud">
+    <div class="lx-box">
+      <div class="lx-row"><span class="lx-lbl">CASCO</span><div id="lxHpBar" class="lx-bar hp"><i id="lxHp"></i></div></div>
+      <div class="lx-row"><span class="lx-lbl">TURBO</span><div class="lx-bar tb"><i id="lxTurbo"></i></div></div>
+      <div class="lx-row"><span class="lx-lbl">CAÑÓN</span><div id="lxHeatBar" class="lx-bar heat"><i id="lxHeat"></i></div></div>
+      <div class="lx-row"><span class="lx-fans">FANS: <b id="lxFans">0</b></span></div>
+    </div>
+    <div class="lx-speed"><b id="lxKmh">0</b><span>km/h</span></div>
+    <div class="lx-ammo">
+      <div class="lx-w sel"><b>J</b><span>CAÑÓN</span><em>∞</em></div>
+      <div class="lx-w"><b>K</b><span>BOTELLAS</span><em id="lxBot">6</em></div>
+    </div>
+    <div class="lx-prog"><span class="lx-from">CHORRILLOS</span><div id="lxTrack" class="lx-track"><i id="lxMe" class="lx-me"></i></div><span class="lx-to">SAN ISIDRO</span></div>
+  </div>
+  <div id="lxBoss" class="lx-boss"><span>EL CAPITÁN PANZAEBURRO</span><div class="lx-bar boss"><i id="lxBossHp"></i></div></div>
+  <div id="lxSay" class="lx-say"><b id="lxSayWho"></b><p id="lxSayTxt"></p></div>
+  <button type="button" tabindex="-1" id="lxPauseBtn" class="lx-pbtn" aria-label="Pausa">II</button>
+  <!-- Táctil: el timón a la izquierda, los botones a la derecha -->
+  <div class="lx-touch left">
+    <button type="button" tabindex="-1" data-t="left" class="big">◀</button>
+    <button type="button" tabindex="-1" data-t="right" class="big">▶</button>
+  </div>
+  <div class="lx-touch right">
+    <button type="button" tabindex="-1" data-t="fw" class="big">DISPARA</button>
+    <button type="button" tabindex="-1" data-t="thr" class="big">ACELERA</button>
+    <button type="button" tabindex="-1" data-t="bk">◀ TIRA</button>
+    <button type="button" tabindex="-1" data-t="brk">FRENO</button>
+    <button type="button" tabindex="-1" data-t="hop">SALTA</button>
+    <button type="button" tabindex="-1" data-t="turbo">TURBO</button>
+  </div>
+  <div id="toasts"></div>
+  <!-- Título -->
+  <div id="title" class="screen">
+    <div class="poster" data-ttl="menu">
+      <p class="kicker">LIMA · CHORRILLOS · «LA LANCHA»</p>
+      <h1>ACHORADO</h1>
+      <p class="sub">Canciones para el fin del mundo</p>
+      <div class="row"><span>W acelerar</span><span>S frenar</span><span>A D timón</span><span>SHIFT turbo</span><span>J o clic disparar</span><span>K botellas atrás</span><span>ESPACIO saltar</span><span>ESC pausa</span></div>
+      <p class="lvl">Nivel: en lancha, de la bahía de Chorrillos a San Isidro</p>
+      <p class="go blink">ENTER para empezar</p>
+    </div>
+  </div>
+  <!-- Diálogo -->
+  <div id="intro" class="screen dialogwrap">
+    <div class="chicha dlg">
+      <div class="tag" id="introWho">Alexander</div>
+      <p id="introText"></p>
+      <div class="tip">ENTER</div>
+    </div>
+  </div>
+  <!-- Pausa -->
+  <div id="pause" class="screen dim">
+    <div class="poster small"><h2>PAUSA</h2>
+      <p class="mhint"><b>M</b> silencio</p>
+      <div class="lx-pmenu">
+        <button type="button" tabindex="-1" id="lxResume">SEGUIR</button>
+        <button type="button" tabindex="-1" id="lxToMap" class="alt">VOLVER AL MAPA</button>
+      </div>
+      <p class="go">ESC para seguir</p></div>
+  </div>
+  <!-- Muerte -->
+  <div id="death" class="screen dim red">
+    <h2 class="big">¡TE HUNDIERON, CAUSA!</h2>
+  </div>
+  <!-- Victoria -->
+  <div id="win" class="screen">
+    <div class="poster">
+      <h1 class="mid" id="winTitle">¡LLEGASTE A SAN ISIDRO!</h1>
+      <div class="stats">
+        <div><span>Tiempo</span><b id="winTime">0:00</b></div>
+        <div><span>Fans tumbados</span><b id="winFans">0</b></div>
+        <div><span>Muertes</span><b id="winDeaths">0</b></div>
+        <div><span>Datos del mar escuchados</span><b id="winDatos">0</b></div>
+      </div>
+      <button type="button" tabindex="-1" class="go blink" id="winGo" data-ui>ENTER — VOLVER AL MAPA</button>
+    </div>
+  </div>
+  <button type="button" tabindex="-1" id="fsBtn" class="fsbtn" data-ui aria-label="Pantalla completa" title="Pantalla completa">⛶</button>
+</div>
+<script src="js/engine/lienzo.js"></script>
+<script src="js/engine/idioma.js"></script>
+<script src="js/idiomas/en.js"></script>
+<script src="js/idiomas/ja.js"></script>
+<script src="js/idiomas/pueblolibre.js"></script>
+<script src="js/lancha/idiomas.js"></script>
+<script src="js/ranking-config.js"></script>
+<script src="js/idiomas/fama.js"></script>
+<script src="js/engine/perfil.js"></script>
+<script src="js/engine/fama.js"></script>
+<script>window.ACH = window.ACH || {}; ACH.nivel = { id: 'lancha', name: 'La Lancha' };</script>
+<script src="js/audio/sfx.js"></script>
+<script src="js/audio/musica.js"></script>
+<script src="js/audio/motor.js"></script>
+<script src="js/engine/dificultad.js"></script>
+<script src="js/engine/objetivo.js"></script>
+<script src="js/engine/viaje.js"></script>
+<script src="js/engine/partida.js"></script>
+<script src="js/lancha/arte.js"></script>
+<script src="js/lancha/modo7.js"></script>
+<script src="js/lancha/textos.js"></script>
+<script src="js/lancha/persecucion.js"></script>
+</body>
+</html>
