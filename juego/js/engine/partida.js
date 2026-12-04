@@ -191,7 +191,7 @@
     if (T.view === 'confirm') {
       el('p', 'ttl-ask', host, '¿Empezar de cero? Se borra tu mochila y en qué nivel ibas. Tu árbol de melodías y tu cuarto se quedan.');
       var r = el('div', 'ttl-row', host);
-      tBtn('SÍ, DE CERO', null, function () { tGo('dif'); }, '', r);
+      tBtn('SÍ, DE CERO', null, function () { goDif(); }, '', r);
       tBtn('NO', null, function () { tGo('menu'); }, 'alt', r);
       T.sel = 1;   // por si acaso, el foco arranca en NO
     } else if (T.view === 'dif') {
@@ -219,9 +219,13 @@
     } else {
       var inf = info();
       if (inf) tBtn('CONTINUAR', inf.label, function () { if (!call(GM, 'continuar')) { renderTitle(); } }, 'ttl-main', host, 'ttlCont');
-      tBtn('PARTIDA NUEVA', null, function () { if (has()) tGo('confirm'); else tGo('dif'); }, inf ? '' : 'ttl-main', host, 'ttlNew');
+      tBtn('PARTIDA NUEVA', null, function () { if (has()) tGo('confirm'); else goDif(); }, inf ? '' : 'ttl-main', host, 'ttlNew');
       if (call(GM, 'mapReady')) keyHint(tBtn('MAPA DE LIMA', 'tecla 3', function () { call(GM, 'titleMap'); }, '', host, 'ttlMap'));
       if (ACH.personaje) tBtn('PERSONAJE', 'cómo se ve Alexander', function () { tGo('look'); }, '', host, 'ttlLook');
+      if (ACH.fama && ACH.perfil) {   // RANKING.md: perfil del equipo + los mejores
+        var fb = tBtn('SALÓN DE LA FAMA', ACH.perfil.nombre(), function () { ACH.fama.abrir(function () { renderTitle(); focusId('ttlFama'); }); }, '', host, 'ttlFama');
+        var fs = fb.querySelector('.ttl-s'); if (fs) fs.setAttribute('translate', 'no');
+      }
       // saltos.js (ACH.cfg.saltos). v0.19 it. 6: solo con una partida guardada (quien juega por primera vez ve un menú limpio)
       if (inf && ACH.saltos && fnOk(ACH.saltos, 'on') && ACH.saltos.on()) tBtn('ELEGIR DISTRITO', 'salto rápido', function () { call(ACH.saltos, 'open', 'titulo'); }, 'alt', host, 'ttlSaltos');
       if (debugOn() && ACH.levels && ACH.levels.cerro) keyHint(tBtn('NIVEL 2: EL CERRO', 'tecla 2 · prueba', function () { call(GM, 'titleLevel', 'cerro'); }, 'alt', host, 'ttlLvl2'));
@@ -270,6 +274,12 @@
     if (d) vistaSet(vs[((i < 0 ? 0 : i) + (d < 0 ? -1 : 1) + vs.length) % vs.length]);
     renderTitle();
     for (var k = 0; k < T.rows.length; k++) if (T.rows[k].vista) { tFocus(k); break; }
+  }
+  function focusId(id) { for (var i = 0; i < T.rows.length; i++) if (T.rows[i].b.id === id) { tFocus(i); return; } }
+  // RANKING.md: la primera partida nueva pide el nombre (fama.js); ESC vuelve al menú
+  function goDif() {
+    if (ACH.fama && ACH.perfil && !ACH.perfil.elegido()) { ACH.fama.pedirNombre(function (ok) { if (ok) tGo('dif'); else { tGo('menu'); focusId('ttlNew'); } }); return; }
+    tGo('dif');
   }
   function newGame(m) { difSet(m); clear(); T.view = 'menu'; call(ACH.game, 'newGame', m); }
   function onTitleKey(e) {
