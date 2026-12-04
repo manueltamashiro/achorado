@@ -2,7 +2,7 @@
 
 > **Todos los niveles (pedido 2026-12-03: «implementa la vista isométrica en todos los otros niveles y también la primera persona»).**
 > La 3D empezó solo en la Gambetta; ahora funciona en todo nivel con mundo de calles: la Gambetta y el Cerro (`index.html`), Miraflores,
-> la Costa Verde, Barranco, Jesús María, San Felipe, Pueblo Libre y Loreto. Todos comparten la forma de `ACH.world` (`LOTS`, `grid`,
+> la Costa Verde, Barranco, Jesús María, San Felipe, Pueblo Libre, Loreto y San Isidro. Todos comparten la forma de `ACH.world` (`LOTS`, `grid`,
 > `isSolidTile`), así que la escena se arma igual. No la tienen la Vía Expresa (otro motor: la persecución) ni la cima (cine).
 > Lo que cambió para eso está en «Todos los niveles», al final.
 >

@@ -384,6 +384,9 @@
     sanfelipe: function (W) { return streets(W, ROADS_JM, 1); },
     pueblolibre: function (W) { return streets(W, ROADS_JM, 1); },
     loreto: function (W) { return streets(W, ROADS_JM, 1); },
+    /* San Isidro (SANISIDRO.md): la pista, la ciclovía, el Zanjón y el vacío alrededor del helipuerto abajo; parques, El Olivar y el Golf
+       con su borde; los muros del lobby, muritos; el mármol, los ascensores y la azotea, a la altura de la vereda. */
+    sanisidro: function (W) { return streets(W, { g: 0, y: 0, Y: 0, c: 0, T: 0, Z: 0, w: 0, p: 5 / 3, o: 5 / 3, f: 5 / 3, r: 5 / 3, n: 5 / 3, I: 10 / 3 }, 1); },
     /* El Cerro: terrazas. Cada muro t (corona en wrow[t][c], wface[t][c] filas de cara) separa la terraza de arriba (al norte) de la
        de abajo; la cara va en talud (la pirca inclinada, con su arte); las escaleras (E e T) y rampas (r) bajan en pendiente desde la
        corona hasta el rellano; la quebrada (q) y su orilla, libres. El pie (terraza 11) es el 0; cada muro sube según su cara. */

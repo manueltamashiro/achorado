@@ -6,7 +6,7 @@ de siempre.
 
 **Todos los niveles (pedido 2026-12-03: «implementa la vista isométrica en todos los otros niveles y también la primera persona»).**
 Ahora funciona en todo nivel con mundo de calles: la Gambetta y el Cerro (`index.html`), Miraflores, la Costa Verde, Barranco, Jesús
-María, San Felipe, Pueblo Libre y Loreto (todas esas páginas cargan `primera.js`). Lo que cambió está en «Todos los niveles», al final.
+María, San Felipe, Pueblo Libre, Loreto y San Isidro (todas esas páginas cargan `primera.js`). Lo que cambió está en «Todos los niveles», al final.
 
 ## Cómo se prende
 - **J** en el juego (también en la pausa y en el título). `KeyJ` quedó reservada en `input.js` (no se puede remapear encima).

@@ -24,7 +24,8 @@
     { id: 'sanfelipe', label: 'JESÚS MARÍA', sub: 'San Felipe' },
     { id: 'pueblolibre', label: 'PUEBLO LIBRE', sub: 'La Magdalena y la Queirolo' },
     { id: 'loreto', label: 'PUEBLO LIBRE', sub: 'Colegio, cuartel y mercado' },
-    { id: 'viaexpresa', label: 'VÍA EXPRESA', sub: 'En combi' }
+    { id: 'viaexpresa', label: 'VÍA EXPRESA', sub: 'En combi' },
+    { id: 'sanisidro', label: 'SAN ISIDRO', sub: 'Centro financiero' }
   ];
   var over = null, rows = [], sel = 0, from = null, busy = false;
 
