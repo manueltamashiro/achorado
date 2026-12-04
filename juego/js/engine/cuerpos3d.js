@@ -1008,6 +1008,8 @@
   // por tipo de zombie (comportamiento / nivel): retoques del look. Los módulos de nivel lo llenan con
   // (ACH.c3tipos = ACH.c3tipos || {}).tipo = {...} | function (z, L) {...}, aunque carguen antes que este archivo.
   var ZTYPE = ACH.c3tipos = ACH.c3tipos || {};
+  // y su pose: ACH.c3poses[tipo] = function (p, HB, t, st, inst, z) { ...setP/setT/addP sobre la animación de zombie... }
+  var ZPOSE = ACH.c3poses = ACH.c3poses || {};
   function zombieLook(z, spr) {
     var skin = z.skin || ('t:' + z.type), key = skin + '|' + z.type + (z.sling ? 's' : '') + (z.brInst || '');
     if (LOOKS[key] !== undefined) return LOOKS[key];
@@ -1075,6 +1077,8 @@
     }
     inst.dead = false; inst.alpha = 1;
     poseZombie(inst, z, cam);
+    var zp = ZPOSE[z.type];   // la acción propia del tipo (declamar, tocar, lanzar…), después de la animación de zombie
+    if (typeof zp === 'function') { try { zp(inst.pose, HB, st.t, st, inst, z); } catch (e2) { warnOnce('pose ' + z.type, e2); } }
     if ((z.state === 'golpeado' || z.clangT > 0) && z.stunT > 0.16) inst.flash = clamp((z.stunT - 0.16) * 7, 0, 0.6);
     return inst;
   }

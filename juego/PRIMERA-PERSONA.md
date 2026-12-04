@@ -181,7 +181,8 @@ tabla, camara, selfie, pincel, paleta, cajon, zampona, ramo, caja, costal, mochi
 linterna, raqueta.
 
 **Zombis por tipo**: `ACH.c3tipos[tipo] = look | function (z, L)` retoca el look de ese tipo (los de cada nivel lo llenan desde su
-módulo, aunque carguen antes que `cuerpos3d.js`).
+módulo, aunque carguen antes que `cuerpos3d.js`). `ACH.c3poses[tipo] = function (p, HB, t, st, inst, z)` agrega su acción propia (declamar, tocar,
+lanzar, el ataque del tipo) encima de la animación de zombie, leyendo el estado de `z`.
 
 `ACH.cuerpos3d.stats()` → `{on, models, tris, ms, looks, built}` (modelos dibujados en el último cuadro y su costo).
 `P` (en vivo): `on`, `far` (hasta dónde), `td` (texels por px), `outline`, `maxModels` (los más cercanos), `corpses`.
