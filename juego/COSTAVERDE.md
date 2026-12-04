@@ -425,7 +425,9 @@ ACH.cv.chorrillos = { play({onEnd}), stop(), isOn() }
 
 ## 8. Música, sonidos y frases (C3)
 - **`surf.js`:** reemplaza a `rock.js`, con la **MISMA API pública** que `musica.js`/`rock.js`. Léelos y respeta los moods `explore`, `chase` y `horde`.
-  - **Malecón:** surf rock miraflorino (guitarra con trémolo y reverb horneada, bajo, batería surf; brisa de mar).
+  - **Malecón (v0.18: electrónica):** `explore`/`title` «Malecón de neón» (118 bpm, Mi menor, house suave: pad con sidechain, bajo a contratiempo,
+    arpegio con eco, melodía de sinte; oleaje de fondo) · `chase` «Ola de bits» (138 bpm, La menor, bajo rodante, gancho, subida y redoble) ·
+    `horde` «Tsunami» (142 bpm, Mi menor, bajo «acid», sirena de sinte). Antes era surf rock. Larcomar, el chef, la caída y el héroe siguen como estaban.
   - **Larcomar:** algo más de bossa o lounge de centro comercial que se va ensuciando.
   - **Pelea del chef:** rock con escala pentatónica, gong y percusión de wok y cucharón (`cv.chef`).
   - **Caída:** surf épico rápido (`cv.caida`).

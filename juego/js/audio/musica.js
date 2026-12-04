@@ -19,6 +19,8 @@ var A = ACH.audio = ACH.audio || {};
  *       ritmo de galope de huayno (corchea, 2 semicorcheas, corchea, corchea), bajo saltarín, güiro, guitarra punteada con eco largo y quena sintetizada (capa nueva `quena`).
  *       La persecución y la horda siguen en salsa brava pero con otra cadencia (Am-G | F-G | Dm-Am | E7) y otro mambo de metales y coro. Mismo La menor y misma rejilla: los cambios
  *       explore <-> chase siguen cayendo en barra con el mismo puente (E-G#-B -> La). setNight funciona igual que en la Gambetta (misma maquinaria N(t)). El script offline acepta {level}.
+ * v0.18: setLevel('pueblolibre' | 'loreto') = CHICHA en explore, chase y horde (sección 9: dos guitarras punteadas en terceras con wah, güiro, bajo de cumbia, conga,
+ *       timbal; 100 / 124 / 112 bpm, La menor). Cualquier otro id que no sea 'cerro' = gambetta (el Callao: cumbia + salsa, como siempre).
  * Pruebas: _offline(ctx, out, reverbSend, script, dur) programa todo contra un reloj simulado (OfflineAudioContext).
  */
 (function () {
@@ -1101,9 +1103,140 @@ var A = ACH.audio = ACH.audio || {};
                [[0, 'G#4', 3, 'a'], [3, 'B4', 1, 'a'], [4, 'D5', 4, 'o'], [10, 'B4', 2, 'u'], [12, 'G#4', 3, 'o']]];
   function cerroOn() { return !!S && S.level === 'cerro'; }
   function chaseCh(i) { return (cerroOn() ? CHASE_CH2 : CHASE_CH)[((i % 4) + 4) % 4]; }
-  function pieceOf(m, lv) { return (lv === 'cerro' && CERRO_P[m]) || PIECES[m]; }
+  // v0.18: niveles de música. El Callao (gambetta) y el Cerro siguen en cumbia/huayno + salsa; Pueblo Libre y Loreto tocan chicha en todos los ánimos de juego.
+  function musLevel(id) { return id === 'cerro' ? 'cerro' : (id === 'pueblolibre' || id === 'loreto') ? 'pueblolibre' : 'gambetta'; }
+  function pieceOf(m, lv) { return (lv === 'cerro' && CERRO_P[m]) || (lv === 'pueblolibre' && PL_P[m]) || PIECES[m]; }
   function pc(m) { return pieceOf(m, S ? S.level : wantLevel); }
   function warmCerro() { for (var m = M('C#6'); m <= M('E6'); m++) ks(m, 'lead'); }      // las notas agudas de la melodía del Cerro, para que no se calculen en pleno compás
+
+  // ---------------------------------------------------------------------------------------------------------
+  // 9) v0.18 — PUEBLO LIBRE (y Loreto): CHICHA. Cumbia andina de guitarras eléctricas: dos guitarras punteadas en terceras con wah y eco, güiro, bajo de cumbia,
+  //    conga, timbal con campana y repiques. Todo en La menor (el puente de timbal E-G#-B -> La de los cambios sirve igual). Todo original.
+  //    explore «Chicha de la Plaza Bolívar»  100 bpm, 16 barras (A: Am-G-F-E7 con punteo que sube y cae; B: más cantable, en Do). Guitarra punteada desde el
+  //            inicio; segunda guitarra en terceras con intensidad >= 0,35; conga >= 0,5; timbal y campana >= 0,75.
+  //    chase   «Chicha a la carrera»          124 bpm, 8 barras sobre la cadencia andaluza Am-G-F-E7: punteo corrido en semicorcheas, las dos guitarras, timbal y repique cada 4.
+  //    horde   «Chicha de los muertos»        112 bpm, 8 barras Am-Am-Dm-Dm-F-E7-Am-E7: riff grave en los bordones al unísono con el bajo, guitarra a la octava, timbal pesado.
+  var PL_CH = ['Am', 'Am', 'G', 'G', 'F', 'F', 'E7', 'E7', 'Am', 'C', 'G', 'Am', 'Dm', 'Am', 'E7', 'Am'];
+  var PL_MEL = [
+    '0:A4:2 2:C5:1 3:E5:1 4:A5:3! 7:G5:1 8:E5:2 10:D5:1 11:C5:1 12:D5:2 14:E5:2',
+    '0:C5:1 1:D5:1 2:E5:1 3:D5:1 4:C5:2 6:A4:2 8:G4:2 10:A4:6v',
+    '0:B4:2 2:D5:1 3:G5:1 4:B5:3! 7:A5:1 8:G5:2 10:E5:1 11:D5:1 12:B4:2 14:D5:2',
+    '0:D5:1 1:E5:1 2:G5:1 3:E5:1 4:D5:2 6:B4:2 8:A4:2 10:G4:6v',
+    '0:A4:2 2:C5:1 3:F5:1 4:A5:3! 7:G5:1 8:F5:2 10:E5:1 11:D5:1 12:C5:2 14:A4:2',
+    '0:C5:1 1:D5:1 2:F5:1 3:E5:1 4:D5:1 5:C5:1 6:A4:2 8:C5:2 10:F5:4~ 14:E5:2',
+    '0:E5:2! 2:G#4:1 3:B4:1 4:D5:2 6:B4:1 7:G#4:1 8:E4:2 10:G#4:1 11:B4:1 12:D5:2 14:F5:2',
+    '0:E5:8v 8:D5:1 9:C5:1 10:B4:1 11:A4:1 12:G#4:2 14:B4:2',
+    '0:E5:3! 3:D5:1 4:C5:2 6:D5:2 8:E5:2 10:A5:2 12:G5:2 14:E5:2',
+    '0:G5:3! 3:E5:1 4:C5:2 6:E5:2 8:G5:4v 12:E5:2 14:G5:2',
+    '0:D5:3! 3:B4:1 4:G4:2 6:B4:2 8:D5:2 10:G5:2 12:D5:2 14:B4:2',
+    '0:C5:2 2:B4:1 3:A4:1 4:E5:4v 8:A4:2 10:C5:2 12:E5:2 14:G5:2',
+    '0:A5:3! 3:G5:1 4:F5:2 6:D5:2 8:F5:2 10:A5:2 12:G5:1 13:F5:1 14:E5:2',
+    '0:E5:2 2:C5:1 3:E5:1 4:A5:4v 8:G5:1 9:E5:1 10:D5:1 11:C5:1 12:A4:4',
+    '0:B4:1 1:D5:1 2:E5:1 3:G#5:1 4:B5:3! 7:A5:1 8:G#5:2 10:E5:2 12:D5:1 13:B4:1 14:G#4:2',
+    '0:A4:6v 6:C5:1 7:E5:1 8:A5:4v 12:E5:2 14:G#4:2'
+  ].map(P);
+  var PLC_CH = ['Am', 'G', 'F', 'E7', 'Am', 'G', 'F', 'E7'];
+  var PLC_MEL = [
+    '0:A4:1 1:C5:1 2:E5:1 3:A5:1 4:G5:1 5:E5:1 6:D5:1 7:C5:1 8:D5:1 9:E5:1 10:C5:1 11:A4:1 12:E5:2! 14:A4:2',
+    '0:G4:1 1:B4:1 2:D5:1 3:G5:1 4:E5:1 5:D5:1 6:B4:1 7:A4:1 8:B4:1 9:D5:1 10:B4:1 11:G4:1 12:D5:2! 14:G4:2',
+    '0:F4:1 1:A4:1 2:C5:1 3:F5:1 4:E5:1 5:C5:1 6:A4:1 7:G4:1 8:A4:1 9:C5:1 10:A4:1 11:F4:1 12:C5:2! 14:A4:2',
+    '0:E5:2! 2:D5:1 3:B4:1 4:G#4:2 6:B4:1 7:D5:1 8:E5:2! 10:G#5:1 11:B5:1 12:G#5:1 13:E5:1 14:D5:1 15:B4:1',
+    '0:A5:3! 3:G5:1 4:E5:2 6:C5:2 8:E5:1 9:G5:1 10:A5:1 11:G5:1 12:E5:2 14:C5:2',
+    '0:G5:3! 3:E5:1 4:D5:2 6:B4:2 8:D5:1 9:E5:1 10:G5:1 11:E5:1 12:D5:2 14:B4:2',
+    '0:A4:1 1:C5:1 2:F5:1 3:A5:1 4:G5:2 6:F5:2 8:E5:2! 10:C5:1 11:D5:1 12:F5:2 14:E5:2',
+    '0:E5:2! 2:G#5:2 4:B5:2 6:G#5:1 7:E5:1 8:D5:1 9:B4:1 10:G#4:1 11:B4:1 12:E5:4v'
+  ].map(P);
+  var PLH_CH = ['Am', 'Am', 'Dm', 'Dm', 'F', 'E7', 'Am', 'E7'];
+  var PLH_RIFF = [
+    '0:A3:2! 2:A3:1 3:C4:1 4:E4:2 6:A3:1 7:G3:1 8:A3:2! 10:C4:1 11:D4:1 12:E4:2 14:G4:2',
+    '0:A4:2! 2:G4:1 3:E4:1 4:D4:2 6:C4:1 7:D4:1 8:E4:2! 10:D4:1 11:C4:1 12:A3:4',
+    '0:D4:2! 2:D4:1 3:F4:1 4:A4:2 6:D4:1 7:C4:1 8:D4:2! 10:F4:1 11:G4:1 12:A4:2 14:C5:2',
+    '0:D5:2! 2:C5:1 3:A4:1 4:G4:2 6:F4:1 7:G4:1 8:A4:2! 10:G4:1 11:F4:1 12:D4:4',
+    '0:F4:2! 2:A4:1 3:C5:1 4:F5:2 6:E5:1 7:C5:1 8:A4:2 10:C5:1 11:A4:1 12:F4:2 14:A4:2',
+    '0:G#4:2! 2:B4:1 3:D5:1 4:E5:2 6:D5:1 7:B4:1 8:G#4:2! 10:B4:1 11:D5:1 12:F5:2 14:E5:2',
+    '0:A4:1 1:C5:1 2:E5:1 3:A5:1 4:G5:1 5:E5:1 6:C5:1 7:A4:1 8:E5:2! 10:D5:1 11:C5:1 12:B4:1 13:A4:1 14:G#4:2',
+    '0:E4:2! 2:E4:1 3:G#4:1 4:B4:2 6:E5:2 8:D5:1 9:B4:1 10:G#4:1 11:E4:1 12:F4:1 13:E4:1 14:D#4:1 15:E4:1'
+  ].map(P);
+  // bajo que dobla el riff en los tiempos fuertes (una o dos octavas abajo, dentro de Mi1–Mi2)
+  function plRiffBass(t0, sd, notes, v) {
+    notes.forEach(function (x) {
+      if (x.s % 2) return;
+      var m = x.n; while (m > M('E2')) m -= 12;
+      ev(t0 + x.s * sd, 'bass', function (t) { bass(t, m, Math.min(x.d, 2) * sd * 0.95, hum(v * (x.f.indexOf('!') >= 0 ? 1 : 0.8), 0.05), false); });
+    });
+  }
+  function plEnter(t0) {                // golpe de entrada a la persecución / horda: timbal y campana en el uno
+    ev(t0, 'fill', function (t) { play(t, S.buf.tRim, 'fill', 0.85); play(t, S.buf.tL, 'fill', 0.6); play(t, S.buf.campana, 'fill', 0.7); });
+  }
+  var PL_P = {
+    explore: {
+      kind: 'explore', bpm: 100, sd: 60 / 100 / 4, len: 16, loop: true, resume: 8,
+      layers: function (I, b) {
+        var L = { guiro: 1, bass: 1, rhythm: 1, lead: 1 };
+        if (I >= 0.35 || b % 16 >= 8) L.lead2 = 1;
+        if (I >= 0.5) L.conga = 1;
+        if (I >= 0.75) L.timb = 1;
+        return L;
+      },
+      fx: { trem: 0, tremHz: 6, slap: 0.38, echo: 0.22, echoT: 0.45, spring: 0.3 },
+      bar: function (b, t0, sd, L) {
+        var i = b % 16, ch = chord(PL_CH[i]), nx = chord(PL_CH[(i + 1) % 16]), N = nightX(t0);
+        if (L.guiro) cumbiaGuiro(t0, sd, 0.9);
+        if (L.bass) cumbiaBass(t0, sd, ch, nx, 0.88);
+        if (L.rhythm) cumbiaRhythm(t0, sd, ch, 0.72);
+        if (L.conga) cumbiaConga(t0, sd, 0.9);
+        if (L.timb) cumbiaTimb(t0, sd, b, 0.9);
+        if (L.lead) melody(t0, sd, PL_MEL[i], ch, { vel: 0.84 * (1 - 0.2 * N), thin: rnd() < N, wah: 0.85 });
+        if (L.lead2) melody(t0, sd, PL_MEL[i], ch, { vel: 0.55 * (1 - 0.3 * N), harm: true, layer: 'lead2', wah: 0.85, thin: rnd() < N });
+        if (N > 0.02) nightExplore(t0, sd, i);
+      }
+    },
+    chase: {
+      bpm: 124, sd: 60 / 124 / 4, len: 8, loop: true, everyBar: true,
+      layers: function (I) {
+        var L = { guiro: 1, bass: 1, rhythm: 1, lead: 1, conga: 1, timb: 1 };
+        if (I >= 0.4) L.lead2 = 1;
+        return L;
+      },
+      fx: { trem: 0, tremHz: 6, slap: 0.34, echo: 0.12, echoT: 0.363, spring: 0.25 },
+      bar: function (b, t0, sd, L, entering) {
+        var i = b % 8, ch = chord(PLC_CH[i]), nx = chord(PLC_CH[(i + 1) % 8]);
+        if (entering) plEnter(t0);
+        cumbiaGuiro(t0, sd, 1);
+        cumbiaBass(t0, sd, ch, nx, 0.95);
+        cumbiaRhythm(t0, sd, ch, 0.8);
+        cumbiaConga(t0, sd, 1);
+        cumbiaTimb(t0, sd, i, 1);
+        melody(t0, sd, PLC_MEL[i], ch, { vel: 0.86, wah: 0.9 });
+        if (L.lead2) melody(t0, sd, PLC_MEL[i], ch, { vel: 0.56, harm: true, layer: 'lead2', wah: 0.9 });
+        if (i === 7) timbalFill(t0 + 16 * sd, sd, 4, false);
+      }
+    },
+    horde: {
+      bpm: 112, sd: 60 / 112 / 4, len: 8, loop: true, everyBar: true,
+      layers: function () { return { guiro: 1, bass: 1, rhythm: 1, lead: 1, lead2: 1, conga: 1, timb: 1 }; },
+      fx: { trem: 0, tremHz: 6, slap: 0.3, echo: 0.18, echoT: 0.402, spring: 0.3 },
+      bar: function (b, t0, sd, L, entering) {
+        var i = b % 8, ch = chord(PLH_CH[i]), nx = chord(PLH_CH[(i + 1) % 8]);
+        if (entering) plEnter(t0);
+        cumbiaGuiro(t0, sd, 1);
+        plRiffBass(t0, sd, PLH_RIFF[i], 0.95);
+        cumbiaRhythm(t0, sd, ch, 0.85);
+        cumbiaConga(t0, sd, 1);
+        cumbiaTimb(t0, sd, i, 1);
+        [0, 8].forEach(function (s) { ev(t0 + s * sd, 'perc', function (t) { play(t, S.buf.tL, 'conga', 0.5, 0.5); }); });     // bombo: timbal grave bajado una octava
+        melody(t0, sd, PLH_RIFF[i], ch, { vel: 0.9, wah: 0.6 });
+        PLH_RIFF[i].forEach(function (x) {            // la segunda guitarra dobla el riff a la octava
+          ev(t0 + x.s * sd + 0.004, 'mel', function (t) { gtr(t, x.n + 12, x.d * sd * 0.9, { vel: 0.5, layer: 'lead2', wah: 0.9 }); });
+        });
+        if (i === 3 || i === 7) timbalFill(t0 + 16 * sd, sd, 4, false);
+      }
+    }
+  };
+  function warmPL() {
+    PL_MEL.concat(PLC_MEL).forEach(function (ln) { ln.forEach(function (x) { ks(x.n, 'lead'); }); });
+    PLH_RIFF.forEach(function (ln) { ln.forEach(function (x) { ks(x.n, 'lead'); ks(x.n + 12, 'lead'); }); });
+  }
 
   // ---------------------------------------------------------------------------------------------------------
   // 7) La orquesta zombie (diegética): «Velorio en Clave» — salsa dura, 168 bpm, Re menor, clave 2-3.
@@ -1468,7 +1601,7 @@ var A = ACH.audio = ACH.audio || {};
     }
     var p = S.piece, b = S.bar, sd = p.sd;
     if (!S.L || b % 2 === 0) { S.L = p.layers(S.I, b); }
-    else if (p === PIECES.chase || p === PIECES.horde || p === PIECES.won) { S.L = p.layers(S.I, b); }   // ciclos de 2 compases: la frase ya es la barra
+    else if (p.everyBar || p === PIECES.chase || p === PIECES.horde || p === PIECES.won) { S.L = p.layers(S.I, b); }   // ciclos de 2 compases: la frase ya es la barra
     if (p.loop || b < p.len) {
       setLayers(S.L, t0);
       var q0 = S.queue.length;
@@ -1636,11 +1769,12 @@ var A = ACH.audio = ACH.audio || {};
     seed = 20251118;
     S = { ctx: ctx, sr: ctx.sampleRate, cache: {}, queue: [], offline: !!offline, vnow: 0, log: [], bars: [], saved: {}, stgLast: {}, I: I, paused: false, late: 0, dropped: 0, maxGap: 0, lastTick: 0,
           lx: offline ? 240 : gLX, ly: offline ? 135 : gLY, lisSet: offline || gLSet,
-          nTarget: !offline && wantNight ? 1 : 0, nFrom: !offline && wantNight ? 1 : 0, nT0: 0, nTc: 0.001, level: level === 'cerro' ? 'cerro' : 'gambetta' };
+          nTarget: !offline && wantNight ? 1 : 0, nFrom: !offline && wantNight ? 1 : 0, nT0: 0, nTc: 0.001, level: musLevel(level) };
     S.n = build(ctx, out, reverbSend || null);
     S.sgBase = S.n.sg.gain.value;
     buildSamples();
     if (S.level === 'cerro') warmCerro();
+    if (S.level === 'pueblolibre') warmPL();
     buildBand();
     var t = now() + 0.08;
     // QA v0.5 #2: la música entra con fundido (0,45 s) en vez de golpe
@@ -1707,12 +1841,14 @@ var A = ACH.audio = ACH.audio || {};
     night: function () { return S ? +nightAt(now()).toFixed(3) : (wantNight ? 1 : 0); },
     // v0.9: nivel del juego ('gambetta' | 'cerro'). Cambia el explore (huayno en el Cerro) y el mambo de la salsa; la pieza activa se cambia en la siguiente barra.
     // Si la música aún no arrancó, se recuerda. Las posiciones guardadas de cada pieza (resume) se olvidan.
+    // v0.18: también 'pueblolibre' | 'loreto' (chicha en explore, persecución y horda); cualquier otro id = gambetta.
     setLevel: function (id) {
-      id = id === 'cerro' ? 'cerro' : 'gambetta';
+      id = musLevel(id);
       if (!S || !S.offline) wantLevel = id;
       if (!S || S.level === id) return;
       S.level = id; S.saved = {};
       if (id === 'cerro') { try { warmCerro(); } catch (e) { if (S.offline) throw e; } }
+      if (id === 'pueblolibre') { try { warmPL(); } catch (e) { if (S.offline) throw e; } }
     },
     level: function () { return S ? S.level : wantLevel; },
     // Orquesta zombie en (x, y) del mundo. on=true: arranca con cuenta «un, dos…» (o sigue, y solo se mueve);

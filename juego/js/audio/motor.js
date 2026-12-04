@@ -454,8 +454,10 @@
 
   // v0.9: nivel del juego. ACH.audio.setLevel('gambetta' | 'cerro') cambia el ambiente (garúa, viento con polvo, perros, ciudad abajo) y la música (explore con aire de huayno,
   // otro mambo en la salsa). Se puede llamar antes del desbloqueo: se recuerda y se aplica al arrancar las capas. No corta loops ni voces.
+  // v0.18: la música recibe el id real del distrito (pueblolibre, loreto, jesusmaria, sanfelipe…) para elegir su estilo; el ambiente solo conoce gambetta | cerro
+  // y trata cualquier otro id como gambetta.
   A.setLevel = function (id) {
-    id = id === 'cerro' ? 'cerro' : 'gambetta';
+    id = typeof id === 'string' && id ? id : 'gambetta';
     level = id;
     if (A.amb && typeof A.amb.setLevel === 'function') safe(function () { A.amb.setLevel(id); });
     var e = A.musicEngine;

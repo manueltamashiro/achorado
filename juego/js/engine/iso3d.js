@@ -1158,8 +1158,13 @@
 
   // base de una tarjeta: R (derecha) y U (arriba) entre la calle (align 0) y la pantalla (align 1); turn = giro sobre U;
   // Nh = horizontal hacia el fondo (lejos de la cámara), por donde se apilan las capas de grosor
+  // U (align 0) se inclina hacia el fondo, pero en el plano vertical de la cámara (su horizontal hacia adelante, fh), no siempre
+  // hacia el norte: así lo vertical del sprite (postes, astas, letreros) queda vertical en pantalla con cualquier giro. Antes se
+  // inclinaba a −y fijo y, con la cámara girada 35°, los postes salían ladeados ~30° (pedido 2026-12-04).
   function cardBasis(c) {
-    var a = c.align, e = P.elev * Math.PI / 180, Rw = [1, 0, 0], Uw = [0, -Math.sin(e), Math.cos(e)];
+    var a = c.align, e = P.elev * Math.PI / 180, Rw = [1, 0, 0];
+    var fl = Math.hypot(C.f[0], C.f[1]) || 1, fh = [C.f[0] / fl, C.f[1] / fl];
+    var Uw = [fh[0] * Math.sin(e), fh[1] * Math.sin(e), Math.cos(e)];
     var R = [Rw[0] + (C.r[0] - Rw[0]) * a, Rw[1] + (C.r[1] - Rw[1]) * a, Rw[2] + (C.r[2] - Rw[2]) * a];
     var U = [Uw[0] + (C.u[0] - Uw[0]) * a, Uw[1] + (C.u[1] - Uw[1]) * a, Uw[2] + (C.u[2] - Uw[2]) * a];
     var rl = Math.hypot(R[0], R[1], R[2]), ul = Math.hypot(U[0], U[1], U[2]);
@@ -1233,6 +1238,7 @@
     custerE: { T: 17, wheels: 1, r: 7, pad: [1, 5] },
     combi: { bands: [[6, 99, 1, 17]], up: 1, r: 6, pad: [1, 3] },   // la volcada del inicio: panza arriba, las ruedas miran al cielo
     combiN: { T: 59, vk: 1.75, axles: [0.17, 0.8], r: 6, pad: [0, 0] },   // de punta: techo largo, frente corto; ruedas a los costados
+    br_autoAbandonado: { Tb: 14, vk: 1.6, D: 64, wheels: 0 },   // Barranco: autos de punta en la Bajada (vistos desde arriba, cara trasera abajo); antes se paraban como cartel
     tracto: { bands: [[0, 99, 1, 12, 'c', 0.56, 1], [0, 99, 0.55, 3, 'c', 0, 0.56]], wheels: 1, r: 7, pad: [1, 4] },   // cabina ancha, chasis angosto atrás
     trailer: { T: 19, Tx: [[0.8, 1, 12]], wheels: 1, r: 7, pad: [1, 4] },          // Tx: [desde, hasta (fracción del ancho), T]
     trailerLargo: { T: 19, Tx: [[0.8, 1, 12]], wheels: 1, r: 7, pad: [1, 4] },
@@ -1364,7 +1370,7 @@
         if (al === 'b') { yb2 = yB; yf2 = yB + bw; } else if (al === 'f') { yf2 = yF; yb2 = yF - bw; } else { yf2 = (yF + yB) / 2 + bw / 2; yb2 = yf2 - bw; }
         band(bd[0], bd[1], yf2, yb2, bd[3] || 0, null, bd[5], bd[6]);
       });
-    } else band(rTop, rBot, yF, yB, sp.T || 0, sp.Tx);
+    } else band(rTop, rBot, yF, yB, sp.Tb ? Math.max(0, rBot - rTop + 1 - sp.Tb) : sp.T || 0, sp.Tx);   // Tb: las últimas Tb filas son el costado, lo de arriba es techo (largos distintos por variante)
     // ruedas: cilindros apoyados en el suelo donde el sprite tiene ruedas pintadas (corridas opacas en las filas de abajo)
     var wheels = [];
     if (sp.wheels && sp.wx) sp.wx.forEach(function (c) { wheels.push({ cx: mir ? w - c : c, r: sp.r || 3 }); });

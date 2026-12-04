@@ -363,6 +363,7 @@
     win: { title: WIN.title, go: 'ENTER para jugar de nuevo' },
     update: function (G, dt) { updateHora(G, dt); try { updateObjetivo(G, dt); } catch (eo) { /* nada */ } each('update', G, dt); },
     reset: function (G) {
+      try { if (ACH.audio && typeof ACH.audio.setLevel === 'function') ACH.audio.setLevel(ID); } catch (ea) { /* v0.18: la música elige su estilo por distrito; el sonido nunca rompe el juego */ }
       applyNoche(); wrapWin(); finished = false; traveling = false; if (FZ.on) { FZ.on = false; FZ.prev = null; }
       var P = ACH.partida, cont = false;
       try { cont = !!(P && P.continuando && P.continuando()); } catch (e) { cont = false; }

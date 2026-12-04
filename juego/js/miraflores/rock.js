@@ -13,6 +13,10 @@
  *   boss    (setBoss(true) sobre horde) mismo garaje con bordón de Mi, riff cromático descendente «pegajoso como miel» y pregón de órgano.
  *   noche   setNight: explore a ~0,78 del tempo, órgano de salón, bajo y escobillas ralos, más reverb y sombra de agudos. Chase/horde: más oscuros y con reverb.
  *
+ * v0.18 — Jesús María y San Felipe (setLevel('jesusmaria' | 'sanfelipe'), jesusmaria.html y sanfelipe.html cargan este archivo): rock and roll LENTO y suave,
+ *   piezas jm.explore «Slow del Campo de Marte» (66 bpm, 12/8), jm.chase «Shuffle de la Salaverry» (124 bpm, blues en Do), jm.horde «Medianoche en Jesús María» (84 bpm, 12/8, La menor).
+ *   keyFor() elige jm.<ánimo> si existe; muerte y victoria, las de Miraflores.
+ *
  * Cambio de ánimo: en el siguiente tiempo (<= ~0,5 s), nunca en barras largas. Se corta la cola de eventos y las notas vivas en ese tiempo, con una
  * anacrusa de caja/toms, y la pieza nueva arranca ahí mismo. Programación anticipada de 0,25 s con temporizador de 25 ms.
  * Salida: compresor + limitador + recorte suave con techo en -3,2 dBFS (nunca pasa de 0,69).
@@ -83,7 +87,7 @@ var A = ACH.audio = ACH.audio || {};
     horde: { drums: 0.9, hats: 0.8, bass: 0.9, rhy: 0.9, fuzz: 0.85, organ: 0.85, snaps: 0.5 },
     boss: { drums: 0.9, hats: 0.8, bass: 0.9, rhy: 0.9, fuzz: 0.85, organ: 0.85, snaps: 0.5 }
   };
-  var SALON_VOL = { explore: 1, chase: 0.35, horde: 0.3, boss: 0.3 };       // cuánto entra el órgano de salón de noche por ánimo
+  var SALON_VOL = { explore: 1, chase: 0.35, horde: 0.3, boss: 0.3, 'jm.explore': 0.8, 'jm.chase': 0.3, 'jm.horde': 0.3 };       // cuánto entra el órgano de salón de noche por ánimo
 
   // ---------------------------------------------------------------------------------------------------------
   // DSP en JS para muestras precalculadas (percusión, piano, guitarra Karplus-Strong)
@@ -971,6 +975,153 @@ var A = ACH.audio = ACH.audio || {};
     if (L.salon) salonBar(c, segs('Em'), 0.45);
   }
 
+
+  // =========================================================================================================
+  // v0.18 — JESÚS MARÍA (y San Felipe): ROCK AND ROLL LENTO Y SUAVE. Los niveles 'jesusmaria' | 'sanfelipe' tocan estas piezas (claves jm.*) en vez del rock pituco de Miraflores.
+  //   jm.explore «Slow del Campo de Marte»   66 bpm, 12/8 (tresillos), Do mayor, 16 compases (A: C-Am-F-G dos veces; puente en Fa). Piano en tresillos, escobillas, bajo de dedo
+  //              en arpegio, guitarra limpia con trémolo; saxo desde 0,5 (doblando una octava abajo); coro «uuh» desde 0,7; rítmica suave desde 0,25.
+  //   jm.chase   «Shuffle de la Salaverry»   124 bpm con swing, blues de 12 compases en Do: caja suave, bajo caminante, boogie de guitarra limpia, piano en tresillos, saxo desde 0,4.
+  //   jm.horde   «Medianoche en Jesús María» 84 bpm, 12/8, La menor: el mismo slow pero oscuro y con palillos, piano martillando tresillos, órgano de salón y saxo grave.
+  var JM_EXP_CH = ['C', 'Am', 'F', 'G', 'C', 'Am', ['F', 'G'], ['C', 'G7'],
+                   'F', 'G', 'C', 'Am', 'F', 'G', ['C', 'Am'], ['F', 'G7']];
+  var JM_EXP_MEL = [
+    '0:G4:1 1:C5:1 2:E5:1.5 3.5:D5:0.5',
+    '0:C5:2v 2:A4:1 3:C5:1',
+    '0:A4:1 1:C5:1 2:F5:1.5 3.5:E5:0.5',
+    '0:D5:3v 3:B4:0.5 3.5:D5:0.5',
+    '0:G4:1 1:C5:1 2:E5:1 3:G5:1!',
+    '0:A5:1.5v 1.5:G5:0.5 2:E5:1 3:C5:1',
+    '0:A4:1 1:C5:1 2:B4:1 3:D5:1',
+    '0:C5:2v 2:G4:0.5 2.5:A4:0.5 3:B4:1',
+    '0:A5:2v 2:G5:0.5 2.5:F5:0.5 3:A5:1',
+    '0:G5:2v 2:F5:0.5 2.5:E5:0.5 3:D5:1',
+    '0:E5:1 1:G5:1 2:C6:1.5! 3.5:B5:0.5',
+    '0:A5:2v 2:E5:1 3:C5:1',
+    '0:F5:1.5 1.5:E5:0.5 2:D5:1 3:C5:1',
+    '0:D5:1 1:E5:1 2:G5:2v',
+    '0:E5:1.5 1.5:D5:0.5 2:C5:1 3:A4:1',
+    '0:A4:1 1:C5:1 2:B4:1 3:G4:1'
+  ].map(P);
+  var JM_CH_CH = ['C7', 'C7', 'C7', 'C7', 'F7', 'F7', 'C7', 'C7', 'G7', 'F7', 'C7', 'G7'];
+  var JM_CH_MEL = [
+    '0:G4:0.5 0.5:A4:0.5 1:C5:1 2:Eb5:0.5 2.5:E5:0.5 3:C5:1',
+    '0:G4:1.5 2:A4:0.5 2.5:C5:0.5 3:A4:1',
+    '0:C5:0.5 0.5:C5:0.5 1:E5:0.5 1.5:G5:1 2.5:E5:0.5 3:C5:1',
+    '0:Bb4:1.5v 1.5:A4:0.5 2:G4:2',
+    '0:A4:0.5 0.5:C5:0.5 1:F5:1 2:Ab5:0.5 2.5:A5:0.5 3:F5:1',
+    '0:Eb5:1.5v 1.5:C5:0.5 2:A4:2',
+    '0:G4:0.5 0.5:A4:0.5 1:C5:1 2:E5:0.5 2.5:G5:0.5 3:A5:1!',
+    '0:G5:1.5v 1.5:E5:0.5 2:C5:2',
+    '0:B4:0.5 0.5:D5:0.5 1:G5:1 2:F5:0.5 2.5:D5:0.5 3:B4:1',
+    '0:A4:0.5 0.5:C5:0.5 1:F5:1 2:Eb5:0.5 2.5:C5:0.5 3:A4:1',
+    '0:C5:0.5 0.5:E5:0.5 1:G5:1.5v 2.5:E5:0.5 3:C5:1',
+    '0:D5:0.5 0.5:B4:0.5 1:G4:1 2:B4:0.5 2.5:D5:0.5 3:F5:1'
+  ].map(P);
+  var JM_HD_CH = ['Am', 'Am', 'F', 'F', 'Dm', 'E7', 'Am', 'E7'];
+  var JM_HD_MEL = [
+    '0:E5:1.5 1.5:C5:0.5 2:A4:1 3:B4:0.5 3.5:C5:0.5',
+    '0:E5:1 1:A5:2v! 3:G5:0.5 3.5:E5:0.5',
+    '0:F5:1.5 1.5:E5:0.5 2:C5:1 3:A4:1',
+    '0:C5:1 1:F5:2v 3:E5:0.5 3.5:D5:0.5',
+    '0:D5:1 1:F5:1 2:A5:1.5! 3.5:G5:0.5',
+    '0:G#5:1.5 1.5:F5:0.5 2:E5:1 3:D5:1',
+    '0:C5:1 1:E5:1 2:A5:1 3:C6:1!',
+    '0:B5:2v 2:G#5:0.5 2.5:E5:0.5 3:D5:0.5 3.5:B4:0.5'
+  ].map(P);
+  var TRIP = [0, 1 / 3, 2 / 3];
+  function jmLevel(id) { return id === 'jesusmaria' || id === 'sanfelipe'; }
+  // piano del slow: acordes en tresillos (12 por compás), acento en cada tiempo
+  function jmPianoTrip(c, sg, lo, v) {
+    sg.forEach(function (x) {
+      var vo = voicing(x.ch, M(lo), 3);
+      for (var b0 = Math.ceil(x.s - 1e-6); b0 < x.e - 1e-6; b0++) TRIP.forEach(function (f, q) {
+        ev(c.at(b0 + f) + (rnd() - 0.5) * 0.006, 'mel', function (t) { pno(t, vo, 0.3 * c.u, hum(v * (q ? 0.55 : 1), 0.1)); });
+      });
+    });
+  }
+  // bajo de slow: raíz, tercera, quinta y sexta (o aproximación) en negras, con una nota de paso en el último tresillo del compás
+  function jmBass(c, sg, nxt, v, kind) {
+    walkNotes(sg, nxt, false).forEach(function (x, k, all) {
+      ev(c.at(x[0]) + (rnd() - 0.5) * 0.006, 'bass', function (t) { bass(t, x[1], 0.9 * c.u, hum(v, 0.06), kind || 'walk'); });
+    });
+    var last = sg[sg.length - 1], nr = fitBass(rootIn(nxt, 38));
+    ev(c.at(3 + 2 / 3), 'bass', function (t) { bass(t, nr - 1 >= 36 ? nr - 1 : nr + 1, 0.3 * c.u, hum(v * 0.6, 0.08), kind || 'walk'); });
+  }
+  function jmSlowDrums(c, i, L, sticks, N) {
+    var d = 1 - 0.3 * N, k, fill = i % 8 === 7;
+    hit(c, 0, sticks ? 'kick' : 'kickS', (sticks ? 0.7 : 0.55) * d, 'drums');
+    hit(c, 2, sticks ? 'kick' : 'kickS', (sticks ? 0.6 : 0.45) * d, 'drums');
+    if (sticks) hit(c, 2 + 2 / 3, 'kick', 0.4 * d, 'drums');
+    for (k = 0; k < 4; k++) TRIP.forEach(function (f, q) { hit(c, k + f, sticks ? 'hatC' : 'ride', (q ? 0.22 : 0.36) * d, 'hats'); });
+    if (!sticks) { hit(c, 0, 'swish', 0.45 * d, 'hats'); hit(c, 2, 'swish', 0.45 * d, 'hats'); }
+    hit(c, 1, sticks ? 'snare' : 'brush', (sticks ? 0.6 : 0.75) * d, sticks ? 'drums' : 'hats');
+    if (!fill) hit(c, 3, sticks ? 'snare' : 'brush', (sticks ? 0.62 : 0.8) * d, sticks ? 'drums' : 'hats');
+    else if (sticks) { hit(c, 3, 'tomH', 0.6, 'drums'); hit(c, 3 + 1 / 3, 'tomM', 0.65, 'drums'); hit(c, 3 + 2 / 3, 'tomL', 0.75, 'drums'); }
+    else { hit(c, 3, 'brush', 0.55 * d, 'hats'); hit(c, 3 + 1 / 3, 'brush', 0.5 * d, 'hats'); hit(c, 3 + 2 / 3, 'brush', 0.7 * d, 'hats'); }
+    if (i % 8 === 0 && (sticks || L.sax)) hit(c, 0, 'crash', (sticks ? 0.4 : 0.25) * d, 'drums');
+  }
+  function jmExploreBar(b, c, L, ent, N) {
+    var i = b % 16, sg = segs(JM_EXP_CH[i]), nxt = chord(firstSym(JM_EXP_CH[(i + 1) % 16])), br = i >= 8, notes = JM_EXP_MEL[i];
+    jmSlowDrums(c, i, L, false, N);
+    if (L.bass) jmBass(c, sg, nxt, 0.85 - 0.15 * N);
+    if (L.piano) jmPianoTrip(c, sg, br ? 'E4' : 'C4', 0.42 * (1 - 0.35 * N));
+    if (L.rhy) sg.forEach(function (x) {                                         // guitarra rítmica: un rasgueo abierto y suave por acorde
+      var vo = voicing(x.ch, M('G3'), 4);
+      ev(c.at(x.s) + 0.01, 'mel', function (t) { strum(t, vo, 'open', hum(0.32, 0.08), false, 'rhy', (x.e - x.s) * c.u * 0.95); });
+    });
+    if (L.lead) {
+      if (rnd() < N) notes = notes.filter(function (x) { return x.d >= 1; });
+      line(c, notes, 'mel', function (t, m, d, x, acc) {
+        gtr(t, m, d, { kind: 'twang', vel: hum(0.72 * (acc ? 1.12 : 1) * (1 - 0.2 * N), 0.06), scoop: x.f.indexOf('~') >= 0, vib: x.f.indexOf('v') >= 0 || x.d >= 1.5, slide: !x.f && x.d <= 0.5 && rnd() < 0.15, layer: 'lead', rel: 0.12 });
+      });
+    }
+    if (L.sax && (br || L.coro)) line(c, JM_EXP_MEL[i], 'mel', function (t, m, d, x, acc) { sax(t, m - 12, d, { vel: hum(0.5 * (acc ? 1.1 : 1), 0.06), scoop: x.d >= 1 ? 30 : 0, vib: 14 }); });
+    if (L.coro) sg.forEach(function (x) {                                        // «uuh» de doo-wop sostenido
+      var vo = voicing(x.ch, M('E4'), 3);
+      ev(c.at(x.s), 'mel', function (t) { coro(t, vo, (x.e - x.s) * c.u * 0.95, x.s ? 'o' : 'u', 0.34); });
+    });
+    if (L.salon) salonBar(c, sg, 0.5);
+  }
+  function jmChaseBar(b, c, L, ent, N) {
+    var i = b % 12, ch = chord(JM_CH_CH[i]), nx = chord(JM_CH_CH[(i + 1) % 12]), sg = segs(JM_CH_CH[i]), k, turn = i === 11;
+    // batería: bombo 1 y 3, caja suave 2 y 4, charles de shuffle; relleno en el compás 12
+    hit(c, 0, 'kick', 0.75, 'drums'); hit(c, 2, 'kick', 0.65, 'drums');
+    for (k = 0; k < 4; k++) { hit(c, k, 'hatC', k % 2 ? 0.5 : 0.62, 'hats'); hit(c, k + 0.5, 'hatC', 0.3, 'hats'); }
+    hit(c, 1, 'snare', 0.62, 'drums');
+    if (!turn) hit(c, 3, 'snare', 0.66, 'drums');
+    else { hit(c, 3, 'snare', 0.5, 'drums'); hit(c, 3 + 1 / 3, 'tomM', 0.55, 'drums'); hit(c, 3 + 2 / 3, 'tomL', 0.65, 'drums'); }
+    if (i === 0 && (ent || L.sax)) hit(c, 0, 'crash', 0.35, 'drums');
+    if (L.palmas) { hit(c, 1, 'clap', 0.35, 'snaps'); hit(c, 3, 'clap', 0.35, 'snaps'); }
+    // bajo caminante en negras
+    if (L.bass) walkNotes(sg, nx, i % 2 === 1).forEach(function (x) { ev(c.at(x[0]) + (rnd() - 0.5) * 0.005, 'bass', function (t) { bass(t, x[1], 0.9 * c.u, hum(0.88, 0.06), 'walk'); }); });
+    // boogie de guitarra limpia: raíz + quinta / raíz + sexta a corcheas con swing
+    if (L.rhy) {
+      var rg = rootIn(ch, M('C3')), iv = [7, 7, 9, 9, 7, 7, 9, 9];
+      if (rg > M('F3')) rg -= 12;
+      for (k = 0; k < 8; k++) (function (k) {
+        ev(c.at(k * 0.5) + (rnd() - 0.5) * 0.005, 'mel', function (t) { strum(t, [rg, rg + iv[k]], 'chop', hum(k % 2 ? 0.45 : 0.62, 0.08), false, 'rhy'); });
+      })(k);
+    }
+    if (L.piano) jmPianoTrip(c, sg, 'E4', 0.3);
+    if (L.lead) line(c, JM_CH_MEL[i], 'mel', function (t, m, d, x, acc) { gtr(t, m, d, { kind: 'twang', vel: hum(0.7 * (acc ? 1.12 : 1), 0.06), vib: x.f.indexOf('v') >= 0 || x.d >= 1.5, layer: 'lead' }); });
+    if (L.sax && i % 4 >= 2) line(c, JM_CH_MEL[i], 'mel', function (t, m, d, x, acc) { sax(t, m - 12, d, { vel: hum(0.52 * (acc ? 1.1 : 1), 0.06), vib: 12, scoop: x.d >= 1 ? 25 : 0 }); });
+    if (L.salon) salonBar(c, sg, 0.45);
+  }
+  function jmHordeBar(b, c, L, ent, N) {
+    var i = b % 8, sg = segs(JM_HD_CH[i]), ch = sg[0].ch, nxt = chord(JM_HD_CH[(i + 1) % 8]);
+    jmSlowDrums(c, i, L, true, N);
+    if (ent) hit(c, 0, 'crash', 0.45, 'drums');
+    jmBass(c, sg, nxt, 0.92, 'pick');
+    jmPianoTrip(c, sg, 'A3', 0.5);
+    ev(c.at(0), 'mel', function (t) { organ(t, voicing(ch, M('E3'), 3), 3.9 * c.u, { type: 'salon', vel: 0.55, layer: 'organ' }); });
+    line(c, JM_HD_MEL[i], 'mel', function (t, m, d, x, acc) {
+      gtr(t, m, d, { kind: 'twang', vel: hum(0.78 * (acc ? 1.12 : 1), 0.06), vib: x.f.indexOf('v') >= 0 || x.d >= 1.5, layer: 'lead', rel: 0.1 });
+      sax(t + 0.004, m - 12, d, { vel: hum(0.45 * (acc ? 1.15 : 1), 0.06), growl: acc, vib: 14, scoop: x.d >= 1 ? 30 : 0 });
+    });
+    if (i === 3 || i === 7) { var vo = voicing(ch, M('E4'), 3); ev(c.at(2), 'mel', function (t) { coro(t, vo, 1.9 * c.u, 'o', 0.32); }); }
+    if (L.salon) salonBar(c, sg, 0.4);
+  }
+
   // =========================================================================================================
   // TÍTULO = el explore con la mezcla fija; MUERTE = lamento de saxo; GANÓ = silencio (el stinger `win` trae el final completo)
   var DEAD_MEL = ['0:B4:1.5v 1.5:A4:0.5 2:G4:1 3:E4:1', '0:F#4:1 1:G4:1 2:E4:2v'].map(P);
@@ -995,6 +1146,15 @@ var A = ACH.audio = ACH.audio || {};
   };
   PIECES.title = { bpm: 138, sw: 0.667, len: 32, loop: true, resume: 0, nt: 0.22, name: 'Twist del Malecón (título)', bar: exploreBar,
     layers: function (I, b, N) { return PIECES.explore.layers(0.55, b, N); } };
+  // v0.18: Jesús María / San Felipe
+  PIECES['jm.explore'] = { bpm: 66, sw: 0.667, len: 16, loop: true, resume: 4, nt: 0.12, name: 'Slow del Campo de Marte', bar: jmExploreBar,
+    layers: function (I, b, N) { return { bass: 1, piano: 1, lead: 1, rhy: I >= 0.25, sax: I >= 0.5, coro: I >= 0.7, salon: N > 0.02 }; } };
+  PIECES['jm.title'] = { bpm: 66, sw: 0.667, len: 16, loop: true, resume: 0, nt: 0.12, name: 'Slow del Campo de Marte (título)', bar: jmExploreBar,
+    layers: function (I, b, N) { return PIECES['jm.explore'].layers(0.55, b, N); } };
+  PIECES['jm.chase'] = { bpm: 124, sw: 0.667, len: 12, loop: true, resume: 0, nt: 0.05, name: 'Shuffle de la Salaverry', bar: jmChaseBar,
+    layers: function (I, b, N) { return { bass: 1, rhy: 1, lead: 1, piano: I >= 0.25, sax: I >= 0.4, palmas: I >= 0.6, salon: N > 0.02 }; } };
+  PIECES['jm.horde'] = { bpm: 84, sw: 0.667, len: 8, loop: true, resume: 0, nt: 0.04, name: 'Medianoche en Jesús María', bar: jmHordeBar,
+    layers: function (I, b, N) { return { salon: N > 0.02 }; } };
 
   // notas que se usan en los primeros compases (cada una cuesta unos ms): se calientan al arrancar; lo demás, en pausas pequeñas o al vuelo
   function warm(key) {
@@ -1017,6 +1177,14 @@ var A = ACH.audio = ACH.audio || {};
     } else if (key === 'horde' || key === 'boss') {
       HD_CH.forEach(function (s) { var r = rootIn(chord(s), 36); [0, 3, 5, 7].forEach(function (iv) { [0, 7, 12].forEach(function (k) { ks(r + iv + k, 'fuzz'); ks(r + iv + k, 'fmute'); }); }); });
       BOSS_LINE.forEach(function (n) { ks(n, 'fuzz'); });
+    } else if (key === 'jm.explore' || key === 'jm.chase' || key === 'jm.horde') {
+      var chs = key === 'jm.explore' ? JM_EXP_CH : key === 'jm.chase' ? JM_CH_CH : JM_HD_CH, mel = key === 'jm.explore' ? JM_EXP_MEL : key === 'jm.chase' ? JM_CH_MEL : JM_HD_MEL;
+      mel.forEach(function (ln) { ln.forEach(function (x) { x.n.forEach(function (n) { ks(n, 'twang'); }); }); });
+      chs.forEach(function (d) { segs(d).forEach(function (x) {
+        ['A3', 'C4', 'E4'].forEach(function (lo) { voicing(x.ch, M(lo), 3).forEach(piano); });
+        voicing(x.ch, M('G3'), 4).forEach(function (n) { ks(n, 'open'); });
+        var rg = rootIn(x.ch, M('C3')); if (rg > M('F3')) rg -= 12; [0, 7, 9].forEach(function (iv) { ks(rg + iv, 'chop'); });
+      }); });
     }
   }
 
@@ -1109,11 +1277,13 @@ var A = ACH.audio = ACH.audio || {};
   var FX = {
     explore: { trem: 0.38, hz: 5.3, slap: 0.3, spring: 0.5 }, title: { trem: 0.38, hz: 5.3, slap: 0.3, spring: 0.5 },
     chase: { trem: 0.1, hz: 6, slap: 0.22, spring: 0.35 }, horde: { trem: 0, hz: 6, slap: 0.18, spring: 0.3 }, boss: { trem: 0, hz: 6, slap: 0.18, spring: 0.3 },
-    dead: { trem: 0.3, hz: 4.5, slap: 0.12, spring: 0.6 }, won: { trem: 0.2, hz: 5, slap: 0.2, spring: 0.5 }
+    dead: { trem: 0.3, hz: 4.5, slap: 0.12, spring: 0.6 }, won: { trem: 0.2, hz: 5, slap: 0.2, spring: 0.5 },
+    'jm.explore': { trem: 0.42, hz: 4.6, slap: 0.2, spring: 0.55 }, 'jm.title': { trem: 0.42, hz: 4.6, slap: 0.2, spring: 0.55 },
+    'jm.chase': { trem: 0.12, hz: 5.5, slap: 0.24, spring: 0.4 }, 'jm.horde': { trem: 0.3, hz: 5.2, slap: 0.2, spring: 0.5 }
   };
   function applyFx(key, t, tcs) {
     var n = S.n, f = FX[key] || FX.explore, N = S.nTarget;
-    var tr = f.trem + (key === 'explore' || key === 'title' ? 0.2 * N : 0), hzv = f.hz * (1 - 0.15 * N), sp = f.spring + 0.28 * N, sl = f.slap - 0.1 * N;
+    var tr = f.trem + (key === 'explore' || key === 'title' || key === 'jm.explore' ? 0.2 * N : 0), hzv = f.hz * (1 - 0.15 * N), sp = f.spring + 0.28 * N, sl = f.slap - 0.1 * N;
     n.tdepth.gain.setTargetAtTime(tr * 0.5, t, tcs || 0.15);
     n.ltrem.gain.setTargetAtTime(1 - tr * 0.5, t, tcs || 0.15);
     n.tlfo.frequency.setTargetAtTime(hzv, t, tcs || 0.1);
@@ -1136,8 +1306,11 @@ var A = ACH.audio = ACH.audio || {};
   }
   function nightTc(t) { return t - S.nT0 < 3 * S.nTc ? S.nTc : 0.25; }
 
-  function keyFor(m) { return m === 'horde' && S.boss ? 'boss' : m; }
-  function urgent(k) { return k === 'chase' || k === 'horde' || k === 'boss'; }
+  function keyFor(m) {
+    if (jmLevel(S.level) && PIECES['jm.' + m]) return 'jm.' + m;              // v0.18: Jesús María / San Felipe tocan su rock lento
+    return m === 'horde' && S.boss ? 'boss' : m;
+  }
+  function urgent(k) { return k === 'chase' || k === 'horde' || k === 'boss' || k === 'jm.chase' || k === 'jm.horde'; }
   function resumeAt(key) { var p = PIECES[key], sv = S.saved[key]; return p.resume && sv ? Math.ceil(sv / p.resume) * p.resume : 0; }
 
   // silencia lo que ya está creado: las notas que cruzan `at` se apagan en 12 ms; las que empiezan después, no suenan; la percusión de la anacrusa (>= fs), tampoco
@@ -1182,7 +1355,7 @@ var A = ACH.audio = ACH.audio || {};
     cutLive(at, fs);
     if (fs !== null) {                                                     // anacrusa directa (no se vuelve a cortar)
       if (urgent(key)) { play(fs, S.buf.snare, 'drums', 0.55, 0, 'x'); play(fs + fl * 0.5, S.buf.snare, 'drums', 0.7, 0, 'x'); play(fs + fl * 0.75, S.buf.tomL, 'drums', 0.85, 0, 'x'); }
-      else if (key === 'explore' || key === 'title') { play(fs + fl * 0.4, S.buf.brush, 'hats', 0.5, 0, 'x'); play(fs + fl * 0.8, S.buf.brush, 'hats', 0.6, 0, 'x'); }
+      else if (key === 'explore' || key === 'title' || key === 'jm.explore' || key === 'jm.title') { play(fs + fl * 0.4, S.buf.brush, 'hats', 0.5, 0, 'x'); play(fs + fl * 0.8, S.buf.brush, 'hats', 0.6, 0, 'x'); }
     }
     S.key = key; S.piece = p; S.bar = resumeAt(key); S.nextBar = at; S.entering = urgent(key) && !urgent(from);
     S.cur = { t0: at, bd: 240 / p.bpm, u: 60 / p.bpm, sw: p.sw };
@@ -1238,7 +1411,7 @@ var A = ACH.audio = ACH.audio || {};
     var cur = S.cur, step = cur.u / (cur.sw ? 3 : 4), kk = Math.ceil((t + 0.03 - cur.t0) / step);
     return cur.t0 + Math.max(0, kk) * step;
   }
-  function tonic() { var k = S.key; return k === 'chase' ? { r: 69, mn: false } : (k === 'horde' || k === 'boss' || k === 'dead') ? { r: 64, mn: true } : { r: 64, mn: false }; }   // A4 | E4 menor | E4
+  function tonic() { var k = S.key; if (k === 'jm.explore' || k === 'jm.title' || k === 'jm.chase') return { r: 60, mn: false }; if (k === 'jm.horde') return { r: 69, mn: true }; return k === 'chase' ? { r: 69, mn: false } : (k === 'horde' || k === 'boss' || k === 'dead') ? { r: 64, mn: true } : { r: 64, mn: false }; }   // A4 | E4 menor | E4
   function stingerNow(name) {
     var t = now(), last = S.stgLast[name] || -9;
     if (t - last < (STG_GAP[name] || 0.4)) return;
@@ -1308,15 +1481,16 @@ var A = ACH.audio = ACH.audio || {};
 
   // =========================================================================================================
   // API
-  function init(ctx, out, reverbSend, offline, mood, I, boss) {
+  function init(ctx, out, reverbSend, offline, mood, I, boss, level) {
     seed = 20261118;
     S = { ctx: ctx, sr: ctx.sampleRate, cache: {}, queue: [], live: [], offline: !!offline, vnow: 0, log: [], bars: [], saved: {}, stgLast: {}, I: I, mood: mood, boss: offline ? !!boss : wantBoss, paused: false,
           late: 0, dropped: 0, maxGap: 0, lastTick: 0, resyncs: 0, sw: [], entering: false, fresh: true,
           lx: offline ? 240 : gLX, ly: offline ? 135 : gLY, lisSet: offline || gLSet,
-          nTarget: !offline && wantNight ? 1 : 0, nFrom: !offline && wantNight ? 1 : 0, nT0: 0, nTc: 0.001, level: wantLevel };
+          nTarget: !offline && wantNight ? 1 : 0, nFrom: !offline && wantNight ? 1 : 0, nT0: 0, nTc: 0.001, level: offline ? (level || 'miraflores') : wantLevel };
     S.n = build(ctx, out, reverbSend || null);
     buildSamples();
-    warm('explore'); ks(M('E5'), 'last');
+    if (jmLevel(S.level)) warm('jm.explore'); else warm('explore');
+    ks(M('E5'), 'last');
     buildBand();
     var t = now() + 0.08;
     S.n.trim.gain.setValueAtTime(0, now()); S.n.trim.gain.linearRampToValueAtTime(TRIM, t + 0.9);        // fundido de entrada
@@ -1326,8 +1500,8 @@ var A = ACH.audio = ACH.audio || {};
     S.log.push({ t: t, key: S.key, from: null });
     if (mood === 'paused') setPaused(true);
     if (!offline && wantBand) bandSet(wantBand.x, wantBand.y, wantBand.on, 'fade');
-    if (!offline) { S.warmList = ['chase', 'horde', 'boss']; S.warmTimer = setTimeout(function wl() { if (!S || !S.warmList) return; var k = S.warmList.shift(); if (k) { try { warm(k); } catch (e) { /* nada */ } } if (S && S.warmList.length) S.warmTimer = setTimeout(wl, 60); }, 400); }
-    else { ['chase', 'horde', 'boss'].forEach(warm); }
+    if (!offline) { S.warmList = jmLevel(S.level) ? ['jm.chase', 'jm.horde'] : ['chase', 'horde', 'boss']; S.warmTimer = setTimeout(function wl() { if (!S || !S.warmList) return; var k = S.warmList.shift(); if (k) { try { warm(k); } catch (e) { /* nada */ } } if (S && S.warmList.length) S.warmTimer = setTimeout(wl, 60); }, 400); }
+    else { (jmLevel(S.level) ? ['jm.chase', 'jm.horde'] : ['chase', 'horde', 'boss']).forEach(warm); }
   }
   // pausa: un solo paso bajo. Si el motor ya filtra el bus de música (A._nodes.pauseLP), aquí solo se baja el volumen. engine.pauseFilter: null = automático.
   function pauseFilterOn() {
@@ -1392,8 +1566,15 @@ var A = ACH.audio = ACH.audio || {};
       try { setNightS(on, secs); } catch (e) { if (S.offline) throw e; }
     },
     night: function () { return S ? +nightAt(now()).toFixed(3) : (wantNight ? 1 : 0); },
-    // el motor llama a setLevel('gambetta' | 'cerro') si el juego lo pide: Miraflores solo tiene una música; se acepta y se ignora
-    setLevel: function (id) { wantLevel = id; if (S) S.level = id; },
+    // el motor llama a setLevel(id) con el id del nivel. Miraflores (y cualquier otro id) tocan el rock pituco; v0.18: 'jesusmaria' | 'sanfelipe' cambian a su rock lento
+    // (la pieza del ánimo actual cambia en el siguiente tiempo, o al instante si aún no sonó nada).
+    setLevel: function (id) {
+      if (!S || !S.offline) wantLevel = id;
+      if (!S || S.level === id) return;
+      var was = jmLevel(S.level); S.level = id;
+      if (was === jmLevel(id)) return;
+      try { if (jmLevel(id)) ['jm.explore', 'jm.chase', 'jm.horde'].forEach(warm); if (S.mood) requestMood(); } catch (e) { if (S.offline) throw e; }
+    },
     level: function () { return S ? S.level : wantLevel; },
     // combo de la calle en (x, y): sax, guitarra, bajo y escobillas. on=false: se va con fundido; mode 'cut': se calla de golpe.
     diegetic: function (x, y, on, mode) {
@@ -1437,7 +1618,7 @@ var A = ACH.audio = ACH.audio || {};
       script = (script || []).slice().sort(function (a, b) { return a.t - b.t; });
       var first = script.length && script[0].t === 0 && script[0].mood ? script.shift() : null;
       var live = S, me;
-      try { init(ctx, out, reverbSend, true, first ? first.mood : 'explore', first && first.intensity !== undefined ? first.intensity : 0, first && first.boss); me = S; if (first && first.night) { setNightS(true, 0); } }
+      try { init(ctx, out, reverbSend, true, first ? first.mood : 'explore', first && first.intensity !== undefined ? first.intensity : 0, first && first.boss, first && first.level); me = S; if (first && first.night) { setNightS(true, 0); } }
       finally { S = live; }
       var si = 0, vt = 0;
       return {
@@ -1449,6 +1630,7 @@ var A = ACH.audio = ACH.audio || {};
               while (si < script.length && script[si].t <= vt) {
                 var c = script[si++];
                 if (c.solo) { var sl = c.solo === true ? [] : [].concat(c.solo); Object.keys(S.n.L).forEach(function (k) { S.n.L[k].fade.gain.value = sl.indexOf(k) >= 0 || !sl.length ? LAYERS[k].vol : 0; }); }
+                if (c.level) engine.setLevel(c.level);
                 if (c.intensity !== undefined) engine.setIntensity(c.intensity);
                 if (c.boss !== undefined) engine.setBoss(c.boss);
                 if (c.mood) engine.setMood(c.mood);

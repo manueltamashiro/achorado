@@ -48,7 +48,7 @@ encima de `#world` (que se esconde con `visibility:hidden` y sigue midiendo el r
 | Suelo | el suelo horneado de `render.js` (`layers().ground`) como textura de un plano, + la capa alta (toldos, letreros bandera) recortada a los lotes de la manzana norte |
 | Edificios | una caja por lote de `ACH.world.LOTS`. **Norte**: alto = `faceEff` filas × 16 × `P.hs`; techo = la parte de arriba del lote horneado, fachada sur = sus últimas `faceEff` filas paradas como pared. **Sur**: alto según `floors` (1→3, 2→5, 3→7 filas), techo = el lote entero. El cerro (K1) es una caja baja; la escalera (ESC) queda plana y caminable. Costados y fondos: pared procedural del color de la fachada (ventanas por piso, parapeto, zócalo); el costado pegado a un vecino empieza a la altura del vecino |
 | Relleno | edificios procedurales detrás del borde norte y a los costados (la ciudad sigue); debajo, un plano de asfalto oscuro que se pierde en la niebla |
-| Props | tarjetas con su sprite (`curSpr`), paradas a lo largo de la calle (`P.propAlign` = 0,35 entre la calle y la pantalla) |
+| Props | tarjetas con su sprite (`curSpr`), paradas a lo largo de la calle (`P.propAlign` = 0,35 entre la calle y la pantalla). Su «arriba» se inclina hacia el fondo **en el plano vertical de la cámara** (pedido 2026-12-04): postes, astas y letreros quedan verticales en pantalla con cualquier giro. Antes se inclinaba siempre al norte y, con la cámara girada 35°, salían ladeados ~30° (Barranco, Jesús María, todos) |
 | Personajes y objetos sueltos | tarjetas de frente a la cámara. Cada cuadro se dibujan con el **mismo código de `render.js`** en un atlas de 1024² (ranuras de 128², pies en 64,104) que se sube como textura |
 | Capa del suelo | cadáveres, botín, vidrios, fuego, charcos (`render.iso.ground`): un lienzo de mundo (768×704 alrededor de la cámara) pegado al suelo |
 | Capa de efectos | golpes, chispas, puntería, humo, objetos en el aire (`render.iso.top`): igual, pero encima de todo |
@@ -79,7 +79,7 @@ dibujados en 3/4, el techo pintado quedaba de costado, el bloque salía el doble
 | Sombras | Sombra del sol de cada tramo (barrido hacia el sureste, stencil: sin dobles) + **sombra de contacto** bajo cada sólido (`P.solidAO`). El suelo de la 3D no lleva las sombras horneadas del 2D de los sólidos: el sprite 3/4 sube al norte y su sombra caía al lado del vehículo, como un hoyo. `render.js` arma ese suelo aparte (`layers().iso`) solo con la 3D pedida al hornear; si se prende después (F4), se rehornea una vez |
 | Personajes | **Cuerpo**: la normal sale además de la distancia de cada texel a los bordes izquierdo/derecho (hasta 6) y de arriba (hasta 4) de la silueta: se sombrea como un cilindro (lado del sol claro, el otro oscuro, cabeza y hombros redondeados), con **oclusión en los pies** y un **filo de luz** del lado del sol (`P.body` = [cilindro, pies, filo]; `[0,0,0]` = como v2). Las tarjetas de personaje van con `a_lit = −2` |
 
-La ficha de cada prop está en `VEH` (`iso3d.js`); las claves `…W` usan la de `…E` o la base. Sin ficha, un prop bajo y ancho se extruye
+La ficha de cada prop está en `VEH` (`iso3d.js`); las claves `…W` usan la de `…E` o la base. `Tb` (en vez de `T`): las últimas `Tb` filas son el costado y todo lo de arriba es techo, para variantes de largo distinto (los autos de punta de la Bajada de Baños, `br_autoAbandonado`, que antes se paraban como un cartel). Sin ficha, un prop bajo y ancho se extruye
 como en v2 (`T` = 0, techo del color de arriba).
 
 Detalles que importan:

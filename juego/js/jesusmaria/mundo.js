@@ -81,6 +81,10 @@
     for (var gx = 81; gx <= 117;) { var gw = Math.min(118 - gx, 4 + (hs(gx, 11) % 2)); if (117 - (gx + gw - 1) < 3) gw = 118 - gx; N++; lot('GA' + N, gx, gx + gw - 1, 11, 13, 'jm_galeria', { face: 2 }); gx += gw; }
     // la plaza de la Reina de la Feria: reja con una sola entrada (la cierra el jefe)
     fill(123, 6, 123, 51, 'X'); fill(123, 26, 123, 30, 'E'); fill(147, 6, 147, 51, 'X');
+    // su piso (pedido 2026-12-04: «oscura, no hay nada»): losas claras con borde, cruz y medallón de ladrillo (como el Ágora de San Felipe)
+    fill(124, 8, 146, 49, 'a'); fill(124, 8, 146, 8, 'b'); fill(124, 49, 146, 49, 'b'); fill(124, 8, 124, 49, 'b'); fill(146, 8, 146, 49, 'b');
+    fill(124, 28, 146, 28, 'b'); fill(135, 8, 135, 49, 'b');
+    for (r = 20; r <= 37; r++) for (c = 126; c <= 144; c++) { var dm = Math.hypot((c + 0.5 - 135.5) / 1.0, (r + 0.5 - 28.5) / 1.0); if (dm > 6.2 && dm < 7.4) grid[r][c] = 'b'; }
     // lotes del colegio
     lot('PAB_A', 21, 69, 7, 15, 'jm_colegio', { name: brand('sanAntonio'), brand: 'sanAntonio', face: 7, escudo: true });
     lot('PAB_B', 21, 30, 16, 40, 'jm_colegio', { name: 'PRIMARIA', face: 6 });
@@ -123,6 +127,17 @@
     P('jm_estatua', 59.5, 29.2); P('jm_flores', 61.5, 29, 0, { decor: true }); P('jm_flores', 68, 29, 2, { decor: true }); P('jm_flores', 34.5, 50.2, 1, { decor: true }); P('jm_flores', 54.5, 50.2, 1, { decor: true });
     P('jm_farol', 31.6, 46.8); P('jm_farol', 57.4, 46.8); P('jm_farol', 33, 18.4); P('jm_farol', 57, 18.4);
     P('jm_arbolito', 24, 46, 0); P('jm_arbolito', 28, 49.4, 1);
+    // más colegio (pedido 2026-12-04: «se ve vacío»): juegos de la primaria, cafetín, bancas junto a la cancha, bustos, macetas,
+    // parterres y tachos
+    P('jm_columpio', 24.5, 44.2); P('jm_tobogan', 28.6, 44.4); P('subeBaja', 23.8, 49.6);
+    P('kioscoGolosinas', 66.5, 45.2); P('mesaAjedrez', 60.2, 44.6); P('mesaAjedrez', 63.2, 44.6); P('jm_tacho', 68.6, 41.5);
+    [22.6, 27.4, 32.2].forEach(function (y) { P('jm_banca', 32.2, y); });
+    P('busto', 39.4, 42.6, 0); P('busto', 49.4, 42.6, 1);
+    P('parterreRojo', 34.6, 45.6, 0, { decor: true }); P('parterreAmarillo', 53.6, 45.6, 0, { decor: true });
+    [39, 43, 46, 53, 56].forEach(function (x, i) { P('jm_maceta', x + 0.5, 17.7, i % 2); });
+    P('jm_maceta', 22.6, 41.6, 1); P('jm_maceta', 30.4, 41.6, 0);
+    P('jm_tacho', 31.4, 17.6); P('jm_tacho', 57.6, 39.6);
+    P('jm_pizarra', 66.6, 33.6); P('jm_flores', 26, 41.2, 2, { decor: true }); P('jm_flores', 58.5, 41.2, 0, { decor: true });
     // Av. Horacio Urteaga
     P('car', 74.5, 14, 2, { raw: true }); P('jm_cono', 73, 47); P('jm_cono', 75.5, 47.5);
     // EL MERCADO SAN JOSÉ por dentro: la zona de jugos y menú, jabas en los rincones, la carga al fondo
@@ -134,6 +149,15 @@
     // la plaza del jefe: puestos volteados como cobertura (rompibles)
     [[130, 16], [140, 18], [128, 40], [142, 42], [135, 36]].forEach(function (q) { P('jm_jaba', q[0], q[1]); });
     P('jm_puesto', 134, 11.6, 0, { decor: true }); P('jm_puesto', 140, 11.6, 2, { decor: true });
+    // la plaza llena de feria (pedido 2026-12-04): toldos y puestos en los bordes, faroles (de noche alumbran), la tarima de la Reina
+    // con sus mástiles, carretas de emoliente y anticuchos, jabas apiladas, neveras y letreros. El centro queda libre para la pelea.
+    P('toldoFeria', 128.4, 11.6, 0); P('toldoFeria', 144.6, 11.6, 1); P('neveraProp', 131, 11.2, 1); P('jabas', 137.2, 10.8, 2);
+    P('jm_puesto', 127.6, 48.7, 1, { decor: true }); P('toldoFeria', 132, 48.7, 2); P('emoliente', 137.8, 48.6); P('jm_puesto', 141.6, 48.7, 5, { decor: true }); P('toldoFeria', 145, 48.7, 0);
+    P('tarima', 144.3, 30.4); P('mastilBandera', 145.6, 25.4); P('mastilBandera', 145.6, 34.6);
+    P('anticuchos', 126.4, 19.6); P('jabas', 125.2, 39.6, 0); P('jabas', 125.2, 42.4, 1); P('neveraProp', 145.8, 40.6, 2); P('letrero', 125.6, 35.4, 0); P('letrero', 145.6, 19.4, 1);
+    [[125.4, 14.2], [125.4, 24.6], [125.4, 32.6], [125.4, 45.4], [145.6, 15.2], [145.6, 44.6]].forEach(function (q) { P('farolGlobo', q[0], q[1]); });
+    P('farolGloboDoble', 135.5, 21.2); P('farolGloboDoble', 135.5, 36.6);
+    [[128, 9.6], [139, 9.4], [129, 46.4], [143, 46.2]].forEach(function (q, i) { P('jm_flores', q[0], q[1], i % 3, { decor: true }); });
     // afuera: postes en República Dominicana, la vereda del jirón
     for (var nx2 = 82; nx2 < 122; nx2 += 10) P('jm_faroCalle', nx2 + 0.5, 6.7);
     P('jm_palmera', 79, 26.6); P('jm_palmera', 79, 33.4); P('jm_tacho', 79, 36);
@@ -334,7 +358,7 @@
       var x = Math.round(p.c * T), y = Math.round(p.r * T);
       var fw = p.decor ? 0 : (typeof spr.fw === 'number' ? spr.fw : 0), fh = p.decor ? 0 : (typeof spr.fh === 'number' ? spr.fh : 0);
       var bp = { k: k, v: v, dir: p.dir || 'E', x: x, y: y, fw: fw, fh: fh, tall: !!spr.tall, tree: /ficus|molle/.test(k),
-        x0: x - fw / 2, x1: x + fw / 2, y0: y - fh, y1: y, cob: false, fade: 1, fb: null, lift: 0, sortDy: 0, jm: true };
+        x0: x - fw / 2, x1: x + fw / 2, y0: y - fh, y1: y, cob: false, fade: 1, fb: null, lift: p.lift || 0, sortDy: p.sortDy || 0, jm: true };
       if (spr.top) bp.top = { x: x + spr.top.x, y: y + spr.top.y };
       props.push(bp);
     }
