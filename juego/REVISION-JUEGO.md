@@ -207,6 +207,9 @@ pantalla de personaje, la muralla de teclas, morir sin entender por qué y un cr
 - **ELEGIR DISTRITO solo abre a donde ya llegaste** (`saltos.js`): el Callao siempre, los niveles que ganaste y el que sigue
   a uno ganado. Los demás salen apagados, con su nombre, y no hacen nada. El texto lo explica: «Los apagados se abren
   jugando.». Para probar todos (la dueña): `ACH.cfg.saltosTodo = true` o `?prueba` en la dirección.
+- **Después: ELEGIR DISTRITO abre todos otra vez** (`saltos.js`, a pedido de la dueña): `ACH.cfg.saltosTodo` ahora es
+  `true` por defecto, así que ningún distrito sale apagado y el texto dice «Vuelve al inicio de cualquier distrito, con tu
+  mochila.». Para volver al candado de la it. 10: `ACH.cfg.saltosTodo = false`.
 
 ## Cómo se verificó
 - `for s in build*.sh; do sh "$s"; done` → `node tools/smoke-test.js` (las 14 cargas sin errores de JS) →

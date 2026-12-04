@@ -513,6 +513,7 @@
     'Daño {a} · alcance {b} · {c} golpes · rompe cascos': "Damage {a} · reach {b} · {c} hits · breaks hard hats",
     /* ---- v0.19 (REVISION-JUEGO.md) ---- */
     'Vuelve al inicio de un distrito al que ya llegaste, con tu mochila. Los apagados se abren jugando.': "Go back to the start of a district you've already reached, with your backpack. The dimmed ones open up as you play.",
+    'Vuelve al inicio de cualquier distrito, con tu mochila.': "Go back to the start of any district, with your backpack.",
     'I mochila': "I backpack",
     'ESC, E o L cerrar': "ESC, E or L close"
   });

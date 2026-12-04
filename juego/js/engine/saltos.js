@@ -13,6 +13,7 @@
   var ACH = window.ACH = window.ACH || {};
   ACH.cfg = ACH.cfg || {};
   if (ACH.cfg.saltos === undefined) ACH.cfg.saltos = true;   // DEFAULT: false = sin «PROBAR NIVEL» en ningún lado
+  if (ACH.cfg.saltosTodo === undefined) ACH.cfg.saltosTodo = true;   // DEFAULT: todos los distritos se pueden elegir; false = solo a donde ya llegaste (it. 10)
 
   var LEVELS = [
     { id: 'main', label: 'CALLAO', sub: 'La Gambetta' },
@@ -59,7 +60,8 @@
   }
 
   /* v0.19 it. 10 (REVISION-JUEGO.md): solo los distritos a los que ya llegaste (el Callao siempre, uno ganado y el que sigue a uno
-     ganado). Los demás salen con candado. Para probar todos (la dueña): ACH.cfg.saltosTodo = true o ?prueba en la dirección. */
+     ganado). Los demás salen con candado. Ahora ACH.cfg.saltosTodo = true por defecto (todos abiertos); con false vuelve el candado
+     (?prueba en la dirección lo abre igual). */
   function allOpen() {
     if (ACH.cfg && ACH.cfg.saltosTodo) return true;
     try { return /[?&#]prueba\b/.test(location.search + location.hash); } catch (e) { return false; }
@@ -101,7 +103,7 @@
     over.style.zIndex = '60';
     var p = el('div', 'poster small', over);
     el('h2', null, p, 'ELEGIR DISTRITO');   // v0.19 it. 6 (REVISION-JUEGO.md): antes «PROBAR NIVEL · prueba», parecía a medio hacer
-    el('p', 'pz-note', p, 'Vuelve al inicio de un distrito al que ya llegaste, con tu mochila. Los apagados se abren jugando.');
+    el('p', 'pz-note', p, allOpen() ? 'Vuelve al inicio de cualquier distrito, con tu mochila.' : 'Vuelve al inicio de un distrito al que ya llegaste, con tu mochila. Los apagados se abren jugando.');
     var box = el('div', 'pz', p); box.style.marginTop = 'calc(var(--u) * 4)';
     ['mousedown', 'pointerdown', 'touchstart', 'click', 'contextmenu'].forEach(function (t) { over.addEventListener(t, stop, t === 'touchstart' ? { passive: true } : false); });
     return over;
