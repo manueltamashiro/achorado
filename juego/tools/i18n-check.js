@@ -13,7 +13,7 @@ const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
 const LANGS = opt('--lang') ? [opt('--lang')] : ['en', 'ja'];
 const PAGES = opt('--page') ? [opt('--page')] :
-  ['index.html', 'miraflores.html', 'costaverde.html', 'barranco.html', 'jesusmaria.html', 'sanfelipe.html', 'pueblolibre.html', 'loreto.html', 'viaexpresa.html'];
+  ['index.html', 'miraflores.html', 'costaverde.html', 'barranco.html', 'jesusmaria.html', 'sanfelipe.html', 'pueblolibre.html', 'loreto.html', 'viaexpresa.html', 'galeon.html', 'lancha.html'];
 
 // Scripts whose strings are not shown as text (pixel art, sprite tables, the dictionaries themselves, audio).
 const SKIP_SCRIPT = /^js\/(sprites\/|idiomas\/|audio\/|.*\/arte[^/]*\.js$|.*\/idiomas\.js$|engine\/idioma\.js$|sprites\.js$)/;

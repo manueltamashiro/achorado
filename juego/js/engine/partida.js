@@ -13,8 +13,8 @@
   var ACH = window.ACH = window.ACH || {};
 
   var KEY = 'achorado.partida.v1', AUTO_EVERY = 30;
-  var NAMES = { gambetta: 'La Gambetta', cerro: 'El Cerro', mapa: 'Mapa de Lima', miraflores: 'Parque Kennedy', costaverde: 'Costa Verde', barranco: 'Barranco', jesusmaria: 'Jesús María', sanfelipe: 'San Felipe', pueblolibre: 'Pueblo Libre', loreto: 'Calle Loreto', viaexpresa: 'Vía Expresa' };
-  var PAGEOF = { gambetta: 'main', cerro: 'main', mapa: 'main', miraflores: 'miraflores', costaverde: 'costaverde', barranco: 'barranco', jesusmaria: 'jesusmaria', sanfelipe: 'sanfelipe', pueblolibre: 'pueblolibre', loreto: 'loreto', viaexpresa: 'viaexpresa' };   // Barranco (QA): CONTINUAR vuelve a barranco.html, en su punto de control
+  var NAMES = { gambetta: 'La Gambetta', cerro: 'El Cerro', mapa: 'Mapa de Lima', miraflores: 'Parque Kennedy', costaverde: 'Costa Verde', barranco: 'Barranco', jesusmaria: 'Jesús María', sanfelipe: 'San Felipe', pueblolibre: 'Pueblo Libre', loreto: 'Calle Loreto', viaexpresa: 'Vía Expresa', galeon: 'El Galeón', lancha: 'La Lancha' };
+  var PAGEOF = { gambetta: 'main', cerro: 'main', mapa: 'main', miraflores: 'miraflores', costaverde: 'costaverde', barranco: 'barranco', jesusmaria: 'jesusmaria', sanfelipe: 'sanfelipe', pueblolibre: 'pueblolibre', loreto: 'loreto', viaexpresa: 'viaexpresa', galeon: 'galeon', lancha: 'lancha' };   // Barranco (QA): CONTINUAR vuelve a barranco.html, en su punto de control
   var mem = null, autoT = 0;
 
   function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
@@ -66,7 +66,7 @@
       if (cp === 'borde' && !flag('costaverde.chef')) cp = 'arena';   // el borde lo pone el chef al morir: sin la bandera (T2), al volver el chef está de nuevo
     }
     if (level === 'barranco' && !o.level) { var cb = call(ACH.br, 'checkpoint'); cp = cb && cb.id ? cb.id : null; }
-    if ((level === 'jesusmaria' || level === 'sanfelipe' || level === 'pueblolibre' || level === 'loreto') && !o.level) { var cj = call(ACH.jm, 'checkpoint'); cp = cj && cj.id ? cj.id : null; }   // JESUSMARIA.md   // punto de control de Barranco (ACH.br.checkpoint().id)
+    if ((level === 'jesusmaria' || level === 'sanfelipe' || level === 'pueblolibre' || level === 'loreto' || level === 'galeon') && !o.level) { var cj = call(ACH.jm, 'checkpoint'); cp = cj && cj.id ? cj.id : null; }   // JESUSMARIA.md   // punto de control de Barranco (ACH.br.checkpoint().id)
     var carry = o.carry !== undefined ? o.carry : call(ACH.game, 'carryState');
     return {
       v: 1, page: o.page || PAGEOF[level] || 'main', level: level, restIdx: o.restIdx != null ? o.restIdx | 0 : (G && G.restIdx) | 0, cp: cp,

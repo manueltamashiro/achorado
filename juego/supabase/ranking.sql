@@ -43,7 +43,7 @@ returns text language sql immutable as $$
 $$;
 
 -- Enviar el progreso de un equipo. Devuelve {ok, puntos, puesto, total} o {ok:false, error}.
--- Los números solo suben (se queda el mayor). Topes: 10 niveles, 14 distritos, 2380 XP (nivel 15 del árbol),
+-- Los números solo suben (se queda el mayor). Topes: 12 niveles (CHORRILLOS.md: galeón y lancha), 14 distritos, 2380 XP (nivel 15 del árbol),
 -- y los zombies no suben más de 5 por segundo desde el último envío (+300 de una vez si pasó medio minuto o más):
 -- lo que no entra ahora entra en los envíos siguientes, porque el juego siempre manda el total.
 create or replace function public.ranking_enviar(
@@ -60,7 +60,7 @@ begin
   h   := encode(sha256(convert_to(p_secreto, 'UTF8')), 'hex');
   nom := ranking_nombre(p_nombre);
   dif := case when p_dificultad in ('papaya', 'tranqui', 'achorado', 'bravazo') then p_dificultad else null end;
-  nv  := least(greatest(coalesce(p_niveles, 0), 0), 10);
+  nv  := least(greatest(coalesce(p_niveles, 0), 0), 12);
   ds  := least(greatest(coalesce(p_distritos, 0), 0), 14);
   x   := least(greatest(coalesce(p_xp, 0), 0), 2380);
   zb  := greatest(coalesce(p_zombies, 0), 0);
