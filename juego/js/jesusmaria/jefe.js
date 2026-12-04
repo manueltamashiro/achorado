@@ -338,11 +338,11 @@
     }, 'skirt');
     // la mascarilla celeste
     M.cbox(HB.head, -d.hw / 2 - 0.15, d.hd / 2 - 1.1, d.hh * 0.1, d.hw + 0.3, 1.3, d.hh * 0.38, R4(C3, ['#3a76ae', '#5aa2d8', '#a8daf6', '#d8f0ff']), s + 6, 0, function (t, f) { if (f === 2) for (var y = 2; y < t.h; y += 3) C3.hline(t, y, C3.C('#5aa2d8')); }, 'head');
-    // el portapapeles (izquierda) y la jeringa enorme (derecha, la aguja hacia abajo)
-    M.cbox(HB.faL, -2.6, 0.7, hz - 6.2, 5.2, 0.6, 7, R4(C3, ['#4a301c', '#7a5230', '#a87a48', '#c89a68']), s + 7, 0.05, function (t, f) { if (f === 2 || f === 3) { C3.rect(t, 1, 2, t.w - 2, t.h - 3, C3.C('#f3f3ea')); for (var y = 4; y < t.h - 2; y += 2) C3.hline(t, y, C3.C('#8a8a92'), 2, t.w - 3); C3.rect(t, t.w / 2 - 2, 0, 4, 2, MET[2]); } }, 'acc');
-    M.cbox(HB.faR, -1.1, -1.1, hz - 6.5, 2.2, 2.2, 7.4, R4(C3, ['#6a8a9a', '#a8c8d8', '#e8f0f4', '#ffffff']), s + 8, 0, function (t, f) { if (f < 4) { C3.rect(t, 0, t.h * 0.45, t.w, t.h * 0.55, C3.C('#7ae07a')); for (var y = 2; y < t.h * 0.5; y += 3) C3.hline(t, y, C3.C('#6a7a84'), 0, 2); } }, 'acc');
-    M.cbox(HB.faR, -0.2, -0.2, hz - 9.5, 0.4, 0.4, 3.1, MET, s + 9, 0, null, 'acc');
-    M.cbox(HB.faR, -1.8, -1.8, hz + 0.2, 3.6, 3.6, 0.5, MET, s + 10, 0, null, 'acc');
+    // como en el sprite: el portapapeles en la derecha y la jeringa enorme en la izquierda (la aguja hacia abajo)
+    M.cbox(HB.faR, -2.6, 0.7, hz - 6.2, 5.2, 0.6, 7, R4(C3, ['#4a301c', '#7a5230', '#a87a48', '#c89a68']), s + 7, 0.05, function (t, f) { if (f === 2 || f === 3) { C3.rect(t, 1, 2, t.w - 2, t.h - 3, C3.C('#f3f3ea')); for (var y = 4; y < t.h - 2; y += 2) C3.hline(t, y, C3.C('#8a8a92'), 2, t.w - 3); C3.rect(t, t.w / 2 - 2, 0, 4, 2, MET[2]); } }, 'acc');
+    M.cbox(HB.faL, -1.1, -1.1, hz - 6.5, 2.2, 2.2, 7.4, R4(C3, ['#6a8a9a', '#a8c8d8', '#e8f0f4', '#ffffff']), s + 8, 0, function (t, f) { if (f < 4) { C3.rect(t, 0, t.h * 0.45, t.w, t.h * 0.55, C3.C('#7ae07a')); for (var y = 2; y < t.h * 0.5; y += 3) C3.hline(t, y, C3.C('#6a7a84'), 0, 2); } }, 'acc');
+    M.cbox(HB.faL, -0.2, -0.2, hz - 9.5, 0.4, 0.4, 3.1, MET, s + 9, 0, null, 'acc');
+    M.cbox(HB.faL, -1.8, -1.8, hz + 0.2, 3.6, 3.6, 0.5, MET, s + 10, 0, null, 'acc');
     // la camilla: solo se ve cuando embiste
     var sab = R4(C3, ['#8a96a2', '#b8c4ce', '#e6eef4', '#ffffff']);
     M.cbox(0, -4.5, 5, 7.2, 9, 17, 1.4, sab, s + 11, 0.05, function (t, f) { if (f === 4) { C3.rect(t, 0, 0, t.w, 5, C3.C('#dfe6ec')); C3.hline(t, 6, C3.C('#9aa6b0')); } }, 'veh');
@@ -404,6 +404,9 @@
       }
     }
     if (f.k !== 'muere' && f.k !== 'mareo') A(p, HB.head, 1, -0.22);   // es alta: mira hacia abajo, a Alexander
+    if (!cas) {   // el doctor lleva la jeringa en la izquierda: las poses de arriba se escriben para la derecha y aquí se espejan
+      [[HB.uaR, HB.uaL], [HB.faR, HB.faL]].forEach(function (q) { for (var i = 0; i < 6; i++) { var a = q[0] * 6 + i, b = q[1] * 6 + i, sg = i === 0 || i === 2 || i === 3 ? -1 : 1, v = p[a]; p[a] = p[b] * sg; p[b] = v * sg; } });
+    }
     // la balanza cuelga derecha: su hueso deshace el giro del torso y del brazo
     var B = C3J.bones; if (B && B.bal !== undefined) S(p, B.bal, 0, -(p[HB.torso * 6 + 1] + p[HB.uaL * 6 + 1] + p[HB.faL * 6 + 1] + p[HB.base * 6 + 1]), -p[HB.uaL * 6 + 2]);
   }
@@ -412,6 +415,7 @@
     if (J.state === 'muriendo') { if (C3J.deadAt < 0) C3J.deadAt = J.t; } else C3J.deadAt = -1;
     return { kind: 'modelo', key: 'jm:jefe:' + FICHA.id, ent: J, scale: C3SCALE, turn: true,
       yaw: dash && a.dx !== undefined ? Math.atan2(a.dy, a.dx) : (p ? Math.atan2(p.y - J.y, p.x - J.x) : 0),
+      alpha: C3J.deadAt >= 0 ? 1 - 0.3 * Math.min(1, (J.t - C3J.deadAt) / 0.6) : 1,   // al caer queda medio transparente, como el sprite (0.7) mientras dura la despedida
       hurt: J.hurtT > 0, hide: dash ? null : C3J.hideIdle, build: c3build, animate: c3animate };
   }
 

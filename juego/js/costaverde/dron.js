@@ -219,6 +219,73 @@
     g.font = '7px Silkscreen, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffe500'; g.fillText('EL TURISTA DEL DRON', x0 + w / 2, y0 - 4);
     g.textAlign = 'start'; g.textBaseline = 'alphabetic'; g.globalAlpha = 1;
   }
+  /* ---- vista en primera persona: el dron como modelo 3D (cuerpo, 4 brazos con hélices que giran, LED y cámara) ---- */
+  // en la vista de arriba lo sigue dibujando drawTop; esto solo se agrega cuando la primera persona está prendida
+  var HIDE_LED = { led: 1 };
+  var DR_H = 40;   // altura de vuelo (px de mundo): el sprite va 46 px «arriba» de su sombra
+  function dronBuild(C3) {
+    var M = new C3.Model(), R = C3.R4, cs = C3.C, rect = C3.rect, b = M.bone(-1, 0, 0, 0), bod = M.bone(b, 0, 0, 0);
+    var negro = R(['#08080a', '#131015', '#26232a', '#46424c']), blanco = C3.rampOf('#d8d8d0'), gris = C3.rampOf('#5a5a64');
+    M.d = { H: 6 }; M.L = { seed: 11 };
+    // cuerpo: casco blanco encima del chasis negro
+    M.cbox(bod, -4, -5, -1, 8, 10, 2.4, negro, 11, 0.04, null, 'dron');
+    M.cbox(bod, -3, -4, 1.4, 6, 7.5, 1.4, blanco, 12, 0.03, function (t, f) { if (f === 4) rect(t, 1, t.h - 3, t.w - 2, 1, cs('#ff2e2e')); }, 'dron');
+    // cámara colgando al frente (su lente mira adelante)
+    var cam = M.bone(bod, 0, 4, -1); M.cvCam = cam;
+    M.cbox(cam, -1.4, -1.2, -2.6, 2.8, 2.4, 2.4, negro, 13, 0, function (t, f) { if (f === 2) rect(t, Math.round(t.w / 2) - 1, Math.round(t.h / 2) - 1, 2, 2, cs('#6ab0e0')); }, 'dron');
+    // LED de abajo (rojo; lo prende/apaga la pose con «hide»)
+    M.cbox(bod, -0.8, -2, -1.6, 1.6, 1.6, 0.6, C3.rampOf('#ff2e2e'), 14, 0, null, 'led');
+    // brazos en X y sus hélices
+    M.cvRot = [];
+    for (var i = 0; i < 4; i++) {
+      var sx = i & 1 ? 1 : -1, sy = i & 2 ? 1 : -1, ax = sx * 8, ay = sy * 7;
+      var arm = M.bone(bod, 0, 0, 0);
+      // el brazo: una barrita de la esquina del cuerpo al motor
+      M.cbox(arm, Math.min(sx * 3, ax) - 0.6, Math.min(sy * 3, ay) - 0.6, -0.2, Math.abs(ax - sx * 3) + 1.2, Math.abs(ay - sy * 3) + 1.2, 1, negro, 20 + i, 0, null, 'dron');
+      M.cbox(arm, ax - 1.1, ay - 1.1, -0.6, 2.2, 2.2, 2.2, gris, 24 + i, 0, null, 'dron');
+      var rot = M.bone(arm, ax, ay, 1.8);
+      // dos aspas cruzadas, finitas y claras para que se lean girando
+      M.cbox(rot, -4.6, -0.5, 0, 9.2, 1, 0.3, C3.rampOf('#bcbcc4'), 30 + i, 0, null, 'aspa');
+      M.cbox(rot, -0.5, -4.6, 0, 1, 9.2, 0.3, C3.rampOf('#bcbcc4'), 34 + i, 0, null, 'aspa');
+      M.cvRot.push(rot);
+    }
+    M.cvBod = bod;
+    return M;
+  }
+  // o: {x, y (piso), z (altura), yaw, cae (0..1 si se está cayendo), lit, ent}
+  function dronM3d(o) {
+    return { kind: 'modelo', key: 'cv_dron', ent: o.ent, z: o.z, yaw: o.yaw, scale: 1, hide: o.lit ? null : HIDE_LED,
+      build: dronBuild,
+      animate: function (inst, pp, t) {
+        var C3 = ACH.cuerpos3d, M = inst.model, sp = o.cae > 0 ? 9 * (1 - o.cae) : 38;
+        for (var i = 0; i < M.cvRot.length; i++) C3.setP(pp, M.cvRot[i], t * sp * (i === 0 || i === 3 ? 1 : -1), 0, 0);
+        if (o.cae > 0) { C3.setP(pp, M.cvBod, o.cae * 5, 0.5 + o.cae * 2.2, o.cae * 3); return; }   // se va de cabeza al mar dando vueltas
+        // flota: sube y baja, y se inclina hacia donde va
+        C3.setT(pp, M.cvBod, 0, 0, Math.sin(t * 3.1) * 0.8);
+        C3.setP(pp, M.cvBod, 0, -0.18 + Math.sin(t * 1.7) * 0.06, Math.sin(t * 2.3) * 0.08);
+        C3.setP(pp, M.cvCam, 0, o.mark ? -0.5 : -0.15, 0);   // marcando: la cámara apunta abajo, a Alexander
+      } };
+  }
+  var DRS = { lx: null, ly: null, yaw: 0, fallGY: null, fallY0: 0 };
+  function drawables(G, out) {
+    if (!out || !G || !(ACH.primera && ACH.primera.active && ACH.primera.active())) return;
+    var t = G.clock || 0;
+    if (B.droneFall) {
+      var f = B.droneFall;
+      if (DRS.fallGY === null) { DRS.fallGY = f.y + 46; DRS.fallY0 = f.y; }
+      // la caída en pantalla (y sube y baja) se pasa a altura: el piso se queda donde estaba al morir el dueño
+      var hz = Math.max(0, DR_H - (f.y - DRS.fallY0) * 0.9 - f.t * 6), k = Math.min(1, f.t / 1.6);
+      out.push({ x: f.x, y: DRS.fallGY, m3d: dronM3d({ ent: f, z: hz, yaw: DRS.yaw, cae: Math.max(0.01, k), lit: false }),
+        draw: function (ctx, cx, cy) { drawDrone(ctx, f.x - cx, f.y - cy, f.t, false); } });
+    } else DRS.fallGY = null;
+    if (!B.on || !B.z || B.z.state === 'muerto') { DRS.lx = null; return; }
+    var dr = B.drone, gy = dr.y + 46;
+    if (DRS.lx !== null) { var mx = dr.x - DRS.lx, my = gy - DRS.ly; if (mx * mx + my * my > 0.04) DRS.yaw += (((Math.atan2(my, mx) - DRS.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * 0.1; }
+    DRS.lx = dr.x; DRS.ly = gy;
+    var lit = Math.floor(t * 4) % 2 === 0;
+    out.push({ x: dr.x, y: gy, m3d: dronM3d({ ent: dr, z: DR_H, yaw: DRS.yaw, lit: lit, mark: B.markT > 0 }),
+      draw: function (ctx, cx, cy) { drawDrone(ctx, dr.x - cx, dr.y - cy, t, lit); } });
+  }
   function reset() {
     var cont = !!CV.continuando;
     B.on = false; B.z = null; B.t = 0; B.markT = 0; B.paras.length = 0; B.droneFall = null; B.pendingDrops = 0; B.flashT = 0;
@@ -229,7 +296,7 @@
     if (B.on && B.z) { B.z._noReward = true; var i = G.zombies.indexOf(B.z); if (i >= 0) G.zombies.splice(i, 1); }
     B.on = false; B.z = null; B.markT = 0;
   }
-  CV.register({ name: 'dron', reset: reset, update: update, onRespawn: onRespawn, drawTop: drawTop,
+  CV.register({ name: 'dron', reset: reset, update: update, onRespawn: onRespawn, drawTop: drawTop, drawables: drawables,
     mood: function () { return B.on && B.z && B.z.state !== 'muerto' ? { m: 'horde', i: 0.7 } : null; } });
   CV.dron = B;
 

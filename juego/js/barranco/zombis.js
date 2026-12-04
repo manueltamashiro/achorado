@@ -146,6 +146,100 @@
     });
     return { looks: T3, MUS: MUS, pick: pick };
   })();
+  /* ACH.c3poses: la acción propia de cada zombie de Barranco en 3D, encima de la animación de zombie del motor.
+     Solo lee el estado (z.zpose, z.decT, z.brWind, z.brPost, z.brPlay, z.brMate, z.zapT, z.burstT…); el fundido vive en st (del dibujo). */
+  (function () {
+    var POSE = ACH.c3poses = ACH.c3poses || {};
+    // mezcla la rotación del hueso hacia (yaw, pitch, roll) con peso k (0 = lo del motor, 1 = lo nuestro)
+    function mix(p, b, y, pi, r, k) { var i = b * 6; p[i] += (y - p[i]) * k; p[i + 1] += (pi - p[i + 1]) * k; p[i + 2] += (r - p[i + 2]) * k; }
+    // fundido suave de la acción (entra y sale en ~0.12 s)
+    function fade(st, t, on, key) {
+      var dt = Math.min(0.1, Math.max(0, t - (st[key + 'T'] === undefined ? t : st[key + 'T']))); st[key + 'T'] = t;
+      var a = st[key] || 0; a += ((on ? 1 : 0) - a) * Math.min(1, dt * 9); st[key] = a; return a;
+    }
+    function quieto(z) { return z.state === 'golpeado' || z.state === 'muerto'; }
+    // POETA: el brazo del libro en alto, el otro abierto abajo, la cabeza atrás (¡Oh, luna de Barranco!)
+    POSE.br_poeta = POSE.br_poetaRojo = function (p, HB, t, st, inst, z) {
+      var k = fade(st, t, z.zpose === 'declama' && !quieto(z), 'brDec'); if (k < 0.01) return;
+      var up = z.zposeF ? 1 : 0, s = Math.sin(t * 7);
+      mix(p, HB.uaR, -0.15, 2.55 + up * 0.18, -0.35, k); mix(p, HB.faR, 0, 0.35 - up * 0.2, 0, k);
+      mix(p, HB.uaL, 0, 0.35 + s * 0.08, 0.55, k); mix(p, HB.faL, 0, 0.45, 0, k);
+      mix(p, HB.torso, 0.1, 0.12, 0, k); mix(p, HB.head, -0.1, 0.32 + up * 0.06, 0, k);
+    };
+    // PINTOR: 0 = el pincel atrás por encima del hombro (armando), 1 = el brazo adelante soltando el brochazo; la paleta al frente
+    POSE.br_pintor = function (p, HB, t, st, inst, z) {
+      var k = fade(st, t, z.zpose === 'lanza' && !quieto(z), 'brLz'); if (k < 0.01) return;
+      var w = z.brWind > 0 ? Math.min(1, 1 - z.brWind / 0.5) : 0;   // cuánto lleva armado
+      if (z.zposeF === 1) {
+        mix(p, HB.uaR, 0.15, 1.55, -0.12, k); mix(p, HB.faR, 0, 0.1, 0, k);
+        mix(p, HB.torso, 0.3, -0.22, 0, k); mix(p, HB.head, 0, -0.1, 0, k);
+      } else {
+        mix(p, HB.uaR, 0, 2.3 + w * 0.5, -0.4, k); mix(p, HB.faR, 0, 1.0 + w * 0.5, 0, k);
+        mix(p, HB.torso, -0.35 * w, 0.08, 0, k); mix(p, HB.head, 0.25 * w, 0.05, 0, k);
+      }
+      mix(p, HB.uaL, -0.35, 0.95, 0.1, k); mix(p, HB.faL, 0, 0.85, 0, k);
+    };
+    // MÚSICOS: tocan en su sitio, según el instrumento (zampoña a la boca, guitarra cruzada rasgueando, cajón bajo el brazo palmeado)
+    function inst(z) { var sk = String(z.skin || ''); return /^br_musico_/.test(sk) ? sk.slice(10) : (z.brInst || 'guitarra'); }
+    POSE.br_musico = function (p, HB, t, st, ins, z) {
+      var k = fade(st, t, (z.zpose === 'toca' || z.brPlay) && !quieto(z), 'brToca'); if (k < 0.01) return;
+      var kind = inst(z), s = Math.sin(t * 10), c = Math.cos(t * 3.1);
+      if (kind === 'zampona') {
+        mix(p, HB.uaR, 0.7, 0.95, -0.05, k); mix(p, HB.faR, 0.2, 2.2, 0, k);
+        mix(p, HB.uaL, -0.7, 0.95, 0.05, k); mix(p, HB.faL, -0.2, 2.15, 0, k);
+        mix(p, HB.head, c * 0.12, -0.06 + Math.abs(s) * 0.05, 0, k); mix(p, HB.torso, c * 0.06, 0.04, 0, k);
+      } else if (kind === 'cajon') {
+        var tap = Math.max(0, Math.sin(t * 12));
+        mix(p, HB.uaR, 0.5, 0.8, -0.15, k); mix(p, HB.faR, 0.2, 0.8, 0, k);
+        mix(p, HB.uaL, -0.55, 1.15 + tap * 0.35, 0.1, k); mix(p, HB.faL, -0.3, 0.75 + tap * 0.45, 0, k);
+        mix(p, HB.torso, -0.1, -0.08, 0, k); mix(p, HB.head, 0.1, -0.12 - tap * 0.08, 0, k);
+      } else {   // guitarra: la del motor va a lo largo del antebrazo derecho; el antebrazo apunta afuera (la mano en el mástil) y la caja
+                 // queda cruzada delante de la barriga, donde rasguea la izquierda
+        mix(p, HB.uaR, -1.25, 0.45, -0.15, k); mix(p, HB.faR, 0, 1.5, 0, k);
+        var o = HB.uaR * 6; p[o + 4] += 3.6 * k; p[o + 3] -= 0.8 * k;   // el hombro un poco adelante: la caja asoma delante de la barriga
+        mix(p, HB.uaL, -0.35, 0.7, 0.15, k); mix(p, HB.faL, -0.3, 1.05 + s * 0.25, 0, k);
+        mix(p, HB.torso, 0, 0.06, 0, k); mix(p, HB.head, c * 0.15, -0.18, 0, k);
+      }
+    };
+    // NOVIOS: de la mano; el brazo del lado de la pareja baja y se estira hacia ella
+    function mano(p, HB, t, st, ins, z) {
+      var m = z.brMate, ok = z.zpose === 'mano' && m && m.state !== 'muerto' && !quieto(z);
+      var side = st.brSide || 1;
+      if (ok) { var yw = ins.yaw || 0, d = (m.x - z.x) * -Math.sin(yw) + (m.y - z.y) * Math.cos(yw); side = d >= 0 ? 1 : -1; st.brSide = side; }
+      var k = fade(st, t, ok, 'brMano'); if (k < 0.01) return;
+      var sw = Math.sin(st.ph || t * 4) * 0.12;
+      if (side > 0) { mix(p, HB.uaR, 0, 0.3 + sw, -0.5, k); mix(p, HB.faR, 0, 0.2, 0, k); mix(p, HB.head, -0.2, 0, 0, k * 0.6); }
+      else { mix(p, HB.uaL, 0, 0.3 - sw, 0.5, k); mix(p, HB.faL, 0, 0.2, 0, k); mix(p, HB.head, 0.2, 0, 0, k * 0.6); }
+    }
+    POSE.br_novio = POSE.br_novia = mano;
+    // DESPECHADO: corre con los brazos al frente (lo del motor) y a ratos se seca las lágrimas con una mano, sollozando
+    POSE.br_despechado = function (p, HB, t, st, ins, z) {
+      var sob = Math.sin(t * 13) * 0.05;
+      p[HB.torso * 6 + 1] += sob * 0.6; p[HB.head * 6 + 1] += -0.18 + sob;
+      var k = fade(st, t, Math.sin(t * 1.3) > 0.35 && z.state !== 'atacar' && !quieto(z), 'brLlora'); if (k < 0.01) return;
+      mix(p, HB.uaL, -0.8, 0.55, 0.05, k); mix(p, HB.faL, -0.15, 2.45 + Math.sin(t * 9) * 0.1, 0, k);
+      mix(p, HB.head, 0.15, -0.35, 0, k);
+    };
+    // JARANERO: zapateo (rodilla arriba y pisotón alternados, brazos abiertos en alto) y la racha (inclinado, brazos atrás)
+    POSE.br_jaranero = function (p, HB, t, st, ins, z) {
+      if (quieto(z)) return;
+      var kz = fade(st, t, z.zapT > 0, 'brZap');
+      if (kz > 0.01) {
+        var a = Math.sin((z.zapT > 0 ? z.zapT : t) * 50), aR = Math.max(0, a), aL = Math.max(0, -a);
+        mix(p, HB.thR, 0, 1.15 * aR, 0, kz); mix(p, HB.shR, 0, -1.45 * aR, 0, kz);
+        mix(p, HB.thL, 0, 1.15 * aL, 0, kz); mix(p, HB.shL, 0, -1.45 * aL, 0, kz);
+        mix(p, HB.uaR, 0, 0.55, -1.35, kz); mix(p, HB.faR, 0, 1.25, 0, kz);
+        mix(p, HB.uaL, 0, 0.55, 1.35, kz); mix(p, HB.faL, 0, 1.25, 0, kz);
+        mix(p, HB.torso, a * 0.12, 0.08, 0, kz); mix(p, HB.head, -a * 0.15, 0.15, 0, kz);
+        p[HB.hips * 6 + 5] += Math.abs(a) * 0.8 * kz;
+        return;
+      }
+      var kb = fade(st, t, z.burstT > 0, 'brRacha'); if (kb < 0.01) return;
+      p[HB.torso * 6 + 1] += -0.3 * kb;
+      mix(p, HB.uaR, 0, -0.55, -0.2, kb * 0.8); mix(p, HB.uaL, 0, -0.55, 0.2, kb * 0.8);
+      mix(p, HB.head, 0, 0.3, 0, kb);
+    };
+  })();
   /* BR.c3: ayudas para los dibujables de Barranco con cuerpo 3D a medida (vecinos.js, refuerzos.js, jaranon.js).
      humano(key, look, add) → build(C3) de un humanoide con piezas extra (add(M, C3, d, L): sillas, guitarras, pedestales…);
      tag(o) → etiqueta m3d kind 'modelo' que se anima con la pose de las personas (poseHuman: anim, pose, hurt) + dead/yaw;

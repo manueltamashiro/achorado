@@ -396,6 +396,20 @@
       return { acc: (L.acc || []).concat([{ k: 'costal', c: ['#7a1a14', '#b0463a', '#c0392b', '#e0b13a'] }]) };
     }
     T3.senoraBalde = manta; T3.senoraOlla = manta;
+    // La de la olla: el aviso es la olla en alto sobre la cabeza (el contragolpe se lee ahí) y el golpe baja doblando el cuerpo.
+    // El balde se queda con la pose genérica (atrás y lanzar adelante).
+    (ACH.c3poses = ACH.c3poses || {}).senoraOlla = function (p, HB, t, st, inst, z) {
+      var C3 = ACH.cuerpos3d, S = C3.setP;
+      if (z.zpose === 'windup') {
+        var up = z.zposeF ? 2.45 : 2.8;
+        S(p, HB.uaR, 0, up, -0.15); S(p, HB.faR, 0, 0.45, 0); S(p, HB.uaL, 0, up, 0.15); S(p, HB.faL, 0, 0.45, 0); S(p, HB.torso, 0, -0.2, 0);
+      } else if (z.zpose === 'attack') {
+        S(p, HB.uaR, 0, 1.15, -0.1); S(p, HB.faR, 0, 0.15, 0); S(p, HB.uaL, 0, 1.15, 0.1); S(p, HB.faL, 0, 0.15, 0); S(p, HB.torso, 0, 0.4, 0);
+        C3.addP(p, HB.head, 1, -0.2);
+      } else if (z.so && z.so.dazeT > 0) {   // aturdida por el contragolpe: la cabeza le da vueltas
+        C3.addP(p, HB.head, 0, Math.sin(t * 7) * 0.45); C3.addP(p, HB.head, 2, Math.cos(t * 7) * 0.2);
+      }
+    };
   })();
 
   ACH.senoras = { K: K, puddles: puddles, puddleAt: puddleAt, text: text, tick: tick, reset: reset, info: info };

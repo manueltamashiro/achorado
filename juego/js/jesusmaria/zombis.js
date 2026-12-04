@@ -121,6 +121,33 @@
     jm_paciente: function () { return c3look('alto', { skin: C3SK.gris, hair: { s: 'grena', c: C3HAIR.rubio }, top: ['#5a7f8e', '#789dab', '#99c8da', '#ade2f7'], slv: 'short', bot: C3SK.gris, skirt: { c: ['#5a7f8e', '#789dab', '#99c8da', '#ade2f7'], len: 1.3 }, shoe: '#d8dcd6', sandal: true, mouth: 'slack', acc: [{ k: 'botella', c: '#cfefff', hand: 'L' }] }); }
   };
   (function () { var CT = ACH.c3tipos = ACH.c3tipos || {}; for (var k in C3T) CT[k] = (function (f) { return function () { return f(); }; })(C3T[k]); })();
+  // poses propias encima de la animación de zombie (ACH.c3poses): solo leen el estado del zombi (jmWind, jmDash...)
+  function c3E() { return ACH.cuerpos3d; }
+  function c3lanza(p, HB, t, st, z, wind) {   // aviso con el brazo derecho atrás, por encima de la cabeza, y el tirón hacia adelante
+    var C3 = c3E(), S = C3.setP, A = C3.addP;
+    if (z.jmWind > 0) { st.c3lz = t; var k = Math.min(1, 1 - z.jmWind / wind + 0.3); S(p, HB.uaR, 0, 2.2 + 0.7 * k, -0.25); S(p, HB.faR, 0, 0.6 + 0.6 * k, 0); A(p, HB.torso, 1, 0.15 * k); A(p, HB.torso, 0, -0.25 * k); return; }
+    var u = st.c3lz !== undefined ? (t - st.c3lz) / 0.3 : 9;
+    if (u >= 0 && u < 1) { S(p, HB.uaR, 0, 2.4 - 1.2 * u, -0.1); S(p, HB.faR, 0, 0.1, 0); A(p, HB.torso, 1, -0.25 * (1 - u)); A(p, HB.torso, 0, 0.3 * (1 - u)); }
+  }
+  function c3embiste(p, HB, t, st, z, empuja) {   // agazapado en el aviso; en la embestida, inclinado y con los brazos por delante (empuja) o el hombro (carga)
+    var C3 = c3E(), S = C3.setP, T = C3.setT, A = C3.addP;
+    if (z.jmWind > 0) { T(p, HB.hips, 0, -0.3, -1.2); S(p, HB.thR, 0, 0.6, 0); S(p, HB.shR, 0, -1, 0); S(p, HB.thL, 0, 0.6, 0); S(p, HB.shL, 0, -1, 0); A(p, HB.torso, 1, -0.45); S(p, HB.uaR, 0, 0.6, -0.2); S(p, HB.uaL, 0, 0.6, 0.2); S(p, HB.faR, 0, 0.5, 0); S(p, HB.faL, 0, 0.5, 0); return; }
+    if (z.jmDash > 0) {
+      A(p, HB.torso, 1, -0.55);
+      if (empuja) { S(p, HB.uaR, 0, 1.3, -0.05); S(p, HB.uaL, 0, 1.3, 0.05); S(p, HB.faR, 0, 0.2, 0); S(p, HB.faL, 0, 0.2, 0); }
+      else { A(p, HB.torso, 0, 0.5); S(p, HB.uaR, 0, 0.2, -0.1); S(p, HB.faR, 0, 1.6, 0); S(p, HB.uaL, 0, -0.6, 0.2); S(p, HB.faL, 0, 0.6, 0); }
+    }
+  }
+  (function () {
+    var CP = ACH.c3poses = ACH.c3poses || {};
+    CP.jm_profesor = function (p, HB, t, st, inst, z) { c3lanza(p, HB, t, st, z, 0.45); };   // la tiza
+    CP.jm_casera = function (p, HB, t, st, inst, z) { c3lanza(p, HB, t, st, z, 0.45); };     // el tomate
+    CP.jm_cargador = function (p, HB, t, st, inst, z) { c3embiste(p, HB, t, st, z, false); };   // carga con el hombro
+    CP.jm_jockey = function (p, HB, t, st, inst, z) {   // corre agachado como sobre el caballo, con las riendas por delante
+      if (!z.moving) return; var C3 = c3E(), S = C3.setP, A = C3.addP;
+      A(p, HB.torso, 1, -0.4); A(p, HB.head, 1, 0.3); S(p, HB.uaR, 0, 0.9, -0.15); S(p, HB.uaL, 0, 0.9, 0.15); S(p, HB.faR, 0, 1.1 + Math.sin(t * 11) * 0.2, 0); S(p, HB.faL, 0, 1.1 + Math.sin(t * 11) * 0.2, 0);
+    };
+  })();
 
   /* ---------------- Aparición ---------------- */
   var SP = [];

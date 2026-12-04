@@ -122,6 +122,46 @@
     pl_juguero: function () { return c3look('normalAncho', { skin: C3SK.amarillo, hair: { s: 'calvo' }, top: ['#8a4a12', '#c07020', '#f58f29', '#ffa52f'], bot: ['#16161c', '#34343c', '#ad651d', '#d77d24'], legPat: 'check', shoe: '#1e1c1c', deco: 'cocinero', trim: '#8a4a12', hat: { k: 'toque', c: ['#8a4a12', '#d17a23', '#ff962b', '#ffc070'] }, mouth: 'slack', acc: [{ k: 'vaso', hand: 'L' }] }); }
   };
   (function () { var CT = ACH.c3tipos = ACH.c3tipos || {}; for (var k in C3T) CT[k] = (function (f) { return function () { return f(); }; })(C3T[k]); })();
+  // poses propias encima de la animación de zombie (ACH.c3poses): solo leen el estado del zombi (jmWind, jmDash...)
+  function c3E() { return ACH.cuerpos3d; }
+  function c3lanza(p, HB, t, st, z, wind) {   // aviso con el brazo derecho atrás, por encima de la cabeza, y el tirón hacia adelante
+    var C3 = c3E(), S = C3.setP, A = C3.addP;
+    if (z.jmWind > 0) { st.c3lz = t; var k = Math.min(1, 1 - z.jmWind / wind + 0.3); S(p, HB.uaR, 0, 2.2 + 0.7 * k, -0.25); S(p, HB.faR, 0, 0.6 + 0.6 * k, 0); A(p, HB.torso, 1, 0.15 * k); A(p, HB.torso, 0, -0.25 * k); return; }
+    var u = st.c3lz !== undefined ? (t - st.c3lz) / 0.3 : 9;
+    if (u >= 0 && u < 1) { S(p, HB.uaR, 0, 2.4 - 1.2 * u, -0.1); S(p, HB.faR, 0, 0.1, 0); A(p, HB.torso, 1, -0.25 * (1 - u)); A(p, HB.torso, 0, 0.3 * (1 - u)); }
+  }
+  function c3embiste(p, HB, t, st, z, empuja) {   // agazapado en el aviso; en la embestida, inclinado y con los brazos por delante (empuja) o el hombro (carga)
+    var C3 = c3E(), S = C3.setP, T = C3.setT, A = C3.addP;
+    if (z.jmWind > 0) { T(p, HB.hips, 0, -0.3, -1.2); S(p, HB.thR, 0, 0.6, 0); S(p, HB.shR, 0, -1, 0); S(p, HB.thL, 0, 0.6, 0); S(p, HB.shL, 0, -1, 0); A(p, HB.torso, 1, -0.45); S(p, HB.uaR, 0, 0.6, -0.2); S(p, HB.uaL, 0, 0.6, 0.2); S(p, HB.faR, 0, 0.5, 0); S(p, HB.faL, 0, 0.5, 0); return; }
+    if (z.jmDash > 0) {
+      A(p, HB.torso, 1, -0.55);
+      if (empuja) { S(p, HB.uaR, 0, 1.3, -0.05); S(p, HB.uaL, 0, 1.3, 0.05); S(p, HB.faR, 0, 0.2, 0); S(p, HB.faL, 0, 0.2, 0); }
+      else { A(p, HB.torso, 0, 0.5); S(p, HB.uaR, 0, 0.2, -0.1); S(p, HB.faR, 0, 1.6, 0); S(p, HB.uaL, 0, -0.6, 0.2); S(p, HB.faL, 0, 0.6, 0); }
+    }
+  }
+  (function () {
+    var CP = ACH.c3poses = ACH.c3poses || {};
+    CP.pl_mozo = function (p, HB, t, st, inst, z) { c3lanza(p, HB, t, st, z, 0.45); };      // el plato
+    CP.pl_juguero = function (p, HB, t, st, inst, z) { c3lanza(p, HB, t, st, z, 0.45); };   // el jugo
+    CP.pl_bodeguero = function (p, HB, t, st, inst, z) { c3embiste(p, HB, t, st, z, true); };   // empuja su barrica
+    CP.pl_beata = function (p, HB, t, st, inst, z) {   // el grito: los brazos al cielo y la cabeza atrás (dura un momento después de gritar)
+      if (!(z.jmCD > 7.2)) return; var C3 = c3E(), S = C3.setP, A = C3.addP, w = Math.sin(t * 14) * 0.15;
+      S(p, HB.uaR, 0, 2.7, -0.35 + w); S(p, HB.uaL, 0, 2.7, 0.35 - w); S(p, HB.faR, 0, 0.3, 0); S(p, HB.faL, 0, 0.3, 0); A(p, HB.torso, 1, 0.2); A(p, HB.head, 1, 0.45);
+    };
+    CP.pl_cocinero = function (p, HB, t, st, inst, z) {   // pegando: el cucharón arriba y abajo, como en la olla
+      if (z.state !== 'atacar') return; var C3 = c3E(), S = C3.setP, u = (Math.sin(t * 9) + 1) / 2;
+      S(p, HB.uaR, 0, 1.2 + 1.5 * u, -0.15); S(p, HB.faR, 0, 0.3 + 0.6 * (1 - u), 0);
+    };
+    CP.pl_recluta = function (p, HB, t, st, inst, z) {   // en fila detrás del cabo: erguido, marcando el paso con los brazos rígidos
+      if (!(z.plN > 0) || z.plSuelto) return; var C3 = c3E(), S = C3.setP, A = C3.addP, sw = z.moving ? Math.sin(t * 8) * 0.55 : 0;
+      A(p, HB.torso, 1, 0.15); S(p, HB.uaR, 0, sw, -0.06); S(p, HB.uaL, 0, -sw, 0.06); S(p, HB.faR, 0, 0.1, 0); S(p, HB.faL, 0, 0.1, 0);
+    };
+    CP.pl_cachinero = function (p, HB, t, st, inst, z) {   // escondido entre la mercadería: en cuclillas, abrazado a las rodillas
+      if (!z.plOculto) return; var C3 = c3E(), S = C3.setP, T = C3.setT, A = C3.addP, d = inst.d || {};
+      T(p, HB.hips, 0, -0.8, -(d.thigh || 5) * 0.9); S(p, HB.thR, 0, 1.9, -0.15); S(p, HB.shR, 0, -2.2, 0); S(p, HB.thL, 0, 1.9, 0.15); S(p, HB.shL, 0, -2.2, 0);
+      A(p, HB.torso, 1, -0.5); S(p, HB.uaR, 0, 0.9, -0.1); S(p, HB.faR, 0, 1.2, 0); S(p, HB.uaL, 0, 0.9, 0.1); S(p, HB.faL, 0, 1.2, 0); A(p, HB.head, 1, 0.3);
+    };
+  })();
 
   /* ---------------- Aparición ---------------- */
   var SP = [];

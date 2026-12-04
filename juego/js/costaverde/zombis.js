@@ -189,6 +189,53 @@
       var o = trab(b); if (!o) return null;
       clean(L); return o;
     };
+    // la acción propia de cada tipo, encima de la animación de zombie (solo lee el estado del bicho)
+    var ZP = ACH.c3poses = ACH.c3poses || {}, C3 = function () { return ACH.cuerpos3d; };
+    // palo de selfie en alto: el brazo derecho estirado arriba y adelante, la cabeza mirando al celular
+    function selfie(p, HB, t, k) {
+      var S = C3().setP, w = Math.sin(t * 9) * 0.05;
+      S(p, HB.uaR, 0.2, 2.5 + w, -0.35); S(p, HB.faR, 0, 2.5, 0);
+      S(p, HB.uaL, 0, 0.5, 0.25); S(p, HB.faL, 0, 1.2, 0);
+      C3().addP(p, HB.head, 1, 0.3 * k); C3().addP(p, HB.torso, 1, 0.12 * k);
+    }
+    ZP.cv_turista = function (p, HB, t, st, inst, z) { if (z.flashT > 0) selfie(p, HB, t, 1); };
+    ZP.cv_reySelfie = function (p, HB, t, st, inst, z) {
+      if (z.chainN > 0) { selfie(p, HB, t, 1); if (z.chainT > 0.3) C3().addP(p, HB.torso, 0, Math.sin(t * 7) * 0.25); }   // posa entre flash y flash
+      else C3().setP(p, HB.uaL, 0, 0.35, 0.3);   // la capa: el brazo izquierdo un poco abierto
+    };
+    // barista: el vaso atrás de la cabeza (aviso) y luego el brazo adelante (soltó)
+    ZP.cv_barista = function (p, HB, t, st, inst, z) {
+      if (!(z.cupWind > 0)) return;
+      var S = C3().setP;
+      if (z.cupWind > 0.22) { S(p, HB.uaR, 0, 2.7, -0.2); S(p, HB.faR, 0, 1.2, 0); S(p, HB.torso, -0.3, 0.2, 0); S(p, HB.uaL, 0, 1.2, 0.3); S(p, HB.faL, 0, 0.3, 0); }
+      else { S(p, HB.uaR, 0, 1.7, -0.05); S(p, HB.faR, 0, 0.1, 0); S(p, HB.torso, 0.35, -0.3, 0); S(p, HB.uaL, 0, 0.2, 0.35); S(p, HB.faL, 0, 0.4, 0); }
+    };
+    // surfista: el tablazo, el torso se tuerce (aviso) y barre
+    ZP.cv_surfista = function (p, HB, t, st, inst, z) {
+      if (!(z.cvWind > 0)) return;
+      var S = C3().setP, k = 1 - Math.min(1, z.cvWind / 0.35);
+      S(p, HB.torso, 0.9 - k * 1.6, -0.2, 0); S(p, HB.uaR, 0, 1.3, -0.9); S(p, HB.faR, 0, 0.4, 0); S(p, HB.uaL, 0, 1.3, 0.9); S(p, HB.faL, 0, 0.4, 0);
+    };
+    // seguridad: la vara arriba antes del empujón
+    ZP.cv_seguridad = function (p, HB, t, st, inst, z) {
+      if (!(z.cvWind > 0)) return;
+      var S = C3().setP, k = 1 - Math.min(1, z.cvWind / 0.4);
+      S(p, HB.uaR, 0, 2.9 - k * 1.3, -0.25); S(p, HB.faR, 0, 0.6 - k * 0.5, 0); S(p, HB.torso, 0, 0.15 - k * 0.45, 0);
+    };
+    // corredor: trota con los codos doblados (no estira los brazos de zombie)
+    ZP.cv_corredor = function (p, HB, t, st, inst, z) {
+      if (z.state === 'atacar' || z.cvBrakeT > 0) return;
+      var S = C3().setP, ph = st.ph || 0, s = Math.sin(ph);
+      S(p, HB.uaR, 0, -s * 0.7, -0.12); S(p, HB.faR, 0, 1.5, 0); S(p, HB.uaL, 0, s * 0.7, 0.12); S(p, HB.faL, 0, 1.5, 0);
+      C3().addP(p, HB.torso, 1, -0.1);
+    };
+    // el del dron: mientras el dron marca, el control remoto con las dos manos frente al pecho, mirando arriba
+    ZP.cv_dronero = function (p, HB, t, st, inst, z) {
+      if (z.zpose !== 'windup') return;
+      var S = C3().setP;
+      S(p, HB.uaR, 0, 0.7, 0.2); S(p, HB.faR, 0, 1.0, 0); S(p, HB.uaL, 0, 0.7, -0.2); S(p, HB.faL, 0, 1.0, 0);
+      C3().addP(p, HB.head, 1, 0.45);
+    };
     return { LK: LK, trab: trab };
   })();
 
