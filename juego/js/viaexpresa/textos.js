@@ -12,12 +12,15 @@
       ['Alexander', 'El General dijo que el último camión se fue al Morro Solar. A pie no llegamos nunca.'],
       ['Don Lucho', '¡Sube, causa! Combi de la ruta, chofer de treinta años. Por el Zanjón te dejo en Barranco en un toque.'],
       ['Alexander', '¿Y esos de atrás? ¿Vienen en mototaxi?'],
-      ['Don Lucho', 'Mototaxis, combis, micros… hasta el articulado. Todos manejados por los fans. Tú tira cosas, yo manejo. ¡Pie al fondo!']
+      ['Don Lucho', 'Mototaxis, combis, micros… hasta el articulado. Todos manejados por los fans. Tú tira cosas, yo manejo. ¡Pie al fondo!'],
+      ['Don Lucho', 'Y en el techo te soldé un cañón de chatarra. J dispara pa\' adelante, K pa\' atrás: unos cuantos cañonazos y se plantan.'],
+      ['Don Lucho', 'Si se te pegan, ESPACIO: toco la bocina y se abren del susto. Y si aceleras con la D, los dejamos atrás.']
     ],
     // pistas que se dicen mientras se maneja (no paran el juego). at = distancia en px del mundo
     ruta: [
       { at: 600, who: 'Don Lucho', dato: 1, t: 'Esta es la Vía Expresa. Le dicen «el Zanjón» porque va por debajo de las calles, a desnivel.' },
-      { at: 2200, who: 'Alexander', t: 'J tiro pa\' adelante, K pa\' atrás. Con el mouse apunto donde quiera.' },
+      { at: 2200, who: 'Alexander', t: 'J cañonazo pa\' adelante, K pa\' atrás. Con el mouse apunto donde quiera.' },
+      { at: 3400, who: 'Don Lucho', t: '¿Se te pegan? ¡Bocinazo con ESPACIO y se abren!' },
       { at: 4800, who: 'Don Lucho', dato: 2, t: 'La abrieron en 1967, en el primer gobierno de Belaunde, cuando Luis Bedoya Reyes era alcalde de Lima.' },
       { at: 8400, who: 'Don Lucho', dato: 3, t: 'Por el medio va el corredor del Metropolitano. Ese tramo lo inauguraron el 28 de julio de 2010.' },
       { at: 12600, who: 'Don Lucho', dato: 4, t: 'La primera etapa era como tres kilómetros y medio de pista, con cinco puentes.' },
@@ -31,7 +34,7 @@
     // el jefe
     jefe: [
       ['Don Lucho', '¡Ay, mamita! ¡El articulado se salió del corredor!'],
-      ['Alexander', 'Lleno de fans hasta el techo. ¡Dale, que yo lo bajo a pedradas!']
+      ['Alexander', 'Lleno de fans hasta el techo. ¡Dale, que yo lo bajo a cañonazos!']
     ],
     jefeMitad: ['Don Lucho', '¡Está soltando a los pasajeros! ¡Cuidado con los que se bajan!'],
     fin: [

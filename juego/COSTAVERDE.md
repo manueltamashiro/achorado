@@ -394,6 +394,8 @@ ACH.cv.caida = { start({onWin, onLose}), stop(), isOn(), debug: { win(), hp(n), 
 - **La altura baja con el tiempo.** Si llega a 30 m sin ganar, el Tablazo se pone **furioso**, ataca más rápido y la altura **se queda en 30 m** hasta que muera. No se pierde por tiempo.
 - **Muerte del Tablazo:** su vela se rompe y cae dando vueltas hasta el mar, con un **¡SPLASH!**. Alexander grita «¡Tabla rasa, compadre!» en el cartel y luego llama a `onWin`.
 - **Dificultad:** intermedia. Tiene que ganarse en 2 o 3 intentos.
+- **v0.20 (pedido de la dueña: «se demora muchísimo»):** las flechas pegan más según la dificultad del juego (`CFG.difDmg` en `caida.js`):
+  Papaya ×4 (30 flechazos, ~25 s), Tranqui ×3 (40, ~35 s), Achorado ×2,5 (48, ~50 s), Bravazo ×1,5 (80, ~85 s). Antes eran 120 flechazos en todas.
 - **Táctil:** si `ACH.tactil` está activo, la mitad izquierda de la pantalla mueve y el botón derecho dispara. Si es difícil, se anota.
 - **Música:** `cv.caida` de `surf.js`. Si no existe, nada.
 

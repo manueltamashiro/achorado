@@ -24,8 +24,16 @@
     p1: { every: 1.45, tele: 0.4, v: 185, dbl: 0.35 },
     p2: { every: 1.85, tele: 0.45, v: 170, boom: 0.3 },
     p3: { every: 2.6, tele: 0.5, v: 145, single: 1.25, pel: [3.4, 5.2] },
-    rage: 0.9, rageV: 1.1, autoPause: true                    // v0.13 (E4): furioso con tope ×1,1 (antes: intervalo ×0,65 y tablas ×1,2 → espiral)
+    rage: 0.9, rageV: 1.1, autoPause: true,                   // v0.13 (E4): furioso con tope ×1,1 (antes: intervalo ×0,65 y tablas ×1,2 → espiral)
+    // v0.20 (pedido de la dueña): 120 flechazos para tumbarlo era una eternidad. Las flechas pegan más según la dificultad:
+    // Papaya ×4 (30 flechazos), Tranqui ×3 (40), Achorado ×2,5 (48), Bravazo ×1,5 (80). Se suma a las barras fosforescentes.
+    difDmg: { papaya: 4, tranqui: 3, achorado: 2.5, bravazo: 1.5 }
   };
+  function difDmg() {
+    var m = 'achorado';
+    try { if (ACH.dif && typeof ACH.dif.get === 'function') m = ACH.dif.get(); } catch (e) { /* por defecto */ }
+    return CFG.difDmg[m] || 2;
+  }
   var COLN = ['verde', 'rosado', 'amarillo', 'celeste'];
 
   var S = null, god = false, bot = false, fpsLog = [];
@@ -160,7 +168,7 @@
       p: { x: -40, y: 30, vx: 0, vy: 0, hp: hearts, inv: 0, hurtT: 0, stun: 0, kx: 0, ky: 0 },
       b: { x: W + 70, y: 120, hp: CFG.bossHp, cd: 1.2, tele: 0, teleKind: null, pose: 'idle', hurtT: 0, throwT: 0, vy: 0, rot: 0, alt: 0, nextPel: 4, seq: 0 },
       arrows: [], boards: [], pels: [], parts: [], toasts: [], gulls: [], fogs: [], splashT: -1, splashX: 0, cardT: -1,
-      cd: 0, shootT: 0, colI: 0, mult: 1 + 0.1 * Math.min(CFG.barMax, n), fosfo: n, says: [], lastPh: 1, dlgDone: false, dlgAsked: false,
+      cd: 0, shootT: 0, colI: 0, mult: 1 + 0.1 * Math.min(CFG.barMax, n), dmgDif: difDmg(), fosfo: n, says: [], lastPh: 1, dlgDone: false, dlgAsked: false,
       fade: 1, endT: 0, result: null, hintT: 0, music: false, wind: null, tcPrev: null, frames: 0, ftSum: 0, ftMax: 0, hits: 0, taken: 0
     };
     for (var i = 0; i < 6; i++) S.gulls.push(newGull(true));
@@ -461,7 +469,7 @@
       }
       if (!dead && (S.phase === 'fight')) {
         var ex = (a.x - b.x) / 15, ey = (a.y - (b.y - 2)) / 21;
-        if (ex * ex + ey * ey < 1) { hitBoss(CFG.arrowDmg * S.mult, a.x, a.y, a.c); dead = true; }
+        if (ex * ex + ey * ey < 1) { hitBoss(CFG.arrowDmg * S.mult * S.dmgDif, a.x, a.y, a.c); dead = true; }
       }
       if (dead) S.arrows.splice(i, 1);
     }
@@ -758,7 +766,7 @@
       state: function () {
         if (!S) return null;
         return { phase: S.phase, t: +S.t.toFixed(2), alt: +S.alt.toFixed(1), rage: S.rage, hp: S.p.hp, bossHp: +S.b.hp.toFixed(2), bossPhase: phaseOf(),
-          boards: S.boards.length, arrows: S.arrows.length, shots: S.shots | 0, pels: S.pels.length, parts: S.parts.length, mult: S.mult, hits: S.hits, taken: S.taken,
+          boards: S.boards.length, arrows: S.arrows.length, shots: S.shots | 0, pels: S.pels.length, parts: S.parts.length, mult: S.mult, dmgDif: S.dmgDif, hits: S.hits, taken: S.taken,
           art: !!S.A, bakeMs: S.A ? S.A.bakeMs : null, avgFrameMs: S.frames ? +(S.ftSum / S.frames).toFixed(3) : 0, maxFrameMs: +S.ftMax.toFixed(2) };
       },
       fps: function () { if (!fpsLog.length) return null; var s = 0, mx = 0; fpsLog.forEach(function (d) { s += d; if (d > mx) mx = d; }); return { fps: +(fpsLog.length / s).toFixed(1), worstMs: +(mx * 1000).toFixed(1), n: fpsLog.length }; }

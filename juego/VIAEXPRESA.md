@@ -60,11 +60,11 @@ corredor un poco después: una isla con techo que corta el medio del corredor (l
 | D / → | ACELERA | más rápido (≈123 km/h); la combi se adelanta en la pantalla |
 | A / ← | FRENO | más lento (≈57 km/h): los de atrás se pasan |
 | SHIFT | TURBO | ≈160 km/h, gasta la barra de turbo (se recarga sola o con bidones) |
-| J (o L) | TIRAR ▶ | tira el arma elegida para adelante (con ayudita de puntería) |
+| J (o L) | TIRAR ▶ | dispara/tira el arma elegida para adelante (con ayudita de puntería) |
 | K | ◀ TIRAR | tira para atrás |
 | clic izquierdo (mantener) | — | tira hacia el mouse |
-| 1 2 3 · Q · TAB · rueda | ARMA | piedras (∞) · botellas (explotan en área, 3 de daño) · llantas (ruedan: para atrás frenan a los que vienen pegados) |
-| ESPACIO · clic derecho | BOCINA | aparta mototaxis y zombies a 150 px (cada 4 s) |
+| 1 2 3 · Q · TAB · rueda | ARMA | **cañón** (∞, v0.20: reemplaza a las piedras) · botellas (explotan en área, 3 de daño) · llantas (ruedan: para atrás frenan a los que vienen pegados) |
+| ESPACIO · clic derecho | BOCINA | aparta a **todos** los vehículos (y zombies) y los deja atrás; alcance y enfriamiento según la dificultad (v0.20) |
 | ESC / P | II | pausa (SEGUIR · VOLVER AL MAPA) |
 
 ## 4. Enemigos y cosas de la pista
@@ -105,3 +105,22 @@ Ya hay nivel de Pueblo Libre (`PUEBLOLIBRE.md`), así que la Vía Expresa quedó
 Vía Expresa → mapa (Chorrillos abierto)**. Se hizo lo de §0: San Felipe va a `pueblolibre`, la Calle Loreto (`js/pueblolibre/nivel.js`) va a
 `viaexpresa`. En el mapa la Vía Expresa es el tercer nivel del distrito Pueblo Libre (`cima.js`: `NIVELES['pueblo-libre']`, `ULTIMO`,
 `TRAS.viaexpresa = ['chorrillos']`). La primera línea de Alexander ahora habla del General («el último camión se fue al Morro Solar»).
+
+## v0.20 — Más pasable (pedido de la dueña, 2026-12-04)
+«Casi imposible de pasar»: los perseguidores te alcanzaban y te embestían sin parar, y no se entendía cómo sacárselos de encima.
+Con un bot de prueba que solo dispara y esquiva, antes: 18 muertes; ahora en Achorado: 0 (Bravazo: 3).
+
+- **El cañón de Don Lucho** (arma 1, reemplaza a las piedras): torreta en el techo que gira hacia donde disparas (J adelante, K atrás,
+  mouse). Una combi cae en **2 cañonazos en Papaya y Tranqui, 3 en Achorado, 4 en Bravazo**; mototaxi y auto, uno menos; micro y
+  articulado, uno más (salvo en Papaya). Cada impacto **frena** al vehículo (se queda atrás) y le corta la embestida que estaba avisando.
+  Al jefe le quita 4 / 3,5 / 3 / 2,5. Sonido propio `vx.canon`.
+- **Velocidad:** los perseguidores casi no van más rápido que tú (el exceso para alcanzarte se multiplica por 0,35 / 0,5 / 0,7 / 1) y
+  tienen tope de 370 / 390 / 420 px/s (sin tope en Bravazo): **acelerando con D (410) o con turbo los dejas atrás**.
+- **Bocina:** a todos los vehículos (mototaxi, combi, micro, articulado), se abren de costado, se frenan y tardan en volver a atacar.
+  Enfriamiento 1,6 / 2,2 / 2,8 / 3,5 s, alcance 200 / 180 / 165 / 150 px.
+- **Según la dificultad** (`DIFS` en `persecucion.js`, se lee de `ACH.dif` o de `localStorage['achorado.opciones.v1'].dif`):
+  daño a la combi ×0,4 / 0,55 / 0,75 / 1; avisos de ataque más largos y ataques más espaciados; menos perseguidores a la vez y más
+  espaciados; en Papaya y Tranqui Don Lucho **parcha la carrocería** sola (2,5 y 1,2 por segundo si nadie te toca en 3 s);
+  vida del jefe 36 / 48 / 64 / 80 y aviso de su embestida más largo.
+- Don Lucho explica el cañón, la bocina y el acelerón en el diálogo de entrada; un recordatorio de la bocina a los 3400 px.
+- Debug: `ACH.debug.vx.dif('papaya' | 'tranqui' | 'achorado' | 'bravazo')` cambia la dificultad (se aplica al reaparecer o con `tp`).
