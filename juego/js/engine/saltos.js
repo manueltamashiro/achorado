@@ -25,6 +25,8 @@
     { id: 'pueblolibre', label: 'PUEBLO LIBRE', sub: 'La Magdalena y la Queirolo' },
     { id: 'loreto', label: 'PUEBLO LIBRE', sub: 'Colegio, cuartel y mercado' },
     { id: 'viaexpresa', label: 'VÍA EXPRESA', sub: 'En combi' },
+    { id: 'galeon', label: 'CHORRILLOS', sub: 'El galeón pirata' },
+    { id: 'lancha', label: 'CHORRILLOS', sub: 'La lancha' },
     { id: 'sanisidro', label: 'SAN ISIDRO', sub: 'Centro financiero' }
   ];
   var over = null, rows = [], sel = 0, from = null, busy = false;

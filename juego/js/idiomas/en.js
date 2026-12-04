@@ -362,6 +362,10 @@
     'Costa Verde': 'Costa Verde',
     'Parque Kennedy': 'Parque Kennedy',
     'En combi': 'By combi',
+    'el galeón': 'the galleon', 'la lancha': 'the motorboat', 'El Galeón': 'The Galleon', 'La Lancha': 'The Motorboat',   // CHORRILLOS.md
+    'EL GALEÓN': 'THE GALLEON', 'LA LANCHA': 'THE MOTORBOAT', 'CHORRILLOS': 'CHORRILLOS',
+    'El galeón pirata': 'The pirate galleon',
+    'Torres con luz y frío: ahí se termina la cura.': 'Towers with power and cold storage: that is where the cure gets finished.',
     'ENTER — A LA VÍA EXPRESA': 'ENTER — TO THE VÍA EXPRESA',
     'TRICICLO {a}': '{a} TRICYCLE',
     'DON JARANÓN': 'DON JARANÓN',

@@ -1,0 +1,85 @@
+/* ACHORADO — css/lancha.css: HUD de la persecución en lancha (CHORRILLOS.md §2, §8). Afiche chicha de game.css; --u = 1 píxel lógico. */
+#lxHud, #lxPauseBtn { display: none; }
+body[data-state="playing"] #lxHud, body[data-state="paused"] #lxHud, body[data-state="dead"] #lxHud { display: block; }
+body[data-state="playing"] #lxPauseBtn { display: flex; }
+#world { cursor: default; image-rendering: pixelated; }
+body[data-state="playing"] #world { cursor: none; }
+
+.lx-box { position: absolute; left: calc(var(--u) * 4); top: calc(var(--u) * 3); width: calc(var(--u) * 92); background: var(--ink);
+  border: var(--u) solid var(--pink); box-shadow: calc(var(--u) * 2) calc(var(--u) * 2) 0 var(--yellow); padding: calc(var(--u) * 2) calc(var(--u) * 3);
+  display: flex; flex-direction: column; gap: calc(var(--u) * 2); }
+.lx-row { display: flex; align-items: center; gap: calc(var(--u) * 3); }
+.lx-lbl { font-family: var(--pixel); font-size: calc(var(--u) * 4.5); color: #c9c5cf; width: calc(var(--u) * 26); white-space: nowrap; }
+.lx-bar { flex: 1; height: calc(var(--u) * 4); background: #2a2630; border: var(--u) solid #000; position: relative; }
+.lx-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; }
+.lx-bar.hp i { background: var(--pink); }
+.lx-bar.hp.low i { animation: lxlow .5s steps(2) infinite; }
+@keyframes lxlow { 0% { background: var(--pink); } 100% { background: #fff; } }
+.lx-bar.tb i { background: #ff6a1c; }
+.lx-bar.heat i { background: var(--yellow); }
+.lx-bar.heat.hot i { animation: lxlow .35s steps(2) infinite; }
+.lx-bar.heat.balas { border-color: var(--green); }
+.lx-bar.heat.balas::after { content: "×2"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-family: var(--pixel); font-size: calc(var(--u) * 4); color: var(--green); line-height: 1; }
+.lx-bar.boss i { background: var(--pink); }
+.lx-fans { font-family: var(--display); font-size: calc(var(--u) * 6); color: var(--yellow); line-height: 1; }
+.lx-fans b { font-weight: 400; }
+
+.lx-speed { position: absolute; right: calc(var(--u) * 18); top: calc(var(--u) * 2); display: flex; align-items: baseline; gap: calc(var(--u) * 2);
+  font-family: var(--display); color: var(--yellow); text-shadow: var(--u) var(--u) 0 var(--pink), calc(var(--u) * 2) calc(var(--u) * 2) 0 var(--ink); }
+.lx-speed b { font-weight: 400; font-size: calc(var(--u) * 16); line-height: 1; min-width: calc(var(--u) * 30); text-align: right; }
+.lx-speed span { font-family: var(--pixel); font-size: calc(var(--u) * 5); color: #f2f2f2; text-shadow: var(--u) var(--u) 0 var(--ink); }
+
+.lx-ammo { position: absolute; left: calc(var(--u) * 4); bottom: calc(var(--u) * 3); display: flex; gap: calc(var(--u) * 2); }
+.lx-w { display: flex; align-items: center; gap: calc(var(--u) * 2); background: var(--ink); border: var(--u) solid #45404c; padding: var(--u) calc(var(--u) * 2);
+  font-family: var(--pixel); font-size: calc(var(--u) * 4.5); color: #9a96a2; }
+.lx-w b { font-weight: 400; color: var(--green); }
+.lx-w em { font-style: normal; font-family: var(--display); font-size: calc(var(--u) * 6); color: #f2f2f2; }
+.lx-w.sel { border-color: var(--yellow); color: var(--yellow); box-shadow: var(--u) var(--u) 0 var(--pink); }
+
+.lx-prog { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--u) * 4); width: calc(var(--u) * 176); display: flex; align-items: center; gap: calc(var(--u) * 3);
+  margin-left: calc(var(--u) * 56); font-family: var(--pixel); font-size: calc(var(--u) * 4); color: #c9c5cf; text-shadow: var(--u) var(--u) 0 var(--ink); }
+.lx-track { flex: 1; height: calc(var(--u) * 3); background: #2a2630; border: var(--u) solid var(--ink); position: relative; }
+.lx-mk { position: absolute; top: calc(var(--u) * -1); width: var(--u); height: calc(var(--u) * 3); background: #9a96a2; }
+.lx-mk.cp { background: var(--yellow); height: calc(var(--u) * 5); top: calc(var(--u) * -2); }
+.lx-me { position: absolute; top: calc(var(--u) * -3); width: calc(var(--u) * 5); height: calc(var(--u) * 7); margin-left: calc(var(--u) * -2.5); background: var(--pink); border: var(--u) solid var(--ink); }
+
+.lx-boss { position: absolute; left: 50%; top: calc(var(--u) * 30); transform: translateX(-50%); width: calc(var(--u) * 180); display: none; flex-direction: column; gap: var(--u);
+  font-family: var(--display); font-size: calc(var(--u) * 7); color: var(--pink); text-shadow: var(--u) var(--u) 0 var(--yellow); text-align: center; }
+.lx-boss.on { display: flex; }
+body:not([data-state="playing"]) .lx-boss { display: none; }
+.lx-boss .lx-bar { flex: none; height: calc(var(--u) * 5); }
+
+.lx-say { position: absolute; left: 50%; bottom: calc(var(--u) * 20); transform: translateX(-50%) rotate(-.5deg); width: calc(var(--u) * 300); max-width: 92%;
+  background: var(--ink); border: var(--u) solid var(--pink); box-shadow: calc(var(--u) * 2) calc(var(--u) * 2) 0 var(--yellow);
+  padding: calc(var(--u) * 3) calc(var(--u) * 5); display: none; pointer-events: none; }
+.lx-say.on { display: block; animation: lx-in .25s ease-out; }
+.lx-say.dato { border-color: var(--green); }
+.lx-say.dato::after { content: "DATO"; position: absolute; right: calc(var(--u) * 4); top: calc(var(--u) * -4); background: var(--green); color: var(--ink); font-family: var(--pixel); font-size: calc(var(--u) * 4.5); padding: 0 calc(var(--u) * 2); }
+.lx-say b { display: block; font-family: var(--display); font-weight: 400; color: var(--yellow); font-size: calc(var(--u) * 6); }
+.lx-say p { margin: var(--u) 0 0; font-family: var(--hand); font-size: calc(var(--u) * 8.5); color: #f2f2f2; line-height: 1.15; }
+body:not([data-state="playing"]) .lx-say { display: none; }
+@keyframes lx-in { 0% { opacity: 0; transform: translateX(-50%) translateY(calc(var(--u) * 6)); } 100% { opacity: 1; transform: translateX(-50%) rotate(-.5deg); } }
+
+.lx-pbtn { position: absolute; right: calc(var(--u) * 4); top: calc(var(--u) * 20); z-index: 4; width: calc(var(--u) * 11); height: calc(var(--u) * 11); padding: 0;
+  align-items: center; justify-content: center; font-family: var(--pixel); font-size: calc(var(--u) * 5); color: #f2f2f2; background: rgba(19, 16, 21, .55);
+  border: var(--u) solid rgba(255, 46, 136, .7); cursor: pointer; outline: none; }
+.lx-pmenu { display: flex; flex-direction: column; gap: calc(var(--u) * 4); margin: calc(var(--u) * 6) 0 0; }
+.lx-pmenu button { font-family: var(--display); font-size: calc(var(--u) * 8); background: var(--pink); color: var(--ink); border: none; padding: calc(var(--u) * 3) calc(var(--u) * 8); cursor: pointer; outline: none; }
+.lx-pmenu button.alt { background: transparent; color: var(--yellow); border: var(--u) solid var(--yellow); }
+.mhint { font-family: var(--pixel); font-size: calc(var(--u) * 5); color: #c9c5cf; margin: calc(var(--u) * 4) 0 0; }
+.lvl { margin: calc(var(--u) * 2) 0 0; font-family: var(--hand); font-size: calc(var(--u) * 9); color: var(--green); }
+.lx-toast { font-size: calc(var(--u) * 7); }
+
+/* Táctil: el timón a la izquierda (dos botones grandes), las acciones a la derecha */
+.lx-touch { display: none; position: absolute; bottom: calc(var(--u) * 16); gap: calc(var(--u) * 3); z-index: 5; }
+body.touch[data-state="playing"] .lx-touch { display: grid; }
+.lx-touch.left { left: calc(var(--u) * 4); grid-template-columns: repeat(2, calc(var(--u) * 38)); }
+.lx-touch.right { right: calc(var(--u) * 4); grid-template-columns: repeat(2, calc(var(--u) * 36)); }
+.lx-touch button { height: calc(var(--u) * 20); font-family: var(--pixel); font-size: calc(var(--u) * 5); color: #f2f2f2; background: rgba(19, 16, 21, .55);
+  border: var(--u) solid rgba(255, 46, 136, .8); outline: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.lx-touch button.big { height: calc(var(--u) * 28); color: var(--yellow); border-color: var(--yellow); }
+.lx-touch.left button.big { height: calc(var(--u) * 40); font-size: calc(var(--u) * 12); }
+.lx-touch button.on { background: rgba(255, 46, 136, .55); }
+body.touch .lx-ammo { bottom: auto; top: calc(var(--u) * 46); }
+body.touch .lx-prog { bottom: calc(var(--u) * 3); margin-left: 0; }
+body.touch .lx-say { bottom: calc(var(--u) * 11); width: calc(var(--u) * 290); }   /* entre los dos grupos de botones, debajo de la lancha */

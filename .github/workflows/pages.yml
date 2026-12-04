@@ -34,6 +34,7 @@ jobs:
           sh build-sanisidro.sh
           sh build-cima.sh
           sh build-viaexpresa.sh
+          sh build-chorrillos.sh
           ls -la dist
 
       - uses: actions/configure-pages@v5

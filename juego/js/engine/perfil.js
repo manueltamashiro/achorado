@@ -13,8 +13,8 @@
   var ACH = window.ACH = window.ACH || {};
 
   var KEY = 'achorado.perfil.v1', HKEY = 'achorado.habilidades.v1', PKEY = 'achorado.progreso.v1', DKEY = 'achorado.distritos.v1';
-  var NIVELES = ['gambetta', 'cerro', 'miraflores', 'costaverde', 'barranco', 'jesusmaria', 'sanfelipe', 'pueblolibre', 'loreto', 'viaexpresa', 'sanisidro'];
-  var MAX = { niveles: 11, distritos: 14, xp: 2380 };
+  var NIVELES = ['gambetta', 'cerro', 'miraflores', 'costaverde', 'barranco', 'jesusmaria', 'sanfelipe', 'pueblolibre', 'loreto', 'viaexpresa', 'galeon', 'lancha', 'sanisidro'];
+  var MAX = { niveles: 13, distritos: 14, xp: 2380 };
   var PTS = { nivel: 1000, distrito: 250, xp: 1, zombi: 2 };
   var SYNC_EVERY = 60000, MIN_GAP = 8000, TIMEOUT = 8000;
   var APODOS = ['CHALACO', 'CAUSA', 'COMPADRE', 'PATA', 'BRODER', 'CHOCHE', 'MOSTRO', 'BACÁN', 'JEFE', 'TROME'];

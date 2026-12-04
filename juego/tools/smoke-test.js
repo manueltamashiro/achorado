@@ -8,11 +8,12 @@ const { chromium } = require('playwright');
 
 const root = path.join(__dirname, '..', 'dist');
 const pages = ['index.html', 'miraflores.html', 'costaverde.html', 'barranco.html', 'jesusmaria.html', 'sanfelipe.html', 'pueblolibre.html', 'loreto.html', 'sanisidro.html', 'pueblolibre.html?lang=en', 'loreto.html?lang=ja', 'sanisidro.html?lang=en', 'sanisidro.html?lang=ja', 'viaexpresa.html', 'cima.html',
+  'galeon.html', 'lancha.html', 'galeon.html?lang=en', 'lancha.html?lang=ja',   // CHORRILLOS.md
   'index.html?lang=en', 'index.html?lang=ja',   // v0.16: idioma.js (IDIOMAS.md)
   'index.html?iso=1',   // v0.18: vista 3D isométrica (ISO3D.md)
   'index.html?vista=1p'];   // vista en primera persona de la Gambetta (PRIMERA-PERSONA.md)
 // The 3D and first-person views on every other street level (ISO3D.md, PRIMERA-PERSONA.md): the Cerro (index.html, level 'cerro') and each level page
-const VIEW_LEVELS = [['index.html', 'cerro'], ['miraflores.html'], ['costaverde.html'], ['barranco.html'], ['jesusmaria.html'], ['sanfelipe.html'], ['pueblolibre.html'], ['loreto.html'], ['sanisidro.html']];
+const VIEW_LEVELS = [['index.html', 'cerro'], ['miraflores.html'], ['costaverde.html'], ['barranco.html'], ['jesusmaria.html'], ['sanfelipe.html'], ['pueblolibre.html'], ['loreto.html'], ['galeon.html'], ['sanisidro.html']];
 for (const [f, lvl] of VIEW_LEVELS) for (const v of ['iso=1', 'vista=1p']) pages.push(`${f}?${v}${lvl ? '&nivel=' + lvl : ''}`);
 const viewPage = p => /[?&]nivel=|^(?!index\.html).*[?&](iso=1|vista=1p)/.test(p);
 
@@ -99,6 +100,30 @@ server.listen(0, async () => {
         await page.waitForTimeout(1200);
       }
       await page.evaluate(() => { try { ACH.debug.vx.win(); } catch (e) { /* no debug API */ } });
+      await page.waitForTimeout(800);
+    }
+    // El galeón (CHORRILLOS.md): walk the ship (pier, deck, hold, gun deck, stern), fight both bosses, retreat, rigging
+    if (p.split('?')[0] === 'galeon.html') {
+      for (const place of ['malecon', 'muelle', 'cubierta', 'bodega', 'bateria', 'popa', 'jefe']) {
+        await page.evaluate(pl => { try { ACH.debug.gn.god(true); ACH.debug.gn.tp(pl); } catch (e) { /* no debug API */ } }, place);
+        await page.waitForTimeout(400);
+      }
+      await page.evaluate(() => { try { ACH.debug.gn.jefe.start(); } catch (e) { /* no debug API */ } });
+      await page.waitForTimeout(1500);
+      await page.evaluate(() => { try { ACH.debug.gn.jefe.win(); } catch (e) { /* no debug API */ } });
+      await page.waitForTimeout(1500);
+      for (const place of ['jarcia', 'cofa']) {
+        await page.evaluate(pl => { try { ACH.debug.gn.tp(pl); } catch (e) { /* no debug API */ } }, place);
+        await page.waitForTimeout(400);
+      }
+    }
+    // La lancha (CHORRILLOS.md): sail the route, both bosses, win
+    if (p.split('?')[0] === 'lancha.html') {
+      for (const place of ['bahia', 'aguadulce', 'fork', 'barranco', 'miraflores', 'larcomar', 'jefes']) {
+        await page.evaluate(pl => { try { ACH.debug.lx.god(true); ACH.debug.lx.tp(pl); } catch (e) { /* no debug API */ } }, place);
+        await page.waitForTimeout(900);
+      }
+      await page.evaluate(() => { try { ACH.debug.lx.win(); } catch (e) { /* no debug API */ } });
       await page.waitForTimeout(800);
     }
     // First-person view of the Gambetta (js/engine/primera.js): play it, look around, walk, swing, go east into the night, use Q

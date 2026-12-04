@@ -364,6 +364,10 @@
     'San Isidro': 'サン・イシドロ', 'Centro financiero': '金融街', 'CENTRO FINANCIERO': '金融街',   // SANISIDRO.md
     'Rascacielos, bancos y un olivar de 1560. El distrito más pituco de Lima.': '高層ビルに銀行、1560年のオリーブ林。リマいちばんのお上品な地区。',
     'En combi': 'コンビ（乗合バス）で',
+    'el galeón': 'ガレオン船', 'la lancha': 'モーターボート', 'El Galeón': 'ガレオン船', 'La Lancha': 'モーターボート',   // CHORRILLOS.md
+    'EL GALEÓN': 'ガレオン船', 'LA LANCHA': 'モーターボート', 'CHORRILLOS': 'チョリージョス',
+    'El galeón pirata': '海賊のガレオン船',
+    'Torres con luz y frío: ahí se termina la cura.': '電気と冷蔵設備のあるビル街。そこで治療薬が完成する。',
     'ENTER — A LA VÍA EXPRESA': 'ENTER — ビア・エクスプレサへ',
     'TRICICLO {a}': '{a}の三輪車',
     'CALLAO': 'カヤオ',
