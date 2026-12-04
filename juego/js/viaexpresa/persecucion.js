@@ -46,6 +46,35 @@
   };
   var VEHI = { moto: 1, combi: 1, bus: 1, metro: 1, auto: 1, wreck: 1 };
 
+  /* ================= Dificultad (v0.20, pedido de la dueña: «casi imposible de pasar») =================
+     La elegida en el juego (ACH.dif, o localStorage['achorado.opciones.v1'].dif si esta página no carga dificultad.js).
+     shots: cañonazos para reventar una combi (moto y auto, uno menos; micro y articulado, +big) · cd: enfriamiento del cañón
+     catMul: cuánto más rápido que la combi pueden ir los que te persiguen para alcanzarte · vMax: tope de velocidad de los
+     perseguidores (acelerando con D o con turbo los dejas atrás) · dmg: daño que recibe la combi · tele/atk: avisos más largos
+     y ataques más espaciados · tope/every: cuántos perseguidores a la vez y cada cuánto salen · horn/hornR: bocina
+     (enfriamiento y alcance) · regen: carrocería que Don Lucho «parcha» por segundo si nadie te toca en 3 s · boss*: el jefe. */
+  var DIFS = {
+    papaya:   { shots: 2, big: 0, cd: 0.2,  catMul: 0.35, vMax: 370, dmg: 0.4,  tele: 1.7,  atk: 1.7,  tope: 0.45, every: 1.7,  horn: 1.6, hornR: 200, regen: 2.5, bossHp: 36, bossDmg: 4,   bossTele: 1.5 },
+    tranqui:  { shots: 2, big: 1, cd: 0.24, catMul: 0.5,  vMax: 390, dmg: 0.55, tele: 1.45, atk: 1.45, tope: 0.6,  every: 1.4,  horn: 2.2, hornR: 180, regen: 1.2, bossHp: 48, bossDmg: 3.5, bossTele: 1.3 },
+    achorado: { shots: 3, big: 1, cd: 0.28, catMul: 0.7,  vMax: 420, dmg: 0.75, tele: 1.2,  atk: 1.2,  tope: 0.8,  every: 1.15, horn: 2.8, hornR: 165, regen: 0,   bossHp: 64, bossDmg: 3,   bossTele: 1.15 },
+    bravazo:  { shots: 4, big: 1, cd: 0.32, catMul: 1,    vMax: 9999, dmg: 1,   tele: 1,    atk: 1,    tope: 1,    every: 1,    horn: 3.5, hornR: 150, regen: 0,   bossHp: 80, bossDmg: 2.5, bossTele: 1 }
+  };
+  function difId() {
+    var m = null;
+    try { if (ACH.dif && typeof ACH.dif.get === 'function') m = ACH.dif.get(); } catch (e) { m = null; }
+    if (!m) try { var o = JSON.parse(window.localStorage.getItem('achorado.opciones.v1') || '{}'); m = o && o.dif; } catch (e) { m = null; }
+    return DIFS[m] ? m : 'achorado';
+  }
+  var D = DIFS.achorado;
+  function readDif() { D = DIFS[difId()]; return D; }
+  // cañonazos que aguanta cada cosa
+  function shotsFor(e) {
+    if (e.k === 'zombi' || e.k === 'cono' || e.k === 'llanta') return 1;
+    if (e.k === 'moto' || e.k === 'auto') return Math.max(1, D.shots - 1);
+    if (e.k === 'bus' || e.k === 'metro') return D.shots + D.big;
+    return D.shots;
+  }
+
   /* ================= Estado ================= */
   var G = VX.G = {
     state: 'title', t: 0, ents: [], shots: [], eshots: [], fx: [], cam: 0,
@@ -98,6 +127,17 @@
       return 0.9;
     };
     Rr['vx.boom'].cooldown = 0.06;
+    Rr['vx.canon'] = function (ctx, out) {   // v0.20: el cañón del techo, un «¡tum!» seco
+      var t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'square'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+      env(ctx, g, t, 0.003, 0.14, 0.28); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.2);
+      var n = Math.floor(ctx.sampleRate * 0.12), b = ctx.createBuffer(1, n, ctx.sampleRate), ch = b.getChannelData(0);
+      for (var i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+      var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g2 = ctx.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.value = 1600; g2.gain.value = 0.35;
+      s.connect(f); f.connect(g2); g2.connect(out); s.start(t);
+      return 0.2;
+    };
+    Rr['vx.canon'].cooldown = 0.05;
     Rr['vx.motor'] = function (ctx, out, d) {
       var o = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
       o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 420; g.gain.value = 0.05;
@@ -137,7 +177,7 @@
   function chaser(k) {   // desde atrás, fuera de cámara
     var x = G.cam - 90, lanes = k === 'metro' ? BUS_LANES : (Math.random() < 0.2 ? LANES : ROAD_LANES), y = freeLane(lanes, x);
     if (y == null) return null;
-    return spawn(k, x, y, { v: G.p.v + 60, ai: 'caza', off: k === 'bus' ? rnd(-60, -20) : rnd(-24, 24), side: Math.random() < 0.5 ? -1 : 1, cd: rnd(1.5, 3) });
+    return spawn(k, x, y, { v: Math.min(G.p.v + 60 * D.catMul, Math.max(D.vMax, 300)), ai: 'caza', off: k === 'bus' ? rnd(-60, -20) : rnd(-24, 24), side: Math.random() < 0.5 ? -1 : 1, cd: rnd(1.5, 3) * D.atk });
   }
   function ahead(k, o) {   // adelante, fuera de cámara
     var x = G.cam + W + 70, lanes = (o && o.lanes) || (k === 'metro' ? BUS_LANES : LANES), y = freeLane(lanes, x);
@@ -152,12 +192,12 @@
     if (p.x < 900) return;
     function every(id, sec, fn) { S[id] = (S[id] == null ? rnd(0.5, sec) : S[id]) - dt; if (S[id] <= 0) { S[id] = sec * rnd(0.75, 1.25); fn(); } }
     var vivos = 0; G.ents.forEach(function (e) { if (!e.dead && e.ai === 'caza') vivos++; });
-    var tope = boss ? 3 : 3 + Math.round(k * 5);
+    var tope = Math.max(2, Math.round((boss ? 3 : 3 + k * 5) * D.tope)), ev = D.every;
     if (vivos < tope) {
-      every('moto', boss ? 4 : 3.2 - 1.6 * k, function () { chaser('moto'); });
-      if (p.x > 3500 && !boss) every('combi', 7 - 3 * k, function () { chaser('combi'); });
-      if (p.x > 15000 && !boss) every('bus', 13 - 5 * k, function () { chaser('bus'); });
-      if (p.x > 8600 && !boss) every('metro', 24 - 8 * k, function () { chaser('metro'); });
+      every('moto', (boss ? 4 : 3.2 - 1.6 * k) * ev, function () { chaser('moto'); });
+      if (p.x > 3500 && !boss) every('combi', (7 - 3 * k) * ev, function () { chaser('combi'); });
+      if (p.x > 15000 && !boss) every('bus', (13 - 5 * k) * ev, function () { chaser('bus'); });
+      if (p.x > 8600 && !boss) every('metro', (24 - 8 * k) * ev, function () { chaser('metro'); });
     }
     if (boss) return;
     every('auto', 3.2 - 1.2 * k, function () { ahead('auto', { v: 0 }); });
@@ -185,15 +225,23 @@
   }
 
   /* ================= Disparos ================= */
-  var ARMAS = ['piedra', 'botella', 'llanta'];
+  // v0.20: el arma 1 ya no son piedras: es EL CAÑÓN que Don Lucho soldó en el techo (∞, gira para adelante y para atrás).
+  // Revienta una combi en D.shots cañonazos y cada impacto la frena (se queda atrás).
+  var ARMAS = ['canon', 'botella', 'llanta'];
   function throwDir(dx, dy) {
     var p = G.p; if (p.cool > 0 || G.state !== 'playing') return;
     var w = ARMAS[G.weapon];
-    if (w === 'botella' && p.bot <= 0) { toast(TX.aviso.sinBotellas); G.weapon = 0; w = 'piedra'; }
-    if (w === 'llanta' && p.llan <= 0) { toast(TX.aviso.sinLlantas); G.weapon = 0; w = 'piedra'; }
+    if (w === 'botella' && p.bot <= 0) { toast(TX.aviso.sinBotellas); G.weapon = 0; w = 'canon'; }
+    if (w === 'llanta' && p.llan <= 0) { toast(TX.aviso.sinLlantas); G.weapon = 0; w = 'canon'; }
     var L = Math.sqrt(dx * dx + dy * dy) || 1; dx /= L; dy /= L;
     var ox = p.x - 2, oy = p.y + 9;   // la puerta, donde va Alexander
-    if (w === 'piedra') { G.shots.push({ k: 'piedra', x: ox, y: oy, vx: p.v + dx * 470, vy: dy * 470, life: 0.85, t: 0 }); p.cool = 0.17; sfx('sling.release'); }
+    if (w === 'canon') {   // sale del techo, desde la torreta
+      var cx0 = p.x + dx * 10, cy0 = p.y - 1 + dy * 6;
+      G.shots.push({ k: 'canon', x: cx0, y: cy0, vx: p.v + dx * 540, vy: dy * 540, life: 0.8, t: 0 });
+      p.cool = D.cd; p.aimX = dx; p.aimY = dy; p.recoil = 0.08;
+      G.fx.push({ k: 'boca', x: cx0, y: cy0, vx: p.v, vy: 0, t: 0, life: 0.08 });
+      sfx('vx.canon');
+    }
     else if (w === 'botella') { p.bot--; G.shots.push({ k: 'botella', x: ox, y: oy, vx: p.v + dx * 330, vy: dy * 330, life: 0.62, t: 0 }); p.cool = 0.45; sfx('molotov.throw'); }
     else {
       p.llan--; p.cool = 0.5; sfx('throw.generic');
@@ -210,10 +258,11 @@
     G.ents.forEach(function (e) { if (e.dead || !(VEHI[e.k] || e.k === 'zombi') || e.k === 'wreck' || e.k === 'auto') return; var dx = (e.x - p.x) * dir; if (dx < 20 || dx > 320) return; var d = dx + Math.abs(e.y - p.y) * 2; if (d < bd) { bd = d; best = e; } });
     if (G.boss && !G.boss.dead) { var b = G.boss, dx = (b.x - p.x) * dir; if (dx > -60 && dx < 320) best = best && bd < dx ? best : b; }
     if (!best) return 0;
-    return clamp((best.y - p.y - 9) / Math.max(60, Math.abs(best.x - p.x)), -0.7, 0.7);
+    var oy = ARMAS[G.weapon] === 'canon' ? -1 : 9;   // el cañón sale del techo; lo demás, de la puerta
+    return clamp((best.y - p.y - oy) / Math.max(60, Math.abs(best.x - p.x)), -0.7, 0.7);
   }
   function throwMouse() {
-    var p = G.p, m = G.mouse, sx = p.x - G.cam, dx = m.x - sx, dy = m.y - (p.y + 9);
+    var p = G.p, m = G.mouse, sx = p.x - G.cam, dx = m.x - sx, dy = m.y - (p.y + (ARMAS[G.weapon] === 'canon' ? -1 : 9));
     if (Math.abs(dx) < 4 && Math.abs(dy) < 4) dx = 1;
     throwDir(dx, dy);
   }
@@ -249,8 +298,8 @@
   function splat(x, y) { G.fx.push({ k: 'mancha', x: x, y: y, t: 0, life: 6 }); for (var i = 0; i < 6; i++) G.fx.push({ k: 'chispa', x: x, y: y, vx: rnd(-80, 80), vy: rnd(-80, 80), t: 0, life: 0.35, c: '#7a1d24' }); }
   function addFans(n, e) { G.fans += n; G.fx.push({ k: 'txt', x: e.x, y: e.y - 14, t: 0, life: 0.8, s: '+' + n }); }
   function hurtPlayer(d, why) {
-    var p = G.p; G.dmgLog = G.dmgLog || {}; G.dmgLog[why] = (G.dmgLog[why] || 0) + d; if (G.god || G.state !== 'playing' || d <= 0 || (G.boss && G.boss.dead)) return;
-    p.hp -= d; p.flash = 0.25; G.shake = Math.max(G.shake, Math.min(7, 2 + d / 3));
+    var p = G.p; d *= D.dmg; G.dmgLog = G.dmgLog || {}; G.dmgLog[why] = (G.dmgLog[why] || 0) + d; if (G.god || G.state !== 'playing' || d <= 0 || (G.boss && G.boss.dead)) return;
+    p.hp -= d; p.calmT = 0; p.flash = 0.25; G.shake = Math.max(G.shake, Math.min(7, 2 + d / 3));
     var el = $('hurt'); if (el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
     sfx(why === 'golpe' ? 'player.hurt' : 'vx.choque', { big: d > 12 });
     if (p.hp <= 0) die();
@@ -294,7 +343,10 @@
     var sxT = 130 + (p.v - 300) * 0.42;
     p.sx += (sxT - p.sx) * Math.min(1, dt * 2.5);
     G.cam = p.x - p.sx;
-    p.cool -= dt; p.hitT -= dt; p.hornCd -= dt; p.flash -= dt;
+    p.cool -= dt; p.hitT -= dt; p.hornCd -= dt; p.flash -= dt; p.recoil = Math.max(0, (p.recoil || 0) - dt);
+    // Papaya y Tranqui: si nadie te toca en 3 s, Don Lucho va parchando la carrocería
+    p.calmT = (p.calmT || 0) + dt;
+    if (D.regen > 0 && p.calmT > 3 && p.hp < p.max) p.hp = Math.min(p.max, p.hp + D.regen * dt);
     p.ft += dt * p.v / 60; p.frame = (p.ft | 0) % 2;
     // disparo sostenido
     if (key('KeyJ') || key('KeyL') || TOUCH.fw) throwForward();
@@ -306,12 +358,16 @@
   }
   function horn() {
     var p = G.p; if (p.hornCd > 0 || G.state !== 'playing') return;
-    p.hornCd = 4; sfx('vx.bocina');
-    G.fx.push({ k: 'onda', x: p.x + 10, y: p.y, t: 0, life: 0.45, r: 150 });
+    p.hornCd = D.horn; sfx('vx.bocina');
+    var R = D.hornR;
+    G.fx.push({ k: 'onda', x: p.x + 10, y: p.y, t: 0, life: 0.45, r: R });
+    // v0.20: la bocina ya no es solo para mototaxis: a todos los vehículos los asusta, se abren de costado y se quedan atrás
+    var EMPUJE = { moto: [220, 1.1, 140], combi: [170, 0.9, 120], bus: [120, 0.7, 100], metro: [0, 0.6, 110] };   // [empujón de costado, susto (s), frenón]; el articulado no sale del corredor: solo frena
     G.ents.forEach(function (e) {
       if (e.dead) return;
-      var dx = e.x - p.x, dy = e.y - p.y; if (dx * dx + dy * dy > 150 * 150) return;
-      if (e.k === 'moto') { e.vy = (dy >= 0 ? 1 : -1) * 220; e.stun = 1.1; e.tele = 0; }
+      var dx = e.x - p.x, dy = e.y - p.y; if (dx * dx + dy * dy > R * R) return;
+      var q = EMPUJE[e.k];
+      if (q) { e.vy = (dy >= 0 ? 1 : -1) * q[0]; e.stun = q[1]; e.v -= q[2]; e.act = null; e.tiro = 0; e.cd = Math.max(e.cd || 0, 1.5 * D.atk); }
       if (e.k === 'zombi') { e.vy = (dy >= 0 ? 1 : -1) * 90; }
     });
   }
@@ -334,28 +390,29 @@
     if (e.ai === 'caza') {
       var tx = p.x + e.off;
       var dx = tx - e.x;
-      vT = p.v + clamp(dx * 1.4, -140, T.cat);
+      vT = p.v + clamp(dx * 1.4, -140, T.cat * D.catMul);
+      if (vT > D.vMax && vT > 300) vT = Math.max(300, D.vMax);   // v0.20: más o menos tu velocidad; acelerando los dejas atrás
       // carril: se pega al costado de la combi
       var want = p.y + e.side * (e.h / 2 + 12);
       if (Math.abs(dx) < 90) ty = want; else ty = p.y;
       if (e.k === 'moto') ty += Math.sin(e.t * 3 + e.ph) * 14;
       // ataque: aviso y embestida de costado
       e.cd -= dt;
-      if (!e.act && e.cd <= 0 && Math.abs(e.x - p.x) < 40 + e.w / 2 && Math.abs(e.y - p.y) < 50) { e.act = 'tele'; e.actT = e.k === 'moto' ? 0.4 : 0.55; e.lungeY = p.y; }
+      if (!e.act && e.cd <= 0 && Math.abs(e.x - p.x) < 40 + e.w / 2 && Math.abs(e.y - p.y) < 50) { e.act = 'tele'; e.actT = (e.k === 'moto' ? 0.4 : 0.55) * D.tele; e.lungeY = p.y; }
       if (e.k === 'combi') {   // el cobrador tira piedras
         e.cdT = (e.cdT == null ? rnd(1.5, 3) : e.cdT) - dt;
-        if (e.cdT <= 0 && Math.abs(e.x - p.x) < 230 && Math.abs(e.x - p.x) > 30) { e.cdT = rnd(2.4, 3.6); e.tiro = 0.5; }
+        if (e.cdT <= 0 && Math.abs(e.x - p.x) < 230 && Math.abs(e.x - p.x) > 30) { e.cdT = rnd(2.4, 3.6) * D.atk; e.tiro = 0.5 * D.tele; }
         if (e.tiro > 0) { e.tiro -= dt; if (e.tiro <= 0) enemyThrow(e); }
       }
     } else if (e.ai === 'tapon') {   // va lento adelante y se cruza en tu carril; el micro frena de golpe
       vT = e.vBase || (e.vBase = e.v);
       if (e.x > p.x && e.x - p.x < 320) ty = p.y;
-      if (e.k === 'bus' && !e.act && e.x > p.x && e.x - p.x < 170 && Math.abs(e.y - p.y) < 18) { e.act = 'freno'; e.actT = 0.7; }
+      if (e.k === 'bus' && !e.act && e.x > p.x && e.x - p.x < 170 && Math.abs(e.y - p.y) < 18) { e.act = 'freno'; e.actT = 0.7 * D.tele; }
       if (e.freno > 0) { e.freno -= dt; vT = 60; }
       if (e.x < G.cam - 200) { e.ai = 'caza'; e.off = rnd(-30, 30); e.side = Math.random() < 0.5 ? -1 : 1; e.cd = 2; }
     } else vT = e.v;
     if (e.act === 'tele') { e.actT -= dt; if (e.actT <= 0) { e.act = 'embiste'; e.actT = 0.32; } }
-    else if (e.act === 'embiste') { ty = e.lungeY; e.actT -= dt; if (e.actT <= 0) { e.act = null; e.cd = rnd(2.4, 4); } }
+    else if (e.act === 'embiste') { ty = e.lungeY; e.actT -= dt; if (e.actT <= 0) { e.act = null; e.cd = rnd(2.4, 4) * D.atk; } }
     else if (e.act === 'freno') { e.actT -= dt; if (e.actT <= 0) { e.act = null; e.freno = 1.2; toast(TX.aviso.frenazo); } }
     // estaciones: los del corredor pasan por los costados de la isla
     var st = inStation(e.x + e.w / 2 + 40) || inStation(e.x);
@@ -425,13 +482,15 @@
         var t = G.ents[n]; if (t.dead || t.mine || t.k === 'pick' || t.k === 'hueco' || t.k === 'aceite' || t.k === 'cono' || t.k === 'wreck') continue;
         if (overlap(sb, t)) {
           sh.dead = true;
-          if (sh.k === 'botella') boom(sh.x, sh.y, 30, 3, false); else { hurt(t, t.k === 'zombi' ? 9 : 1); G.fx.push({ k: 'chispa', x: sh.x, y: sh.y, vx: rnd(-60, 60), vy: rnd(-60, 60), t: 0, life: 0.2, c: '#f2f2f2' }); }
+          if (sh.k === 'botella') boom(sh.x, sh.y, 30, 3, false);
+          else if (sh.k === 'canon') canonHit(t, sh);
+          else { hurt(t, t.k === 'zombi' ? 9 : 1); G.fx.push({ k: 'chispa', x: sh.x, y: sh.y, vx: rnd(-60, 60), vy: rnd(-60, 60), t: 0, life: 0.2, c: '#f2f2f2' }); }
           break;
         }
       }
       var b = G.boss;
       if (!sh.dead && b && !b.dead && b.on && Math.abs(sh.x - b.x) < 74 && Math.abs(sh.y - b.y) < 13) {
-        sh.dead = true; if (sh.k === 'botella') boom(sh.x, sh.y, 30, 3, false); else { bossHurt(1); sfx('stone.hit.metal'); }
+        sh.dead = true; if (sh.k === 'botella') boom(sh.x, sh.y, 30, 3, false); else { bossHurt(sh.k === 'canon' ? D.bossDmg : 1); sfx('stone.hit.metal'); if (sh.k === 'canon') impacto(sh.x, sh.y); }
       }
     }
     // llantas tiradas contra el jefe
@@ -447,6 +506,21 @@
       hurtPlayer(B.act === 'embiste' || B.act === 'frena' ? 16 : 8, 'choque'); bossHurt(1);
     }
   }
+  function impacto(x, y) {
+    G.fx.push({ k: 'boom', x: x, y: y, r: 10, t: 0, life: 0.18 });
+    for (var i = 0; i < 5; i++) G.fx.push({ k: 'chispa', x: x, y: y, vx: rnd(-90, 90), vy: rnd(-90, 90), t: 0, life: 0.25, c: pick(['#ffe500', '#ff6a1c', '#f2f2f2']) });
+  }
+  // un cañonazo: daño para que el vehículo caiga en shotsFor(e) tiros, y lo frena (se queda atrás)
+  function canonHit(t, sh) {
+    impacto(sh.x, sh.y);
+    var n = shotsFor(t);
+    hurt(t, t.max / n + 0.01);
+    if (!t.dead && VEHI[t.k] && !TIPOS[t.k].quieto) {
+      t.v -= t.k === 'moto' ? 140 : t.k === 'combi' ? 110 : 80; t.stun = Math.max(t.stun || 0, 0.25);
+      if (t.act === 'tele') { t.act = null; t.cd = Math.max(t.cd || 0, 1.2 * D.atk); }   // si te iba a embestir, se le corta
+      G.shake = Math.max(G.shake, 1.5);
+    }
+  }
   function take(it) {
     var p = G.p; sfx('loot.pickup');
     if (it === 'llave') { p.hp = Math.min(p.max, p.hp + 25); toast(TX.aviso.reparar); }
@@ -457,9 +531,9 @@
   }
 
   /* ================= El jefe: EL ARTICULADO ================= */
-  var BOSS_HP = 80;
   function bossStart() {
     if (G.boss) return;
+    var BOSS_HP = D.bossHp;   // v0.20: según la dificultad (Bravazo: 80, como antes)
     G.boss = { on: true, x: G.cam - 200, y: BUS_LANES[0], v: G.p.v + 120, hp: BOSS_HP, max: BOSS_HP, act: 'llega', actT: 0, flash: 0, t: 0, calls: 0, frame: 0 };
     sfx('vx.bocina', { big: true });
     G.ents.forEach(function (e) { if (e.ai === 'caza' && e.x < G.cam) e.dead = true; });
@@ -500,7 +574,7 @@
         vT = p.v + clamp((p.x - 30 - B.x) * 1.5, -160, 160); ty = clamp(p.y + (p.y > 135 ? -40 : 40), lo, hi);
         if (B.actT <= 0) {
           var n = B.next || pick(['embiste', 'embiste', 'frena', 'ventanas']); B.next = null; B.act = n;
-          if (n === 'embiste') { B.actT = 0.85; B.tele = true; B.ty = p.y; }
+          if (n === 'embiste') { B.actT = 0.85 * D.bossTele; B.tele = true; B.ty = p.y; }
           else if (n === 'frena') { B.actT = 2.6; B.phase = 0; }
           else if (n === 'ventanas') { B.actT = 1.6; B.volleys = 0; B.vt = 0.6; }
           else if (n === 'pasajeros') { B.actT = 1.2; summon(); }
@@ -509,7 +583,7 @@
       case 'embiste':
         vT = p.v + clamp((p.x - B.x) * 1.6, -160, 160);
         if (B.tele) { ty = B.y; if (B.actT <= 0) { B.tele = false; B.actT = 0.55; sfx('vx.bocina', { big: true }); } }
-        else { ty = B.ty; if (B.actT <= 0) { B.act = 'pausa'; B.actT = rnd(1.0, 1.6); } }
+        else { ty = B.ty; if (B.actT <= 0) { B.act = 'pausa'; B.actT = rnd(1.0, 1.6) * D.atk; } }
         break;
       case 'frena':   // se adelanta, se mete en tu carril, prende las luces y frena
         if (B.phase === 0) { vT = p.v + clamp((p.x + 190 - B.x) * 1.5, -100, 260); ty = p.y; if (B.x > p.x + 160) { B.phase = 1; B.pt = 0.8; } }
@@ -525,7 +599,7 @@
           for (var i = -2; i <= 2; i++) { var sx = B.x + i * 26, sy = B.y + (p.y > B.y ? 12 : -12), dirY = p.y > B.y ? 1 : -1; G.eshots.push({ x: sx, y: sy, vx: p.v + i * 40, vy: dirY * 170, life: 1.2 }); }
           sfx('throw.generic');
         }
-        if (B.actT <= 0) { B.act = 'pausa'; B.actT = 1.2; }
+        if (B.actT <= 0) { B.act = 'pausa'; B.actT = 1.2 * D.atk; }
         break;
       case 'pasajeros':
         vT = p.v + clamp((p.x - 60 - B.x) * 1.5, -160, 160); ty = B.y;
@@ -586,6 +660,7 @@
   function setState(s) { G.state = s; document.body.setAttribute('data-state', s); ['title', 'intro', 'pause', 'death', 'win'].forEach(function (id) { var el = $(id); if (el) el.classList.toggle('on', (s === 'title' && id === 'title') || (s === 'intro' && id === 'intro') || (s === 'paused' && id === 'pause') || (s === 'dead' && id === 'death') || (s === 'won' && id === 'win')); }); }
   function music(m, i) { try { ACH.audio.music.setMood(m); ACH.audio.music.setIntensity(i); } catch (e) { /* sin música */ } }
   function resetRun(cpIdx, keepAmmo) {
+    readDif();
     var c = CPS[cpIdx] || CPS[0], old = G.p;
     G.p = newPlayer(c.x);
     if (keepAmmo && old) { G.p.bot = Math.max(old.bot, 4); G.p.llan = Math.max(old.llan, 2); }
@@ -868,6 +943,15 @@
     var sx = Math.round(p.x - G.cam), sy = Math.round(p.y);
     cx.save(); cx.translate(sx, sy); cx.rotate(tilt); cx.drawImage(img, -img.width / 2, -img.height / 2); cx.restore();
     if (p.flash > 0 && (G.t * 20 | 0) % 2) whiteFlash(img, p.x, p.y);
+    // el cañón del techo: base negra y el tubo apuntando adonde fue el último tiro
+    var ax = p.aimX == null ? 1 : p.aimX, ay = p.aimY || 0, rc = p.recoil > 0 ? -2 : 0, tx0 = sx, ty0 = sy - 1;
+    cx.fillStyle = '#131015'; cx.fillRect(tx0 - 4, ty0 - 4, 9, 8);
+    cx.fillStyle = '#5a5560'; cx.fillRect(tx0 - 3, ty0 - 3, 7, 6);
+    for (var k = 2; k <= 9; k++) {
+      var bx2 = Math.round(tx0 + ax * (k + rc)), by2 = Math.round(ty0 + ay * (k + rc) * 0.7);
+      cx.fillStyle = '#131015'; cx.fillRect(bx2 - 1, by2 - 1, 3, 3);
+      cx.fillStyle = k > 7 ? '#ff6a1c' : '#8f8a80'; cx.fillRect(bx2, by2, 1, 1);
+    }
     // la mira (mouse)
     if (G.mouse.on && G.state === 'playing') {
       var mx = G.mouse.x | 0, my = G.mouse.y | 0; cx.fillStyle = '#ffe500';
@@ -889,6 +973,15 @@
   }
   function drawShots() {
     G.shots.forEach(function (s) {
+      if (s.k === 'canon') {   // bala del cañón: bola negra con brillo, y una estela corta
+        var bx = Math.round(s.x - G.cam), by = Math.round(s.y), tx = s.vx - G.p.v > 0 ? -1 : 1;
+        cx.fillStyle = 'rgba(255,106,28,.55)'; cx.fillRect(bx + tx * 6 - 2, by - 1, 5, 2);
+        cx.fillStyle = 'rgba(255,229,0,.8)'; cx.fillRect(bx + tx * 3 - 1, by - 1, 3, 2);
+        cx.fillStyle = '#131015'; cx.fillRect(bx - 2, by - 2, 5, 5);
+        cx.fillStyle = '#3e3a42'; cx.fillRect(bx - 1, by - 1, 3, 3);
+        cx.fillStyle = '#f2f2f2'; cx.fillRect(bx - 1, by - 1, 1, 1);
+        return;
+      }
       var img = s.k === 'botella' ? ART.botella : ART.piedra;
       var arc = s.k === 'botella' ? Math.sin(Math.min(1, s.t / 0.62) * Math.PI) * 10 : 0;
       cx.fillStyle = 'rgba(0,0,0,.3)'; cx.fillRect(Math.round(s.x - G.cam) - 1, Math.round(s.y) + 1, 4, 2);
@@ -902,6 +995,7 @@
       if (ground !== (f.k === 'mancha')) return;
       if (f.k === 'mancha') { cx.fillStyle = 'rgba(110,20,30,' + (0.6 * (1 - k)) + ')'; cx.fillRect(sx - 5, sy - 3, 10, 6); cx.fillRect(sx - 3, sy - 5, 6, 10); }
       else if (f.k === 'chispa') { cx.fillStyle = f.c; cx.fillRect(sx, sy, 2, 2); }
+      else if (f.k === 'boca') { cx.fillStyle = '#fff3b0'; cx.fillRect(sx - 3, sy - 3, 7, 7); cx.fillStyle = '#ff6a1c'; cx.fillRect(sx - 5, sy - 1, 11, 3); cx.fillRect(sx - 1, sy - 5, 3, 11); }
       else if (f.k === 'humo') { cx.fillStyle = f.c; cx.globalAlpha = 0.6 * (1 - k); var r = 2 + k * 6; cx.fillRect(sx - r / 2 - k * 30, sy - r / 2 - k * 8, r, r); cx.globalAlpha = 1; }
       else if (f.k === 'boom') { var R2 = f.r * (0.4 + k); cx.fillStyle = k < 0.3 ? '#fff3b0' : k < 0.6 ? '#ff6a1c' : 'rgba(58,53,64,.8)'; cx.fillRect(sx - R2 / 2, sy - R2 / 2, R2, R2); cx.fillRect(sx - R2 * 0.7, sy - R2 / 4, R2 * 1.4, R2 / 2); }
       else if (f.k === 'onda') { cx.strokeStyle = 'rgba(255,229,0,' + (1 - k) + ')'; cx.lineWidth = 2; cx.beginPath(); cx.arc(sx, sy, f.r * k, 0, 6.283); cx.stroke(); }
@@ -1087,7 +1181,8 @@
     god: function (on) { G.god = on === undefined ? !G.god : !!on; return G.god; },
     win: function () { if (!G.boss) { ACH.debug.vx.tp('jefe'); G.p.x = LEN; update(0.016); } if (G.boss) { G.boss.act = 'pausa'; bossHurt(999); } return 'jefe vencido'; },
     give: function (k, n) { if (!G.p) return; if (k === 'botella') G.p.bot += n || 5; if (k === 'llanta') G.p.llan += n || 5; if (k === 'vida') G.p.hp = G.p.max; return { bot: G.p.bot, llan: G.p.llan, hp: G.p.hp }; },
-    state: function () { var p = G.p; return { state: G.state, x: p && Math.round(p.x), kmh: p && kmh(p.v), hp: p && Math.round(p.hp), ents: G.ents.length, fans: G.fans, cp: CPS[G.cp].id, dmg: G.dmgLog, by: G.dmgBy, deaths: G.deaths, boss: G.boss ? { hp: G.boss.hp, act: G.boss.act } : null }; },
+    dif: function (m) { if (m && DIFS[m]) { try { if (ACH.dif && ACH.dif.set) ACH.dif.set(m); else { var o = JSON.parse(window.localStorage.getItem('achorado.opciones.v1') || '{}'); o.dif = m; window.localStorage.setItem('achorado.opciones.v1', JSON.stringify(o)); } } catch (e) { /* nada */ } } readDif(); return difId(); },
+    state: function () { var p = G.p; return { state: G.state, dif: difId(), x: p && Math.round(p.x), kmh: p && kmh(p.v), hp: p && Math.round(p.hp), ents: G.ents.length, fans: G.fans, cp: CPS[G.cp].id, dmg: G.dmgLog, by: G.dmgBy, deaths: G.deaths, boss: G.boss ? { hp: G.boss.hp, act: G.boss.act } : null }; },
     G: G
   };
   VX.LEN = LEN; VX.PUENTES = PUENTES; VX.CPS = CPS;
