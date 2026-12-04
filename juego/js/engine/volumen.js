@@ -187,7 +187,7 @@
   var SL = null, SLg = null, slW = 0, slH = 0;           // capa de sombras a media resolución (GPU)
   var ST = { ms: 0, msAvg: 0, actors: 0, shadows: 0, night: 0, frames: 0, skipped: 0 };
   var frameMs = 0;
-  var PL = { lean: 0, landT: 0, hitT: 0, prevZ: 0, prevHurt: 0 };
+  var PL = { lean: 0, landT: 0, hitT: 0, prevZ: 0, prevHurt: 0, idleT: 0 };   // idleT: REVISION-JUEGO-2 it. 3 (respira quieto)
   var lastClock = 0, lamps = null, lampsN = -1;
 
   function ensureSL(vw, vh) {
@@ -225,6 +225,10 @@
     if ((p.hurtT || 0) > PL.prevHurt + 0.05) PL.hitT = P.hit;
     PL.prevHurt = p.hurtT || 0;
     PL.landT = Math.max(0, PL.landT - dt); PL.hitT = Math.max(0, PL.hitT - dt);
+    // REVISION-JUEGO-2.md, it. 3: quieto ya no es una foto. Tras 0,4 s parado (sin golpear, sin saltar), cada 0,7 s el cuadro
+    // baja 1 px de alto desde los pies (pecho y cabeza bajan un píxel: respira). En pausa no corre (dt = 0).
+    var idle = !p.moving && p.hp > 0 && !(p.z > 0) && !(p.atkT >= 0) && !(p.stunT > 0) && !(p.dashT > 0);
+    PL.idleT = idle ? PL.idleT + dt : 0;
   }
 
   function lampList() {
@@ -375,6 +379,7 @@
       var kl = PL.landT > 0 ? PL.landT / P.land : 0, kh = PL.hitT > 0 ? PL.hitT / P.hit : 0;
       var q = Math.max(kl * P.landSq, kh * P.hitSq);
       if (q > 0) { sx = 1 + q * 1.15; sy = 1 - q; }
+      else if (PL.idleT > 0.4 && Math.floor((PL.idleT - 0.4) / 0.7) % 2 === 1 && c.height > 8) sy = (c.height - 1) / c.height;   // respira
     } else if (ent && P.zLean > 0) {   // v0.14.1: zombis (ent = la entrada {z} de render.js o el zombi mismo)
       var zz = ent.z || (ent.type !== undefined && ent.state !== undefined ? ent : null);
       if (zz && zz.state !== 'muerto') sk = zombieLean(zz, main);

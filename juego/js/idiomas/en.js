@@ -515,6 +515,13 @@
     'Vuelve al inicio de un distrito al que ya llegaste, con tu mochila. Los apagados se abren jugando.': "Go back to the start of a district you've already reached, with your backpack. The dimmed ones open up as you play.",
     'Vuelve al inicio de cualquier distrito, con tu mochila.': "Go back to the start of any district, with your backpack.",
     'I mochila': "I backpack",
-    'ESC, E o L cerrar': "ESC, E or L close"
+    'ESC, E o L cerrar': "ESC, E or L close",
+    /* ---- REVISION-JUEGO-2.md ---- */
+    '¡El palo ya no aguanta!': "The plank can't take much more!",
+    '¡El machete ya no aguanta!': "The machete can't take much more!",
+    '¡El fierro ya no aguanta!': "The rebar can't take much more!",
+    '¡La comba ya no aguanta!': "The sledgehammer can't take much more!",
+    '¡Ya casi se rompe!': "It's about to break!",
+    '¡DOBLETE!': 'DOUBLE!', '¡TRIPLETE!': 'TRIPLE!', '¡QUÉ MANCHA!': 'WHAT A MOB!'
   });
 })();

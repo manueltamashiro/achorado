@@ -275,9 +275,19 @@
     if (r.kind === 'guitar') { wearGuitar(G, cost); return; }
     var h = p.held, d = h && defOf(h.id);
     if (d && d.hold && d.hold.kind === r.kind && d.hold.hits) {
+      var mx = holdMax(d) || d.hold.hits, f0 = h.dur / mx;
       h.dur -= cost;
       if (h.dur <= 0) breakHeld(G);
+      else if (f0 > LOW_AT && h.dur / mx <= LOW_AT) warnLow(G, h.id);
     }
+  }
+  // REVISION-JUEGO-2.md, it. 4: la guitarra avisaba antes de romperse; las armas de la mano se rompían sin aviso.
+  // Al bajar del 25 %: crujido, aviso y la casilla de la mano en rosado en el HUD (equipo.js).
+  var LOW_AT = 0.25, LOW_TXT = { paloClavos: '¡El palo ya no aguanta!', machete: '¡El machete ya no aguanta!', fierro: '¡El fierro ya no aguanta!', comba: '¡La comba ya no aguanta!' };
+  function warnLow(G, id) {
+    var p = G.player;
+    sfx('guitar.crack', { x: p.x, y: p.y, state: 2 });
+    toast(LOW_TXT[id] || '¡Ya casi se rompe!');
   }
   function breakHeld(G) {
     var p = G.player, v = ACH.ent.DIRV[p.dir] || [1, 0], h = p.held, L = h && h.L, d = h && defOf(h.id);

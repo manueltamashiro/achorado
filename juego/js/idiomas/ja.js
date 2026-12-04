@@ -516,6 +516,13 @@
     'Vuelve al inicio de un distrito al que ya llegaste, con tu mochila. Los apagados se abren jugando.': "もう着いた地区のスタートにリュックごと戻る。暗いところはプレイすると開く。",
     'Vuelve al inicio de cualquier distrito, con tu mochila.': "どの地区でも、リュックごとスタートに戻る。",
     'I mochila': "I リュック",
-    'ESC, E o L cerrar': "ESC・E・L 閉じる"
+    'ESC, E o L cerrar': "ESC・E・L 閉じる",
+    /* ---- REVISION-JUEGO-2.md ---- */
+    '¡El palo ya no aguanta!': "釘バットがもたねえ！",
+    '¡El machete ya no aguanta!': "なたがもたねえ！",
+    '¡El fierro ya no aguanta!': "鉄筋がもたねえ！",
+    '¡La comba ya no aguanta!': "大ハンマーがもたねえ！",
+    '¡Ya casi se rompe!': "もうすぐ壊れる！",
+    '¡DOBLETE!': 'ダブル！', '¡TRIPLETE!': 'トリプル！', '¡QUÉ MANCHA!': 'まとめて片付けた！'
   });
 })();

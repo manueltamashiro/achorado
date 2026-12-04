@@ -5,7 +5,7 @@
 .habxp { display: flex; align-items: center; gap: calc(var(--u) * 2); }
 .habxp .habnv { font-family: var(--pixel); font-weight: 400; font-size: calc(var(--u) * 5); line-height: 1; color: var(--ink); background: var(--yellow); padding: calc(var(--u) * 1) calc(var(--u) * 1.5); flex: none; }
 .habxp.pts .habnv { animation: habblink .5s steps(2) infinite; }
-.habxpbar { flex: 1; height: calc(var(--u) * 2); background: #2a2630; border: var(--u) solid #000; position: relative; }
+.habxpbar { flex: 1; height: calc(var(--u) * 2); background: #2a2630; border: var(--u) solid #000; position: relative; isolation: isolate; }
 .habxpbar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--yellow); transition: width .2s linear; }
 .habxp .habpts { font-family: var(--pixel); font-style: normal; font-size: calc(var(--u) * 5); line-height: 1; color: var(--green); flex: none; animation: habblink .5s steps(2) infinite; }
 @keyframes habblink { 50% { opacity: .25; } }
@@ -138,3 +138,12 @@ body.touch .invgrid.big5 .islot { height: max(44px, calc(var(--u) * 24)); }
 .habtithelp b { font-family: var(--display); font-weight: 400; font-size: calc(var(--u) * 5); color: var(--yellow); letter-spacing: .02em; }
 body.touch .habtab { min-height: 44px; font-size: max(12px, calc(var(--u) * 5.5)); padding: 0 12px; }
 body.touch .habtithelp p { font-size: max(11px, calc(var(--u) * 6)); }
+
+/* ---- REVISION-JUEGO-2.md, it. 2: con la vista baja (1280×720 = 240 px lógicos de alto) el árbol se salía ~32 px por abajo de la
+   pantalla. body.view-short (game.js → fit) lo compacta: menos aire entre filas, discos y relleno más chicos. Si igual no entra
+   (ventanas raras), el afiche se desplaza por dentro en vez de salirse. ---- */
+.habposter { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #ff2e88 transparent; }
+html body.view-short .habposter { padding-top: calc(var(--u) * 3); padding-bottom: calc(var(--u) * 2); gap: calc(var(--u) * 2); }
+html body.view-short .habgrid { row-gap: calc(var(--u) * 3); }
+html body.view-short .habnode { gap: calc(var(--u) * 0.5); padding-top: calc(var(--u) * 1); padding-bottom: calc(var(--u) * 1); }
+html body.view-short .habnode .disc { width: calc(var(--u) * 11); height: calc(var(--u) * 11); line-height: calc(var(--u) * 9); font-size: calc(var(--u) * 6); }

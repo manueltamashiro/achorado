@@ -37,7 +37,7 @@ body[data-state="title"] #fsBtn, body[data-state="paused"] #fsBtn { opacity: .9;
 .hudbox.on { display: flex; }
 .barrow { display: flex; align-items: center; gap: calc(var(--u) * 3); }
 .barrow canvas { width: calc(var(--u) * 7); height: calc(var(--u) * 7); image-rendering: pixelated; flex: none; }
-.bar { flex: 1; height: calc(var(--u) * 5); background: #2a2630; border: var(--u) solid #000; position: relative; }
+.bar { flex: 1; height: calc(var(--u) * 5); background: #2a2630; border: var(--u) solid #000; position: relative; isolation: isolate; }   /* REVISION-JUEGO-2 it. 2: el relleno (z-index 1, pulido-v014.css) ya no se pinta encima de la pausa ni de la muerte */
 .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; transition: width .12s linear; }
 .bar.hp i { background: var(--pink); }
 .bar.st i { background: var(--green); }
@@ -84,6 +84,11 @@ body[data-state="title"] #fsBtn, body[data-state="paused"] #fsBtn { opacity: .9;
 
 #toasts { position: absolute; left: 0; right: 0; top: calc(var(--u) * 24);   /* v0.13 fix: debajo de la línea de objetivo (antes 20u rozaba) */ display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 3); pointer-events: none; }
 body[data-state="paused"] #toasts { visibility: hidden; }   /* v0.14.1: los avisos no se dibujan encima del menú de pausa (siguen su curso por debajo) */
+/* REVISION-JUEGO-2 it. 2: tampoco sobre la pantalla de muerte (los «¡Gracias por su atención!» viejos tapaban «¡TE COMIERON, CAUSA!»),
+   y los globos de voz (z-index 40, voces.js) no se quedan encima de la pausa, la muerte, la mochila, el árbol ni la mesa. */
+body[data-state="dead"] #toasts { visibility: hidden; }
+body[data-state="paused"] .vbub, body[data-state="dead"] .vbub, body[data-state="won"] .vbub, body[data-state="title"] .vbub, body[data-state="base"] .vbub,
+body.hab-on .vbub, body:has(#inv.on) .vbub, body:has(#eqBench.on) .vbub { visibility: hidden !important; }
 .toast {
   font-family: var(--display); font-size: calc(var(--u) * 8); color: var(--yellow); background: var(--ink);
   border: calc(var(--u) * 1) solid var(--pink); padding: calc(var(--u) * 2) calc(var(--u) * 5);
@@ -91,6 +96,9 @@ body[data-state="paused"] #toasts { visibility: hidden; }   /* v0.14.1: los avis
   animation: toast 2.2s ease-out forwards; transform: rotate(-1.5deg);
 }
 body[data-state="paused"] .toast { animation-play-state: paused; }
+/* REVISION-JUEGO-2.md, it. 5: los avisos largos («O o la rueda del mouse: cambias entre...») medían más que el hueco entre la caja
+   del HUD (≈ 88 u) y el borde y se montaban sobre las barras: ahora parten en dos líneas dentro de ese hueco. */
+.toast { max-width: calc(100% - var(--u) * 184); box-sizing: border-box; text-align: center; }
 @keyframes toast { 0% { opacity: 0; transform: translateY(calc(var(--u) * 6)) rotate(-1.5deg) scale(.9); } 10% { opacity: 1; transform: translateY(0) rotate(-1.5deg) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(calc(var(--u) * -8)) rotate(-1.5deg); } }
 
 #hurt { position: absolute; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 calc(var(--u) * 40) calc(var(--u) * 8) rgba(255, 30, 60, .8); }

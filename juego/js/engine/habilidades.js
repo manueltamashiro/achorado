@@ -508,7 +508,18 @@
   }
   // sin escena: el premio entra callado, con un toast (nunca un diálogo sobre la victoria u otra pantalla)
   function finishQuiet() { if (S.jefaPremio) return; finishAwake(true); toast('+' + XP_JEFA + ' XP · ¡sabor lleno!'); }
-  function awkFree(G) { return G && G.state === 'playing' && !dlgOn() && !invOn() && !R.tree && !bossBusy(); }
+  function awkFree(G) { return G && G.state === 'playing' && !dlgOn() && !invOn() && !R.tree && !bossBusy() && !inFight(G); }
+  // REVISION-JUEGO-2.md, it. 2: los diálogos de la guitarra («Aprieta K...», el premio de la jefa) congelaban el juego en plena
+  // pelea. Ahora esperan a que nadie te persiga ni te ataque a menos de 170 px y a que no te hayan pegado recién.
+  function inFight(G) {
+    var p = G && G.player; if (!p) return false;
+    if (p.hurtT > 0 || p.mercyT > 0) return true;
+    for (var i = 0; i < G.zombies.length; i++) {
+      var z = G.zombies[i]; if (z.state !== 'perseguir' && z.state !== 'atacar') continue;
+      var dx = z.x - p.x, dy = z.y - p.y; if (dx * dx + dy * dy < 170 * 170) return true;
+    }
+    return false;
+  }
   // v0.12 (integración): ningún diálogo de la guitarra con un jefe en pelea (picaronera del Kennedy, chef de Larcomar, la caída en tabla)
   var JEFA_ON = { tutorial: 1, yendo: 1, pelea: 1, muriendo: 1 }, CHEF_ON = { entrada: 1, pelea: 1, muriendo: 1 };
   function bossBusy() {

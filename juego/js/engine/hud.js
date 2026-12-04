@@ -137,14 +137,29 @@
     if (last.tLbl !== lbl) { el.titinaLbl.textContent = lbl; last.tLbl = lbl; }
   }
 
-  function toast(text) {
+  // REVISION-JUEGO-2.md, it. 5: opts.low = aviso de relleno (las frases al tumbar un zombi). Caben 3 avisos: en una mancha las
+  // frases sacaban a los que importan («¡El machete ya no aguanta!», las pistas). Ahora una frase sale como mucho cada 2,5 s,
+  // nunca saca a un aviso de verdad (si no hay sitio, no sale) y es la primera en irse cuando llega uno importante.
+  var lowAt = -1e9, LOW_EVERY = 2.5;
+  function toast(text, opts) {
     if (!el.toasts) return;
+    var low = !!(opts && opts.low), now = clockNow();
+    if (low) {
+      if (now - lowAt < LOW_EVERY) return;
+      var real = 0; for (var k = 0; k < toasts.length; k++) if (!toasts[k].low) real++;
+      if (real >= 3) return;
+      lowAt = now;
+    }
     var d = document.createElement('div');
-    d.className = 'toast'; d.textContent = text;
+    d.className = 'toast' + (low ? ' low' : ''); d.textContent = text;
     el.toasts.appendChild(d);
-    toasts.push({ el: d, t: 0 });
-    while (toasts.length > 3) { var old = toasts.shift(); if (old.el.parentNode) old.el.parentNode.removeChild(old.el); }
+    toasts.push({ el: d, t: 0, low: low });
+    while (toasts.length > 3) {
+      var j = 0; for (var q = 0; q < toasts.length - 1; q++) if (toasts[q].low) { j = q; break; }
+      var old = toasts.splice(j, 1)[0]; if (old.el.parentNode) old.el.parentNode.removeChild(old.el);
+    }
   }
+  function clockNow() { return (ACH.G && typeof ACH.G.clock === 'number') ? ACH.G.clock : (window.performance ? performance.now() / 1000 : 0); }
   // Avanza la vida de los avisos con el tiempo de juego (no corre en pausa).
   function tick(dt) {
     if (ACH.tuto && ACH.tuto.tick) { try { ACH.tuto.tick(ACH.G, dt); } catch (eT) { /* nada */ } }   // v0.13 (G5)
