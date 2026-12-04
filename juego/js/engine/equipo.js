@@ -609,10 +609,13 @@
     if (sig === R.sig) return; R.sig = sig;
     var g = hudG; g.clearRect(0, 0, HW, HH);
     // mano
-    g.fillStyle = '#1d1a22'; g.fillRect(0, 0, 12, 12); g.strokeStyle = '#ffe500'; g.lineWidth = 1; g.strokeRect(0.5, 0.5, 11, 11);
+    // REVISION-JUEGO-2.md, it. 4: la barrita de lo que llevas en la mano tiene 2 px (antes 1) y, por debajo del 25 %, la casilla
+    // se pone rosada: se ve antes de que se rompa (armas.js avisa con un crujido al cruzar ese punto).
     var ic = hi ? itemIcon(hi.id) : guitarIcon(), f = hi ? (hi.max ? hi.dur / hi.max : 1) : (p.guitar && p.guitar.max ? p.guitar.dur / p.guitar.max : 0);
+    var low = f > 0 && f <= 0.25;
+    g.fillStyle = low ? '#3a1426' : '#1d1a22'; g.fillRect(0, 0, 12, 12); g.strokeStyle = low ? '#ff2e88' : '#ffe500'; g.lineWidth = 1; g.strokeRect(0.5, 0.5, 11, 11);
     if (ic) g.drawImage(ic, 1, 1, 10, 10);
-    g.fillStyle = '#000'; g.fillRect(1, 10, 10, 1); g.fillStyle = durCol(f); g.fillRect(1, 10, Math.max(0, Math.round(10 * clamp(f, 0, 1))), 1);
+    g.fillStyle = '#000'; g.fillRect(1, 9, 10, 2); g.fillStyle = durCol(f); g.fillRect(1, 9, Math.max(0, Math.round(10 * clamp(f, 0, 1))), 2);
     // correa
     for (var i = 0; i < S.belt.length && i < 2; i++) {
       var x = 13 + i * 11, b = S.belt[i];

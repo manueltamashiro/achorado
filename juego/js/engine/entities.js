@@ -309,7 +309,7 @@
     var range = w.range || CFG.atkRange, arcW = w.arc || CFG.atkArc, kind = w.kind || 'guitar';
     if (arcW < 6) { var aim = aimAssist(G, p, facing, range); if (aim !== null) { facing = aim; v = [Math.cos(aim), Math.sin(aim)]; } }
     p.aimAng = facing;
-    var hits = 0, blocked = 0, anyKill = false, txt = w.hitText || HIT_TXT[kind], FXc = ACH.fx.FX, oh, ok;
+    var hits = 0, blocked = 0, anyKill = false, nKill = 0, txt = w.hitText || HIT_TXT[kind], FXc = ACH.fx.FX, oh, ok;
     if (txt && FXc) { oh = FXc.hitText; ok = FXc.killText; FXc.hitText = txt[0]; FXc.killText = txt[1]; }
     try {
       for (var i = 0; i < G.zombies.length; i++) {
@@ -329,7 +329,7 @@
         if (kind === 'guitar') habCall('onHit', G, z);   // v0.11: sabor por guitarrazo que conecta
         titCall('onHit', G, z, killed, kind);   // v0.19: ¡desprevenido! (estaba mirando a Titina) y ALA CON ALA
         ACH.fx.hit(G, z, nx, ny, killed, hits === 0);
-        if (killed) anyKill = true;
+        if (killed) { anyKill = true; nKill++; }
         hits++;
         sfx(w.hitSfx || HIT_SFX[kind] || 'hit', { x: z.x, y: z.y, type: z.type, killed: killed, combo: hits });
         if (killed) { sfx('kill', { x: z.x, y: z.y, type: z.type }); stinger('kill'); }
@@ -359,7 +359,21 @@
     if (ACH.armas && ACH.armas.afterSwing) ACH.armas.afterSwing(G, { kind: kind, hits: hits, blocked: blocked, props: propsN, hard: hard });
     if (hits) say(anyKill ? 'kill' : 'hit', p.x, p.y);
     if (!hits && !propsN && !animals && !blocked) sfx('whiff', { x: p.x, y: p.y });
+    if (nKill >= 2) multiKill(G, p, nKill);
     return hits;
+  }
+
+  /* REVISION-JUEGO-2.md, it. 5: tumbar a varios de un solo golpe se celebra y se premia. 2 = ¡DOBLETE!, 3 = ¡TRIPLETE!,
+     4 o más = ¡QUÉ MANCHA!: letrero grande sobre Alexander, sacudida y +8 de aliento por cada tumbado de más (pararse bien y
+     abrir el arco con la comba o el machete en la mancha rinde). Se cuenta en G.stats.multi. */
+  var MULTI_TXT = ['', '', '¡DOBLETE!', '¡TRIPLETE!', '¡QUÉ MANCHA!'], MULTI_AIR = 8;
+  function multiKill(G, p, n) {
+    var t = MULTI_TXT[Math.min(4, n)];
+    if (ACH.fx && ACH.fx.text) ACH.fx.text(p.x, p.y - 56, t, n >= 4 ? '#ff2e88' : '#3ad6ff');   // más arriba que los ¡ZAS! de cada golpe (y − 28)
+    if (ACH.fx && ACH.fx.shake) ACH.fx.shake(2 + n, 0.18);
+    p.stamina = Math.min(CFG.staminaMax, p.stamina + MULTI_AIR * (n - 1));
+    sfx('hab.clang', { x: p.x, y: p.y });
+    if (G.stats) G.stats.multi = (G.stats.multi || 0) + 1;
   }
 
   // opts (v0.6, piedras): {from:{x,y} de donde viene el golpe, dmg, knock (px)}. Devuelve true si murió, false si no,
@@ -416,14 +430,16 @@
     if (z.tell > 0 && !armored) { z.tell = 0; z.atkCD = Math.max(z.atkCD, CFG.zStun); }   // v0.18: el golpe le corta el amago (al macizo no)
     if (z.xTell > 0) { z.xTell = 0; if (typeof z.xTellCut === 'function') { try { z.xTellCut(z); } catch (eX) { hookWarn('xTellCut', eX); } } }   // v0.19: también el de los niveles
     // empuje: velocidad inicial fuerte que decae rápido (la distancia total es atkKnock; el cadáver solo se desliza killKnock)
-    var dead = z.hp <= 0, k = CFG.knockDecay, dd = dead ? CFG.killKnock : ((opts && opts.knock !== undefined) ? opts.knock : CFG.atkKnock);
+    var dead = z.hp <= 0, k = CFG.knockDecay, wk = (opts && opts.knock !== undefined) ? opts.knock : CFG.atkKnock;
+    // REVISION-JUEGO-2.md, it. 4: el cadáver vuela según el arma (antes 8 px con todo): guitarra 8, palo 9, fierro 12, comba 24, remate más.
+    var dd = dead ? CFG.killKnock * Math.max(1, Math.min(3, wk / CFG.atkKnock)) : wk;
     if (!dead && z.macizo) dd *= CFG.macizoKnock;   // v0.19: el macizo casi no se mueve con el golpe
     var v0 = dd * (1 - Math.exp(-k / 60)) * 60; // suma geométrica a 60 Hz = dd px
     z.kbx = nx * v0; z.kby = ny * v0;
     if (dead) {
       z.hp = 0; z.state = 'muerto'; z.deadT = 0; z.stunT = CFG.zStun;
       G.fans++;
-      ACH.hud.toast(PHRASES[Math.floor(Math.random() * PHRASES.length)]);
+      ACH.hud.toast(PHRASES[Math.floor(Math.random() * PHRASES.length)], { low: true });   // REVISION-JUEGO-2 it. 5: relleno (hud.js)
       if (ACH.inv && ACH.inv.dropFor) { try { ACH.inv.dropFor(z); } catch (e) { console.warn('[ACHORADO] inv.dropFor', e); } }
       habCall('onKill', G, z, (opts && opts.src) || (opts && opts.from ? 'stone' : 'guitar'));   // v0.11: XP y sabor
     } else {
@@ -503,6 +519,42 @@
     var f = Math.exp(-CFG.knockDecay * dt); p.kbx *= f; p.kby *= f;
   }
 
+  /* REVISION-JUEGO-2.md, it. 1: caminar sin engancharse. moveCircle mueve un eje entero o nada: contra una pared Alexander
+     se quedaba hasta 2 px antes, y rozando la esquina de un auto o un poste se paraba en seco. slideMove (solo Alexander):
+     1) si un eje choca, avanza la mitad, un cuarto y un octavo de ese paso (se pega al estorbo);
+     2) si iba casi derecho contra él y corriéndose ≤ CORNER px de costado ya pasa, resbala hacia ese lado a su velocidad.
+     Prueba con moveCircle sobre una copia {x, y, brUp} (Barranco lleva la capa del puente en el ente). */
+  var CORNER = 6, probe = { x: 0, y: 0 };
+  function probeFree(p, x, y, dx, dy) {
+    probe.x = x; probe.y = y; probe.brUp = p.brUp;
+    var W = ACH.world, R = CFG.radius, n = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)));
+    for (var i = 0; i < n; i++) { if (W.moveCircle(probe, dx / n, dy / n, R)) return false; }
+    return true;
+  }
+  function creep(p, dx, dy) { var W = ACH.world; for (var k = 0.5; k > 0.1; k *= 0.5) W.moveCircle(p, dx * k, dy * k, CFG.radius); }
+  function slideMove(p, vx, vy) {
+    var W = ACH.world, x0 = p.x, y0 = p.y;
+    W.moveCircle(p, vx, vy, CFG.radius);
+    var bx = vx !== 0 && p.x === x0, by = vy !== 0 && p.y === y0;
+    if (!bx && !by) return;
+    if (bx) creep(p, vx, 0);
+    if (by) creep(p, 0, vy);
+    // esquina: solo si el eje bloqueado es el que se pidió (no al ir en diagonal contra una pared larga)
+    var ax = Math.abs(vx), ay = Math.abs(vy), fx = 0, fy = 0, step = 0;
+    if (bx && ay < ax * 0.5) { fx = vx; step = ax; } else if (by && ax < ay * 0.5) { fy = vy; step = ay; } else return;
+    var pref = fx ? (vy > 0 ? 1 : vy < 0 ? -1 : 0) : (vx > 0 ? 1 : vx < 0 ? -1 : 0);
+    for (var off = 1; off <= CORNER; off++) {
+      for (var s = 0; s < 2; s++) {
+        var sg = s === 0 ? (pref || -1) : -(pref || -1), ox = fy ? sg * off : 0, oy = fx ? sg * off : 0;
+        if (!probeFree(p, p.x, p.y, ox, oy)) continue;
+        if (!probeFree(p, p.x + ox, p.y + oy, fx || 0, fy || 0)) continue;
+        var m = Math.min(step, off);
+        W.moveCircle(p, fy ? sg * m : 0, fx ? sg * m : 0, CFG.radius);
+        return;
+      }
+    }
+  }
+
   function updatePlayer(G, dt) {
     var p = G.player, I = ACH.input;
     var ax = I.axis(), len = Math.sqrt(ax.x * ax.x + ax.y * ax.y);
@@ -529,7 +581,7 @@
       var sm = slopeMul(p.x, p.y, ax.y / len);   // v0.9: cuesta arriba más lento, cuesta abajo un poco más rápido
       spd *= sm; upRun = wantRun && ax.y < 0 && sm < 1;
       var vx = ax.x / len * spd * dt, vy = ax.y / len * spd * dt;
-      ACH.world.moveCircle(p, vx, vy, CFG.radius);
+      slideMove(p, vx, vy);   // REVISION-JUEGO-2 it. 1: se pega a la pared y resbala por las esquinas
       if (p.atkT < 0 && !slinging) {
         faceTo(p, Math.atan2(ax.y, ax.x), dt);
         if (typeof p.fpYaw === 'number') p.dir = dirFromVec(Math.cos(p.fpYaw), Math.sin(p.fpYaw));   // primera persona: mira adonde mira la cámara
@@ -540,9 +592,20 @@
       p.animT += dt * CFG.animFps * spd / CFG.animRefSpeed; // en cuadros: los pasos siguen a la velocidad
       var f1 = Math.floor(p.animT);   // paso: al entrar a los cuadros 1 y 3 del ciclo de 4 (2 por ciclo)
       if (f1 !== f0 && (f1 & 1)) sfx('step', { x: p.x, y: p.y, surface: surfaceAt(p.x, p.y), run: wantRun });
-      p.mx = ax.x / len; p.my = ax.y / len;
-    } else { p.animT = 0; p.mx = 0; p.my = 0; }
-    p.wasMoving = p.moving;
+      // REVISION-JUEGO-2.md, it. 3: el paso se ve. Polvito al arrancar a correr, en cada pisada corriendo y al dar media vuelta
+      // corriendo (derrape); el que frena de golpe también levanta un poco (más abajo).
+      var nmx = ax.x / len, nmy = ax.y / len, F = ACH.fx;
+      if (F && F.dust && p.z <= 0) {
+        if (wantRun && !p.wasRunning) F.dust(p.x - nmx * 4, p.y, 3);
+        else if (wantRun && f1 !== f0 && (f1 & 1)) F.dust(p.x - nmx * 3, p.y, 1);
+        if (p.wasMoving && (p.mx || p.my) && nmx * p.mx + nmy * p.my < -0.3 && (wantRun || p.wasRunning)) F.dust(p.x + p.mx * 3, p.y, 4);
+      }
+      p.mx = nmx; p.my = nmy;
+    } else {
+      if (p.wasRunning && p.wasMoving && ACH.fx && ACH.fx.dust && !(p.z > 0)) ACH.fx.dust(p.x + p.mx * 3, p.y, 3);
+      p.animT = 0; p.mx = 0; p.my = 0;
+    }
+    p.wasMoving = p.moving; p.wasRunning = wantRun;
 
     if (wantRun) {
       p.stamina = Math.max(0, p.stamina - CFG.runCost * (mods ? mods.runCost : 1) * (upRun ? SLOPE.runUpCost : 1) * dt); p.restT = 0;

@@ -1614,6 +1614,36 @@
   }
   function isFlash(z, ghost) { return ghost || z.state === 'golpeado'; }
 
+  /* REVISION-JUEGO-2.md, it. 3: en la mancha Alexander se perdía entre los zombis (mismos tonos apagados, mismo tamaño).
+     Con 2 o más vivos a menos de 40 px aparece bajo sus pies un anillo de píxeles amarillo con borde oscuro (entra y sale en 0,2 s);
+     sin nadie cerca no está, así la calle se ve limpia. Va en el piso, debajo de todo lo que se ordena por y. */
+  var ringC = null, ringA = 0;
+  function ringSprite() {
+    if (ringC) return ringC;
+    var W = 19, H = 9, c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d'), cx = (W - 1) / 2, cy = (H - 1) / 2, rx = cx, ry = cy;
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      var d = Math.pow((x - cx) / rx, 2) + Math.pow((y - cy) / ry, 2);
+      if (d <= 1.0 && d >= 0.62) { g.fillStyle = y > cy ? '#ffb400' : '#ffe500'; g.fillRect(x, y, 1, 1); }
+      else if (d < 0.62 && d >= 0.42) { g.fillStyle = 'rgba(20,14,24,.55)'; g.fillRect(x, y, 1, 1); }
+    }
+    c.ax = cx; c.ay = cy; ringC = c; return c;
+  }
+  function drawPlayerRing(ctx, G, cx, cy, dt) {
+    var p = G.player; if (!p || p.hp <= 0 || G.state === 'title') { ringA = 0; return; }
+    var n = 0, R2 = 40 * 40;
+    for (var i = 0; i < G.zombies.length && n < 2; i++) {
+      var z = G.zombies[i]; if (z.state === 'muerto') continue;
+      var dx = z.x - p.x, dy = z.y - p.y; if (dx * dx + dy * dy < R2) n++;
+    }
+    ringA += ((n >= 2 ? 1 : 0) - ringA) * Math.min(1, (dt || 0) * 10);
+    if (ringA < 0.03) return;
+    var c = ringSprite();
+    ctx.globalAlpha = 0.85 * ringA;
+    ctx.drawImage(c, Math.round(p.x) - cx - c.ax, Math.round(p.y) - cy - c.ay + 1);
+    ctx.globalAlpha = 1;
+  }
+
   var lastClock = 0;
   function render(ctx, G) {
     // vista en primera persona (primera.js, PRIMERA-PERSONA.md): todos los niveles de calles; si no puede dibujar (devuelve false), la vista de siempre
@@ -1685,6 +1715,7 @@
     if (G.npcs) for (i = 0; i < G.npcs.dogs.length; i++) { var dg = G.npcs.dogs[i]; if (dg.x > cx - 24 && dg.x < cx + VIEW.w + 24 && dg.y > cy - 8 && dg.y < cy + VIEW.h + 24) list.push({ y: dg.y, dog: dg }); }
     if (G.cats && ACH.inter) for (i = 0; i < G.cats.length; i++) { var ct = G.cats[i]; if (ct.x > cx - 16 && ct.x < cx + VIEW.w + 16 && ct.y > cy - 8 && ct.y < cy + VIEW.h + 40) list.push({ y: ct.sortY !== undefined ? ct.sortY : ct.y, cat: ct }); }
     volList = volOn ? list : null; drawContacts(ctx, G, cx, cy); volList = null;   // 2b. sombras de contacto (en el piso, antes de props y entidades)
+    drawPlayerRing(ctx, G, cx, cy, dt);   // REVISION-JUEGO-2 it. 3: anillo bajo los pies cuando la mancha se le pega
     list.sort(function (a, b) { return a.y - b.y; });
 
     var lift = FX7.entityLift > 0 && FX7.light > 0, flashSeen = false, npcSeen = false, npcVol = lift && volOn && ACH.volumen.looseOk;

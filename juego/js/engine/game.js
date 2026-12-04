@@ -778,6 +778,7 @@
     stage.style.width = sw + 'px'; stage.style.height = sh + 'px';
     document.documentElement.style.setProperty('--u', v.s + 'px');
     G.view = { w: v.w, h: v.h, s: v.s, crisp: v.crisp, stageW: sw, stageH: sh, winW: W, winH: H };
+    if (document.body) document.body.classList.toggle('view-short', v.h < 268);   // REVISION-JUEGO-2 it. 2: vista baja (1280×720 = 240 px lógicos, 1280×800 = 266): paneles compactos (habilidades.css)
   }
   var fitT = 0;
   function fitSoon() { clearTimeout(fitT); fitT = setTimeout(fit, 60); }
@@ -819,17 +820,56 @@
     FS.sync();
   }
 
+  /* ---------------- Interpolación de dibujo (REVISION-JUEGO-2.md, it. 1) ----------------
+     La simulación va a 60 pasos fijos por segundo; una pantalla de 120 o 144 Hz dibujaba el mismo paso 2 o 3 veces y luego
+     saltaba 2–3 px (y a 60 Hz un cuadro tardío daba 0 o 2 pasos). Antes de cada paso se anota dónde estaba cada cosa que se
+     mueve; al dibujar se la pone entre ese punto y el actual (alpha = lo que sobra del acumulador) y después se devuelve a su
+     lugar: la lógica nunca ve la posición interpolada. Saltos de más de LERP_MAX px (teletransportes, reapariciones) no se
+     interpolan. ?interp=0 lo apaga. */
+  var LERP_ON = !/[?&]interp=0\b/.test(location.search || ''), LERP_MAX = 24, lerpSaved = [];
+  function eachMover(fn) {
+    var i, n = G.npcs;
+    fn(G.player); fn(G.titina); fn(G.cam);
+    for (i = 0; i < G.zombies.length; i++) fn(G.zombies[i]);
+    if (n && n.dogs) for (i = 0; i < n.dogs.length; i++) fn(n.dogs[i]);
+    if (G.cats) for (i = 0; i < G.cats.length; i++) fn(G.cats[i]);
+  }
+  function lerpMark(o) { if (o) { o._ipx = o.x; o._ipy = o.y; o._ipz = o.z; } }
+  function lerpOne(o) {
+    if (!o || o._ipx === undefined) return;
+    var dx = o.x - o._ipx, dy = o.y - o._ipy, dz = (typeof o.z === 'number' && typeof o._ipz === 'number') ? o.z - o._ipz : 0;
+    if (!dx && !dy && !dz) return;
+    if (dx > LERP_MAX || dx < -LERP_MAX || dy > LERP_MAX || dy < -LERP_MAX || dz > LERP_MAX || dz < -LERP_MAX) return;
+    var a = lerpOne.a, nx = o._ipx + dx * a, ny = o._ipy + dy * a, nz = dz ? o._ipz + dz * a : o.z;
+    lerpSaved.push(o, o.x, o.y, o.z, nx, ny, nz); o.x = nx; o.y = ny; if (dz) o.z = nz;
+  }
+  function lerpApply(a) { lerpSaved.length = 0; if (!LERP_ON || !G.player || a >= 1) return; lerpOne.a = a; eachMover(lerpOne); }
+  function lerpRestore() {
+    for (var i = 0; i < lerpSaved.length; i += 7) {
+      var o = lerpSaved[i];
+      if (o.x === lerpSaved[i + 4]) o.x = lerpSaved[i + 1];
+      if (o.y === lerpSaved[i + 5]) o.y = lerpSaved[i + 2];
+      if (o.z === lerpSaved[i + 6]) o.z = lerpSaved[i + 3];
+    }
+    lerpSaved.length = 0;
+  }
+
   /* ---------------- Bucle ---------------- */
-  var acc = 0, lastT = 0, fpsN = 0, fpsT = 0;
+  var acc = 0, lastT = 0, fpsN = 0, fpsT = 0, dtAvg = 0;
   function frame(now) {
     // lienzo.js: con el contexto de #world (o un búfer GPU) perdido, ni se actualiza ni se dibuja; al volver se rehornea
     if (ACH.lienzo && ACH.lienzo.paused()) { lastT = 0; requestAnimationFrame(frame); return; }
     now /= 1000;
     var dt = lastT ? now - lastT : STEP; lastT = now;
     if (dt > 0.25) dt = 0.25;
+    // REVISION-JUEGO-2.md, it. 1: las marcas de tiempo del navegador tiemblan ±1–2 ms aunque la pantalla muestre cada cuadro a
+    // intervalos iguales; con la interpolación ese temblor se veía. Si el cuadro dura casi lo mismo que el promedio (±20 %), se usa
+    // el promedio; un cuadro de verdad lento (tirón) pasa tal cual.
+    if (dt > 0) { dtAvg = dtAvg > 0 ? dtAvg + (dt - dtAvg) * 0.05 : dt; if (Math.abs(dt - dtAvg) < dtAvg * 0.2) dt = dtAvg; }
     acc += dt;
-    while (acc >= STEP) { update(STEP); if (!G.holdInput) ACH.input.endStep(); acc -= STEP; }
-    ACH.render.render(ctx, G);
+    while (acc >= STEP) { if (LERP_ON && G.player) eachMover(lerpMark); update(STEP); if (!G.holdInput) ACH.input.endStep(); acc -= STEP; }
+    lerpApply(acc / STEP);   // it. 1: se dibuja entre el paso anterior y el actual
+    try { ACH.render.render(ctx, G); } finally { lerpRestore(); }
     var fp1 = !!(ACH.primera && ACH.primera.active() && G.player && G.state !== 'title');   // vista en primera persona: el oído va con Alexander
     if (ACH.audio && ACH.audio.setListener) { if (fp1) ACH.audio.setListener(G.player.x, G.player.y); else ACH.audio.setListener(G.cam.x + ACH.render.VIEW.w / 2, G.cam.y + ACH.render.VIEW.h / 2); }
     feedAudio(dt);

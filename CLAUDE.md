@@ -22,6 +22,10 @@ Translation coverage (English / Japanese, see `juego/IDIOMAS.md`; exits 1 if any
 
     node juego/tools/i18n-check.js
 
+On-screen motion smoothness at 60/120/144 Hz and corner snagging (see `juego/REVISION-JUEGO-2.md`; `--src` runs without building):
+
+    node juego/tools/motion-lab.js
+
 To play manually: `cd juego && python3 -m http.server 8000`.
 
 ## Deploy
