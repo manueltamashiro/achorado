@@ -81,6 +81,21 @@ server.listen(0, async () => {
       await page.evaluate(() => { try { ACH.debug.vx.win(); } catch (e) { /* no debug API */ } });
       await page.waitForTimeout(800);
     }
+    // El galeón (CHORRILLOS.md): walk the ship (pier, deck, hold, gun deck, stern), fight both bosses, retreat, rigging
+    if (p.split('?')[0] === 'galeon.html') {
+      for (const place of ['malecon', 'muelle', 'cubierta', 'bodega', 'bateria', 'popa', 'jefe']) {
+        await page.evaluate(pl => { try { ACH.debug.gn.god(true); ACH.debug.gn.tp(pl); } catch (e) { /* no debug API */ } }, place);
+        await page.waitForTimeout(400);
+      }
+      await page.evaluate(() => { try { ACH.debug.gn.jefe.start(); } catch (e) { /* no debug API */ } });
+      await page.waitForTimeout(1500);
+      await page.evaluate(() => { try { ACH.debug.gn.jefe.win(); } catch (e) { /* no debug API */ } });
+      await page.waitForTimeout(1500);
+      for (const place of ['jarcia', 'cofa']) {
+        await page.evaluate(pl => { try { ACH.debug.gn.tp(pl); } catch (e) { /* no debug API */ } }, place);
+        await page.waitForTimeout(400);
+      }
+    }
     // La lancha (CHORRILLOS.md): sail the route, both bosses, win
     if (p.split('?')[0] === 'lancha.html') {
       for (const place of ['bahia', 'aguadulce', 'fork', 'barranco', 'miraflores', 'larcomar', 'jefes']) {

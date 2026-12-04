@@ -120,7 +120,7 @@
     var G = ACH.G; if (!G || J.state === 'pelea' || J.state === 'entrada' || J.state === 'retirada' || J.state === 'vencido') return J.state;
     resetBosses(); J.state = 'entrada'; closeGate(true);
     sfx('boss.intro', { x: J.bosses[0].x, y: J.bosses[0].y });
-    var go = function () { J.state = 'pelea'; showBar(true); toast('EL CAPITÁN PANZAEBURRO Y LA CONTRAMAESTRE GARÚA'); try { if (ACH.objetivo && ACH.objetivo.set) ACH.objetivo.set('Vence al Capitán y a la Contramaestre (el cañón del alcázar los aturde: E)'); } catch (e) { /* nada */ } };
+    var go = function () { if (J.state !== 'entrada') return; J.state = 'pelea'; showBar(true); toast('EL CAPITÁN PANZAEBURRO Y LA CONTRAMAESTRE GARÚA'); try { if (ACH.objetivo && ACH.objetivo.set) ACH.objetivo.set('Vence al Capitán y a la Contramaestre (el cañón del alcázar los aturde: E)'); } catch (e) { /* nada */ } };
     if (M.talk) M.talk(ENTRADA, go, { id: 'gn.jefes' }); else go();
     return J.state;
   }

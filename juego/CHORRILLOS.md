@@ -1,6 +1,7 @@
 # ACHORADO — Chorrillos: el galeón y la lancha (plan y contrato)
 
-Estado: **PLAN** (2026-12-04). Nada de código todavía (P0). Va después de Lince (`LINCE.md`); después viene **San Isidro**.
+Estado: **HECHO, jugable** (2026-12-04): `galeon.html` y `lancha.html`, de principio a fin (ver §12). Mientras Lince no exista, la Vía Expresa
+abre Chorrillos en el mapa; cuando Lince esté hecho, Chorrillos irá después de Lince (`LINCE.md`). Después viene **San Isidro**.
 Investigación: `../diseno/investigacion-chorrillos-nivel.md` (cada dato con su fuente; amplía `investigacion-chorrillos.md`, la nota de la
 cinemática C5). **Ningún dato presentado como real es inventado.** El galeón, los piratas zombies y los jefes son **ficción**: ninguna
 fuente dice que hubo piratas en Chorrillos, y el juego **no lo dice**.
@@ -240,3 +241,32 @@ Mando (gamepad): sí, desde el principio (es el nivel que más lo pide).
    Isidro. ¿Te parece, o quieres pisar el Morro (por ejemplo, la llegada arriba, junto a la cruz, y bajar a la bahía)?
 4. **Nombres:** el Capitán Panzaeburro, la Contramaestre Garúa, el pescador «Don Olaya» (homenaje a José Olaya: ¿o mejor otro nombre?).
 5. **Fotos:** la Plaza Matriz y la parroquia San Pedro de Chorrillos, y el muelle de pescadores.
+
+## 12. Hecho (2026-12-04)
+**El galeón** (`galeon.html`, `js/galeon/`, `js/idiomas/galeon.js`; motor de calle, `ACH.gn` = `ACH.pl` = `ACH.jm`):
+- Malecón y muelle (Doña Fortunata, Don Olaya: 7 datos cada uno; «Llévame al galeón» → bandera `abordo`) → bocana con columpio de práctica
+  (`bocana`) → bodega: jaula del cocinero, que da la llave (`llave`; 7 datos del Callao, tienda) → batería: cañones contra las chalanas
+  zombies (`bateria`) → popa: la arena se cierra, Capitán Panzaeburro (30 pv) y Contramaestre Garúa (22 pv), escalados por dificultad.
+- Todo ataque se avisa en el piso (andanada, garfio, estocada, columpio, red); el cañón del alcázar (E) aturde 1,5 s; si cae uno, el otro
+  se enfurece. Vencidos: «¡RETIRADA!», huyen en su lancha con las neveras, +150 XP, pista `cura-18`, el galeón se hunde (`jefe`).
+- Jarcia → cofa → columpio con suelta a tiempo (se dibuja dónde vas a caer) → «¡A LA LANCHA, CAUSA!» → `ACH.viaje.go('lancha')`.
+- 21 datos, solo de la investigación (ninguno ⚠); los piratas solo aparecen como historia del Callao.
+- Depuración: `?gn=jefe|jarcia|cofa|final|bodega|bateria|<lugar>`; `ACH.debug.gn` (tp, skip, god, give, flags, state, `.barco`,
+  `.jefe`, `.vecinos`). Balance (bot que solo lee los avisos, 6 semillas): Papaya, Tranqui y Achorado 6/6; Bravazo 1/6 (sin cañón ni comida).
+- Pendiente: estilo de música propio (usa el de la Gambetta); la jarcia es sencilla; en 1P el cielo muestra la ciudad baja; en la vista
+  isométrica el barco es plano (sin relieve propio) y los jefes son humanoides genéricos; tarjetas de despedida (`despedida.js`).
+
+**La lancha** (`lancha.html`, `js/lancha/`, `css/lancha.css`; motor propio `ACH.lx`, Mode 7 en canvas 2D, sin WebGL):
+- Ruta: bahía de Chorrillos → Agua Dulce → bifurcación con letreros → Barranco → Miraflores (Larcomar) → San Isidro → los dos jefes.
+  Puntos de control `bahia`, `aguadulce`, `barranco`, `miraflores`, `sanisidro` (sexto, agregado por balance: cada uno parcha +30 al casco),
+  `jefes`. Para volver a cinco, quitar `sanisidro` de `CPS` en `persecucion.js`.
+- Al ganar: `lancha` hecho, pistas `cura-19` y `cura-20`; ENTER vuelve al mapa, con **San Isidro** desbloqueado.
+- Los letreros flotantes quedan en castellano (la fuente pixel no tiene japonés), como los carteles de las calles.
+- Depuración: `?lx=bahia|aguadulce|barranco|miraflores|sanisidro|jefes`, `?lxq=2` (mar a media resolución), `ACH.debug.lx` (tp, god,
+  boss, win, skip, rapido, dif, give, state, perf). Mar Mode 7 ≈ 1 ms por cuadro.
+- Balance (bot que no esquiva): Papaya entera en 162 s sin morir; Tranqui ≈ 4,8 min con 2 muertes. Pendiente: música surf-rock propia.
+
+**Cableado:** `viaje.js`, `cima.js` (mapa: CHORRILLOS → EL GALEÓN / LA LANCHA, la lancha abre San Isidro), `partida.js`, `saltos.js`
+(PROBAR NIVEL), `perfil.js` (12 niveles), `supabase/ranking.sql` (tope de 12 niveles: **la dueña tiene que correr la migración en
+Supabase**), `build-chorrillos.sh`, CI, `smoke-test.js` (recorre los dos niveles y pelea los jefes), `i18n-check.js`, en/ja.
+
