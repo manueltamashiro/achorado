@@ -443,7 +443,7 @@
       var b = A.list[i];
       if (b.z >= LOW && b.state !== 'muerto') continue;
       if (!onScreen(b, cx, cy, 60)) continue;
-      (function (b) { out.push({ y: b.y + (b.state === 'picotea' ? 0.5 : 0), x: b.x, draw: function (ctx, ox, oy, GG) { drawBird(ctx, b, ox, oy, GG || G); } }); })(b);
+      (function (b) { out.push({ y: b.y + (b.state === 'picotea' ? 0.5 : 0), x: b.x, m3d: { kind: 'ave', bird: 'gallinazo', key: 'gallinazo', ent: b }, draw: function (ctx, ox, oy, GG) { drawBird(ctx, b, ox, oy, GG || G); } }); })(b);
     }
     return out;
   }

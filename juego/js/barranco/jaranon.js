@@ -1401,6 +1401,130 @@
     drawC(ctx, c, J.x - cx, J.y - cy, J.flip && pose !== 'sentado');
     ctx.globalAlpha = 1;
   }
+  /* ---------------- Cuerpo 3D (vista en primera persona, js/engine/cuerpos3d.js) ----------------
+     Don Jaranón es un humanoide a medida (BR.c3 de zombis.js) ×2,45: saco blanco largo, camisa celeste, corbata granate, pelo
+     engominado, bigote fino, piel de zombi; el pedestal del micrófono a su derecha y el pañuelo en la izquierda. Cada pose del 2D
+     (poseNow) tiene su movimiento: canta al micrófono, pregón con el brazo al cielo, abanico de notas con los brazos abiertos,
+     pañuelazo en barrido, zapateo (rodilla arriba y pisotón), nota sostenida con la cabeza atrás, sin aire, aturdido y sentado.
+     La banda zombie: guitarrista en su silla y cajonero en su cajón (se cae de espaldas). Solo dibujo. */
+  var J3 = {
+    sk: ['#46564a', '#657866', '#8fa088', '#b8c8aa'], jk: ['#8c8a93', '#bdb9ab', '#e6e2d4', '#fbf8ec'], sh: ['#566680', '#8ea0b8', '#bcd0e4', '#e4f0fa'],
+    tie: ['#3e0a14', '#6e1220', '#a21e2e', '#d4384a'], pt: ['#7e7b72', '#aaa798', '#d2cfc0', '#eeebda'], hair: ['#0a080c', '#1c1820', '#2e2a34', '#6a7a96'],
+    mic: ['#2a2e36', '#5a6270', '#9aa6b4', '#e0e8f0'], shoe: ['#08080a', '#1c1c22', '#34343c', '#6a6a76'], cloth: ['#a8a69a', '#d4d2c6', '#f4f2ea', '#ffffff'], red: ['#6a0e18', '#a41a26', '#d4283a', '#f2584a']
+  };
+  var J3SCALE = 2.45;
+  function j3look(mouth) {
+    return { H: 30, head: 9, fat: 1, belly: 1, tw: 11, skin: J3.sk, hair: { s: 'corto', c: J3.hair }, mustache: true, eyes: 'zombie', mouth: mouth, rot: 1,
+      top: J3.jk, slv: 'long', deco: 'terno', shirt: J3.sh, trim: J3.tie, bot: J3.pt, shoe: J3.shoe, skirt: { c: J3.jk, len: 0.9, hem: '#8c8a93' }, seed: 913 };
+  }
+  function j3add(M, C3, d) {
+    var HB = C3.HB, cl = C3.R4(J3.cloth), rd = C3.R4(J3.red), mc = C3.R4(J3.mic);
+    // el pañuelo: cuelga de la mano izquierda (hueso propio para que flamee)
+    var hk = M.bone(HB.faL, 0, 0.4, -d.fa - 0.4);
+    M.cbox(hk, -0.25, -2.6, -7.5, 0.5, 5.2, 7.5, cl, 921, 0.05, function (t, f) { if (f < 2) { C3.rect(t, 0, 0, 1, t.h, rd[2]); C3.rect(t, t.w - 1, 0, 1, t.h, rd[2]); C3.hline(t, t.h - 1, rd[1]); } }, 'acc');
+    // el micrófono de pedestal: disco pesado, tubo y cápsula con rejilla
+    var mic = M.bone(0, d.tw / 2 + 2.6, 4.2, 0), head = M.bone(mic, 0, 0, 23.2);
+    M.cbox(mic, -2.6, -2.6, 0, 5.2, 5.2, 0.8, mc, 922, 0.04, function (t, f) { if (f === 4) C3.rect(t, 2, 2, t.w - 4, t.h - 4, mc[1]); }, 'mic');
+    M.cbox(mic, -0.35, -0.35, 0.8, 0.7, 0.7, 22.6, mc, 923, 0, function (t, f) { if (f < 4) C3.vline(t, 0, mc[3]); }, 'mic');
+    M.cbox(head, -1.2, -1.2, -0.6, 2.4, 2.4, 3.4, mc, 924, 0, function (t, f) { if (f < 4) for (var y = 1; y < t.h; y += 2) C3.hline(t, y, mc[0]); }, 'mic');
+    M.hank = hk; M.mic = mic; M.micH = head;
+  }
+  // la pose propia de cada ataque (después de la de las personas: idle / walk / sit)
+  function j3pose(pz, k, walking) {
+    return function (p, HB, t, st, inst) {
+      var C3 = ACH.cuerpos3d, S = C3.setP, A = C3.addP, TT = C3.setT, M = inst.model, s = Math.sin(t * 6);
+      function micTo(mouth) { if (M.mic === undefined) return; S(p, M.mic, 0, mouth ? 0.08 : 0, mouth ? -0.3 : 0); S(p, M.micH, 0, mouth ? 0.5 : 0, mouth ? 0.6 : 0); }
+      function handMic(up) { if (walking) return; if (up) { S(p, HB.uaR, 0.55, 1.15, 0); S(p, HB.faR, 0, 1.25, 0); } else { S(p, HB.uaR, -0.1, 0.35, -0.38); S(p, HB.faR, 0, 0.55, 0); } }
+      function hank(a, b) { if (M.hank !== undefined) S(p, M.hank, 0, a, b || 0); }
+      micTo(false); hank(Math.sin(t * 2.2) * 0.15, 0);
+      switch (pz) {
+        case 'canta':
+          micTo(true); handMic(true); A(p, HB.head, 1, 0.22); A(p, HB.torso, 1, 0.08);
+          var ra = 1.75 + Math.sin(t * 3) * 0.25; S(p, HB.uaL, 0, 0.6, ra); S(p, HB.faL, 0, 0.7, 0); hank(-1.1 + Math.sin(t * 7) * 0.4, -ra + 0.3); break;
+        case 'pregon':
+          handMic(false); A(p, HB.head, 1, 0.3); A(p, HB.torso, 1, 0.1);
+          S(p, HB.uaL, 0, 0.35, 2.75); S(p, HB.faL, 0, 0.15 + Math.max(0, s) * 0.2, 0); hank(-0.4 + Math.sin(t * 8) * 0.3, -2.5); break;
+        case 'notas':   // abanico de notas: los dos brazos abiertos, el pecho afuera
+          S(p, HB.uaR, 0, 0.55, -1.45 - k * 0.3); S(p, HB.faR, 0, 0.35, 0); S(p, HB.uaL, 0, 0.55, 1.45 + k * 0.3); S(p, HB.faL, 0, 0.35, 0);
+          A(p, HB.torso, 1, 0.16); A(p, HB.head, 1, 0.25); TT(p, HB.hips, 0, 0, Math.abs(s) * 0.4); hank(-0.8, -1.45 - k * 0.3); break;
+        case 'panuelo': {   // pañuelazo: barrido de izquierda a derecha con el brazo estirado
+          var sw = 1.25 - k * 2.3;
+          handMic(false); S(p, HB.torso, sw * 0.35, -0.1, 0); S(p, HB.uaL, sw, 1.45, 0.25); S(p, HB.faL, 0, 0.15, 0); hank(1.35, 0.2 * Math.sin(t * 20)); break;
+        }
+        case 'zapateo':   // rodilla arriba y pisotón
+          handMic(false); S(p, HB.uaL, 0, 0.35, 1.15); S(p, HB.faL, 0, 0.6, 0);
+          if (k < 0.45) { S(p, HB.thR, 0, 1.35, 0); S(p, HB.shR, 0, -1.7, 0); TT(p, HB.hips, 0, 0, 0.6); A(p, HB.torso, 1, 0.1); }
+          else { var st2 = 1 - (k - 0.45) / 0.55; S(p, HB.thR, 0, 0.1, -0.12); S(p, HB.thL, 0, -0.05, 0.12); TT(p, HB.hips, 0, 0, -1.6 * st2); A(p, HB.torso, 1, -0.25 * st2); A(p, HB.head, 1, -0.2 * st2); }
+          break;
+        case 'sostenida':   // la nota larga: cabeza atrás, el brazo adelante, vibrato en la panza
+          micTo(true); handMic(true); A(p, HB.head, 1, 0.5); A(p, HB.torso, 1, 0.2); TT(p, HB.hips, 0, 0, Math.sin(t * 30) * 0.18);
+          S(p, HB.uaL, 0.3, 1.9, 0.55); S(p, HB.faL, 0, 0.15, 0); hank(-1.9 + Math.sin(t * 25) * 0.2, -0.5); break;
+        case 'sinAire':   // agachado, las manos en las rodillas, jadea
+          S(p, HB.torso, 0, -0.55, 0); TT(p, HB.hips, 0, -0.6, -1.6); S(p, HB.thR, 0, 0.55, -0.1); S(p, HB.thL, 0, 0.55, 0.1); S(p, HB.shR, 0, -0.95, 0); S(p, HB.shL, 0, -0.95, 0);
+          S(p, HB.uaR, 0, 0.8, -0.12); S(p, HB.faR, 0, 0.25, 0); S(p, HB.uaL, 0, 0.8, 0.12); S(p, HB.faL, 0, 0.25, 0); A(p, HB.head, 1, 0.45 + Math.sin(t * 9) * 0.08); break;
+        case 'aturdido':   // se tambalea, la cabeza le da vueltas
+          S(p, HB.torso, Math.sin(t * 4) * 0.22, -0.08, Math.sin(t * 3) * 0.16); S(p, HB.head, Math.sin(t * 5) * 0.4, 0.1, Math.cos(t * 5) * 0.3);
+          S(p, HB.uaR, 0, 0.3, -0.5 - Math.sin(t * 4) * 0.2); S(p, HB.uaL, 0, 0.3, 0.5 - Math.sin(t * 4) * 0.2); S(p, HB.faR, 0, 0.4, 0); S(p, HB.faL, 0, 0.4, 0);
+          if (M.mic !== undefined) S(p, M.mic, 0, 0, 0.18); break;
+        case 'hurt':
+          A(p, HB.torso, 1, 0.35); A(p, HB.head, 1, 0.3); S(p, HB.uaR, 0, 0.6, -0.6); S(p, HB.uaL, 0, 0.6, 0.6); break;
+        case 'sentado':   // en el borde del tabladillo, cabizbajo, las manos en las rodillas
+          A(p, HB.torso, 1, -0.2); A(p, HB.head, 1, -0.45); S(p, HB.uaR, 0, 0.7, -0.1); S(p, HB.faR, 0, 0.5, 0); S(p, HB.uaL, 0, 0.7, 0.1); S(p, HB.faL, 0, 0.5, 0); hank(0, 0); break;
+        default:   // idle: la derecha en el pedestal, la izquierda con el pañuelo
+          handMic(false); if (!walking) { S(p, HB.uaL, 0, 0.15, 0.22); S(p, HB.faL, 0, 0.35, 0); }
+      }
+    };
+  }
+  function j3tag(G) {
+    var C = BR.c3; if (!C) return null;
+    var pz = poseNow(), p = G.player, k = 0;
+    if (pz === 'panuelo') k = clamp(1 - Math.max(0, J.poseT) / 0.4, 0, 1);
+    else if (pz === 'zapateo') k = clamp(1 - Math.max(0, J.poseT) / 0.35, 0, 1);
+    else if (pz === 'notas') k = clamp(1 - Math.max(0, J.poseT) / 0.6, 0, 1);
+    var mouth = { canta: 'wide', pregon: 'wide', notas: 'wide', panuelo: 'wide', zapateo: 'wide', sostenida: 'wide', sinAire: 'slack', aturdido: 'slack', hurt: 'slack' }[pz] || 'closed';
+    var fight = J.state === 'pelea' || J.state === 'entrada', yaw = fight && p ? Math.atan2(p.y - J.y, p.x - J.x) : Math.PI / 2;
+    var sit = pz === 'sentado';
+    return C.tag({ key: 'br_jaranon_' + mouth, ent: J, look: j3look(mouth), add: j3add, scale: J3SCALE, yaw: yaw, anim: sit ? 'sit' : 'idle', seatZ: sit ? 6.5 : undefined,
+      hurt: J.hurtT > 0.08, flash: pz === 'hurt' ? 0.6 : 0, hide: sit ? { mic: 1 } : null, lookR: 260, pose: j3pose(pz, k, J.walking) });
+  }
+  // la banda zombie de la peña: guitarrista en su silla, cajonero en su cajón (piel de zombi, ZSK de arte-personajes.js)
+  var BAND3 = {
+    gui: { H: 27, skin: J3.sk, eyes: 'zombie', rot: 1, mouth: 'slack', mustache: true, hair: { s: 'corto', c: '#2a2420' }, top: '#e2d8b8', slv: 'long', deco: 'vstripe', trim: '#c8bc98',
+      bot: '#4a3a2a', shoe: '#1c1c22', hat: { k: 'paja', c: '#d8c48f', band: '#a02a1c' }, blood: 1, seed: 931 },
+    caj: { H: 27, skin: J3.sk, eyes: 'zombie', rot: 1, mouth: 'slack', hair: { s: 'corto', c: '#1c1820' }, top: '#f0ece0', slv: 'long', deco: 'tie', shirt: '#f0ece0', trim: '#c4202c',
+      bot: '#26242e', shoe: '#1c1c22', hat: { k: 'boina', c: '#3a3a44' }, blood: 1, seed: 932 }
+  };
+  function band3(kind, pos) {
+    var C = BR.c3; if (!C) return null;
+    var WD = ['#5a3416', '#7a4a22', '#b07a45', '#d29a5c'], playing = band.play;
+    if (kind === 'gui') return C.tag({ key: 'br_pena_guitarrista', ent: pos, look: BAND3.gui, anim: 'sit', seatZ: 10, yaw: Math.PI / 2, turn: false,
+      add: function (M, C3, d) {
+        var W = C3.R4(WD);
+        M.cbox(0, -4.6, -5.2, 8.4, 9.2, 8, 1.2, W, 941, 0.1, null, 'acc');                                             // asiento
+        [[-4.4, -5], [3.4, -5], [-4.4, 1.8], [3.4, 1.8]].forEach(function (q, i) { M.cbox(0, q[0], q[1], 0, 1, 1, 8.4, W, 942 + i, 0.05, null, 'acc'); });   // patas
+        M.cbox(0, -4.6, -5.4, 9.6, 1, 1, 11, W, 947, 0.05, null, 'acc'); M.cbox(0, 3.6, -5.4, 9.6, 1, 1, 11, W, 948, 0.05, null, 'acc');   // postes del respaldo
+        M.cbox(0, -4.6, -5.4, 16, 9.2, 1, 2.2, W, 949, 0.05, null, 'acc');                                         // travesaño
+        C.guitarra(M, C3, d);
+      },
+      pose: function (p, HB, t, st, inst) { C.tocar(p, HB, t, inst.model, playing ? 10 : 2); ACH.cuerpos3d.addP(p, HB.head, 0, Math.sin(t * 1.3) * 0.3); } });
+    return C.tag({ key: 'br_pena_cajonero', ent: pos, look: BAND3.caj, anim: caj.down ? 'idle' : 'sit', seatZ: 9.2, yaw: Math.PI / 2, turn: false, dead: caj.down ? 1 : 0,
+      hurt: caj.hurtT > 0, flash: caj.hurtT > 0 ? 0.5 : 0,
+      add: function (M, C3) {
+        var W = C3.R4(WD);
+        var cb = M.bone(-1, 0, 0, 0);   // el cajón cuelga de la raíz: no se va de espaldas con el cuerpo
+        M.cbox(cb, -3.8, -4.5, 0, 7.6, 7.6, 8.8, W, 951, 0.08, function (t, f) { if (f === 3) C3.rect(t, t.w / 2 - 2, t.h * 0.35, 5, 5, C3.K.black); if (f < 4) C3.hline(t, 0, W[3]); }, 'cajon');
+        M.cajB = cb;
+      },
+      pose: function (p, HB, t, st, inst) {
+        var M = inst.model;
+        if (caj.down) { if (M.cajB !== undefined) { ACH.cuerpos3d.setP(p, M.cajB, 0.5, 0, Math.PI / 2); ACH.cuerpos3d.setT(p, M.cajB, 5, -6, 3.8); } return; }
+        var C3 = ACH.cuerpos3d, sp = playing ? 14 : 3, a = Math.max(0, Math.sin(t * sp)), b = Math.max(0, -Math.sin(t * sp));
+        C3.setP(p, HB.torso, 0, -0.35, 0); C3.addP(p, HB.head, 1, 0.3);
+        C3.setP(p, HB.thR, 0, 1.5, -0.45); C3.setP(p, HB.thL, 0, 1.5, 0.45);
+        C3.setP(p, HB.uaR, -0.2, 0.5 + a * 0.35, -0.15); C3.setP(p, HB.faR, 0, 0.9 - a * 0.5, 0);
+        C3.setP(p, HB.uaL, 0.2, 0.5 + b * 0.35, 0.15); C3.setP(p, HB.faL, 0, 0.9 - b * 0.5, 0);
+      } });
+  }
   function drawables(G, out) {
     if (!out || !G) return;
     var cx0 = G.cam ? G.cam.x : 0, cy0 = G.cam ? G.cam.y : 0, g = geo(), i;
@@ -1427,8 +1551,8 @@
     } });
     // la banda
     var bb = g.band, bf = band.play ? Math.floor((lastClock ? lastClock.pulse : J.anim * 2) * 2) : 0;
-    out.push({ y: bb.gui.y, draw: function (ctx, cx, cy) { drawC(ctx, bandSprite('gui', bf), bb.gui.x - cx, bb.gui.y - cy, false); } });
-    out.push({ y: bb.caj.y, draw: function (ctx, cx, cy) {
+    out.push({ y: bb.gui.y, x: bb.gui.x, m3d: band3('gui', bb.gui), draw: function (ctx, cx, cy) { drawC(ctx, bandSprite('gui', bf), bb.gui.x - cx, bb.gui.y - cy, false); } });
+    out.push({ y: bb.caj.y, x: bb.caj.x, m3d: band3('caj', bb.caj), draw: function (ctx, cx, cy) {
       if (caj.hurtT > 0 && Math.floor(caj.hurtT * 30) % 2) ctx.globalAlpha = 0.6;
       drawC(ctx, bandSprite('caj', bf), bb.caj.x - cx, bb.caj.y - cy, true); ctx.globalAlpha = 1;
       if (cajHittable() && caj.hp < K.cajHp) { ctx.fillStyle = '#131015'; ctx.fillRect(Math.round(bb.caj.x - cx - 9), Math.round(bb.caj.y - cy - 40), 18, 3); ctx.fillStyle = '#ffb000'; ctx.fillRect(Math.round(bb.caj.x - cx - 8), Math.round(bb.caj.y - cy - 39), Math.round(16 * caj.hp / K.cajHp), 1); }
@@ -1448,7 +1572,7 @@
         if (good(c)) drawC(ctx, c, d.x - cx, d.y - cy, !!d.flip);
       } });
     })(DECOR[i]);
-    out.push({ y: J.y + 0.1, x: J.x, draw: function (ctx, cx, cy) { drawJ(ctx, cx, cy); } });
+    out.push({ y: J.y + 0.1, x: J.x, m3d: j3tag(G), draw: function (ctx, cx, cy) { drawJ(ctx, cx, cy); } });
   }
   function drawTop() { /* todo lo brillante va en drawHooks.screen (después del mapa de luz: se lee de noche) */ }
   // Capa de pantalla (después de la luz): focos, avisos, notas, cono, globos, textos y el metrónomo-cajón

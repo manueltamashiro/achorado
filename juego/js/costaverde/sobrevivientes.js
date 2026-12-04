@@ -158,11 +158,66 @@
     } catch (e) { return null; }
   }
   function blit(g, s, x, y) { if (!s || !s.width) return false; var ax = typeof s.ax === 'number' ? s.ax : s.width >> 1, ay = typeof s.ay === 'number' ? s.ay : s.height - 1; g.drawImage(s, Math.round(x - ax), Math.round(y - ay)); return true; }
+  /* ---- vista en primera persona: cada parapentista con su look (chaqueta, casco, arnés) y el ala arrugada al lado ---- */
+  // colores del arte (para(col, pose)): [chaqueta, casco, pantalón]
+  var PCOL3 = [['#e84a8a', '#ffe500', '#3a5a8a'], ['#1fe07a', '#2fb8e8', '#5a3a2a'], ['#ffb020', '#d8402c', '#2a2a30']];
+  var HAIR3 = [{ s: 'corto', c: '#1a1414' }, { s: 'largo', c: '#2a1a12' }, { s: 'corto', c: '#241e1f' }];
+  function look3(s) {
+    var c = PCOL3[s.col % 3];
+    return { H: s.col === 1 ? 26 : 28, skin: '#c89070', hair: HAIR3[s.col % 3], hat: { k: 'casco', c: c[1] }, top: c[0], slv: 'long', slvR: '#131015',
+      bot: c[2], shoe: '#131015', deco: 'olla', trim: '#ffe500', eyes: 'human', mouth: s.state === 'libre' ? 'smile' : 'closed' };
+  }
+  // sentado en el piso con las piernas estiradas (el «sentado» del sprite); asustado: los brazos tapando la cabeza
+  function sitPose(miedo) {
+    return function (p, HB, t) {
+      var C3 = ACH.cuerpos3d, S = C3.setP;
+      S(p, HB.thR, 0, 1.45, -0.08); S(p, HB.thL, 0, 1.45, 0.08); S(p, HB.shR, 0, -0.1, 0); S(p, HB.shL, 0, -0.1, 0);
+      if (miedo) {
+        var tb = Math.sin(t * 22) * 0.05;   // tiembla
+        S(p, HB.torso, tb, -0.35, 0); S(p, HB.head, 0, -0.5, 0);
+        S(p, HB.uaR, 0, 2.2, -0.4); S(p, HB.faR, 0, 1.6 + tb, 0); S(p, HB.uaL, 0, 2.2, 0.4); S(p, HB.faL, 0, 1.6 - tb, 0);
+      } else {   // apoyado en las manos, atrás
+        S(p, HB.torso, 0, 0.12 + Math.sin(t * 1.6) * 0.03, 0);
+        S(p, HB.uaR, 0, -0.55, -0.25); S(p, HB.faR, 0, 0.1, 0); S(p, HB.uaL, 0, -0.55, 0.25); S(p, HB.faL, 0, 0.1, 0);
+      }
+    };
+  }
+  var POSE_SIT = sitPose(false), POSE_MIEDO = sitPose(true);
+  function paraM3d(s) {
+    var m = { key: 'cv_para_' + s.id + (s.state === 'libre' ? '_ok' : ''), ent: s, look: look3(s), anim: 'idle' };
+    if (s.state !== 'libre') {
+      var ring = s.task === 'zombis' && s.state === 'pide' && s.zs.some(function (z) { return z.state !== 'muerto'; });
+      m.anim = 'sit'; m.seatZ = 1.2; m.pose = ring || (s.task === 'perro' && s.dog && s.state === 'pide') ? POSE_MIEDO : POSE_SIT;
+    } else if (s.busy) m.anim = 'talk';
+    else if (s.waveT > 0) m.anim = 'wave';
+    return m;
+  }
+  // el ala arrugada: capas de tela de colores, una encima de otra (sin huesos que animar)
+  var ALA = {};
+  function alaM3d(s) {
+    var c = PCOL3[s.col % 3], ent = ALA[s.id] || (ALA[s.id] = { id: s.id });
+    return { kind: 'modelo', key: 'cv_alaPara' + (s.col % 3), ent: ent, yaw: 0.3,
+      build: function (C3) {
+        var M = new C3.Model(), b = M.bone(-1, 0, 0, 0), cols = [c[0], '#f3efe2', c[1], c[0], '#f3efe2'];
+        M.d = { H: 5 }; M.L = { seed: 70 + s.col };
+        for (var i = 0; i < cols.length; i++) {
+          var w = 15 - i * 1.6, dd = 8 - i * 0.7;
+          M.cbox(b, -w / 2 + (i % 2 ? 1.2 : -0.8), -dd / 2 + (i % 3) * 0.6, i * 1.05, w, dd, 1.05, C3.rampOf(cols[i]), 71 + i, 0.12, null, 'ala');
+        }
+        M.cbox(b, 5, -1, 0, 3.2, 2.2, 1.6, C3.rampOf('#131015'), 79, 0, null, 'ala');   // la silla del arnés
+        return M;
+      } };
+  }
+  function perroM3d(s, dg) {
+    var lk = (CV.perro3 && CV.perro3.chusco) || { L: 12, H: 9, body: '#8a5a32', belly: '#d8b48a', ear: '#5a3a1a' };
+    return { kind: 'perro', key: 'cv_perroBrayan', ent: dg, look: lk, anim: dg.run > 0 ? '' : 'bark', yaw: Math.atan2(s.y - dg.y, s.x - dg.x) };
+  }
   function drawables(G, out) {
     var cam = G.cam, Vw = (ACH.render && ACH.render.VIEW) || { w: 480, h: 270 };
     P.forEach(function (s) {
       if (s.x < cam.x - 60 || s.x > cam.x + Vw.w + 60 || s.y < cam.y - 40 || s.y > cam.y + Vw.h + 40) return;
-      out.push({ y: s.y, x: s.x, draw: function (g, cx, cy) {
+      if (s.state !== 'libre' && ACH.primera && ACH.primera.active && ACH.primera.active()) out.push({ y: s.y - 2, x: s.x + 15, draw: NOOP, m3d: alaM3d(s) });   // el ala ya va en el sprite sentado
+      out.push({ y: s.y, x: s.x, m3d: paraM3d(s), draw: function (g, cx, cy) {
         g.fillStyle = 'rgba(28,26,34,.35)'; g.fillRect(Math.round(s.x - cx - 8), Math.round(s.y - cy - 1), 16, 3);
         if (!blit(g, spr(s), s.x - cx, s.y - cy)) { g.fillStyle = '#131015'; g.fillRect(Math.round(s.x - cx - 5), Math.round(s.y - cy - 20), 10, 20); g.fillStyle = '#e84a8a'; g.fillRect(Math.round(s.x - cx - 4), Math.round(s.y - cy - 19), 8, 18); }
         if (s.state !== 'libre' && !s.busy) {   // signo de ayuda
@@ -173,13 +228,14 @@
       } });
       if (s.dog) {
         var dg = s.dog;
-        out.push({ y: dg.y, x: dg.x, draw: function (g, cx, cy) {
+        out.push({ y: dg.y, x: dg.x, m3d: perroM3d(s, dg), draw: function (g, cx, cy) {
           var f = dogFrame(dg, G.clock || 0);
           if (!blit(g, f, dg.x - cx, dg.y - cy)) { g.fillStyle = '#131015'; g.fillRect(Math.round(dg.x - cx - 8), Math.round(dg.y - cy - 9), 16, 9); g.fillStyle = '#8a5a2a'; g.fillRect(Math.round(dg.x - cx - 7), Math.round(dg.y - cy - 8), 14, 7); }
         } });
       }
     });
   }
+  function NOOP() { /* nada: solo para la vista 3D */ }
   function onRespawn() { /* el anillo de Chalo sigue ahí: al volver, se termina */ }
   CV.register({ name: 'sobrevivientes', reset: function (G) { reset(G); addActs(); }, update: update, drawables: drawables, onProjectile: onProjectile, onRespawn: onRespawn });
   CV.sobrevivientes = P;

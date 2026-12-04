@@ -336,6 +336,74 @@
     onHit: function (G, z, src, ho) { if (z.cs === 'aturdida') return 'parry'; return undefined; },
     onDeath: function (G, z) { choferDeath(G, z); }
   };
+  /* ---- Vista en primera persona (cuerpos3d.js): El Chofer es una combi, no un muñeco ----
+     forZombie arma el modelo con la clave `look.key + '#' + loco` ('gb_chofer|gb_chofer#'). El retoque por tipo (ACH.c3tipos) deja ahí,
+     antes de que se arme, una combi de cajas: los 12 primeros huesos son del esqueleto humano (las poses de zombi los mueven sin que se
+     vea nada) y la combi cuelga de su propia raíz, así que avanza, gira hacia su carril y destella con el golpe como cualquier zombi.
+     Colores de props.combiE (la de la ruta 52) con la mugre verdosa de chofer(): plateada, franja roja y amarilla, vidrios azul oscuro. */
+  function buildCombi(C3, L) {
+    var M = new C3.Model(), i, C = C3.C, rect = C3.rect, hline = C3.hline, vline = C3.vline, rampOf = C3.rampOf, K = C3.K;
+    for (i = 0; i < 12; i++) M.bone(-1, 0, 0, 0);   // huesos del esqueleto humano: sin piezas
+    var root = M.bone(-1, 0, 0, 0);
+    var SIL = rampOf('#98a29a'), RED = rampOf('#b8382a'), GLASS = C3.R4(['#141c26', '#1c2a36', '#2d3d4a', '#8fb0b8']), DARK = rampOf('#2c2b35');
+    var len = 72, w = 28, y0 = -len / 2, zb = 5, hb = 15, zc = zb + hb, hc = 12;
+    function grime(t, seed) { var R = C3.rng(seed); for (var k = 0; k < t.w * t.h / 220; k++) rect(t, R() * t.w, t.h * (0.5 + R() * 0.5), 1 + R() * 2, 1 + R() * 2, R() < 0.5 ? C('#6f3b2e') : C('#6a7560')); }
+    // carrocería de abajo: franja roja con filete amarillo, óxido, faros y parrilla adelante, calaveras atrás
+    M.cbox(root, -w / 2, y0, zb, w, len, hb, SIL, 31, 0.1, function (t, f) {
+      if (f < 2) {
+        rect(t, 0, t.h * 0.12, t.w, t.h * 0.34, RED[2]); hline(t, Math.round(t.h * 0.12), RED[3]); hline(t, Math.round(t.h * 0.46), C('#e8be22')); hline(t, Math.round(t.h * 0.46) + 1, C('#e8be22'));
+        var dx = f === 0 ? t.w * 0.18 : t.w * 0.58; rect(t, dx, 0, t.w * 0.24, t.h * 0.85, DARK[2]); vline(t, Math.round(dx), DARK[0], 0, t.h); vline(t, Math.round(dx + t.w * 0.24), DARK[0], 0, t.h);   // puerta corrediza
+        grime(t, 40 + f);
+      } else if (f === 2) {
+        rect(t, t.w * 0.25, t.h * 0.3, t.w * 0.5, t.h * 0.3, DARK[1]); for (var x = Math.round(t.w * 0.27); x < t.w * 0.73; x += 3) vline(t, x, DARK[0], Math.round(t.h * 0.3), Math.round(t.h * 0.6));   // parrilla
+        rect(t, 2, t.h * 0.25, t.w * 0.16, t.h * 0.25, C('#e8e0a8')); rect(t, t.w * 0.84 - 2, t.h * 0.25, t.w * 0.16, t.h * 0.25, C('#e8e0a8'));   // faros
+        rect(t, t.w * 0.4, t.h * 0.66, t.w * 0.2, t.h * 0.14, C('#f0ece0'));   // placa
+        grime(t, 44);
+      } else if (f === 3) { rect(t, 2, t.h * 0.2, t.w * 0.12, t.h * 0.3, C('#c0392b')); rect(t, t.w * 0.88 - 2, t.h * 0.2, t.w * 0.12, t.h * 0.3, C('#c0392b')); grime(t, 45); }
+    }, 'veh');
+    // cabina de arriba: ventanas corridas con parantes, parabrisas con el chofer zombi (gorra, lentes oscuros) y la rajadura
+    M.cbox(root, -w / 2 + 0.6, y0 + 1, zc, w - 1.2, len - 6, hc, SIL, 32, 0.08, function (t, f) {
+      if (f < 2) { rect(t, 2, t.h * 0.12, t.w - 4, t.h * 0.66, GLASS[2]); for (var x = 2; x < t.w; x += Math.round(t.w / 6)) vline(t, x, SIL[1], Math.round(t.h * 0.12), Math.round(t.h * 0.78)); hline(t, Math.round(t.h * 0.14), GLASS[3]); }
+      else if (f === 2) {
+        rect(t, 2, t.h * 0.1, t.w - 4, t.h * 0.72, GLASS[2]); hline(t, Math.round(t.h * 0.12), GLASS[3]);
+        var cx0 = Math.round(t.w * 0.66), cy0 = Math.round(t.h * 0.3), s = Math.max(4, Math.round(t.w * 0.16));
+        rect(t, cx0 - s / 2, cy0, s, s * 1.1, C('#7f906f')); rect(t, cx0 - s / 2 - 1, cy0 - 2, s + 2, 3, C('#2a2a30')); rect(t, cx0 - s / 2, cy0 + s * 0.35, s, 2, C('#1c1a20'));   // el chofer
+        rect(t, cx0 - s / 2 - 2, cy0 + s * 1.1, s + 4, t.h * 0.82 - cy0 - s * 1.1, C('#5a6a7a'));   // camisa
+        rect(t, t.w * 0.48, t.h * 0.52, t.w * 0.1, 2, C('#2a2a30'));   // timón
+        for (var k = 0; k < 7; k++) C3.px(t, t.w * 0.18 + k * 2, t.h * 0.2 + k * (k % 2 ? 1.6 : 1.2), C('#e6e6dc'));   // rajadura
+      } else if (f === 3) { rect(t, 3, t.h * 0.12, t.w - 6, t.h * 0.6, GLASS[2]); vline(t, Math.round(t.w / 2), SIL[1]); }
+    }, 'veh');
+    // nariz inclinada: el capó corto delante del parabrisas
+    M.cbox(root, -w / 2 + 0.6, len / 2 - 5, zc, w - 1.2, 4.4, 4, SIL, 33, 0.08, null, 'veh');
+    // parachoques, espejos, parrilla del techo con la llanta de repuesto
+    M.cbox(root, -w / 2 - 0.4, len / 2, zb - 1, w + 0.8, 1.6, 3.4, DARK, 34, 0.05, null, 'veh');
+    M.cbox(root, -w / 2 - 0.4, y0 - 1.6, zb - 1, w + 0.8, 1.6, 3.4, DARK, 35, 0.05, null, 'veh');
+    M.cbox(root, w / 2, len / 2 - 8, zc + 4, 2.4, 1, 3, DARK, 36, 0, null, 'veh'); M.cbox(root, -w / 2 - 2.4, len / 2 - 8, zc + 4, 2.4, 1, 3, DARK, 37, 0, null, 'veh');
+    M.cbox(root, -w / 2 + 3, y0 + 6, zc + hc, w - 6, len - 22, 1, rampOf('#5c6570'), 38, 0.05, function (t, f) { if (f === 4) for (var y = 0; y < t.h; y += 6) hline(t, y, C('#3b4250')); }, 'veh');
+    M.cbox(root, -5, y0 + 18, zc + hc + 1, 10, 10, 2.4, K.tire, 39, 0.05, function (t, f) { if (f === 4) rect(t, t.w * 0.3, t.h * 0.3, t.w * 0.4, t.h * 0.4, C('#7e868a')); }, 'veh');
+    M.cbox(root, -w / 2 - 0.3, -10, zc + 6, 0.6, 22, 4, rampOf('#a86e38'), 40, 0.05, null, 'veh');   // letrero de la ruta (de costado)
+    M.cbox(root, w / 2 - 0.3, -10, zc + 6, 0.6, 22, 4, rampOf('#a86e38'), 41, 0.05, null, 'veh');
+    // llantas
+    [[w / 2 - 2.6, 23], [-w / 2 - 0.4, 23], [w / 2 - 2.6, -23], [-w / 2 - 0.4, -23]].forEach(function (q) { var b = M.bone(root, 0, q[1], 5.2); M.wheel(b, q[0], 3, 5.2); });
+    M.kind = 'veh'; M.L = L; M.d = { H: zc + hc + 3, td: w, tw: w, hip: 8, torso: 10, hunch: 0 };
+    return M;
+  }
+  (ACH.c3tipos = ACH.c3tipos || {}).gb_chofer = function (z, L) {
+    var C3 = ACH.cuerpos3d; if (!C3) return null;
+    var key = (z.skin || ('t:' + z.type)) + '|' + z.type + (z.sling ? 's' : '') + (z.brInst || '') + '#' + (z.loco || '');
+    if (!C3.MODELS[key]) { try { C3.MODELS[key] = buildCombi(C3, L); } catch (e) { warn('combi3d', e); } }
+    return { zombieArms: false };
+  };
+  // Don Lucho (cobrador con el skin gb_lucho): gorra azul con placa, saco gris azulado, bolso cruzado y el talonario en la mano
+  (function () {
+    var T3 = ACH.c3tipos = ACH.c3tipos || {}, prev = T3.cobrador;
+    T3.cobrador = function (z, L) {
+      if (z.skin !== 'gb_lucho') return typeof prev === 'function' ? prev(z, L) : prev;
+      return { H: 27, skin: ['#4a5446', '#66735c', '#8a9a7c', '#a8b698'], hair: { s: 'corto', c: '#2c2c2a' }, hat: { k: 'gorra', c: '#3a4a6a' },
+        top: '#7a8a9a', slv: 'long', deco: 'jacket', bot: '#3a3a44', shoe: '#1c1a20', bag: '#6a4a2a', eyes: 'zombie', mouth: 'wide',
+        acc: [{ k: 'libro', c: '#e8e4dc' }] };
+    };
+  })();
   function ensureChoferArt() {
     var Z = ACH.sprites && (ACH.sprites.zvar = ACH.sprites.zvar || {});
     if (Z && !Z.gb_chofer && ACH.sprites.gb) { try { Z.gb_chofer = ACH.sprites.gb.choferSet(); } catch (e) { warn('choferArt', e); } }
@@ -643,17 +711,49 @@
     if (!flip) { g.drawImage(c, Math.round(x - c.ax), Math.round(y - c.ay)); return; }
     g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(-1, 1); g.drawImage(c, -c.ax, -c.ay); g.restore();
   }
+  /* ---------------- Vista en primera persona (cuerpos3d.js): los sobrevivientes como muñecos 3D ----------------
+     Looks a mano según el arte (PJ de sprites/gambetta-v013.js y su versión HD). La animación sale de la historia: quien habla en el
+     diálogo gesticula, Charo revuelve con su cucharón, Eusebio recicla, Fosforito pide auxilio con los brazos (y baila cuando lo salvas),
+     la vecina saluda desde que te llama; mientras Alexander les canta, aplauden. */
+  var LOOK3 = {
+    charo: { H: 26, skin: '#b98262', hair: { s: 'largo', c: '#3a302c' }, top: '#7a5a6a', slv: 'long', deco: 'apron', apron: '#d2ccba', bot: '#4a3f48',
+      skirt: { c: '#4a3f48', apron: '#d2ccba', len: 1.15 }, shoe: '#2a2428', fat: 1, belly: 1, mouth: 'smile', acc: [{ k: 'cucharon' }] },
+    eusebio: { H: 27, skin: '#8f5e3e', hair: { s: 'corto', c: '#bcb8b0' }, hat: { k: 'gorra', c: '#5a5a4a' }, top: '#5f6a5a', slv: 'long', bot: '#3f3f3a',
+      shoe: '#2a2428', mustache: true, thin: 1, acc: [{ k: 'costal', c: '#8a7a52' }] },
+    fosforito: { H: 27, skin: '#b07a55', hair: { s: 'corto', c: '#1b1b1b' }, hat: { k: 'gorra', c: '#b23a6c' }, top: '#c2ac3a', slv: 'short', bot: '#2e3a52',
+      shoe: '#2a2428', deco: 'logo', trim: '#d8c04a', mouth: 'wide' },
+    vecina: { H: 25, skin: '#c49270', hair: { s: 'largo', c: '#5a3a2a' }, top: '#6a8a9a', slv: 'long', bot: '#5a4a5a', shoe: '#2a2428', mouth: 'smile' }
+  };
+  function speaking(id) { try { var s = dlgOn() && ACH.dialogo.state && ACH.dialogo.state(); return !!(s && s.quien === id); } catch (e) { return false; } }
+  function npcAnim(G, id) {
+    var p = G.player, gb = GB(), o = gb[id], d = dist(p.x, p.y, o.x, o.y);
+    if (speaking(id)) return 'talk';
+    if (St.sing && d < 90) return 'cheer';
+    if (id === 'charo') return !St.charo.done && d < 140 ? 'wave' : 'cook';
+    if (id === 'eusebio') return 'work';
+    if (id === 'fosforito') return St.fos.done ? 'dance' : 'cheer';
+    if (id === 'vecina') return !St.vecina.done && St.vecina.called ? 'wave' : 'idle';
+    return 'idle';
+  }
+  function npcTag(G, n) {
+    var gb = GB(), p = G.player, ent = gb[n.id], near = dist(p.x, p.y, n.x, n.y) < 70;
+    return { key: 'gb:' + n.id, ent: ent, look: LOOK3[n.id], anim: npcAnim(G, n.id), yaw: near ? undefined : Math.PI / 2 };
+  }
+  function perroTag(G, P) {
+    var mode = P.state === 'sigue' && P.barkCD > 2.1 ? 'bark' : '';
+    return { kind: 'perro', key: 'gb:perro', ent: P, anim: mode, look: { L: 12, H: 9, body: '#a08a6a', ear: '#7a6a52', belly: '#c8b490', nose: '#2a2228' } };
+  }
   function drawables(G) {
     if (!St || !GB()) return null;
     var gb = GB(), out = [], t = St.t, A = ACH.sprites && ACH.sprites.gb;
     npcList().forEach(function (n) {
-      out.push({ y: n.y, x: n.x, draw: function (g, cx, cy) {
+      out.push({ y: n.y, x: n.x, m3d: npcTag(G, n), draw: function (g, cx, cy) {
         var f = n.id === 'fosforito' && !St.fos.done ? Math.floor(t * 4) : Math.floor(t * 1.6 + n.x);
         blit(g, spr(n.id, f), n.x - cx, n.y - cy, n.id === 'eusebio');
       } });
     });
     var P = St.perro;
-    out.push({ y: P.y, x: P.x, draw: function (g, cx, cy) { blit(g, spr(P.state === 'herido' ? 'perro' : 'perroSano', Math.floor(t * (P.state === 'sigue' ? 6 : 1.2))), P.x - cx, P.y - cy, P.state === 'sigue' && G.player.x < P.x); } });
+    out.push({ y: P.y, x: P.x, m3d: perroTag(G, P), draw: function (g, cx, cy) { blit(g, spr(P.state === 'herido' ? 'perro' : 'perroSano', Math.floor(t * (P.state === 'sigue' ? 6 : 1.2))), P.x - cx, P.y - cy, P.state === 'sigue' && G.player.x < P.x); } });
     if (A) {
       var E = gb.escalera;
       if (St.cal !== 'abierta') out.push({ y: E.y - 1, draw: function (g, cx, cy) {

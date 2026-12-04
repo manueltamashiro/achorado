@@ -797,6 +797,7 @@
     // cadáveres (el cuadro «dead» es de arriba: va pegado al piso)
     for (i = 0; i < G.zombies.length; i++) {
       z = G.zombies[i]; if (z.state !== 'muerto' || z.deadT < 0.12) continue;
+      if (c3On() && ACH.cuerpos3d.P.corpses && z.deadT < 9.7 && Math.abs(z.x - p.x) + Math.abs(z.y - p.y) < ACH.cuerpos3d.P.far * 0.7) continue;   // el cuerpo 3D tendido
       var ds = null; try { ds = RF.deadSprite(z); } catch (e) { ds = null; }
       if (!ds) continue;
       g.globalAlpha = z.deadT > 9 ? Math.max(0, 10 - z.deadT) : 1;
@@ -1211,7 +1212,12 @@
     }
 
     // ---- sprites (de cara a la cámara), con profundidad por píxel ----
-    var bills = collectBillboards(G, px, py, cosY, sinY, maxD);
+    // cuerpos 3D (cuerpos3d.js): la misma cámara, el mismo búfer y la misma profundidad
+    var C3 = c3On() ? ACH.cuerpos3d : null;
+    if (C3) C3.begin(F.c3c = { RW: RW, RH: RH, focal: focal, hy: hy, eye: eye, px: px, py: py, cosY: cosY, sinY: sinY, buf: buf, zb: zb, q: q, dt: dt,
+      fogR: fogR, fogG: fogG, fogB: fogB, fogN: fogN, fogSpan: fogSpan, fogMax: fogMax, ppx: p.x, ppy: p.y, t: G.clock || 0 });
+    F.c3cam = C3 ? true : false; F.c3n = 0;
+    var bills = collectBillboards(G, px, py, cosY, sinY, maxD, C3);
     STAT.bills = bills.length;
     tm = mark('collect', tm);
     var scr = 0;
@@ -1219,6 +1225,12 @@
       var bl = bills[i];
       var dxs = bl.x - px, dys = bl.y - py;
       var depth = dxs * cosY + dys * sinY;
+      if (bl.m3d) {   // modelo 3D: se dibuja con su esqueleto (cuerpos3d.js)
+        if (depth < -30 || depth > maxD) continue;
+        lightAt(bl.x, bl.y, LT);
+        try { C3.draw(bl.m3d, LT); } catch (e) { warnOnce('cuerpos3d', e); }
+        bl.sd = depth; continue;
+      }
       if (depth < (bl.zom ? 5 : 8) || depth > maxD) continue;   // lo que está dentro de la cámara no se dibuja (se vería como bloques gigantes)
       var lat = -dxs * sinY + dys * cosY, s = focal / depth;
       var sxc = RW / 2 + lat * s;
@@ -1293,6 +1305,8 @@
 
     // ---- a la pantalla ----
     tm = mark('glow', tm);
+    F.vm3 = false;
+    if (C3 && P.viewmodel && p.hp > 0 && G.state !== 'dead') { try { F.vm3 = vm3d(G, C3, lightAt, LT); } catch (e) { F.vm3 = false; warnOnce('vm3d', e); } }
     ctx.putImageData(F.img, 0, 0);   // 1:1, sin reescalar
     ctx.setTransform(RW / V.w, 0, 0, RH / V.h, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.imageSmoothingEnabled = false;
@@ -1339,7 +1353,11 @@
     if (dep < -pad || dep > maxD) return false;
     return true;
   }
-  function collectBillboards(G, px, py, cosY, sinY, maxD) {
+  function C3cam() { return F.c3c; }
+  function c3On() { var C = ACH.cuerpos3d; return !!(C && C.P && C.P.on); }
+  // ¿va en 3D? cerca y por delante, sin pasar el tope de modelos del cuadro (F.c3n se pone en 0 en cada render)
+  function c3Near(x, y, px, py, cosY, sinY) { var C = ACH.cuerpos3d, dx = x - px, dy = y - py, dep = dx * cosY + dy * sinY; if (!C || dep >= C.P.far || dep <= -40 || F.c3n >= C.P.maxModels) return false; F.c3n++; return true; }
+  function collectBillboards(G, px, py, cosY, sinY, maxD, C3) {
     var out = [], W = ACH.world, RF = ACH.render.fp, i, z, s;
     // props (lo que no es caja)
     for (i = 0; i < W.props.length; i++) {
@@ -1352,10 +1370,16 @@
     // zombis vivos
     for (i = 0; i < G.zombies.length; i++) {
       z = G.zombies[i];
-      if (z.state === 'muerto' && z.deadT >= 0.12) continue;
-      if (!inFront(z.x, z.y, px, py, cosY, sinY, maxD, 20)) continue;
+      var c3z = C3 && c3Near(z.x, z.y, px, py, cosY, sinY) && !(z.state === 'muerto' && !C3.P.corpses);
+      if (z.state === 'muerto' && (z.deadT >= 0.12 && !c3z || z.deadT >= 9.7)) continue;
+      if (!inFront(z.x, z.y, px, py, cosY, sinY, maxD, c3z ? 40 : 20)) continue;
       var ghost = z.state === 'muerto';
       s = null; try { s = RF.zombieSprite(z, ghost); } catch (e) { s = null; }
+      if (c3z) {
+        var mi = null; try { mi = C3.forZombie(z, s, C3cam()); } catch (e) { mi = null; warnOnce('forZombie', e); }
+        if (mi) { out.push({ x: z.x, y: z.y, m3d: mi, zom: z }); continue; }
+        if (z.state === 'muerto' && z.deadT >= 0.12) continue;
+      }
       if (!s) continue;
       var tz = sprTex(s); if (!tz) continue;
       var hv = 0; try { hv = RF.zVar ? RF.zVar(z) : 0; } catch (e) { hv = 0; }
@@ -1365,16 +1389,20 @@
     if (G.npcs) for (i = 0; i < G.npcs.dogs.length; i++) {
       var dg = G.npcs.dogs[i]; if (!inFront(dg.x, dg.y, px, py, cosY, sinY, maxD, 20)) continue;
       var ds = null; try { ds = RF.dogSprite(dg); } catch (e) { ds = null; }
+      if (C3 && ds && ds.s && c3Near(dg.x, dg.y, px, py, cosY, sinY)) { var di = null; try { di = C3.forDog(dg, ds.s, C3cam()); } catch (e) { warnOnce('forDog', e); } if (di) { out.push({ x: dg.x, y: dg.y, m3d: di }); continue; } }
       if (ds && ds.s) { var tdg = sprTex(ds.s); if (tdg) out.push({ x: dg.x, y: dg.y, tex: tdg, canvas: ds.s, flip: !!ds.flip }); }
     }
     // gatos
     if (G.cats && ACH.inter && ACH.inter.drawCat) for (i = 0; i < G.cats.length; i++) {
       var ct = G.cats[i]; if (!inFront(ct.x, ct.y, px, py, cosY, sinY, Math.min(maxD, 420), 20)) continue;
+      if (C3 && c3Near(ct.x, ct.y, px, py, cosY, sinY)) { var ci = null; try { ci = C3.forCat(ct, C3cam()); } catch (e) { warnOnce('forCat', e); } if (ci) { out.push({ x: ct.x, y: ct.y, m3d: ci }); continue; } }
       (function (ct) { out.push({ x: ct.x, y: ct.y, draw: function (g, cx, cy) { ACH.inter.drawCat(g, ct, cx, cy); } }); })(ct);
     }
     // Titina volando
     if (G.titina && G.titina.state !== 'hombro') {
       var ti = G.titina, tsp = null; try { tsp = RF.titina(Math.floor(ti.anim * 10)); } catch (e) { tsp = null; }
+      var tmi = null; if (C3 && c3Near(ti.x, ti.y, px, py, cosY, sinY)) { try { tmi = C3.forTitina(ti, C3cam()); } catch (e) { warnOnce('forTitina', e); } }
+      if (tmi) { out.push({ x: ti.x, y: ti.y, m3d: tmi }); tsp = null; }
       var ttx = sprTex(tsp);
       if (ttx) out.push({ x: ti.x, y: ti.y, z: (ti.z || 0) + 10, tex: ttx, canvas: tsp, flip: ti.state === 'volando' ? Math.sin(ti.ang) > 0 : false, crop: false });
     }
@@ -1394,6 +1422,7 @@
     if (looseList) for (i = 0; i < looseList.length; i++) {
       var li = looseList[i]; if (!li || typeof li.x !== 'number' || typeof li.draw !== 'function') continue;
       if (!inFront(li.x, li.y, px, py, cosY, sinY, 480, 10)) continue;
+      if (C3 && li.loose && c3Near(li.x, li.y, px, py, cosY, sinY)) { var lm = null; try { lm = C3.forLoose(li.loose, C3cam()); } catch (e) { warnOnce('forLoose', e); } if (lm) { out.push({ x: li.x, y: li.y, m3d: lm }); continue; } }
       out.push({ x: li.x, y: li.y, draw: li.draw, below: 2 });
     }
     // ganchos del orden por y (vendedores, la historia de la Gambetta, fuego, señoras, gallinazos…): los que traen x
@@ -1405,10 +1434,22 @@
         if (o.a && o.a === G.player) continue;   // lo que va pegado a Alexander (mojado, quemándose) no se ve desde sus ojos
         if (o.flat3d) continue;   // un tablero caminable visto desde arriba (el puente de Barranco): parado sería una pared que tapa todo
         if (!inFront(o.x, o.y, px, py, cosY, sinY, 480, 20)) continue;
+        if (o.m3d && C3 && o.m3d.kind === 'ave' && ACH.aves && ACH.aves.list) continue;   // los gallinazos van abajo, con los que vuelan
+        if (o.m3d && C3 && c3Near(o.x, o.y, px, py, cosY, sinY)) { var tm = null; try { tm = C3.forTag(o, C3cam()); } catch (e) { warnOnce('forTag', e); } if (tm) { out.push({ x: o.x, y: o.y, m3d: tm }); continue; } }
         out.push({ x: o.x, y: o.y, draw: o.draw, below: 2 });
       }
     }
-    if (ACH.nivel && ACH.nivel.drawables) { var nv = []; try { ACH.nivel.drawables(G, nv); } catch (e) { nv = []; } nv.forEach(function (o) { if (o && typeof o.x === 'number' && o.draw) out.push({ x: o.x, y: o.y, draw: o.draw }); }); }
+    if (ACH.nivel && ACH.nivel.drawables) { var nv = []; try { ACH.nivel.drawables(G, nv); } catch (e) { nv = []; } nv.forEach(function (o) {
+      if (!o || typeof o.x !== 'number' || !o.draw) return;
+      if (o.m3d && C3 && c3Near(o.x, o.y, px, py, cosY, sinY)) { var tm2 = null; try { tm2 = C3.forTag(o, C3cam()); } catch (e) { warnOnce('forTag', e); } if (tm2) { out.push({ x: o.x, y: o.y, m3d: tm2 }); return; } }
+      out.push({ x: o.x, y: o.y, draw: o.draw }); }); }
+    // aves en 3D: los gallinazos posados en los postes (entities.js) y los del Cerro (aves.js, también los que vuelan alto)
+    if (C3) {
+      var BL = (G.npcs && G.npcs.birds) || [];
+      for (i = 0; i < BL.length; i++) { var bd = BL[i]; if (bd.state === 'gone' || !c3Near(bd.x, bd.y, px, py, cosY, sinY)) continue; var bi = null; try { bi = C3.forBird(bd, C3cam(), 'gallinazo'); } catch (e) { warnOnce('forBird', e); } if (bi) out.push({ x: bd.x, y: bd.y, m3d: bi }); }
+      var AL = ACH.aves && ACH.aves.list ? ACH.aves.list : [];
+      for (i = 0; i < AL.length; i++) { var av = AL[i]; if (av.state === 'gone' || (av.state === 'muerto' && av.deadT > 4) || !c3Near(av.x, av.y, px, py, cosY, sinY)) continue; var ai = null; try { ai = C3.forBird(av, C3cam(), 'gallinazo'); } catch (e) { warnOnce('forBird', e); } if (ai) out.push({ x: av.x, y: av.y, m3d: ai }); }
+    }
     // de cerca a lejos: lo tapado se descarta con la prueba de profundidad antes de leer la textura
     out.sort(function (a, b) { return ((a.x - px) * cosY + (a.y - py) * sinY) - ((b.x - px) * cosY + (b.y - py) * sinY); });
     return out;
@@ -1730,6 +1771,53 @@
     px(4, 18, 4, 8, dk); px(4, 18, 1, 8, out);                                            // ala
     vmCache[key] = art2(c); return vmCache[key];
   }
+  // La mano, la guitarra y Titina en 3D (cuerpos3d.viewmodel), con las mismas claves del barrido que la versión plana.
+  // Pasa los puntos de la vista lógica (480 × 270, mano en 0,74 del ancho) al espacio de cámara a la profundidad D.
+  function vm3d(G, C3, lightAt, LT) {
+    var p = G.player, A = ACH.armas, col = colors() || {}, w = null;
+    try { w = A && A.weapon ? A.weapon(p) : null; } catch (e) { w = null; }
+    var kind = w ? (w.kind || 'guitar') : (p.held ? 'held' : 'none');
+    if (kind !== 'guitar' && kind !== 'punch' && kind !== 'skate' && kind !== 'escoba') return false;   // lo que se empuja o se carga sigue plano
+    var V = ACH.render.VIEW, fl = focalLogical(), cxv = V.w / 2, cyv = V.h / 2;
+    var CF = ACH.ent && ACH.ent.CFG || {}, dur = (p.atkW && p.atkW.dur) || CF.atkDur || 0.27;
+    var k = p.atkT >= 0 ? Math.min(1, p.atkT / dur) : -1;
+    var mv = p.moving ? (p.running ? 1.5 : 1) : 0, clock = G.clock || 0;
+    var bobX = Math.sin(S.bobT) * 3 * mv, bobY = Math.abs(Math.cos(S.bobT)) * 3 * mv, breathe = Math.sin(clock * 1.6) * 1.2;
+    function cam(sx, sy, D) { return [(sx - cxv) / fl * D, D, -(sy - cyv) / fl * D]; }
+    var o = { kind: kind, skin: col.piel || '#a8714c', sA: col.poloA || '#1f2f66', sB: col.poloB || '#e6e6e0', guitar: col.guitarra || '#a86e38', crack: 0, light: null };
+    var hand, rot, D;
+    if (kind !== 'punch') {   // la guitarra, el skate o la escoba: el mismo barrido
+      var gs = 0; try { gs = kind === 'guitar' && A && A.guitarState ? (A.guitarState(p) | 0) : 0; } catch (e) { gs = 0; }
+      if (w && w.dur) dur = w.dur;
+      k = p.atkT >= 0 ? Math.min(1, p.atkT / dur) : -1;
+      o.crack = Math.max(0, Math.min(3, gs));
+      // ang: giro en el plano de la pantalla (+ = la caja a la derecha); pit: la caja se aleja (−) o se acerca (+); yw: barre en profundidad
+      var ang = 0.5, dx = 0, dy = 0, pit = -0.55, yw = -0.15; D = 11;
+      if (k >= 0) {
+        if (k < 0.28) { var a1 = k / 0.28, e1 = a1 * a1; ang = 0.5 + 0.55 * e1; dx = 22 * e1; dy = -14 * e1; pit = -0.55 + 0.75 * e1; yw = -0.15 - 0.35 * e1; }
+        else if (k < 0.62) { var a2 = (k - 0.28) / 0.34, e = a2 * a2 * (3 - 2 * a2); ang = 1.05 - 2.6 * e; dx = 22 - 190 * e; dy = -14 + 18 * Math.sin(e * Math.PI); pit = 0.2 - 1.25 * e; yw = -0.5 + 1.1 * e; D = 11 + 4 * Math.sin(e * Math.PI); }
+        else { var a3 = (k - 0.62) / 0.38, e3 = 1 - (1 - a3) * (1 - a3); ang = -1.55 + 2.05 * e3; dx = -168 + 168 * e3; dy = 4 - 4 * e3; pit = -1.05 + 0.5 * e3; yw = 0.6 - 0.75 * e3; }
+      }
+      if (p.running && k < 0) { ang += 0.12; dy += 6; pit -= 0.15; }
+      dx += S.kick * -4; dy += S.kick * 3;
+      hand = cam(V.w * 0.73 + bobX + dx, V.h - 16 + bobY + breathe + dy, D);
+      rot = [yw, pit, ang];
+    } else {   // el puño: sale hacia el centro y adelante
+      var pk = k >= 0 ? Math.sin(Math.min(1, k * 1.6) * Math.PI) : 0;
+      D = 8 + pk * 6;
+      hand = cam(V.w * 0.68 + bobX - pk * 70, V.h - 36 + bobY + breathe - pk * 40, D);
+      rot = [0.25 + pk * 0.2, 0.35 - pk * 0.3, -0.2];
+    }
+    o.hand = hand; o.rot = rot;
+    o.elbow = [hand[0] + 4.5, hand[1] - 7.5, hand[2] - 5];   // el codo atrás, abajo y a la derecha
+    lightAt(p.x, p.y, LT); o.light = LT;
+    if (p.bird && G.titina && G.titina.state === 'hombro') {
+      var look = Math.floor(clock / 2.3) % 4 === 3 ? 0.9 : Math.sin(clock * 0.7) * 0.25 - 0.25, tb = Math.sin(clock * 2.2) * 1.5 + bobY * 0.6;
+      var tp = cam(40 - bobX * 0.4, V.h + 12 + tb, 24);
+      o.titina = { col: col.titina, t: clock, lat: tp[0], dep: tp[1], h: tp[2], look: look, yaw: -2.0 };
+    }
+    return C3.viewmodel(o);
+  }
   function viewmodel(ctx, G, V, o) {
     var p = G.player, A = ACH.armas, col = colors() || {}, w = null;
     try { w = A && A.weapon ? A.weapon(p) : null; } catch (e) { w = null; }
@@ -1751,6 +1839,7 @@
     if (p.running && k < 0) { ang += 0.12; dy += 6; }
     dx += S.kick * -4; dy += S.kick * 3;
     var hx = V.w * 0.74 + bobX + dx, hy = V.h + 4 + bobY + breathe + dy;   // la mano (pivote)
+    if (F.vm3) kind = 'vm3';   // ya va en 3D (vm3d), con Titina
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     if (kind === 'guitar') {
@@ -1775,14 +1864,14 @@
       var pk = k >= 0 ? Math.sin(Math.min(1, k * 1.6) * Math.PI) : 0;
       ctx.translate(V.w * 0.66 + bobX - pk * 60, V.h + 6 + bobY - pk * 30); ctx.rotate(-0.25 - pk * 0.3); ctx.scale(SC * 1.2, SC * 1.2);
       drawArt(ctx, handArt(skin, sA, sB), -17, -20);
-    } else if (p.held) {   // lo que va en la mano (skate, escoba, tele…): su sprite grande, con la mano debajo
+    } else if (p.held && kind !== 'vm3') {   // lo que va en la mano (skate, escoba, tele…): su sprite grande, con la mano debajo
       var hs = heldSprite(p.held.id);
       if (hs) { ctx.save(); ctx.translate(hx, hy - 10); ctx.rotate((ang - 0.62) * 0.6 + 0.2); var sc = Math.min(3, 90 / Math.max(hs.width, hs.height)); ctx.scale(sc, sc); ctx.drawImage(hs, -hs.width / 2, -hs.height); ctx.restore(); }
       ctx.save(); ctx.translate(hx, hy); ctx.scale(SC, SC); drawArt(ctx, handArt(skin, sA, sB), -17, -14); ctx.restore();
     }
     ctx.restore();
     // Titina en el hombro izquierdo (se asoma; de vez en cuando voltea la cabeza)
-    if (p.bird && G.titina && G.titina.state === 'hombro') {
+    if (p.bird && G.titina && G.titina.state === 'hombro' && kind !== 'vm3') {
       var ti = titinaArt(col.titina), tb = Math.sin((G.clock || 0) * 2.2) * 1.5 + bobY * 0.6, look = Math.floor((G.clock || 0) / 2.3) % 4 === 3;
       ctx.save(); ctx.imageSmoothingEnabled = false;
       ctx.translate(26 - bobX * 0.4, V.h - 22 + tb); ctx.scale(look ? -2 : 2, 2); drawArt(ctx, ti, -12, -13);

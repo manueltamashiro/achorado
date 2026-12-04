@@ -223,6 +223,90 @@
     vendPH[vi] = c; return c;
   }
 
+  /* ---------------- Cuerpos 3D (vista en primera persona, js/engine/cuerpos3d.js) ----------------
+     Don Tito y Don Pepe (colores de arte-personajes.js, VARS): gorra, polo con bolsillo canguro, bigote canoso. Con la mano izquierda sostienen
+     el palo de los inflables, que es un modelo aparte (kind 'modelo') al lado de esa mano: globos que se mecen en la punta, un martillo inflable
+     colgando que se balancea, otro inclinado más abajo y la espada de globo atada al palo. Saludan con la derecha de vez en cuando y, con
+     Alexander al lado, le hablan. */
+  var VEND3 = {
+    tito: { shirt: ['#7a3a10', '#b85a1c', '#e8742a', '#ffa05a'], cap: ['#14284e', '#244a92', '#3a72c4', '#68a4ec'], pants: ['#3a2a1c', '#5a4430', '#7a6048', '#9a8068'],
+      bal: ['#d4382e', '#f2c81c', '#3a72c4', '#52b048', '#e8388a'], hammer: ['#d4382e', '#f2c81c'], sword: ['#e8e4d4', '#3a72c4'] },
+    pepe: { shirt: ['#1c4a1c', '#2f7a2c', '#52b048', '#94e07c'], cap: ['#5e1410', '#9a2420', '#d4382e', '#f26a58'], pants: ['#0c101e', '#1a2036', '#2c385a', '#485a84'],
+      bal: ['#f2c81c', '#e8388a', '#52b048', '#d4382e', '#38c8e8'], hammer: ['#3a72c4', '#f2c81c'], sword: ['#e8e4d4', '#d4382e'] }
+  };
+  var HAND3 = [-6.3, 6.2];   // la mano izquierda (x a la derecha del vendedor, y adelante), donde va el palo
+  function vendLook3(id) {
+    var V = VEND3[id] || VEND3.tito;
+    return { H: 27, tw: 8.5, belly: true, seed: id === 'pepe' ? 61 : 47, skin: ['#5c3a36', '#80523a', '#a8714c', '#c48f63'], eyes: 'human', mouth: 'smile', mustache: true,
+      hair: { s: 'corto', c: ['#26262a', '#3e3e44', '#6a6a70', '#9a9aa0'] }, hat: { k: 'gorra', c: V.cap }, top: V.shirt, slv: 'short', deco: 'polo', trim: V.shirt,
+      bot: V.pants, shoe: ['#2a1810', '#3a2418', '#5a3a26', '#6a4a34'] };
+  }
+  function vendPose3(p, HB, t) {   // la izquierda agarra el palo (el antebrazo adelante, la mano a la altura de la cintura)
+    var C3 = ACH.cuerpos3d; if (!C3) return;
+    C3.setP(p, HB.uaL, 0, 0.15, 0.2); C3.setP(p, HB.faL, 0, 1.2, 0);
+  }
+  function vendYaw3(v, G) {   // mira a Alexander si está cerca; si no, a la calle (al sur, como su sprite)
+    var p = G && G.player; if (p && dist(p.x, p.y, v.x, v.y) < 90) return Math.atan2(p.y - v.y, p.x - v.x);
+    return Math.PI / 2;
+  }
+  function vendM3d(v, G) {
+    var talk = near.v === v || shop.open && shop.v === v, wave = Math.floor(v.t / 2.5) % 3 === 0;
+    return { key: 'mira.vend.' + v.id, ent: v, look: function () { return vendLook3(v.id); }, yaw: vendYaw3(v, G), anim: talk ? 'talk' : wave ? 'wave' : 'idle', pose: vendPose3 };
+  }
+  // el palo de los inflables: origen en el piso bajo la mano; x a la derecha del vendedor, y adelante
+  function buildPalo3(id) {
+    return function (C3) {
+      var V = VEND3[id] || VEND3.tito, M = new C3.Model(), R4 = C3.R4, ramp = function (c) { return C3.rampOf(c); }, hline = C3.hline, vline = C3.vline;
+      var WOOD = R4(['#4a2e18', '#6b4223', '#a06a36', '#c99458']), CORD = R4(['#6a6658', '#8a8676', '#b8b4a2', '#d8d4c2']);
+      var base = M.bone(-1, 0, 0, 0), palo = M.bone(base, 0, 0, 0);
+      M.d = { H: 44 }; M.L = { seed: 5 }; M.kind = 'inflables';
+      M.cbox(palo, -0.6, -0.6, 0, 1.2, 1.2, 40, WOOD, 11, 0.12, null, 'palo');
+      // globos en la punta, cada uno en su hueso con su pita
+      var spots = [[-3.2, 0.6, 37], [1.8, -1.2, 38.5], [4.2, 1.4, 36.5], [-1, 2.2, 42], [2.6, 0.2, 43]];
+      M.globos = spots.map(function (s, i) {
+        var b = M.bone(palo, 0, 0, 33.5), dx = s[0], dy = s[1], dz = s[2] - 33.5, r = ramp(V.bal[i % V.bal.length]);
+        var n = Math.max(1, Math.round(dz - 1.6));
+        M.cbox(b, dx * 0.5 - 0.15, dy * 0.5 - 0.15, 0, 0.3, 0.3, n, CORD, 20 + i, 0, null, 'globo');
+        M.cbox(b, dx - 1.7, dy - 1.7, dz - 1.6, 3.4, 3.4, 3.8, r, 30 + i, 0.04, function (t, f) { if (f < 4) { C3.px(t, 1, 1, C3.sh(r[2], 1.5)); C3.px(t, 2, 1, C3.sh(r[2], 1.5)); hline(t, t.h - 1, r[0]); } }, 'globo');
+        M.cbox(b, dx - 0.4, dy - 0.4, dz - 2.1, 0.8, 0.8, 0.6, r, 40 + i, 0, null, 'globo');   // el nudito
+        return b;
+      });
+      // martillo inflable colgando hacia afuera (a la izquierda del vendedor) de una ramita del palo: cabeza con dos aros y mango
+      M.cbox(palo, -6.2, -0.4, 30.6, 6, 0.8, 0.8, WOOD, 49, 0.1, null, 'palo');
+      var mart = M.bone(palo, -5.6, -0.6, 31), H0 = ramp(V.hammer[0]), H1 = ramp(V.hammer[1]);
+      M.cbox(mart, -0.2, -0.2, -2.5, 0.4, 0.4, 2.5, CORD, 50, 0, null, 'martillo');
+      M.cbox(mart, -0.9, -0.9, -10, 1.8, 1.8, 7.5, H1, 51, 0.04, null, 'martillo');
+      M.cbox(mart, -4.5, -2.1, -14.2, 9, 4.2, 4.2, H0, 52, 0.04, function (t, f) { if (f === 2 || f === 3 || f === 4 || f === 5) { vline(t, Math.round(t.w * 0.25), H1[2]); vline(t, Math.round(t.w * 0.25) + 1, H1[2]); vline(t, Math.round(t.w * 0.75), H1[2]); vline(t, Math.round(t.w * 0.75) - 1, H1[2]); } }, 'martillo');
+      // el otro martillo, inclinado hacia afuera, atado más abajo
+      var mart2 = M.bone(palo, -0.6, -0.8, 17);
+      M.cbox(mart2, -7, -0.7, -0.7, 7, 1.4, 1.4, H0, 53, 0.04, null, 'martillo');
+      M.cbox(mart2, -10.5, -2, -2.4, 4, 4, 4.8, H1, 54, 0.04, function (t, f) { if (f < 4) hline(t, Math.round(t.h / 2), H0[2]); }, 'martillo');
+      // espada de globo: hoja blanca larga hacia arriba y afuera, guarda y empuñadura de color
+      var esp = M.bone(palo, -0.6, -0.8, 22), SW = ramp(V.sword[0]), SG = ramp(V.sword[1]);
+      M.cbox(esp, -0.8, -0.5, 0, 1.6, 1, 3, SG, 55, 0.04, null, 'espada');
+      M.cbox(esp, -2.4, -0.7, 3, 4.8, 1.4, 1, SG, 56, 0.04, null, 'espada');
+      M.cbox(esp, -0.9, -0.5, 4, 1.8, 1, 13, SW, 57, 0.04, function (t, f) { if (f === 2 || f === 3) vline(t, Math.round(t.w / 2), SW[1]); }, 'espada');
+      M.nMart = mart; M.nMart2 = mart2; M.nEsp = esp; M.nPalo = palo;
+      return M;
+    };
+  }
+  function paloAnimate3(inst, p, t) {   // todo se mece con la brisa: los globos cada uno a su ritmo, el martillo que cuelga como péndulo
+    var M = inst.model, C3 = ACH.cuerpos3d, S3 = C3.setP;
+    S3(p, M.nPalo, 0, Math.sin(t * 0.9) * 0.025, Math.sin(t * 0.7 + 1) * 0.03);
+    M.globos.forEach(function (b, i) { S3(p, b, Math.sin(t * 1.3 + i * 1.7) * 0.25, Math.sin(t * 2.1 + i * 2.3) * 0.12, Math.sin(t * 1.7 + i) * 0.12); });
+    S3(p, M.nMart, Math.sin(t * 0.8) * 0.4, Math.sin(t * 1.6) * 0.18, Math.sin(t * 1.1 + 0.5) * 0.15);
+    S3(p, M.nMart2, Math.sin(t * 1.2) * 0.12, 0, 0.5 + Math.sin(t * 1.9) * 0.08);
+    S3(p, M.nEsp, Math.sin(t * 1.4) * 0.1, Math.sin(t * 1.1) * 0.06, -0.45 + Math.sin(t * 1.5) * 0.06);
+  }
+  function paloDrawable3(v, G) {   // al lado de la mano izquierda del vendedor, girando con él (su rumbo en cuerpos3d); solo en primera persona y de cerca
+    var C3 = ACH.cuerpos3d, PR = ACH.primera, pl = G && G.player;
+    if (!C3 || !C3.P || !C3.P.on || !PR || !PR.active || !PR.active() || !pl || dist(pl.x, pl.y, v.x, v.y) > Math.min(400, C3.P.far - 20)) return null;
+    var st = C3.stOf(v), yaw = st && st.n > 0 ? st.yaw : Math.PI / 2, ca = Math.cos(yaw), sa = Math.sin(yaw);
+    var x = v.x - sa * HAND3[0] + ca * HAND3[1], y = v.y + ca * HAND3[0] + sa * HAND3[1];
+    if (!v.palo3) v.palo3 = {};
+    return { y: y, x: x, m3d: { kind: 'modelo', key: 'mira.palo.' + v.id, ent: v.palo3, yaw: yaw, build: buildPalo3(v.id), animate: paloAnimate3 }, draw: function () { /* de lejos y desde arriba ya está en el sprite del vendedor */ } };
+  }
+
   /* ---------------- Tienda: v0.11 (B) la atiende la tienda genérica ACH.tienda (js/engine/tienda.js) con ACH.VENDEDORES_DATA.pepe/tito.
      Lo de abajo (panel propio de v0.10) queda solo de respaldo si tienda.js no está cargado. */
   function tiendaOpen() { var Ti = ACH.tienda; return !!(Ti && typeof Ti.isOpen === 'function' && Ti.isOpen()); }
@@ -521,7 +605,8 @@
       var cam = G.cam, V = (ACH.render && ACH.render.VIEW) || { w: 480, h: 270 };
       vendors.forEach(function (v, vi) {
         if (v.x < cam.x - 40 || v.x > cam.x + V.w + 40 || v.y < cam.y - 20 || v.y > cam.y + V.h + 60) return;
-        out.push({ y: v.y, x: v.x, draw: function (g, cx, cy) {
+        var pd = paloDrawable3(v, G); if (pd) out.push(pd);
+        out.push({ y: v.y, x: v.x, m3d: vendM3d(v, G), draw: function (g, cx, cy) {
           var fr = vendorFrames(v.v, v.id), s = fr ? fr[Math.floor(v.t * 4) % fr.length] : vendorPH(v.v);
           var ax = s.ax !== undefined ? s.ax : s.width >> 1, ay = s.ay !== undefined ? s.ay : s.height - 1, bob = fr ? 0 : (Math.floor(v.t * 2) % 2);
           g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(Math.round(v.x) - cx - 6, Math.round(v.y) - cy - 1, 12, 3);

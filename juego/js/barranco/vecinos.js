@@ -528,17 +528,71 @@
     g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(-1, 1); g.drawImage(s, -ax, -ay); g.restore();
   }
   function inView(G, x, y, pad) { var Vw = (ACH.render && ACH.render.VIEW) || { w: 480, h: 270 }, c = G.cam || { x: 0, y: 0 }; return x > c.x - pad && x < c.x + Vw.w + pad && y > c.y - pad && y < c.y + Vw.h + pad; }
+  /* ---- cuerpos 3D (vista en primera persona, js/engine/cuerpos3d.js): el look de cada vecino, a mano, con los colores de SURV
+     (arte-personajes.js). Solo dibujo: el dibujable sigue trayendo draw para la vista de arriba y lo lejano. ---- */
+  var LOOK3 = {
+    tomas: { H: 27, skin: '#9a6a48', hair: { s: 'cana', c: ['#b8b8b0', '#f0f0ea', '#f6f6f0', '#ffffff'] }, mouth: 'beard', mustache: true,
+      top: '#2a4a6a', deco: 'stripes', trim: '#5a7a9a', slv: 'long', bot: '#6a6034', shoe: '#1a1a1e',
+      hat: { k: 'paja', c: '#d8c88a', band: '#4a3a20' }, acc: [{ k: 'palo', c: '#a06a36' }, { k: 'balde', c: '#2a62d0', hand: 'L' }] },
+    rosa: { H: 26, skin: '#b07852', hair: { s: 'trenzas', c: '#1c1414' }, top: '#f0ece0', slv: 'short', deco: 'apron', apron: '#b8282c', bot: '#3a3a4a', shoe: '#2a2024',
+      hat: { k: 'gorro', c: '#c42a30' }, mouth: 'smile', acc: [{ k: 'libro', c: '#c8a062' }, { k: 'pincel', c: '#8a4a24', hand: 'L' }] },
+    lucia: { H: 26, thin: 1, tw: 7, skin: '#c48f63', hair: { s: 'largo', c: '#14100e' }, eyes: 'glasses', top: '#8a6aa8', slv: 'long', deco: 'jacket', shirt: '#f0ece0',
+      trim: '#c8942a', bot: '#2c2c3a', shoe: '#3a2a2a', hat: { k: 'boina', c: '#2a6a50' }, mouth: 'smile', acc: [{ k: 'pincel', c: '#f2c81c', hand: 'L' }] },
+    lucho: { H: 28, skin: '#d6a67a', hair: { s: 'corto', c: '#14100e' }, mustache: true, top: '#1c1c22', slvR: '#f0ede4', slv: 'long', deco: 'tie', shirt: '#f0ede4',
+      trim: '#d8142a', bot: '#1c1c22', shoe: '#141418', skirt: { c: '#2a2830', len: 1.5, hem: '#4a4852' },
+      acc: [{ k: 'botella', c: '#b8c4d0' }, { k: 'botella', c: '#1c6a34', hand: 'L' }] },
+    celedonio: { H: 26, skin: '#a8704c', hair: { s: 'cana', c: ['#8a8a84', '#c8c8c0', '#e8e8e2', '#f6f6f0'] }, mustache: true, top: '#e8dcb8', slv: 'short',
+      deco: 'vstripe', trim: '#c8bc98', bot: '#3a2e24', shoe: '#2a1c14', hat: { k: 'paja', c: '#d8c48f', band: '#a02a1c' }, acc: [{ k: 'guitarra' }] }
+  };
+  LOOK3.celedonioG = (function () { var o = {}, k; for (k in LOOK3.celedonio) o[k] = LOOK3.celedonio[k]; o.acc = null; return o; })();   // sin la guitarra de mano: va la cruzada
+  // qué hace cada uno cuando no habla: Rosa abanica el carbón, Lucho bate la coctelera, Celedonio toca, Lucía escribe
+  var ANIM3 = { tomas: 'idle', rosa: 'cook', lucia: 'idle', lucho: 'work', celedonio: 'play' };
+  function m3dOf(v, G) {
+    var talking = (busy && near === v) || (menu && menu.v === v), t = (G && G.clock) || 0;
+    var an = talking ? (v.id === 'celedonio' ? 'play' : 'talk') : ANIM3[v.id] || 'idle';
+    if (!talking && v.id === 'tomas' && Math.floor(t / 4) % 3 === 2) an = 'wave';   // de vez en cuando saluda, como en su sprite
+    var m = { key: 'br_' + v.id, ent: v, look: LOOK3[v.id], anim: an };
+    // Don Celedonio: la guitarra criolla cruzada al pecho (modelo a medida de BR.c3, zombis.js); mira a Alexander si está cerca
+    if (v.id === 'celedonio' && BR.c3) {
+      var p = G && G.player, dx = p ? p.x - v.x : 0, dy = p ? p.y - v.y : 0;
+      return BR.c3.tag({ key: 'br_celedonio3', ent: v, look: LOOK3.celedonioG, add: function (M, C3, d) { BR.c3.guitarra(M, C3, d); },
+        anim: 'idle', yaw: dx * dx + dy * dy < 90 * 90 ? Math.atan2(dy, dx) : Math.PI / 2,
+        pose: function (pp, HB, tt, st, inst) { BR.c3.tocar(pp, HB, tt, inst.model, talking ? 5 : 9); if (talking) ACH.cuerpos3d.addP(pp, HB.head, 1, 0.1); } });
+    }
+    if (v.id === 'lucia' && an === 'idle') m.pose = function (p, HB, tt) { var C3 = ACH.cuerpos3d; C3.setP(p, HB.uaL, 0, 1.0, 0.25); C3.setP(p, HB.faL, 0, 1.2 + Math.sin(tt * 5) * 0.12, 0); C3.addP(p, HB.head, 1, -0.25); };
+    return m;
+  }
+  // el muñeco de práctica: poste, travesaño y cabeza de costal (modelo a medida); se sacude con cada golpe
+  var DUMMY3 = {
+    key: 'br_munecoPractica', kind: 'modelo', ent: dummy, yaw: Math.PI / 2,
+    build: function (C3) {
+      var M = new C3.Model(), wood = C3.K.wood, straw = C3.rampOf('#d8c48f'), red = C3.rampOf('#c4202c');
+      var b = M.bone(-1, 0, 0, 0), body = M.bone(b, 0, 0, 0);
+      M.cbox(body, -0.9, -0.9, 0, 1.8, 1.8, 24, wood, 3, 0.12, null, 'body');                                   // el poste
+      M.cbox(body, -7.5, -0.8, 17, 15, 1.6, 1.8, wood, 4, 0.12, null, 'body');                                  // el travesaño (brazos)
+      M.cbox(body, -3.6, -2.4, 9, 7.2, 4.8, 9, straw, 5, 0.3, function (t, f) { if (f < 4) { C3.hline(t, 2, straw[1]); C3.hline(t, t.h - 3, straw[1]); } }, 'body');   // el costal relleno
+      M.cbox(body, -3.2, -3.2, 20, 6.4, 6.4, 6.6, straw, 6, 0.3, function (t, f) { if (f < 4) C3.rect(t, 0, Math.round(t.h * 0.5), t.w, 3, red[2]); if (f === 2) { C3.rect(t, 3, 3, 3, 3, red[0]); C3.rect(t, t.w - 6, 3, 3, 3, red[0]); } }, 'body');   // cabeza con la cinta roja
+      M.cbox(b, -4, -4, 0, 8, 8, 1.2, wood, 7, 0.1, null, 'body');                                              // la base
+      M.d = { H: 27 };
+      return M;
+    },
+    animate: function (inst, p, t) {
+      var k = dummy.flashT > 0 ? dummy.flashT / 0.25 : 0;
+      ACH.cuerpos3d.setP(p, 1, Math.sin(t * 40) * 0.08 * k, -0.18 * k, Math.sin(t * 55) * 0.12 * k);
+      inst.flash = k > 0.5 ? 0.5 : 0;
+    }
+  };
   function drawables(G, out) {
     if (!placed) return;
     var p = G.player;
     V.forEach(function (v) {
       if (!inView(G, v.x, v.y, 50)) return;
-      out.push({ y: v.y, x: v.x, draw: function (g, cx, cy) {
+      out.push({ y: v.y, x: v.x, m3d: m3dOf(v, G), draw: function (g, cx, cy) {
         g.fillStyle = 'rgba(28,26,34,.35)'; g.fillRect(Math.round(v.x - cx - 8), Math.round(v.y - cy - 1), 16, 3);
         blit(g, npcSpr(v, G), v.x - cx, v.y - cy, !!(p && p.x < v.x - 2));
       } });
     });
-    if (dummy.on && inView(G, dummy.x, dummy.y, 40)) out.push({ y: dummy.y, x: dummy.x, draw: function (g, cx, cy) {
+    if (dummy.on && inView(G, dummy.x, dummy.y, 40)) out.push({ y: dummy.y, x: dummy.x, m3d: DUMMY3, draw: function (g, cx, cy) {
       var sh = dummy.flashT > 0 ? Math.round(Math.sin(dummy.flashT * 60) * 1.5) : 0;
       g.fillStyle = 'rgba(28,26,34,.35)'; g.fillRect(Math.round(dummy.x - cx - 7), Math.round(dummy.y - cy - 1), 14, 3);
       blit(g, dummySpr(), dummy.x - cx + sh, dummy.y - cy);

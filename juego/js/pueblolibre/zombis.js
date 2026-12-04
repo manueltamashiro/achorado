@@ -88,6 +88,81 @@
     });
   }
 
+  /* ---------------- Primera persona: el look 3D de cada tipo (cuerpos3d.js, PRIMERA-PERSONA.md «Cuerpos 3D») ----------------
+     El sprite recoloreado se mide mal (el gorro sale piel, el mandil sale camisa): aquí va el look a mano, con las medidas del cuerpo
+     del caminante base (zlook.bodyOf), la piel de zombie de su tabla y los colores de la ropa de su sprite. Solo se lee: no cambia nada. */
+  var C3SK = {
+    verde: ['#3f4a44', '#5f6b55', '#7f8c71', '#a3ad8a'], gris: ['#3a3f46', '#575d66', '#7a8189', '#a2a8aa'],
+    amarillo: ['#47432f', '#6b663c', '#948a52', '#bab172'], morado: ['#38343f', '#524c5e', '#736d7c', '#989299'], marron: ['#38292a', '#573f35', '#7a5a45', '#9f7d62']
+  };
+  var C3HAIR = { negro: ['#0e0c0e', '#241e1f', '#3e3434', '#5a4c46'], casta: ['#1c120f', '#3a2519', '#5e402b', '#85603f'], gris: ['#3a3a3a', '#6a6964', '#9a988e', '#c4c1b3'] };
+  var C3CASCO = ['#8a6a0c', '#d29a10', '#f6c820', '#ffec7a'];
+  function c3look(body, o) {
+    var ZL = ACH.sprites && ACH.sprites.zlook, bd = null;
+    try { bd = ZL && ZL.bodyOf ? ZL.bodyOf(body) : null; } catch (e) { bd = null; }
+    var L = { eyes: 'zombie', rot: 1, zombieArms: true, slvR: null, hat: null, legs: 'long', skirt: null, acc: null, deco: '', apron: null, legPat: null, sandal: false, bag: null, backpack: null };
+    if (bd) { L.H = bd.hpx; L.head = bd.head - 0.5; L.hip = (bd.legD || 8) + 1.5; L.torso = bd.torso + 1; L.tw = (bd.tw || 9) - 1; L.fat = bd.fat; L.thin = bd.thin; L.hunch = bd.hunch; L.belly = bd.belly; }
+    for (var k in o) L[k] = o[k];
+    return L;
+  }
+  var C3T = {
+    // la beata: mantilla negra sobre la cabeza, blusa floreada, falda larga y su misal
+    pl_beata: function () { return c3look('normalJoroba', { skin: C3SK.gris, hair: { s: 'largo', c: C3HAIR.negro }, hat: { k: 'velo', c: ['#1a1820', '#2a2632', '#3f3948', '#5a5468'] }, top: ['#1a5a60', '#2a8890', '#48b8b4', '#7ad8d0'], deco: 'floreada', bot: ['#2a2432', '#3f3948', '#4a4455', '#5a5468'], skirt: { c: ['#2a2432', '#3f3948', '#4a4455', '#5a5468'], len: 1.7 }, shoe: '#141216', mouth: 'wide', acc: [{ k: 'libro', c: '#1c1a22', hand: 'L' }] }); },
+    // el mozo: chaqueta caqui, camisa blanca, corbata michi y su botella de vino
+    pl_mozo: function () { return c3look('altoFlaco', { skin: C3SK.morado, hair: { s: 'cana', c: C3HAIR.gris }, top: ['#54443a', '#76604a', '#9a7f5c', '#c8aa7c'], bot: ['#16141a', '#2c2832', '#4a4452', '#6c6678'], shoe: '#141216', deco: 'terno', shirt: '#d3d0c5', trim: '#1c1a22', mouth: 'slack', acc: [{ k: 'botella', c: '#5a1a2a', hand: 'L' }] }); },
+    // el cocinero: chaqueta y gorro blancos, pantalón a cuadros, cucharón
+    pl_cocinero: function () { return c3look('normalAncho', { skin: C3SK.amarillo, hair: { s: 'calvo' }, top: ['#5c5f6e', '#8f93a2', '#cdcfd2', '#f4f3ec'], bot: ['#16161c', '#34343c', '#7e7e86', '#c4c4c6'], legPat: 'check', shoe: '#1e1c1c', deco: 'cocinero', trim: '#4a4a52', hat: { k: 'toque', c: ['#6a6c78', '#a4a6b0', '#dcdcda', '#fbfaf2'] }, blood: 1, mouth: 'wide', acc: [{ k: 'cucharon' }] }); },
+    // el bodeguero: mandil de cuero sobre camisa óxido, casco amarillo
+    pl_bodeguero: function () { return c3look('bajoAncho', { skin: C3SK.verde, hair: { s: 'corto', c: C3HAIR.casta }, top: ['#5a2a18', '#7a3820', '#984628', '#b8603a'], slv: 'short', bot: ['#2a180c', '#3e2415', '#633a21', '#7e4c2c'], deco: 'overol', trim: '#d2d8d4', shoe: '#3a2418', hat: { k: 'casco', c: C3CASCO } }); },
+    // el recluta: buzo verde olivo con franjas blancas, botas
+    pl_recluta: function () { return c3look('normal', { skin: C3SK.verde, hair: { s: 'corto', c: C3HAIR.casta }, top: ['#2b3520', '#3a482b', '#495a36', '#6a7c50'], deco: 'buzo', trim: '#f2f2ea', bot: ['#16190f', '#222b19', '#3a482b', '#4b5d37'], shoe: '#141216' }); },
+    // el cachinero: chullo y chompa marrones viejos sobre la blusa floreada, con su caja de cachivaches
+    pl_cachinero: function () { return c3look('normalJoroba', { skin: C3SK.marron, hair: { s: 'grena', c: C3HAIR.negro }, hat: { k: 'chullo', c: ['#4a3a2a', '#6d5741', '#866b51', '#9f7f60'] }, top: ['#1a5a60', '#2a8890', '#48b8b4', '#7ad8d0'], deco: 'floreada', slvR: ['#4a3a2a', '#6d5741', '#866b51', '#9f7f60'], bot: ['#5a4a2e', '#826f46', '#ab9664', '#c8b488'], shoe: '#5a3a20', mouth: 'wide', acc: [{ k: 'caja', c: '#8a6a4a', hand: 'L' }] }); },
+    // el juguero: chaqueta y gorro naranjas, pantalón a cuadros, su vaso de jugo
+    pl_juguero: function () { return c3look('normalAncho', { skin: C3SK.amarillo, hair: { s: 'calvo' }, top: ['#8a4a12', '#c07020', '#f58f29', '#ffa52f'], bot: ['#16161c', '#34343c', '#ad651d', '#d77d24'], legPat: 'check', shoe: '#1e1c1c', deco: 'cocinero', trim: '#8a4a12', hat: { k: 'toque', c: ['#8a4a12', '#d17a23', '#ff962b', '#ffc070'] }, mouth: 'slack', acc: [{ k: 'vaso', hand: 'L' }] }); }
+  };
+  (function () { var CT = ACH.c3tipos = ACH.c3tipos || {}; for (var k in C3T) CT[k] = (function (f) { return function () { return f(); }; })(C3T[k]); })();
+  // poses propias encima de la animación de zombie (ACH.c3poses): solo leen el estado del zombi (jmWind, jmDash...)
+  function c3E() { return ACH.cuerpos3d; }
+  function c3lanza(p, HB, t, st, z, wind) {   // aviso con el brazo derecho atrás, por encima de la cabeza, y el tirón hacia adelante
+    var C3 = c3E(), S = C3.setP, A = C3.addP;
+    if (z.jmWind > 0) { st.c3lz = t; var k = Math.min(1, 1 - z.jmWind / wind + 0.3); S(p, HB.uaR, 0, 2.2 + 0.7 * k, -0.25); S(p, HB.faR, 0, 0.6 + 0.6 * k, 0); A(p, HB.torso, 1, 0.15 * k); A(p, HB.torso, 0, -0.25 * k); return; }
+    var u = st.c3lz !== undefined ? (t - st.c3lz) / 0.3 : 9;
+    if (u >= 0 && u < 1) { S(p, HB.uaR, 0, 2.4 - 1.2 * u, -0.1); S(p, HB.faR, 0, 0.1, 0); A(p, HB.torso, 1, -0.25 * (1 - u)); A(p, HB.torso, 0, 0.3 * (1 - u)); }
+  }
+  function c3embiste(p, HB, t, st, z, empuja) {   // agazapado en el aviso; en la embestida, inclinado y con los brazos por delante (empuja) o el hombro (carga)
+    var C3 = c3E(), S = C3.setP, T = C3.setT, A = C3.addP;
+    if (z.jmWind > 0) { T(p, HB.hips, 0, -0.3, -1.2); S(p, HB.thR, 0, 0.6, 0); S(p, HB.shR, 0, -1, 0); S(p, HB.thL, 0, 0.6, 0); S(p, HB.shL, 0, -1, 0); A(p, HB.torso, 1, -0.45); S(p, HB.uaR, 0, 0.6, -0.2); S(p, HB.uaL, 0, 0.6, 0.2); S(p, HB.faR, 0, 0.5, 0); S(p, HB.faL, 0, 0.5, 0); return; }
+    if (z.jmDash > 0) {
+      A(p, HB.torso, 1, -0.55);
+      if (empuja) { S(p, HB.uaR, 0, 1.3, -0.05); S(p, HB.uaL, 0, 1.3, 0.05); S(p, HB.faR, 0, 0.2, 0); S(p, HB.faL, 0, 0.2, 0); }
+      else { A(p, HB.torso, 0, 0.5); S(p, HB.uaR, 0, 0.2, -0.1); S(p, HB.faR, 0, 1.6, 0); S(p, HB.uaL, 0, -0.6, 0.2); S(p, HB.faL, 0, 0.6, 0); }
+    }
+  }
+  (function () {
+    var CP = ACH.c3poses = ACH.c3poses || {};
+    CP.pl_mozo = function (p, HB, t, st, inst, z) { c3lanza(p, HB, t, st, z, 0.45); };      // el plato
+    CP.pl_juguero = function (p, HB, t, st, inst, z) { c3lanza(p, HB, t, st, z, 0.45); };   // el jugo
+    CP.pl_bodeguero = function (p, HB, t, st, inst, z) { c3embiste(p, HB, t, st, z, true); };   // empuja su barrica
+    CP.pl_beata = function (p, HB, t, st, inst, z) {   // el grito: los brazos al cielo y la cabeza atrás (dura un momento después de gritar)
+      if (!(z.jmCD > 7.2)) return; var C3 = c3E(), S = C3.setP, A = C3.addP, w = Math.sin(t * 14) * 0.15;
+      S(p, HB.uaR, 0, 2.7, -0.35 + w); S(p, HB.uaL, 0, 2.7, 0.35 - w); S(p, HB.faR, 0, 0.3, 0); S(p, HB.faL, 0, 0.3, 0); A(p, HB.torso, 1, 0.2); A(p, HB.head, 1, 0.45);
+    };
+    CP.pl_cocinero = function (p, HB, t, st, inst, z) {   // pegando: el cucharón arriba y abajo, como en la olla
+      if (z.state !== 'atacar') return; var C3 = c3E(), S = C3.setP, u = (Math.sin(t * 9) + 1) / 2;
+      S(p, HB.uaR, 0, 1.2 + 1.5 * u, -0.15); S(p, HB.faR, 0, 0.3 + 0.6 * (1 - u), 0);
+    };
+    CP.pl_recluta = function (p, HB, t, st, inst, z) {   // en fila detrás del cabo: erguido, marcando el paso con los brazos rígidos
+      if (!(z.plN > 0) || z.plSuelto) return; var C3 = c3E(), S = C3.setP, A = C3.addP, sw = z.moving ? Math.sin(t * 8) * 0.55 : 0;
+      A(p, HB.torso, 1, 0.15); S(p, HB.uaR, 0, sw, -0.06); S(p, HB.uaL, 0, -sw, 0.06); S(p, HB.faR, 0, 0.1, 0); S(p, HB.faL, 0, 0.1, 0);
+    };
+    CP.pl_cachinero = function (p, HB, t, st, inst, z) {   // escondido entre la mercadería: en cuclillas, abrazado a las rodillas
+      if (!z.plOculto) return; var C3 = c3E(), S = C3.setP, T = C3.setT, A = C3.addP, d = inst.d || {};
+      T(p, HB.hips, 0, -0.8, -(d.thigh || 5) * 0.9); S(p, HB.thR, 0, 1.9, -0.15); S(p, HB.shR, 0, -2.2, 0); S(p, HB.thL, 0, 1.9, 0.15); S(p, HB.shL, 0, -2.2, 0);
+      A(p, HB.torso, 1, -0.5); S(p, HB.uaR, 0, 0.9, -0.1); S(p, HB.faR, 0, 1.2, 0); S(p, HB.uaL, 0, 0.9, 0.1); S(p, HB.faL, 0, 1.2, 0); A(p, HB.head, 1, 0.3);
+    };
+  })();
+
   /* ---------------- Aparición ---------------- */
   var SP = [];
   function buildSpawns() {

@@ -96,7 +96,14 @@ server.listen(0, async () => {
         try { ACH.debug.night(true); } catch (e) { /* sin noche */ }
         ACH.G.qT = 2; await wait(400);
         const st = ACH.primera.stats();
-        return st.active && st.ms > 0 ? true : 'no first-person frames (' + JSON.stringify(st) + ')';
+        if (!(st.active && st.ms > 0)) return 'no first-person frames (' + JSON.stringify(st) + ')';
+        // 3D bodies (PRIMERA-PERSONA.md «Cuerpos 3D»): a zombie of each gait in front of Alexander is drawn as a model, and the hand is 3D
+        const C3 = ACH.cuerpos3d; if (!C3) return 'cuerpos3d.js not loaded';
+        const p0 = ACH.G.player;
+        ['camina', 'cojo', 'muletas', 'silla', 'gusano', 'cuatro', 'skate', 'bici', 'carretilla', 'moto'].forEach((l, i) => ACH.debug.spawnZ(l, p0.x + 50 + (i % 5) * 14, p0.y - 30 + Math.floor(i / 5) * 40));
+        ACH.primera.look(0, 0); await wait(400);
+        const c3 = C3.stats();
+        return c3.models >= 5 ? true : 'no 3D bodies drawn (' + JSON.stringify(c3) + ')';
       });
       if (r !== true) errors.push(`${p}: ${r}`);
     }

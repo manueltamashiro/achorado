@@ -396,6 +396,46 @@
   function reset() { J.decided = false; J.z = null; J.summoned = []; J.dead = false; J.open = false; J.st = 'none'; J.act = null; J.result = null; setBoss(false); if (J.frozenByMe) freeze(false); }
   (ACH.levelHooks = ACH.levelHooks || []).push(function () { reset(); });
 
+  // Vista en primera persona (cuerpos3d.js): su look a mano (el set zvar.presidenta es la señora de la olla 25 % más grande, con permanente,
+  // banda de presidenta y prendedor; el muestreo del sprite no lee bien la permanente ni la banda). Con la olla en la mano y zombieArms
+  // apagado usa las poses de las señoras: olla arriba (z.zpose 'windup') y el golpe ('attack').
+  (ACH.c3tipos = ACH.c3tipos || {}).presidenta = {
+    H: 34, fat: 1, belly: 1, skin: ['#3f4a44', '#5f6b55', '#7f8c71', '#a3ad8a'], hair: { s: 'afro', c: ['#1c1622', '#2a2030', '#3a2e44', '#4c405a'] }, hat: null,
+    top: ['#2f5a0a', '#4a8a10', '#69b818', '#b2e84e'], slv: 'short', slvR: ['#3a5a78', '#5a86aa', '#8fb4d8', '#c8e0f2'], deco: 'olla', trim: ['#8a9a30', '#c8e04a', '#e6f69a', '#fbffe0'],
+    bot: ['#0c0c10', '#1a1a20', '#2a2a2e', '#44444c'], skirt: { c: ['#0c0c10', '#1a1a20', '#2a2a2e', '#44444c'], apron: ['#10201f', '#2a4645', '#456261', '#6c8e8a'], len: 1.3 },
+    apron: ['#10201f', '#2a4645', '#456261', '#6c8e8a'], shoe: ['#16305a', '#2a5a9a', '#3a78c8', '#78b0ee'], sandal: true,
+    eyes: 'zombie', mouth: 'wide', zombieArms: false, acc: [{ k: 'olla' }, { k: 'banda_pres' }]
+  };
+  // …y su acción encima de la animación (solo lee J y z): olla arriba con las dos manos y ollazo al piso; el baldazo en abanico
+  // (la olla atrás, a un costado, y el barrido de lado a lado); el megáfono (mano a la boca, la otra en alto) y aturdida (cabeza que gira).
+  (ACH.c3poses = ACH.c3poses || {}).presidenta = function (p, HB, t, st, inst, z) {
+    var C3 = ACH.cuerpos3d, S = C3.setP, A = C3.addP, a = J.act, k;
+    if (J.dazeT > 0) {
+      S(p, HB.uaR, 0, 0.25, -0.35); S(p, HB.faR, 0, 0.2, 0); S(p, HB.uaL, 0, 0.25, 0.35); S(p, HB.faL, 0, 0.2, 0);
+      A(p, HB.head, 0, Math.sin(t * 7) * 0.5); A(p, HB.head, 2, Math.cos(t * 7) * 0.25); A(p, HB.torso, 2, Math.sin(t * 3.5) * 0.12);
+      return;
+    }
+    if (a === 'olla') {   // la levanta sobre la cabeza (más alto mientras se acaba el aviso)
+      k = 1 - Math.max(0, Math.min(1, J.actT / (K.olla.wind[(J.phase || 1) - 1] || 1)));
+      S(p, HB.uaR, 0, 2.3 + k * 0.6, -0.15); S(p, HB.faR, 0, 0.5, 0); S(p, HB.uaL, 0, 2.3 + k * 0.6, 0.15); S(p, HB.faL, 0, 0.5, 0);
+      S(p, HB.torso, 0, -0.18 - k * 0.1, 0);
+    } else if (a === 'ollaS') {   // el ollazo: brazos abajo y adelante, el cuerpo se dobla
+      S(p, HB.uaR, 0, 1.15, -0.1); S(p, HB.faR, 0, 0.15, 0); S(p, HB.uaL, 0, 1.15, 0.1); S(p, HB.faL, 0, 0.15, 0);
+      S(p, HB.torso, 0, 0.42, 0); A(p, HB.head, 1, -0.2);
+    } else if (a === 'fan') {     // carga el baldazo: la olla atrás, girada hacia la derecha
+      S(p, HB.uaR, 0, -0.55, -0.35); S(p, HB.faR, 0, 1.1, 0); S(p, HB.uaL, 0, 0.9, 0.25); S(p, HB.faL, 0, 1.0, 0);
+      S(p, HB.torso, 0.45, 0.1, 0);
+    } else if (a === 'fanS') {    // el abanico: barre de un lado al otro con los brazos adelante
+      k = Math.sin(t * 9);
+      S(p, HB.uaR, k * 0.4, 1.9, -0.1); S(p, HB.faR, 0, 0.2, 0); S(p, HB.uaL, k * 0.4, 1.9, 0.1); S(p, HB.faL, 0, 0.2, 0);
+      S(p, HB.torso, -0.4 + k * 0.5, -0.2, 0);
+    } else if (a === 'mega') {    // grita a la asamblea: la izquierda a la boca, la derecha (con la olla) en alto
+      S(p, HB.uaL, 0, 1.35, 0.55); S(p, HB.faL, 0, 1.9, 0);
+      S(p, HB.uaR, 0, 2.6 + Math.sin(t * 8) * 0.25, -0.35); S(p, HB.faR, 0, 0.4, 0);
+      S(p, HB.torso, 0, -0.2, 0); A(p, HB.head, 1, -0.25);
+    }
+  };
+
   ACH.zbeh = ACH.zbeh || {};
   ACH.zbeh.presidenta = { init: function (G, z) { z.zpose = null; }, update: update, onHit: onHit, onDeath: onDeath };
 

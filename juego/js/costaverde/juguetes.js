@@ -979,6 +979,70 @@
      DIBUJO
      ===================================================================================== */
   function shadow(g, x, y, w) { g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(Math.round(x - w / 2), Math.round(y - 1), Math.round(w), 2); }
+  /* ---- vista en primera persona: perritos (cuadrúpedos del motor) y el heladero con su triciclo (modelo a medida) ---- */
+  // el look de cada raza, con los colores de BREEDS y de su arte
+  var DOG3 = {
+    chusco: { L: 12, H: 9, body: '#8a5a32', belly: '#d8b48a', ear: '#5a3a1a', tailC: '#5a3a1a' },
+    salchicha: { L: 15, H: 6, body: '#7a3a1a', belly: '#9a5a32', ear: '#4a2010' },
+    golden: { L: 14, H: 11, body: '#e0a848', belly: '#f0c870', ear: '#b87a28', tailC: '#b87a28' },
+    pug: { L: 9, H: 7, body: '#d8c098', belly: '#e8d4b0', ear: '#2a2220', mask: '#2a2220' },
+    singpelo: { L: 12, H: 9, body: '#3a3236', belly: '#4a4246', ear: '#2a2226', earsUp: true, nose: '#131015' },
+    husky: { L: 14, H: 10, body: '#a8acb4', belly: '#f3efe2', ear: '#3a3e48', earsUp: true, tailC: '#c8ccd4' }
+  };
+  CV.perro3 = DOG3;   // sobrevivientes.js usa el chusco para el perro de Brayan
+  function dogM3d(d) {
+    var moving = Math.abs(d.vx || 0) + Math.abs(d.vy || 0) > 4;
+    return { kind: 'perro', key: 'cv_perro_' + d.breed, ent: d, look: DOG3[d.breed] || DOG3.chusco,
+      anim: d.state === 'bite' ? 'bark' : moving ? '' : 'sit' };
+  }
+  var HEL3 = { yel: '#ffe500', red: '#e8402c', blue: '#2a5ab8' };
+  function heladeroBuild(C3) {
+    var L = {}, k; for (k in C3.HUMAN_DEF) L[k] = C3.HUMAN_DEF[k];
+    C3.merge(L, { H: 27, skin: '#c98a6a', hair: { s: 'corto', c: '#1a1414' }, hat: { k: 'gorra', c: HEL3.red }, top: HEL3.yel, slv: 'long', bot: '#2a3a5a', shoe: '#131015', eyes: 'human', mouth: 'smile' });
+    L.seed = C3.strHash('cv_heladero') % 9973; L.key = 'tag:cv_heladero';
+    var M = C3.buildHumanoid(L), b0 = 0, rect = C3.rect, cs = C3.C, gris = C3.K.metal, ama = C3.rampOf(HEL3.yel), roj = C3.rampOf(HEL3.red);
+    // ruedas: una atrás (bajo el asiento) y dos adelante (bajo la caja)
+    var wB = M.bone(b0, 0, -4, 5.2), wR = M.bone(b0, 6.6, 12, 4.4), wL = M.bone(b0, -6.6, 12, 4.4);
+    M.wheel(wB, -0.6, 1.2, 5.2); M.wheel(wR, -0.6, 1.2, 4.4); M.wheel(wL, -0.6, 1.2, 4.4);
+    M.wheels = [wB, wR, wL]; M.wheelR = 4.8;
+    // chasis: vaina, tubo del asiento, asiento, eje de adelante
+    M.cbox(b0, -0.5, -4, 4.7, 1, 10, 1, gris, 3, 0.05, null, 'veh');
+    M.cbox(b0, -0.5, -2.6, 5, 1, 1, 7.6, gris, 4, 0.05, null, 'veh');
+    M.cbox(b0, -1.6, -4, 12.6, 3.2, 3.6, 1, C3.K.tire, 5, 0, null, 'veh');
+    M.cbox(b0, -6.4, 11.5, 4, 12.8, 1, 1, gris, 6, 0, null, 'veh');
+    // la caja amarilla con la franja azul y las letras rojas (manchitas, sin texto)
+    M.cbox(b0, -7.5, 5.5, 7.5, 15, 12, 11, ama, 7, 0.04, function (t, f) {
+      if (f < 4) { rect(t, 0, Math.round(t.h * 0.45), t.w, Math.max(2, Math.round(t.h * 0.22)), cs(HEL3.blue)); hline0(t); }
+      if (f < 4) for (var x = 2; x < t.w - 2; x += 3) { rect(t, x, Math.round(t.h * 0.15), 2, Math.max(1, Math.round(t.h * 0.18)), cs(HEL3.red)); rect(t, x, Math.round(t.h * 0.72), 2, Math.max(1, Math.round(t.h * 0.15)), cs(HEL3.red)); }
+      if (f === 4) { rect(t, 2, 2, t.w - 4, t.h - 4, cs('#f3efe2')); }
+      function hline0(tt) { C3.hline(tt, 0, ama[3]); }
+    }, 'veh');
+    M.cbox(b0, -7.5, 4.8, 17.2, 15, 1, 1, gris, 8, 0, null, 'veh');   // manubrio: la barra de atrás de la caja
+    // sombrilla roja y amarilla
+    M.cbox(b0, -0.45, 11, 18.5, 0.9, 0.9, 20, C3.rampOf('#c8c8c8'), 9, 0, null, 'veh');
+    var umb = M.bone(b0, 0, 11.5, 38); M.cvUmb = umb;
+    function gajos(t, f) { if (f === 4 || f < 4) { var n = Math.max(2, Math.round(t.w / 4)); for (var i = 0; i < t.w; i += n * 2) rect(t, i, 0, n, t.h, roj[2]); } }
+    M.cbox(umb, -12, -12, 0, 24, 24, 1, ama, 10, 0.03, gajos, 'veh');
+    M.cbox(umb, -8, -8, 1, 16, 16, 1.4, ama, 11, 0.03, gajos, 'veh');
+    M.cbox(umb, -4, -4, 2.4, 8, 8, 1.2, ama, 12, 0.03, gajos, 'veh');
+    M.cbox(umb, -1, -1, 3.6, 2, 2, 1, roj, 13, 0, null, 'veh');
+    return M;
+  }
+  function heladeroM3d(h, G) {
+    var p = G && G.player, near = p && dist(p.x, p.y, h.x, h.y) < 70;
+    return { kind: 'modelo', key: 'cv_heladero', ent: h, build: heladeroBuild,
+      animate: function (inst, pp, t, st, cam) {
+        var C3 = ACH.cuerpos3d, HB = C3.HB, S = C3.setP;
+        C3.poseHuman(inst, { anim: 'idle', veh: 'bici' }, cam);
+        if (h.stopT > 0) {   // parado: los pies quietos en los pedales y, si estás cerca, te saluda (o te ofrece)
+          S(pp, HB.thR, 0, 1.15, -0.05); S(pp, HB.shR, 0, -1.0, 0); S(pp, HB.thL, 0, 1.15, 0.05); S(pp, HB.shL, 0, -1.0, 0);
+          var w = Math.sin(t * 6);
+          if (near) { S(pp, HB.uaR, 0, 0.2, -2.6 + w * 0.25); S(pp, HB.faR, 0, 0.3 + w * 0.3, 0); }
+          C3.setP(pp, HB.torso, 0, -0.2, 0);
+        }
+        C3.setP(pp, inst.model.cvUmb, Math.sin(t * 0.8) * 0.06, 0, Math.sin(t * 1.3) * 0.03);
+      } };
+  }
   function drawables(G, out) {
     var i;
     for (i = 0; i < balls.length; i++) (function (b) {
@@ -987,7 +1051,7 @@
     })(balls[i]);
     for (i = 0; i < dogs.length; i++) (function (d) {
       if (d.state === 'gone' || !inView(G, d.x, d.y, 30)) return;
-      out.push({ y: d.y, x: d.x, draw: function (g, cx, cy) {
+      out.push({ y: d.y, x: d.x, m3d: dogM3d(d), draw: function (g, cx, cy) {
         var S = dogSpr(d); shadow(g, d.x - cx, d.y - cy + 1, 10); blit(g, S.s, d.x - cx, d.y - cy, S.flip);
         if (d.comp > 0) {   // compañero: barrita con el tiempo que le queda
           var bx = Math.round(d.x - cx) - 7, by = Math.round(d.y - cy) - 17;
@@ -996,7 +1060,7 @@
       } });
     })(dogs[i]);
     var h = helad.on;
-    if (h && inView(G, h.x, h.y, 50)) out.push({ y: h.y, x: h.x, draw: function (g, cx, cy) { shadow(g, h.x - cx, h.y - cy, 30); blit(g, heladeroSpr(h), h.x - cx, h.y - cy, h.flip); } });
+    if (h && inView(G, h.x, h.y, 50)) out.push({ y: h.y, x: h.x, m3d: heladeroM3d(h, G), draw: function (g, cx, cy) { shadow(g, h.x - cx, h.y - cy, 30); blit(g, heladeroSpr(h), h.x - cx, h.y - cy, h.flip); } });
   }
   function drawTop(g, G, cx, cy) {
     var i, s;

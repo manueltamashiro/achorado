@@ -1075,6 +1075,133 @@
     }
     ctx.globalAlpha = 1;
   }
+  /* ---------------- Cuerpos 3D (vista en primera persona, js/engine/cuerpos3d.js) ----------------
+     Doña Chancaca: grande (escala 1,25 sobre un cuerpo de 29 px: ~36 px, como su sprite de 42), piel de zombi, pañuelo rojo, blusa mostaza,
+     mandil crema sobre la pollera azul marino y el cucharón en la mano derecha. Las poses son las del sprite (poseNow): grita con el cucharón
+     en alto, fríe de espaldas revolviendo, lanza el picarón por encima de la cabeza, empuja la carretilla al caminar o embestir, se tambalea
+     aturdida y cae de espaldas. La carretilla es un modelo propio (kind 'modelo'): cajón rojo con el letrero, paila con picarones, dos ruedas,
+     varas para empujar y la sombrilla a rayas que se mece; volteada cuando ella muere. */
+  var LOOK3 = {
+    H: 29, head: 8, hip: 10, torso: 10, tw: 10.5, td: 6.4, fat: true, seed: 33, rot: 1,
+    skin: ['#3f4a44', '#5f6b55', '#7f8c71', '#a3ad8a'], eyes: 'zombie', mouth: 'wide',
+    hair: { s: 'moño', c: ['#4a4a46', '#74726a', '#9a988e', '#c4c1b3'] }, hat: { k: 'capucha', c: ['#5a1414', '#8e2220', '#c8382e', '#ee6c58'] },
+    top: ['#5a3a10', '#8a5a1c', '#b8832c', '#e0aa50'], slv: 'short', deco: 'apron', apron: ['#8a7e60', '#b8ad8a', '#dcd2b4', '#f4ecd4'],
+    bot: ['#10182e', '#1c2a4c', '#2e4478', '#4c68a4'], skirt: { c: ['#10182e', '#1c2a4c', '#2e4478', '#4c68a4'], apron: ['#8a7e60', '#b8ad8a', '#dcd2b4', '#f4ecd4'], hem: '#10182e', len: 1.35 },
+    shoe: ['#1a0e0a', '#2a1a14', '#4a3020', '#6a4a34'], acc: [{ k: 'cucharon' }]
+  };
+  var CART3 = {};   // el «ent» estable de la carretilla (su rumbo y el giro de las ruedas)
+  function jefaPose3(p, HB, t, st, inst) {
+    var C3 = ACH.cuerpos3d; if (!C3) return;
+    var S3 = C3.setP, pz = poseNow(), w = Math.sin(t * 7);
+    if (J.state === 'muriendo' || J.state === 'muerta') { S3(p, HB.uaR, 0, 2.4, -0.7); S3(p, HB.uaL, 0, 2.2, 0.8); S3(p, HB.head, 0.4, 0.3, 0); return; }
+    if (J.stunT > 0) {   // aturdida tras el choque: se tambalea con la cabeza que da vueltas y los brazos sueltos
+      var k = Math.sin(t * 5);
+      S3(p, HB.torso, k * 0.2, -0.25, k * 0.18); S3(p, HB.head, Math.sin(t * 9) * 0.5, -0.3, Math.cos(t * 9) * 0.35);
+      S3(p, HB.uaR, 0, 0.3, -0.9 + k * 0.3); S3(p, HB.uaL, 0, 0.3, 0.9 + k * 0.3); S3(p, HB.faR, 0, 0.2, 0); S3(p, HB.faL, 0, 0.2, 0);
+      C3.setT(p, HB.hips, 0, 0, -0.6 - Math.abs(k) * 0.4); return;
+    }
+    if (pz === 'grita') {   // el pregón: cucharón en alto que se sacude y la otra mano junto a la boca
+      S3(p, HB.uaR, 0, 0.4, -2.6 + w * 0.25); S3(p, HB.faR, 0, 0.4 + w * 0.3, 0);
+      S3(p, HB.uaL, 0, 0.9, 0.55); S3(p, HB.faL, 0, 1.9, 0); C3.addP(p, HB.torso, 1, 0.12); C3.addP(p, HB.head, 1, 0.25); return;
+    }
+    if (pz === 'frie') {   // de espaldas a Alexander, revolviendo la paila con el cucharón
+      var r = t * 6;
+      S3(p, HB.torso, Math.sin(r) * 0.08, -0.3, 0); S3(p, HB.head, 0, -0.35, 0);
+      S3(p, HB.uaR, Math.sin(r) * 0.3, 1.25 + Math.cos(r) * 0.15, -0.15); S3(p, HB.faR, 0, 0.5, 0);
+      S3(p, HB.uaL, 0, 1.0, 0.25); S3(p, HB.faL, 0, 0.7, 0); return;
+    }
+    if (pz === 'lanza') {   // el tiro del picarón: atrás y arriba → por encima de la cabeza → adelante
+      var q = clamp((0.5 - J.poseT) / 0.5, 0, 1);
+      S3(p, HB.uaR, 0, 3.3 - q * 2.2, -0.25); S3(p, HB.faR, 0, 0.6 - q * 0.5, 0);
+      S3(p, HB.torso, 0.35 - q * 0.7, 0.12 - q * 0.35, 0); S3(p, HB.uaL, 0, 0.7 + q * 0.4, 0.3); return;
+    }
+    if (pz === 'camina' || J.charge) {   // empuja la carretilla por las varas
+      S3(p, HB.uaR, 0, 1.15, -0.05); S3(p, HB.faR, 0, 0.25, 0); S3(p, HB.uaL, 0, 1.15, 0.05); S3(p, HB.faL, 0, 0.25, 0);
+      C3.addP(p, HB.torso, 1, J.charge && J.charge.ph === 'run' ? -0.35 : -0.15); return;
+    }
+    // quieta: el cucharón levantado al hombro, como en su sprite, y balanceándose un poco
+    S3(p, HB.uaR, 0, 0.55 + Math.sin(t * 1.6) * 0.08, -0.3); S3(p, HB.faR, 0, 1.35, 0);
+  }
+  function jefaM3d() {
+    var pz = poseNow(), dead = 0, anim = 'idle';
+    if (J.state === 'muerta') dead = 1; else if (J.state === 'muriendo') dead = clamp((J.t - 0.25) / 0.45, 0, 1);
+    if (pz === 'camina' || (J.charge && J.charge.ph !== 'back')) anim = 'carry';
+    var al = J.state === 'yendo' && J.t > (K.tutVanishAt - K.tutLeaveAt) - 0.6 ? Math.max(0.15, ((K.tutVanishAt - K.tutLeaveAt) - J.t) / 0.6) : 1;   // se va del óvalo: se desvanece
+    return { key: 'mira.jefa', ent: J, look: LOOK3, scale: 1.25, yaw: J.face, anim: anim, hurt: pz === 'hurt' && !dead, flash: J.stunT > 0 && Math.floor(J.t * 7) % 2 ? 0.35 : 0, dead: dead, lookR: 200, pose: jefaPose3, alpha: al };
+  }
+  // la carretilla de picarones: x a lo ancho, y adelante (hacia donde mira la jefa), z arriba
+  function buildCart3(C3) {
+    var M = new C3.Model(), R4 = C3.R4, rect = C3.rect, hline = C3.hline, vline = C3.vline, px = C3.px, C = C3.C;
+    var RED = R4(['#5e1210', '#98241e', '#c8382e', '#ec6a54']), CREAM = R4(['#8a7f60', '#b8ad8a', '#e8dcb8', '#f6f0d8']), WOOD = R4(['#4a2e18', '#6b4223', '#a06a36', '#c99458']);
+    var MET = R4(['#3b4250', '#5c6570', '#8c949a', '#cfd3cc']), BLK = R4(['#121014', '#1e1c22', '#2b2b2b', '#4a4a50']), HON = R4(['#7a4a0c', '#b8741a', '#e8a020', '#ffd05a']), WHT = R4(['#9a968a', '#cfcabc', '#f4f0e6', '#ffffff']);
+    var base = M.bone(-1, 0, 0, 0), body = M.bone(base, 0, 0, 0);
+    M.d = { H: 44 }; M.L = { seed: 7 }; M.kind = 'carro';
+    // cajón rojo con el letrero crema «PICARONES» (letras rojas) y la ventanita del brasero al frente
+    M.cbox(body, -7.5, -8, 6, 15, 18, 9.5, RED, 71, 0.1, function (t, f) {
+      if (f >= 4) return;
+      var y0 = Math.round(t.h * 0.22), hh = Math.round(t.h * 0.42);
+      rect(t, 2, y0, t.w - 4, hh, CREAM[2]); hline(t, y0, CREAM[3], 2, t.w - 2); hline(t, y0 + hh - 1, CREAM[1], 2, t.w - 2);
+      for (var x = 4; x < t.w - 4; x += 4) { rect(t, x, y0 + 2, 2, hh - 4, RED[1]); if ((x / 4) % 2) px(t, x + 2, y0 + 2, RED[1]); }
+      if (f === 2) { var cx = Math.round(t.w / 2); rect(t, cx - 4, t.h - 7, 8, 6, BLK[0]); rect(t, cx - 2, t.h - 5, 4, 4, C('#ff7a1a')); rect(t, cx - 1, t.h - 4, 2, 2, C('#ffe066')); }
+      hline(t, t.h - 1, RED[0]);
+    }, 'veh');
+    M.cbox(body, -8, -8.5, 15.2, 16, 19, 1, WOOD, 72, 0.15, null, 'veh');   // tablero de madera
+    M.cbox(body, -7.5, -8, 2.5, 15, 18, 3.5, WOOD, 73, 0.15, null, 'veh');   // bastidor bajo
+    // paila negra con el aceite dorado y los picarones (hueso propio: burbujean cuando fríe)
+    M.cbox(body, -6, -4.5, 16.2, 12, 12, 2.4, BLK, 74, 0.05, function (t, f) {
+      if (f !== 4) { hline(t, 0, BLK[3]); return; }
+      rect(t, 1, 1, t.w - 2, t.h - 2, HON[2]); C3.grain(t, HON, 75, 0.35);
+    }, 'veh');
+    var oil = M.bone(body, 0, 1.5, 18.4);
+    [[-3, -2.5], [1.5, -3.2], [3.2, 1], [-1.5, 2.6], [-3.6, 1.6], [0.6, 0]].forEach(function (q, i) {
+      M.cbox(oil, q[0] - 1.4, q[1] - 1.4, -0.6, 2.8, 2.8, 1.1, HON, 80 + i, 0.2, function (t, f) { if (f === 4) { var c = Math.floor(t.w / 2); rect(t, c - 1, c - 1, 2, 2, HON[0]); } }, 'oil');
+    });
+    M.cbox(body, 4, -7.8, 16.2, 3.4, 3.4, 2.2, R4(['#5a3a10', '#8a5a1c', '#b8832c', '#e0aa50']), 86, 0.1, null, 'veh');   // fuente con picarones listos
+    // ruedas (una a cada lado) y la pata de adelante
+    var wR = M.bone(base, 8, -1, 5), wL = M.bone(base, -8, -1, 5);
+    M.wheel(wR, 0, 1.6, 5, BLK); M.wheel(wL, -1.6, 1.6, 5, BLK);
+    M.cbox(base, 7.2, -1.6, 4.4, 1, 1.2, 1.2, MET, 87, 0, null, 'veh'); M.cbox(base, -8.2, -1.6, 4.4, 1, 1.2, 1.2, MET, 88, 0, null, 'veh');
+    M.wheels = [wR, wL]; M.wheelR = 5;
+    M.cbox(body, -1, 8, 0, 2, 1.4, 6, WOOD, 89, 0.1, null, 'veh');
+    // varas para empujar (hacia la jefa, atrás) con su travesaño
+    M.cbox(body, -6.6, -13, 13.2, 1.1, 5.2, 1.1, WOOD, 90, 0.1, null, 'veh'); M.cbox(body, 5.5, -13, 13.2, 1.1, 5.2, 1.1, WOOD, 91, 0.1, null, 'veh');
+    M.cbox(body, -6.6, -13.6, 13.2, 13.2, 1.1, 1.1, WOOD, 92, 0.1, null, 'veh');
+    // sombrilla a rayas rojas y blancas (hueso en la punta del palo: se mece)
+    M.cbox(body, -0.6, -7.6, 16, 1.2, 1.2, 27, MET, 93, 0, null, 'veh');
+    var umb = M.bone(body, 0, -7, 43);
+    function gajos(t, f) {   // gajos alternados alrededor del palo
+      var cx = t.w / 2, cy = t.h / 2;
+      for (var y = 0; y < t.h; y++) for (var x = 0; x < t.w; x++) {
+        var a = f >= 4 ? Math.atan2(y - cy, x - cx) : (x / t.w) * Math.PI / 2 + f * Math.PI / 2;
+        var sct = Math.floor((a + Math.PI) / (Math.PI * 2) * 12) % 2;
+        t.d[y * t.w + x] = (sct ? WHT : RED)[f === 5 ? 1 : 2];
+      }
+      if (f < 4) hline(t, t.h - 1, RED[0]);
+    }
+    M.box(umb, -15, -15, -5.2, 30, 30, 1.4, C3.solidFaces([30, 30, 1.4], RED, 94, 0, gajos), 'umb');
+    M.box(umb, -11, -11, -3.8, 22, 22, 1.8, C3.solidFaces([22, 22, 1.8], RED, 95, 0, gajos), 'umb');
+    M.box(umb, -6.5, -6.5, -2, 13, 13, 1.8, C3.solidFaces([13, 13, 1.8], RED, 96, 0, gajos), 'umb');
+    M.cbox(umb, -1.2, -1.2, -0.2, 2.4, 2.4, 1.6, WHT, 97, 0, null, 'umb');
+    M.nOil = oil; M.nUmb = umb; M.nBody = body;
+    return M;
+  }
+  function cartAnimate3(inst, p, t) {
+    var M = inst.model, C3 = ACH.cuerpos3d, S3 = C3.setP;
+    if (J.state === 'muerta' || J.state === 'muriendo') {   // volteada de costado, la sombrilla doblada en el suelo, los picarones regados
+      var e = J.state === 'muriendo' ? clamp(J.t / 0.4, 0, 1) : 1;
+      S3(p, 0, 0, 0, 1.5 * e); C3.setT(p, 0, 0, 0, 7.5 * e);
+      S3(p, M.nUmb, 0, 0.5 * e, -0.3 * e);
+      return;
+    }
+    S3(p, M.nUmb, 0, Math.sin(t * 1.3) * 0.04, Math.cos(t * 1.1) * 0.05);   // la sombrilla se mece
+    var hot = J.frying || J.fryLeft > 0 || J.fryWarnT > 0;
+    C3.setT(p, M.nOil, 0, 0, hot ? Math.abs(Math.sin(t * 11)) * 0.6 : Math.sin(t * 2) * 0.1);   // picarones que burbujean
+    if (J.charge && J.charge.ph === 'run') S3(p, M.nBody, 0, Math.sin(t * 22) * 0.025, Math.sin(t * 17) * 0.02);   // traqueteo de la embestida
+  }
+  function cartM3d() {
+    return { kind: 'modelo', key: 'mira.carretillaPicarones', ent: CART3, yaw: J.face, build: buildCart3, animate: cartAnimate3, hide: J.state === 'muerta' || J.state === 'muriendo' ? { oil: 1 } : null };
+  }
+
   function drawables(G, out) {
     if (!out || !G) return;
     var cx0 = G.cam ? G.cam.x : 0, cy0 = G.cam ? G.cam.y : 0, i;
@@ -1117,8 +1244,8 @@
     }
     if (!onScreen(J.x, J.y, cx0, cy0, 60)) return;
     var cp = cartDrawPos(), broken = J.state === 'muerta' || J.state === 'muriendo';
-    out.push({ y: cp.y + (broken ? -2 : 0), draw: function (ctx, cx, cy) { var q = cartDrawPos(); drawC(ctx, cartSprite(J.state === 'muerta' || J.state === 'muriendo'), q.x - cx, q.y - cy, false); } });
-    out.push({ y: J.y + 0.1, x: J.x, draw: function (ctx, cx, cy) { drawJefa(ctx, cx, cy); } });
+    out.push({ y: cp.y + (broken ? -2 : 0), x: cp.x, m3d: cartM3d(), draw: function (ctx, cx, cy) { var q = cartDrawPos(); drawC(ctx, cartSprite(J.state === 'muerta' || J.state === 'muriendo'), q.x - cx, q.y - cy, false); } });
+    out.push({ y: J.y + 0.1, x: J.x, m3d: jefaM3d(), draw: function (ctx, cx, cy) { drawJefa(ctx, cx, cy); } });
   }
   function drawBees(ctx, G, s, cx, cy) {
     var m = M(), bs = m && m.abeja, n = beesShown(s), clock = G.clock || 0, disp = s.state === 'disperse', k = disp ? s.t / K.disperseT : 0;

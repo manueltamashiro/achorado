@@ -100,7 +100,7 @@ Raycaster por software con **profundidad por píxel**. Todo con el arte que ya e
   distancia gris «panza de burro» de día, azul noche de noche; los faroles brillan de noche.
 - **Cielo** (en la Gambetta; los otros niveles, al final): panorama propio (360°): nubes bajas, la ciudad baja, el cerro con casitas y su cruz al este (hacia donde se va), las grúas
   del puerto al oeste; de noche, ventanitas prendidas.
-- **Encima** (2D): la mano derecha con la guitarra como garrote (color de `aspecto.js`, rajaduras según el estado de la guitarra,
+- **Encima** (2D; con los cuerpos 3D prendidos la mano, la guitarra y Titina van en 3D, ver «Cuerpos 3D»): la mano derecha con la guitarra como garrote (color de `aspecto.js`, rajaduras según el estado de la guitarra,
   barrido con estela al golpear), el puño sin guitarra, lo que va en la mano, Titina asomada en el hombro izquierdo, chispas y textos
   del golpe en 3D, la vista de paloma (flechas rosadas sobre los zombis y en los bordes), la mira (amarilla si hay zombi a tiro),
   el aviso «E agarrar…» bajo la mira, un mapita que gira con la mirada (zombis y la escalera) y la viñeta.
@@ -125,3 +125,64 @@ tercio y a dos tercios del mapa mirando a tres lados y falla si la vista no pren
 
 Límites: el piso es uno solo (el raycaster no tiene alturas): las terrazas de Larcomar, la ladera del Cerro y la Bajada de Baños se ven
 planas, y desde el Puente de los Suspiros se ven las paredes de la quebrada de abajo como si estuvieras en ella.
+
+## Cuerpos 3D (pedido 2026-12-04: «que se vean en 3D, caminando, moviendo los brazos y la cabeza»)
+`js/engine/cuerpos3d.js` (`ACH.cuerpos3d`, se carga antes de `primera.js`). De cerca (profundidad < `P.far` = 420) los personajes
+dejan de ser tarjetas: son **muñecos de cajas con huesos** (estilo voxel, texturas de pixel art pintadas a mano a 2 texels por px de
+mundo), rasterizados por software en el mismo búfer y con la misma profundidad por píxel que las paredes. Cada cara se ilumina con
+el cielo + un sol del noroeste, el mapa de luz de `render.js` en su punto y la niebla de la distancia; contorno oscuro de 1 px.
+Más lejos vuelve la tarjeta de siempre. `?cuerpos=0` (o `ACH.cuerpos3d.P.on = false`) lo apaga.
+
+**Quiénes**: todos los zombis (por andar: camina, cojo, muletas, silla, gusano, cuatro, skate, bici, carretilla, cantor, moto; con
+su ropa de `sprites/zombies.js` vía `ACH.sprites.zlook`, la señora con su olla o balde), su caída y su cadáver (hasta que el
+cuerpo se va), perros, gatos, los gallinazos (posados con las alas plegadas o volando), Titina cuando vuela, los objetos sueltos
+que se montan (bici, moto, skate, silla de ruedas, carretilla) y todo dibujable de los ganchos que traiga la etiqueta `m3d`.
+
+**La mano de Alexander** (`cuerpos3d.viewmodel`, armada en `vm3d` de `primera.js`): el antebrazo con la manga a rayas del polo, el puño
+con sus nudillos y la guitarra de garrote (clavijero, mástil con trastes y tres cuerdas, caja con la boca y el puente, rajaduras según
+`guitarState`), en espacio de cámara con texturas de 8 texels por px y la luz del punto donde está. El barrido usa las mismas claves que
+la versión plana y además gira en profundidad (se levanta atrás, barre hacia adelante y a la izquierda, vuelve). Sin guitarra, el puño
+sale al centro. Titina asomada en el hombro izquierdo es el mismo modelo de paloma, mirando alrededor. El skate y la escoba en la mano
+también son 3D (con el mismo barrido); lo que se empuja o se carga (bici, moto, carretilla, tele…) sigue plano. La mano no sube ni baja con la inclinación de la mirada.
+
+**Animación** (procedural, por entidad, con su estado en un `WeakMap`): el rumbo sale del movimiento (o de una pista), el paso
+avanza con la distancia recorrida (piernas, brazos que se balancean, cadera que sube y baja), la cabeza busca a Alexander cuando
+está cerca y si no mira alrededor. Zombis: brazos al frente, el aviso del ataque (`tell`, `lungeTell`), el zarpazo, el golpe
+(`stunT`: se echa atrás y destella), la caída hacia atrás y el cadáver. Ruedas que giran, pedaleo, el rengueo, las muletas.
+
+**Etiqueta `m3d`** en un dibujable de `drawHooks.ysort` / `extraDrawables` / `ACH.nivel.drawables` (el dibujable sigue trayendo `draw`
+para la vista de arriba y para lo lejano):
+
+| Campo | Qué |
+|---|---|
+| `key` | nombre estable del modelo (el look se arma una vez por `key`) |
+| `ent` | el objeto del personaje (estable entre cuadros: guarda su rumbo, paso y mirada) |
+| `look` | objeto (o función que lo devuelve) con el look, ver abajo; se mezcla sobre lo que se mide de `sprite` |
+| `sprite` | un lienzo del personaje de frente: se miden alto, piel, pelo, gorra/sombrero, polo, mangas, pantalón, zapatos |
+| `kind` | `'humano'` (por omisión) · `'perro'` · `'gato'` · `'ave'` (con `bird`: `'gallinazo'`/`'paloma'`) · `'modelo'` |
+| `anim` | `idle` · `walk` (sale solo si se mueve) · `wave` · `cheer` · `point` · `talk` · `play` · `dance` · `work`/`cook`/`sell` · `sweep` · `carry` · `drink`/`phone` · `fight` · `cower` · `lie` · `sit` (con `seatZ`) · `zombie` |
+| `yaw` / `face` | rumbo fijo (radianes, 0 = este, π/2 = sur) / `face` < 0 mira al oeste; si no, mira a Alexander de cerca |
+| `zombie`, `hurt`, `flash`, `dead` (0..1, cae de espaldas) | estado |
+| `veh` | `'bici'` · `'moto'` (`vehCol`, `vehBox`) · `'silla'` · `'carretilla'` (`vehLoad`) |
+| `scale`, `z` | tamaño (los jefes grandes) y altura sobre el piso |
+| `alpha` | 0..1: se desvanece (tramado ordenado de 4×4, sin mezclar colores) |
+| `hide` | `{tag: 1}` partes a esconder |
+| `pose(p, HB, t, st, inst)` | retoque propio después de la animación (`ACH.cuerpos3d.setP(p, HB.uaR, yaw, pitch, roll)`, `setT` mueve, `addP` suma) |
+| `build(C3)` / `animate(inst, pose, t, st, cam)` | con `kind: 'modelo'`: un modelo a medida (`new C3.Model()`, `bone`, `cbox`, `wheel`…) para drones, inflables y jefes raros |
+
+**Look** (todas las medidas en px de mundo; colores `'#rrggbb'` o rampa de 4 `[hondo, sombra, base, luz]`): `H` alto, `head`, `hip`,
+`torso`, `tw` ancho, `fat`, `thin`, `hunch`, `belly`, `skin`, `hair: {s: corto|largo|trenzas|grena|afro|cana|calvo|moño|rulos, c}`,
+`top`, `slv: long|short|none`, `slvR` mangas, `bot`, `legs: long|short`, `shoe`, `sandal`, `hat: {k: gorra|casco|cofia|toque|sombrero|chupalla|paja|boina|gorro|chullo|vincha|copa|velo|tiara|capucha, c, band}`,
+`deco` (chaleco, enfermera, cocinero, buzo, casaca, seleccion, floreada, overol, terno, short, polo, olla, stripes, vstripe, apron, jacket, tie, logo),
+`trim`, `shirt`, `apron`, `skirt: {c, apron, hem, flowers, gingham, len}`, `bag`, `backpack`, `fanny`, `eyes: human|zombie|blind|shades|glasses`,
+`mouth: closed|slack|wide|smile|beard`, `mustache`, `blood`, `faceBlood`, `rot`, `gloves`, `socks`, `zombieArms`, `seed` y
+`acc: [{k, c}]` con k = olla, balde, baston, guitarra, libro, botella, vaso, celular, palo, escoba, bandeja, cucharon, sarten, cuchillo,
+tabla, camara, selfie, pincel, paleta, cajon, zampona, ramo, caja, costal, mochilaCubo, capa, aureola, corona, banda_pres, megafono,
+linterna, raqueta.
+
+**Zombis por tipo**: `ACH.c3tipos[tipo] = look | function (z, L)` retoca el look de ese tipo (los de cada nivel lo llenan desde su
+módulo, aunque carguen antes que `cuerpos3d.js`). `ACH.c3poses[tipo] = function (p, HB, t, st, inst, z)` agrega su acción propia (declamar, tocar,
+lanzar, el ataque del tipo) encima de la animación de zombie, leyendo el estado de `z`.
+
+`ACH.cuerpos3d.stats()` → `{on, models, tris, ms, looks, built}` (modelos dibujados en el último cuadro y su costo).
+`P` (en vivo): `on`, `far` (hasta dónde), `td` (texels por px), `outline`, `maxModels` (los más cercanos), `corpses`.

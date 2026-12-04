@@ -23,6 +23,32 @@
     mira_sereno: { hp: 4, speed: 24, anim: 6, sight: 120, dmg: 8, blind: false, lunge: false }
   };
   for (var tk in TYPES) if (!ZT[tk]) ZT[tk] = TYPES[tk];
+
+  /* ---------------- Cuerpos 3D (vista en primera persona, js/engine/cuerpos3d.js): el look de cada tipo, con los colores de js/sprites/zombis-v013.js ---------------- */
+  var ZSK = ['#3f4a44', '#5f6b55', '#7f8c71', '#a3ad8a'];
+  var C3T = ACH.c3tipos = ACH.c3tipos || {};
+  C3T.mira_turista = function (z, L) {   // sombrero de paja con cinta roja, lentes oscuros, camisa hawaiana, short caqui con medias blancas, la cámara en la mano
+    var C3 = ACH.cuerpos3d; if (C3) L.socks = C3.C('#e8e4d4');
+    return { H: 30, head: 7.5, hip: 11, torso: 9, tw: 9, hunch: 1, fat: false, thin: false, belly: false, skin: ['#4a4a34', '#6b663c', '#948a52', '#bab172'], eyes: 'shades', mouth: 'slack',
+      hair: { s: 'corto', c: ['#4a4a44', '#6a6a60', '#9a9a8a', '#c4c4b4'] }, hat: { k: 'paja', c: ['#7a6a3a', '#a8955e', '#d8c68e', '#f0e2b0'], band: '#c8483a' },
+      top: ['#7a5a14', '#ae8424', '#dfae3c', '#f2d27a'], slv: 'short', slvR: null, deco: 'floreada', bot: ['#5e5434', '#8a7c50', '#b9a671', '#d8c894'], legs: 'short',
+      shoe: ['#2a1c12', '#4a3424', '#6a4a32', '#8a6a4c'], bag: null, backpack: null, apron: null, skirt: null, acc: [{ k: 'camara' }] };
+  };
+  C3T.mira_jogger = function (z, L) {   // flaco, vincha rosada, bividí verde neón con dorsal, short oscuro, zapatillas blancas
+    var C3 = ACH.cuerpos3d; if (C3) L.socks = C3.C('#e8e4d4');
+    return { H: 30, head: 7.5, hip: 12, torso: 8.5, tw: 7.5, thin: true, fat: false, belly: false, hunch: 1, skin: ['#3f4a44', '#6a7a60', '#8a9a7e', '#aab594'], eyes: 'zombie', mouth: 'wide',
+      hair: { s: 'corto', c: ['#1a120f', '#2a1e1a', '#3a2a26', '#5a4640'] }, hat: { k: 'vincha', c: ['#7a1a40', '#b02a60', '#e0407f', '#f27aae'] },
+      top: ['#16602e', '#22924c', '#35c777', '#6ae2a0'], slv: 'none', slvR: null, deco: 'logo', trim: ['#7a7868', '#b8b4a2', '#f3efe2', '#ffffff'],
+      bot: ['#0e0c12', '#1a1820', '#2a2832', '#44424e'], legs: 'short', shoe: ['#8a8676', '#b8b4a6', '#e8e4d4', '#ffffff'], bag: null, backpack: null, apron: null, skirt: null, acc: [] };
+  };
+  C3T.mira_sereno = function () {   // uniforme azul marino, quepí con visera, camisa celeste y corbata roja, la vara en la mano
+    return { H: 33, head: 7.5, hip: 12.5, torso: 10, tw: 9.5, hunch: 1, fat: false, thin: false, belly: false, skin: ZSK, eyes: 'zombie', mouth: 'closed',
+      hair: { s: 'corto', c: ['#0e0c12', '#1a1820', '#2a2830', '#44424e'] }, hat: { k: 'gorra', c: ['#141c30', '#22304e', '#32466e', '#5a72a0'] },
+      top: ['#141c30', '#22304e', '#32466e', '#5a72a0'], slv: 'long', slvR: null, deco: 'tie', shirt: ['#5a6e84', '#7e94ae', '#a8c0d8', '#d0e0f0'], trim: ['#5a1a14', '#8a2a22', '#c8483a', '#e8705a'],
+      bot: ['#0e121e', '#181e32', '#252f4a', '#3a4868'], legs: 'long', shoe: ['#0e0c12', '#1a1820', '#2a2830', '#44424e'], bag: null, backpack: null, apron: null, skirt: null,
+      acc: [{ k: 'palo', c: ['#0a0a0e', '#141418', '#1c1a22', '#34323c'] }] };
+  };
+
   var K = { flashWind: 0.55, flashR: 150, flashStun: 1.0, flashCD: [6, 9], whistleWind: 0.6, whistleR: 280, whistleCD: 9, jogLane: 21.5 * T, jogBrake: 0.5, awareT: 9 };
 
   function rand(a, b) { return a + Math.random() * (b - a); }

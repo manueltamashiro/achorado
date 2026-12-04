@@ -188,7 +188,12 @@
     return w;
   }
   // Lienzo de un zombie de la orquesta (pacífico: tocando o mirando fijo; hostil: el mismo cuerpo caminando). null si no es de la orquesta.
+  // En primera persona y cerca, el muñeco 3D lo pone bandYsort: aquí va un lienzo vacío para que la tarjeta no se dibuje encima.
   function sprite(z, ghost) {
+    if (fp3(z)) return fpBlank();
+    return spriteRaw(z, ghost);
+  }
+  function spriteRaw(z, ghost) {
     var o = z.soc, Z = ACH.sprites && ACH.sprites.zombie;
     if (!o || !Z) return null;
     var set = o.kind === 'baile' ? Z.baile : (Z.musico && Z.musico[o.kind]);
@@ -533,7 +538,7 @@
     for (i = 0; i < LF.hens.length; i++) {
       var h = LF.hens[i];
       if (h.x < cam.x - 20 || h.x > cam.x + V.w + 20 || h.y < cam.y - 10 || h.y > cam.y + V.h + 30) continue;
-      out.push({ y: h.y, x: h.x, draw: (function (hh) { return function (ctx, cx, cy) {
+      out.push({ y: h.y, x: h.x, m3d: henTag(h), draw: (function (hh) { return function (ctx, cx, cy) {
         var sp = henSprite(hh); if (!sp) return;
         var c = sp.c, x = Math.round(hh.x) - cx, y = Math.round(hh.y) - cy, ax = c.ax === undefined ? c.width >> 1 : c.ax, ay = c.ay === undefined ? c.height - 1 : c.ay;
         if (!sp.flip) { ctx.drawImage(c, x - ax, y - ay); return; }
@@ -556,10 +561,159 @@
     }
     ctx.restore();
   }
+  /* ======================================================================================================
+     Vista en primera persona (cuerpos3d.js, PRIMERA-PERSONA.md «Cuerpos 3D»): la orquesta, los bailarines y las gallinas en 3D.
+     cuerpos3d.forZombie salta a los de la orquesta (z.soc): sus muñecos salen de aquí, de cerca y solo en primera persona (bandYsort),
+     y su tarjeta de zombie queda vacía (sprite → fpBlank). Cada músico es un humanoide con su instrumento armado en cajas (kind 'modelo'):
+     timbales con cencerro, tres congas, trompeta, bajo en bandolera, micrófono. Colores de objetos.js (musFrame / danceFrame).
+     ====================================================================================================== */
+  var ZSK = ['#4a5a44', '#6a7d5c', '#8fa47a', '#b4c69a'];   // la piel zombie clara de la orquesta (zFront)
+  var BAND3 = {
+    timbal: { shirt: '#a8453a', pants: '#3d4149', hair: { s: 'corto', c: '#2c2826' }, hat: { k: 'paja', c: '#b59a62' }, shoe: '#2b2622' },
+    conga: { shirt: '#d9b84a', pants: '#4a4036', hair: { s: 'corto', c: '#3a322c' }, shoe: '#33291f', deco: 'overol', trim: '#8a5a3a' },
+    trompeta: { shirt: '#4f8a62', pants: '#2d3340', hair: { s: 'corto', c: '#2a2420' }, shoe: '#2b2622', deco: 'polo', trim: '#a8d0a8' },
+    bajo: { shirt: '#3f5f8a', pants: '#3d4149', hair: { s: 'calvo', c: '#34261f' }, shoe: '#2b2622' },
+    cantante: { shirt: '#8a3a7a', pants: '#2d2a33', hair: { s: 'largo', c: '#2a1a22' }, shoe: '#4a2a3a', skirt: { c: '#8a3a7a', len: 1.5, flowers: true }, mouth: 'wide' },
+    baile: { shirt: '#c9501a', pants: '#3a5478', hair: { s: 'corto', c: '#241f1c' }, shoe: '#5a3a22', deco: 'floreada' }
+  };
+  function bandLook(kind) {
+    var o = BAND3[kind] || BAND3.baile;
+    return { H: 27, skin: ZSK, hair: o.hair, hat: o.hat || null, top: o.shirt, slv: 'short', bot: o.pants, shoe: o.shoe, deco: o.deco || null, trim: o.trim || null,
+      skirt: o.skirt || null, eyes: 'zombie', mouth: o.mouth || 'slack', rot: 1, seed: 7 + kind.length * 13 };
+  }
+  var blankCv = null;
+  function fpBlank() { if (!blankCv) { blankCv = document.createElement('canvas'); blankCv.width = 1; blankCv.height = 1; blankCv.ax = 0; blankCv.ay = 0; } return blankCv; }
+  // ¿este zombie de la orquesta va en 3D? (primera persona activa, cuerpos3d prendido y a menos de su distancia: va de cerca seguro)
+  function fp3(z) {
+    var PR = ACH.primera, C3 = ACH.cuerpos3d, G = ACH.G, p = G && G.player;
+    if (!z || !z.soc || !PR || !C3 || !C3.P || !C3.P.on || !p || typeof PR.active !== 'function' || !PR.active()) return false;
+    if (z.state === 'muerto' && !(C3.P.corpses && z.deadT < 9.7)) return false;
+    var dx = z.x - p.x, dy = z.y - p.y, r = C3.P.far * 0.95;
+    return dx * dx + dy * dy < r * r;
+  }
+  // instrumentos (en el espacio del modelo: x a la derecha del músico, y adelante, z arriba; pies en el origen)
+  function addInstrument(C3, M, kind) {
+    var HB = C3.HB, d = M.d, rampOf = C3.rampOf, C = C3.C, rect = C3.rect, MET = C3.K.metal, hz = -d.fa - 0.3;
+    var GOLD = C3.R4(['#7a5a10', '#b88a20', '#e8be22', '#fff07a']), WOODC = rampOf('#e0c58d');
+    function drum(x, y, z0, w, h, side, head) {
+      M.cbox(0, x - w / 2, y - w / 2, z0, w, w, h, side, 61 + Math.round(x * 3), 0.06, function (t, f) { if (f === 4) { t.d.fill(C(head)); rect(t, 1, 1, 2, 2, C('#ffffff')); } if (f < 4) { C3.hline(t, 0, MET[3]); C3.hline(t, Math.round(t.h * 0.5), MET[1]); } }, 'acc');
+    }
+    if (kind === 'timbal') {
+      [-3.6, 3.6].forEach(function (x) {
+        drum(x, 7, 12, 6, 3.2, MET, '#efe3a8');
+        M.cbox(0, x - 0.3, 6.7, 0, 0.6, 0.6, 12, MET, 70, 0, null, 'acc');   // pata del trípode
+      });
+      M.cbox(0, -1.2, 6.2, 15.4, 2.4, 1.6, 2.2, GOLD, 71, 0, null, 'acc');   // cencerro
+      M.cbox(HB.faR, -0.3, -0.2, hz - 0.3, 0.6, 5.5, 0.6, WOODC, 72, 0, null, 'acc');   // baquetas
+      M.cbox(HB.faL, -0.3, -0.2, hz - 0.3, 0.6, 5.5, 0.6, WOODC, 73, 0, null, 'acc');
+    } else if (kind === 'conga') {
+      [['#c0392b', -5.2], ['#a86e38', 0], ['#4a6498', 5.2]].forEach(function (q, i) { drum(q[1], 6.5 + (i === 1 ? 1 : 0), 0, 4.8, 10.5 + (i === 1 ? 0.8 : 0), rampOf(q[0]), '#e8e2d2'); });
+    } else if (kind === 'trompeta') {
+      M.cbox(HB.head, -0.6, d.hd / 2, d.hh * 0.18, 1.2, 6.5, 1.2, GOLD, 74, 0, null, 'acc');   // tubo desde la boca
+      M.cbox(HB.head, -1.6, d.hd / 2 + 6.2, d.hh * 0.18 - 1, 3.2, 1.6, 3.2, GOLD, 75, 0, function (t, f) { if (f === 2) rect(t, 1, 1, t.w - 2, t.h - 2, C('#3a2a10')); }, 'acc');   // campana
+      M.cbox(HB.head, -0.5, d.hd / 2 + 2, d.hh * 0.18 + 1.2, 1, 2.2, 0.8, MET, 76, 0, null, 'acc');   // válvulas
+    } else if (kind === 'bajo') {
+      var ORG = C3.R4(['#3a1c10', '#a84a22', '#c9601a', '#e9822f']);
+      M.cbox(HB.torso, -4.2, d.td / 2 + 0.2, -1.5, 6.4, 1.6, 6, ORG, 77, 0.05, function (t, f) { if (f === 2) { rect(t, t.w * 0.45, t.h * 0.35, t.w * 0.25, t.h * 0.25, C('#1c1a22')); } }, 'acc');
+      var nk = M.bone(HB.torso, -1.5, d.td / 2 + 1, 2.2);
+      M.cbox(nk, -14, -0.5, -0.5, 14, 1, 1, rampOf('#6b4223'), 78, 0, null, 'acc');
+      M.cbox(nk, -16, -0.7, -0.9, 2.4, 1.4, 1.8, rampOf('#2b2622'), 79, 0, null, 'acc');   // clavijero
+      M.neck = nk;
+    } else if (kind === 'cantante') {
+      M.cbox(HB.faR, -0.4, 0.2, hz - 1.6, 0.8, 0.8, 2.6, rampOf('#2d2a33'), 80, 0, null, 'acc');
+      M.cbox(HB.faR, -0.9, -0.3, hz + 0.6, 1.8, 1.8, 1.8, rampOf('#8c93a0'), 81, 0.1, null, 'acc');   // micrófono
+    }
+  }
+  // retoque de pose por instrumento (después de la animación 'play'); el compás es el de la orquesta (168 bpm)
+  function bandPose(kind) {
+    return function (p, HB, t, st, inst) {
+      var C3 = ACH.cuerpos3d, S = C3.setP, beat = t * 8.8, a = Math.sin(beat), M = inst.model;
+      if (kind === 'timbal') {
+        S(p, HB.uaR, 0, 0.55 + Math.max(0, a) * 0.55, -0.15); S(p, HB.faR, 0, 0.75 - Math.max(0, a) * 0.3, 0);
+        S(p, HB.uaL, 0, 0.55 + Math.max(0, -a) * 0.55, 0.15); S(p, HB.faL, 0, 0.75 - Math.max(0, -a) * 0.3, 0);
+        C3.addP(p, HB.torso, 1, -0.12);
+      } else if (kind === 'conga') {
+        var b = Math.sin(beat * 1.5);
+        S(p, HB.uaR, 0, 0.45 + Math.max(0, b) * 0.4, -0.35); S(p, HB.faR, 0, 0.9, 0);
+        S(p, HB.uaL, 0, 0.45 + Math.max(0, -b) * 0.4, 0.35); S(p, HB.faL, 0, 0.9, 0);
+        C3.addP(p, HB.torso, 1, -0.2);
+      } else if (kind === 'trompeta') {
+        S(p, HB.uaR, 0, 1.0, -0.25); S(p, HB.faR, 0, 1.05, 0.25); S(p, HB.uaL, 0, 0.95, 0.3); S(p, HB.faL, 0, 1.2, -0.3);
+        C3.addP(p, HB.torso, 1, 0.08 + Math.max(0, a) * 0.06); S(p, HB.head, 0, 0.05 + Math.max(0, a) * 0.12, 0);
+      } else if (kind === 'bajo') {
+        S(p, HB.uaR, 0, 0.35, -0.2); S(p, HB.faR, 0, 1.25 + Math.sin(beat * 2) * 0.15, 0.2);
+        S(p, HB.uaL, 0, 0.75, 0.55); S(p, HB.faL, 0, 1.0, -0.2);
+        if (M.neck !== undefined) S(p, M.neck, 0, 0, 0.62 + Math.sin(beat * 0.5) * 0.04);
+      } else if (kind === 'cantante') {
+        S(p, HB.uaR, 0, 0.35, -0.35); S(p, HB.faR, 0, 2.2, 0.3);
+        S(p, HB.uaL, 0, 0.9 + Math.sin(t * 2.2) * 0.6, 0.7 + Math.sin(t * 1.7) * 0.4); S(p, HB.faL, 0, 0.5, 0);
+        C3.addP(p, HB.head, 1, 0.15);
+      }
+      if (kind !== 'trompeta') C3.addP(p, HB.head, 1, -Math.max(0, a) * 0.15);   // la cabeza marca el pulso
+    };
+  }
+  function bandTag(z, p) {
+    var kind = z.soc.kind, peaceful = !!z.social, dead = z.state === 'muerto', hurt = z.state === 'golpeado';
+    var toP = Math.atan2(p.y - z.y, p.x - z.x);
+    var play = peaceful && !z.staring;
+    var tag = {
+      kind: 'modelo', key: 'band:' + kind, ent: z, yaw: play ? Math.PI / 2 : toP, turn: !peaceful, hurt: hurt,
+      build: function (C3) {
+        var L = {}, k; for (k in C3.HUMAN_DEF) L[k] = C3.HUMAN_DEF[k];
+        C3.merge(L, bandLook(kind)); L.key = 'band:' + kind;
+        var M = C3.buildHumanoid(L); if (kind !== 'baile') addInstrument(C3, M, kind); return M;
+      },
+      animate: function (inst, pose, t, st, cam) {
+        var C3 = ACH.cuerpos3d, an = dead ? 'idle' : play ? (kind === 'baile' ? 'dance' : 'play') : peaceful ? 'idle' : 'zombie';
+        C3.poseHuman(inst, { anim: an, zombie: !peaceful, hurt: hurt, pose: play && kind !== 'baile' ? bandPose(kind) : null }, cam);
+        if (dead) { var e = Math.min(1, (z.deadT || 0) / 0.42); C3.setP(pose, C3.HB.base, 0, e * e * 1.52, 0); C3.setT(pose, C3.HB.base, 0, 0, e * e * inst.d.td * 0.5); inst.alpha = z.deadT > 9 ? Math.max(0, 10 - z.deadT) : 1; }
+      }
+    };
+    return tag;
+  }
+  function bandYsort(G) {
+    if (!S.zs.length || !G || !G.player || !ACH.primera || !ACH.primera.active || !ACH.primera.active()) return null;
+    var out = null, p = G.player;
+    for (var i = 0; i < S.zs.length; i++) {
+      var z = S.zs[i]; if (!fp3(z) || G.zombies.indexOf(z) < 0) continue;
+      if (!out) out = [];
+      out.push({ y: z.y, x: z.x, m3d: bandTag(z, p), draw: (function (zz) { return function (ctx, cx, cy) {   // si no entra en 3D (tope de modelos): su tarjeta de siempre
+        var c = spriteRaw(zz, zz.state === 'muerto'); if (!c) return;
+        var ax = c.ax === undefined ? c.width >> 1 : c.ax, ay = c.ay === undefined ? c.height - 1 : c.ay, x = Math.round(zz.x) - cx, y = Math.round(zz.y) - cy;
+        if (!zz.flip) { ctx.drawImage(c, x - ax, y - ay); return; }
+        ctx.save(); ctx.translate(x, y); ctx.scale(-1, 1); ctx.drawImage(c, -ax, -ay); ctx.restore();
+      }; })(z) });
+    }
+    return out;
+  }
+  // Gallinas (sprites.npc.gallinaVar: dos coloradas y una blanca): el ave de cuerpos3d con cresta roja, barbilla y cola parada.
+  var HEN3 = [{ body: '#a8502a', wing: '#7a3418', head: '#b8602e', tailC: '#4a2a1a' }, { body: '#8a4a24', wing: '#5e3016', head: '#9a5428', tailC: '#3a2418' }, { body: '#ece8dc', wing: '#cfc9b8', head: '#f4f0e6', tailC: '#d8d2c0' }];
+  function henTag(h) {
+    var v = h.v % HEN3.length, mode = h.state === 'flee' ? 'flee' : h.state === 'peck' ? 'peck' : h.state === 'walk' ? 'walk' : 'perch';
+    return {
+      kind: 'modelo', key: 'gallina:' + v, ent: h, yaw: h.face < 0 ? Math.PI : 0, turn: true,
+      build: function (C3) {
+        var c = HEN3[v], L = { L: 7, body: c.body, wing: c.wing, head: c.head, tailC: c.tailC, beak: '#e8b830', eye: '#e8742e', feet: '#e8b830', seed: 41 + v };
+        var M = C3.buildBird(L), AB = C3.AB, s = L.L, hs = s * 0.48;
+        M.cbox(AB.head, -0.4, hs * 0.05, hs * 1.0, 0.8, hs * 0.75, hs * 0.42, C3.rampOf('#d8262a'), 50, 0.1, null, 'head');   // cresta
+        M.cbox(AB.head, -0.35, hs * 0.72, hs * 0.0, 0.7, 0.6, hs * 0.35, C3.rampOf('#c8262a'), 51, 0, null, 'head');            // barbilla
+        M.cbox(AB.tail, -s * 0.22, -s * 0.18, 0, s * 0.44, s * 0.3, s * 0.55, C3.rampOf(c.tailC), 52, 0.15, null, 'tail');      // cola parada
+        return M;
+      },
+      animate: function (inst, pose, t, st, cam) {
+        var C3 = ACH.cuerpos3d, AB = C3.AB;
+        if (mode === 'flee') {   // corre aleteando, sin despegar
+          C3.poseBird(inst, cam, 'fly', h.anim);
+          var g = st.ph * 1.4; C3.setP(pose, AB.lR, 0, Math.sin(g) * 0.8, 0); C3.setP(pose, AB.lL, 0, -Math.sin(g) * 0.8, 0); C3.setT(pose, AB.body, 0, 0, 0);
+          C3.addP(pose, AB.body, 1, -0.2);
+        } else C3.poseBird(inst, cam, mode, h.anim);
+      }
+    };
+  }
   (function () {
     var DH = ACH.drawHooks = ACH.drawHooks || { ground: [], ysort: [], air: [], screen: [] };
     ['ground', 'ysort', 'air', 'screen'].forEach(function (k) { if (!Array.isArray(DH[k])) DH[k] = []; });
-    DH.ysort.push(lifeYsort); DH.air.push(lifeAir);
+    DH.ysort.push(lifeYsort); DH.air.push(lifeAir); DH.ysort.push(bandYsort);
   })();
   function lifeInfo() {
     return { hens: LF.hens.map(function (h) { return { x: Math.round(h.x), y: Math.round(h.y), state: h.state, v: h.v }; }),

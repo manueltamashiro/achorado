@@ -415,11 +415,27 @@
     if (ch === '!') { g.fillRect(bx, by - 3, 1, 4); g.fillRect(bx, by + 2, 1, 1); }
     else { g.fillRect(bx - 2, by + 1, 1, 1); g.fillRect(bx, by + 1, 1, 1); g.fillRect(bx + 2, by + 1, 1, 1); }
   }
+  /* Primera persona (cuerpos3d.js, PRIMERA-PERSONA.md «Cuerpos 3D»): cada vecino es un muñeco 3D con su look a mano (los colores de
+     NPC en js/jesusmaria/arte.js) y una animación según lo que hace: vende, barre, conversa cuando lo tienes al lado. */
+  var C3V = {
+    fray: { H: 27, skin: '#c89070', hair: { s: 'cana', c: '#8a8a8a' }, top: '#6b4a2f', slv: 'long', bot: '#6b4a2f', deco: 'vstripe', trim: '#f3efe2', skirt: { c: '#6b4a2f', len: 1.9 }, shoe: '#5a4434', sandal: true, belt: false },
+    etelvina: { H: 26, skin: '#a8724e', hair: { s: 'trenzas', c: '#1c1a22' }, top: '#c4202c', slv: 'long', deco: 'apron', apron: '#4fa0d8', bot: '#2a2a40', shoe: '#2a2228', fat: 1, acc: [{ k: 'caja', c: '#f08a1c', hand: 'L' }] },
+    pancho: { H: 27, skin: '#b07a52', hair: { s: 'corto', c: '#3a2a22' }, top: '#5a6a3a', slv: 'long', bot: '#3a3a48', shoe: '#2a2228', hat: { k: 'gorra', c: '#c8402c' }, mouth: 'smile' },
+    aurelio: { H: 26, skin: '#c08a68', hair: { s: 'cana', c: '#d8d8d8' }, top: '#d8c8a0', slv: 'long', bot: '#5a4a3a', shoe: '#2a2228', hat: { k: 'sombrero', c: '#6a5a4a', band: '#3a2e24' }, mustache: true, hunch: 1, acc: [{ k: 'baston', c: '#6a4a2a' }] },
+    gladys: { H: 26, skin: '#b8805e', hair: { s: 'moño', c: '#5a3a2a' }, top: '#8a4a8a', slv: 'long', deco: 'apron', apron: '#e8e0c8', bot: '#3a3a48', shoe: '#2a2228', acc: [{ k: 'escoba', c: '#d8b040' }] },
+    marisol: { H: 27, skin: '#b8805e', hair: { s: 'moño', c: '#1c1a22' }, top: '#f3f6f8', slv: 'short', bot: '#f3f6f8', deco: 'logo', trim: '#c8202c', skirt: { c: '#f3f6f8', len: 1.3 }, shoe: '#e8ecef', hat: { k: 'cofia', c: '#8ac8e8' } }
+  };
+  var C3ANIM = { fray: 'idle', etelvina: 'sell', pancho: 'sell', aurelio: 'idle', gladys: 'sweep', marisol: 'idle' };
+  function c3tag(v) {
+    var habla = v === near && (busy || !!menu || dlgOn()), lk = C3V[v.id];
+    return { key: 'jm:vecino:' + v.id, ent: v, look: lk, sprite: lk ? null : npcSpr(v, ACH.G || {}), anim: habla ? 'talk' : (C3ANIM[v.id] || 'idle'), lookR: 200 };
+  }
+  function c3pad(pad) { try { return ACH.primera && ACH.primera.active && ACH.primera.active() ? 440 : pad; } catch (e) { return pad; } }   // en primera persona se ve más lejos
   function drawables(G, out) {
     if (!placed) return;
     V.forEach(function (v) {
-      if (!inView(G, v.x, v.y, 40)) return;
-      out.push({ y: v.y, x: v.x, draw: function (g, cx, cy) {
+      if (!inView(G, v.x, v.y, c3pad(40))) return;
+      out.push({ y: v.y, x: v.x, m3d: c3tag(v), draw: function (g, cx, cy) {
         var s = npcSpr(v, G), p = G.player, flip = p && p.x < v.x;
         g.fillStyle = 'rgba(20,12,24,.3)'; g.beginPath(); g.ellipse(Math.round(v.x - cx), Math.round(v.y - cy), 6, 2, 0, 0, 6.283); g.fill();
         if (!s) { g.fillStyle = '#ffe500'; g.fillRect(Math.round(v.x - cx) - 4, Math.round(v.y - cy) - 26, 8, 26); return; }

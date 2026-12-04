@@ -233,6 +233,10 @@
     }
   }
 
+  // look 3D del gato compañero (colores del sprite ACH.sprites.npc.gato): cuerpo gris con rayas oscuras, pecho claro, nariz rosada
+  var GATO3 = { L: 9, H: 6.5, body: ['#45464c', '#66686e', '#8a8c92', '#b4b6ba'], stripes: ['#26272c', '#4a4c54', '#4a4c54', '#6a6c74'], belly: ['#8a8a84', '#a8a8a2', '#c9c9c2', '#e6e6e0'],
+    ear: ['#26272c', '#3a3b42', '#4a4c54', '#6a6c74'], nose: '#d98a9e', seed: 17 };
+
   /* ---------------- Sistema ---------------- */
   var started = false;
   M.register({
@@ -266,7 +270,9 @@
       if (!cc) return;
       var cam = G.cam, V = (ACH.render && ACH.render.VIEW) || { w: 480, h: 270 };
       if (cc.x < cam.x - 30 || cc.x > cam.x + V.w + 30 || cc.y < cam.y - 20 || cc.y > cam.y + V.h + 40) return;
-      out.push({ y: cc.y, x: cc.x, draw: function (g, cx, cy) { drawCompanion(g, cx, cy); } });
+      // 3D (cuerpos3d.js): el mismo gato atigrado gris de los del parque; sentado mira a su lado, caminando o corriendo el paso sale solo
+      out.push({ y: cc.y, x: cc.x, m3d: { kind: 'gato', key: 'mira.gatoCompa', ent: cc, look: GATO3, anim: cc.mode === 'sit' ? 'sit' : '', yaw: cc.mode === 'sit' ? (cc.face < 0 ? Math.PI : 0) : undefined },
+        draw: function (g, cx, cy) { drawCompanion(g, cx, cy); } });
     },
     drawTop: function (g, G, cx, cy) {
       var i;
