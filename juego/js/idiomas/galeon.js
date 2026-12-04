@@ -265,7 +265,7 @@
     "Vence al Capitán y a la Contramaestre (el cañón del alcázar los aturde: E)": "Beat the Captain and the Bosun (the quarterdeck cannon stuns them: E)",
     "¡ENREDADO!": "TANGLED!",
     "¡CAÑONAZO!": "CANNONBALL!",
-    "¡Te agarró la red! Te mueves lento un ratito: aléjate de la Contramaestre.": "The net got you! You'll move slowly for a bit: get away from the Bosun.",
+    "¡Te agarró la red! Vas lento: aléjate de la Contramaestre.": "The net got you! You're slow: get away from the Bosun.",
     "¡El galeón se hunde! Trepa la jarcia del palo mayor hasta la cofa.": "The galleon is sinking! Climb the mainmast rigging up to the crow's nest.",
     "¡Los piratas te esperan de nuevo en el alcázar!": "The pirates are waiting for you again on the quarterdeck!"
   });
@@ -528,7 +528,7 @@
     "Vence al Capitán y a la Contramaestre (el cañón del alcázar los aturde: E)": "船長と甲板長を倒せ（船尾楼の大砲で気絶させられる：E）",
     "¡ENREDADO!": "からまった！",
     "¡CAÑONAZO!": "砲撃！",
-    "¡Te agarró la red! Te mueves lento un ratito: aléjate de la Contramaestre.": "網にかかった！しばらく動きが遅くなる。甲板長から離れよう。",
+    "¡Te agarró la red! Vas lento: aléjate de la Contramaestre.": "網にかかった！動きが遅い。甲板長から離れよう。",
     "¡El galeón se hunde! Trepa la jarcia del palo mayor hasta la cofa.": "ガレオン船が沈む！メインマストの索具を見張り台まで登れ。",
     "¡Los piratas te esperan de nuevo en el alcázar!": "海賊たちが船尾楼でまた待っている！"
   });

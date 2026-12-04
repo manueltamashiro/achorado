@@ -16,9 +16,9 @@
   var TAU = Math.PI * 2;
 
   var FICHAS = {
-    panzaeburro: { id: 'panzaeburro', name: 'EL CAPITÁN PANZAEBURRO', short: 'EL CAPITÁN', rage: '¡EL CAPITÁN SE ENOJÓ!', hp: 30, speed: 24, r: 13, contact: 9, col: '#b8302a', home: 'jefeAt',
+    panzaeburro: { id: 'panzaeburro', name: 'EL CAPITÁN PANZAEBURRO', short: 'EL CAPITÁN', rage: '¡EL CAPITÁN SE ENOJÓ!', hp: 30, speed: 24, r: 13, contact: 7, col: '#b8302a', home: 'jefeAt',
       lines: { andanada: '¡ANDANADA! ¡Artilleros, fuego a discreción!', garfio: ['¡Prueba mi garfio!', '¡Toma, grumete!', '¡Por las barbas de neblina!'], enojo: '¡GARÚA! ¡Ahora sí me enojé, por mil neblinas!', cae: '¡Ay… se me movió el piso! ¡Me mareo en mi propio barco!', stun: '¡Eso dolió, marinero de agua dulce!' } },
-    garua: { id: 'garua', name: 'LA CONTRAMAESTRE GARÚA', short: 'LA CONTRAMAESTRE', rage: '¡LA CONTRAMAESTRE SE ENOJÓ!', hp: 22, speed: 46, r: 9, contact: 7, col: '#5a7a9a', home: 'jefeAt2',
+    garua: { id: 'garua', name: 'LA CONTRAMAESTRE GARÚA', short: 'LA CONTRAMAESTRE', rage: '¡LA CONTRAMAESTRE SE ENOJÓ!', hp: 22, speed: 46, r: 9, contact: 5, col: '#5a7a9a', home: 'jefeAt2',
       lines: { estocada: ['¡En guardia!', '¡Estocada!', '¡Rápida como la garúa!'], columpio: '¡Al abordaje! ¡Yijaaa!', red: '¡A la red, pescadito!', enojo: '¡Capitán! ¡Ahora me toca a mí, y estoy empapada de rabia!', cae: '¡Me resbalé! ¡Siempre estoy mojada!', stun: '¡Ay, el cañonazo me secó la ropa!' } }
   };
   var ENTRADA = [
@@ -49,7 +49,7 @@
   function flag(k, v) { return M.flag ? M.flag(k, v) : undefined; }
   function tr(s) { try { var I = ACH.i18n, r = I && I.tr ? I.tr(String(s)) : null; return r == null ? s : r; } catch (e) { return s; } }
   function wrapA(a) { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; }
-  function hurtP(G, dmg, fx, fy, f) { var p = G.player, E = ACH.ent; if (E && E.hurtPlayer) return E.hurtPlayer(G, dmg, { push: { x: p.x - fx, y: p.y - fy, f: f || 26 }, src: 'pirata' }); p.hp = Math.max(0, p.hp - dmg); return true; }
+  function hurtP(G, dmg, fx, fy, f) { var p = G.player, E = ACH.ent; if (p.mercyT > 0) return false;   /* son dos: un golpe de cada uno en el mismo instante no se suma (gracia de 0,6 s) */ if (E && E.hurtPlayer) return E.hurtPlayer(G, dmg, { push: { x: p.x - fx, y: p.y - fy, f: f || 26 }, src: 'pirata' }); p.hp = Math.max(0, p.hp - dmg); return true; }
   function difId() { try { return ACH.dif && ACH.dif.get ? ACH.dif.get() : 'achorado'; } catch (e) { return 'achorado'; } }
   var DIFK = { papaya: { hp: 0.8, sp: 0.8, cd: 1.35 }, tranqui: { hp: 0.9, sp: 0.9, cd: 1.15 }, achorado: { hp: 1, sp: 1, cd: 1 }, bravazo: { hp: 1.15, sp: 1.1, cd: 0.85 } };
   function dk() { return DIFK[difId()] || DIFK.achorado; }
@@ -145,12 +145,12 @@
       a.rows = rows; rows.forEach(function (y, i) { warns.push({ k: 'fila', x0: A.x0, x1: A.x1, y: y, t: -i * 0.15, dur: a.wind }); });
       sayLine(b, b.f.lines.andanada);
     } else if (k === 'garfio') {
-      a.wind = Math.max(0.45, 0.55 * w); a.ang = Math.atan2(p.y - b.y, p.x - b.x);
+      a.wind = Math.max(0.55, 0.65 * w); a.ang = Math.atan2(p.y - b.y, p.x - b.x);
       warns.push({ k: 'arco', x: b.x, y: b.y, ang: a.ang, r: 44, half: 1.0, t: 0, dur: a.wind });
       if (Math.random() < 0.6) sayLine(b, pickLine(b.f.lines.garfio));
     } else if (k === 'estocada') {
-      a.wind = Math.max(0.45, 0.6 * w); var ang = Math.atan2(p.y - b.y, p.x - b.x); a.dx = Math.cos(ang); a.dy = Math.sin(ang);
-      warns.push({ k: 'linea', x: b.x, y: b.y, dx: a.dx, dy: a.dy, len: 130, t: 0, dur: a.wind });
+      a.wind = Math.max(0.55, 0.65 * w); var ang = Math.atan2(p.y - b.y, p.x - b.x); a.dx = Math.cos(ang); a.dy = Math.sin(ang);
+      warns.push({ k: 'linea', x: b.x, y: b.y, dx: a.dx, dy: a.dy, len: 130, t: 0, dur: a.wind + 0.4 });   // el aviso sigue mientras dura la embestida
       if (Math.random() < 0.5) sayLine(b, pickLine(b.f.lines.estocada));
     } else if (k === 'columpio') {
       a.wind = Math.max(0.6, 0.9 * w); a.tx = p.x; a.ty = p.y;
@@ -178,13 +178,13 @@
       if (!a.done) {
         a.done = true; sfx('swing', { x: b.x, y: b.y }); parts.push({ x: b.x, y: b.y, t: 0, ring: 0, arc: a.ang });
         var d = dist(b.x, b.y, p.x, p.y), da = Math.abs(wrapA(Math.atan2(p.y - b.y, p.x - b.x) - a.ang));
-        if (p.hp > 0 && d < 46 && da < 1.05 && !(p.z > 6)) hurtP(G, 12, b.x, b.y, 60);
+        if (p.hp > 0 && d < 46 && da < 1.05 && !(p.z > 6)) hurtP(G, 10, b.x, b.y, 60);
       }
       if (u > 0.35) b.atk = null; return;
     }
     if (a.k === 'estocada') {
       var sp = 320 * dt, hit = W().moveCircle(b, a.dx * sp, a.dy * sp, b.f.r);
-      if (p.hp > 0 && !a.hitP && dist(b.x, b.y, p.x, p.y) < 16 && !(p.z > 6)) { a.hitP = true; hurtP(G, 10, b.x - a.dx * 20, b.y - a.dy * 20, 50); }
+      if (p.hp > 0 && !a.hitP && dist(b.x, b.y, p.x, p.y) < 16 && !(p.z > 6)) { a.hitP = true; hurtP(G, 8, b.x - a.dx * 20, b.y - a.dy * 20, 50); }
       if (hit || u > 0.4) { b.atk = null; if (hit) { b.stunT = 0.6; sfx('jm.choque', { x: b.x, y: b.y }); } }
       return;
     }
@@ -202,7 +202,7 @@
       if (u >= a.fly && !a.done) {
         a.done = true; nets.push({ x: a.tx, y: a.ty, t: 0 }); if (nets.length > 4) nets.shift();
         sfx('prop.break.cart', { x: a.tx, y: a.ty });
-        if (p.hp > 0 && dist(a.tx, a.ty, p.x, p.y) < 22 && !(p.z > 6)) { p.gnRedT = 2.2; addText('¡ENREDADO!', p.x, p.y - 40, '#ffe500'); hint('red', '¡Te agarró la red! Te mueves lento un ratito: aléjate de la Contramaestre.'); }
+        if (p.hp > 0 && dist(a.tx, a.ty, p.x, p.y) < 22 && !(p.z > 6)) { p.gnRedT = 2.2; addText('¡ENREDADO!', p.x, p.y - 40, '#ffe500'); hint('red', '¡Te agarró la red! Vas lento: aléjate de la Contramaestre.'); }
       }
       if (u > a.fly + 0.2) b.atk = null;
       return;
@@ -227,12 +227,13 @@
       if (b.cd <= 0 && p.hp > 0) {
         var o = other(b);   // nunca atacan los dos a la vez con la misma franja: si el otro está en aviso, espera un poquito
         if (o && active(o) && o.atk && o.atk.t < o.atk.wind && !b.enraged) b.cd = 0.35;
-        else { begin(G, b, pick(G, b)); b.cd = rand(1.3, 2.2) * k.cd * (b.enraged ? 0.7 : 1) * (b.id === 'garua' ? 0.9 : 1); }
+        else { begin(G, b, pick(G, b)); b.cd = rand(1.9, 2.8) * k.cd * (b.enraged ? 0.7 : 1) * (b.id === 'garua' ? 0.9 : 1); }
       }
     }
     var o2 = other(b);   // no se montan uno sobre el otro
     if (o2 && active(o2) && b.z < 8 && o2.z < 8) { var sd = dist(b.x, b.y, o2.x, o2.y), need = b.f.r + o2.f.r + 20; if (sd < need && sd > 0.01) W().moveCircle(b, (b.x - o2.x) / sd * (need - sd) * 0.5, (b.y - o2.y) / sd * (need - sd) * 0.5, b.f.r); else if (sd <= 0.01) b.x += 1; }
-    if (p.hp > 0 && b.contactCD <= 0 && b.z < 8 && dist(b.x, b.y, p.x, p.y) < b.f.r + 6) { b.contactCD = 0.9; hurtP(G, b.f.contact, b.x, b.y, 40); }
+    if (p.hp > 0 && b.contactCD <= 0 && b.z < 8 && !(b.atk && b.atk.t < b.atk.wind) && dist(b.x, b.y, p.x, p.y) < b.f.r + 3) {   // en su aviso no muerde por contacto: el golpe que viene ya es la amenaza
+      b.contactCD = 0.9; hurtP(G, b.f.contact, b.x, b.y, 40); }
   }
   function updateShots(G, dt) {
     var p = G.player, i;
@@ -494,7 +495,7 @@
         var k = w.t / w.dur, blink = Math.floor(J.t * 12) % 2; g.globalAlpha = 0.22 + 0.35 * k * (blink ? 1 : 0.6); g.fillStyle = w.col || '#ff2e3a';
         if (w.k === 'fila') g.fillRect(Math.round(w.x0 - cx), Math.round(w.y - cy) - 8, Math.round(w.x1 - w.x0), 14);
         else if (w.k === 'arco') { g.beginPath(); g.moveTo(Math.round(w.x - cx), Math.round(w.y - cy)); g.arc(Math.round(w.x - cx), Math.round(w.y - cy), w.r, w.ang - w.half, w.ang + w.half); g.closePath(); g.fill(); }
-        else if (w.k === 'linea') { g.save(); g.translate(Math.round(w.x - cx), Math.round(w.y - cy)); g.rotate(Math.atan2(w.dy, w.dx)); g.fillRect(0, -7, w.len, 14); g.restore(); }
+        else if (w.k === 'linea') { g.save(); g.translate(Math.round(w.x - cx), Math.round(w.y - cy)); g.rotate(Math.atan2(w.dy, w.dx)); g.fillRect(0, -13, w.len, 26); g.restore(); }
         else if (w.k === 'circulo') { var rr = w.r * (0.55 + 0.45 * k); g.beginPath(); g.ellipse(Math.round(w.x - cx), Math.round(w.y - cy), rr, rr * 0.5, 0, 0, TAU); g.fill(); g.globalAlpha = 0.8; g.strokeStyle = w.col || '#ff2e3a'; g.beginPath(); g.ellipse(Math.round(w.x - cx), Math.round(w.y - cy), w.r, w.r * 0.5, 0, 0, TAU); g.stroke(); }
         g.globalAlpha = 1;
       } });
@@ -589,6 +590,7 @@
     start: start, win: J.win, state: J.info, canonazo: function (id) { var b = J.bosses[id === 'garua' ? 1 : 0]; return canonazo(b.x, b.y - 14); },
     hp: function (id, n) { var b = J.bosses[id === 'garua' ? 1 : 0]; b.hp = Math.max(0.1, +n || 1); syncBar(); return J.info(); },
     tumbar: function (id) { var G = ACH.G, b = J.bosses[id === 'garua' ? 1 : 0]; if (G && J.state === 'pelea' && active(b)) { b.hp = 0.1; damage(G, b, 1); } return J.info(); },
+    warns: function () { return warns; }, shots: function () { return shots; }, bosses: function () { return J.bosses; },   // para el bot de balance
     atk: function (id, k) { var G = ACH.G, b = J.bosses[id === 'garua' ? 1 : 0]; if (G && J.state === 'pelea' && active(b)) begin(G, b, k); return J.info(); }
   };
 })();
