@@ -1,15 +1,15 @@
 /* ACHORADO - js/costaverde/surf.js  (C3, nivel Costa Verde: malecón de Miraflores → Larcomar → chef chifa → caída en parapente → Chorrillos)
- * Música de surf rock, bossa de centro comercial, rock pentatónico y épica criolla, 100 % sintetizada con Web Audio (sin samples). Reemplaza a js/audio/musica.js
+ * Música electrónica (v0.18; antes surf rock), bossa de centro comercial, rock pentatónico y épica criolla, 100 % sintetizada con Web Audio (sin samples). Reemplaza a js/audio/musica.js
  * (y a js/miraflores/rock.js) en costaverde.html: se registra en el mismo lugar (ACH.audio.musicEngine) y tiene la MISMA API (start, setMood, setIntensity, stinger,
  * setNight, night, diegetic, setListener, band, stop, state, setLevel, pauseFilter, _offline/_offlineBegin/_with) más setBoss(on) (heredada de rock.js), setZone,
  * setDirt, cvPlay y cvStop. Parte del motor de rock.js (mismo secuenciador, mismas capas y mismo limitador); los temas son nuevos y originales.
  *
- * ÁNIMOS DEL JUEGO (los que ya pide game.js; setIntensity 0..1 como siempre)
- *   explore «Brisa del Malecón»   126 bpm recto, Mi menor armónico → Mi mayor, 16 compases. Surf: melodía con picado trémolo (guitarra de pastilla con eco de resorte),
- *                                 bajo de púa a corcheas, charles y toms de surf, rasgueos a contratiempo y oleaje de fondo.
- *                                 Intensidad (= avance por el mapa): guitarra desde 0,04 · órgano 0,5 · palmas 0,65 · coro «aah» 0,8.
- *   chase   «Corre, que viene la ola»   168 bpm, La menor armónica → Do. Surf galopante: trémolo, dobles cuerdas con crunch, caja en 2 y 4, órgano y grito.
- *   horde   «Ola de muertos»      150 bpm, Mi menor. Garaje con surf: fuzz con palm mutes, trémolo, órgano Farfisa, pandereta y toms.
+ * ÁNIMOS DEL JUEGO (los que ya pide game.js; setIntensity 0..1 como siempre). v0.18: ELECTRÓNICA (antes surf rock); sintes, pad y caja de ritmos sintetizados aquí.
+ *   explore «Malecón de neón»     118 bpm, Mi menor, 16 compases. House suave y playero: bombo en negras, charles a contratiempo, pad con sidechain, bajo sintético a contratiempo,
+ *                                 arpegio con eco de corchea con puntillo, melodía de sinte y oleaje de fondo.
+ *                                 Intensidad (= avance por el mapa): arpegio desde 0,04 · palmas 0,25 · melodía 0,4 · charles abierto 0,55 · segunda voz 0,8.
+ *   chase   «Ola de bits»         138 bpm, La menor → Do. Bajo rodante en semicorcheas, gancho de sinte, arpegio, golpes de acorde, subida de ruido y redoble.
+ *   horde   «Tsunami»             142 bpm, Mi menor. Bombo duro, bajo «acid» con el filtro chillando, pad oscuro y sirena de sinte.
  *   boss    (setBoss(true))       «Mesa cuatro» = el tema del chef (ver cv.chef). Con setBoss(true), el ánimo horde/chase toca el tema del chef; con false vuelve.
  *
  * ZONAS DE EXPLORE (Larcomar)
@@ -91,9 +91,9 @@ var A = ACH.audio = ACH.audio || {};
   function nightAt(t) { if (!S) return 0; var d = t - S.nT0; return d <= 0 ? S.nFrom : S.nTarget + (S.nFrom - S.nTarget) * Math.exp(-d / S.nTc); }
   // multiplicador nocturno de cada capa (1 = igual que de día). Solo lo que se apaga; lo nuevo (órgano de salón) entra por su capa.
   var NM = {
-    explore: { drums: 0.7, hats: 0.55, snaps: 0, bass: 0.85, piano: 0.0, rhy: 0.35, lead: 0.7, sax: 0.0, coro: 0 },
-    chase: { drums: 0.9, hats: 0.8, bass: 0.9, piano: 0.8, rhy: 0.8, lead: 0.8, sax: 0.8, snaps: 0.5 },
-    horde: { drums: 0.9, hats: 0.8, bass: 0.9, rhy: 0.9, fuzz: 0.85, organ: 0.85, snaps: 0.5 },
+    explore: { drums: 0.7, hats: 0.55, snaps: 0.4, bass: 0.85, piano: 0.0, rhy: 0.35, lead: 0.7, sax: 0.0, coro: 0, synth: 0.8, arp: 0.7, sbass: 0.85, pad: 1.1 },
+    chase: { drums: 0.9, hats: 0.8, bass: 0.9, piano: 0.8, rhy: 0.8, lead: 0.8, sax: 0.8, snaps: 0.5, synth: 0.85, arp: 0.8 },
+    horde: { drums: 0.9, hats: 0.8, bass: 0.9, rhy: 0.9, fuzz: 0.85, organ: 0.85, snaps: 0.5, synth: 0.85 },
     boss: { drums: 0.9, hats: 0.8, bass: 0.9, rhy: 0.9, fuzz: 0.85, organ: 0.85, snaps: 0.5 }
   };
   var SALON_VOL = { explore: 1, chase: 0.35, horde: 0.3, boss: 0.3 };       // cuánto entra el órgano de salón de noche por ánimo
@@ -299,6 +299,11 @@ var A = ACH.audio = ACH.audio || {};
     B.cajon = toBuf(drum(88, 0.27, [[1, 1, 0.09], [1.8, 0.25, 0.04]], 0.9, [0.18, 700, 0.8, 0.02])); B.cajonH = toBuf(cajonSlap());
     B.wokH = toBuf(wokBuf(760)); B.wokL = toBuf(wokBuf(520)); B.ladle = toBuf(ladleBuf());
     B.vsr = toBuf(noise(2 * S.sr));                        // soplo de caña y ruido de uso general (en bucle)
+    // v0.18: caja de ritmos de la electrónica (bombo con caída de afinación, caja de ruido, charles cortos)
+    B.eKick = toBuf(drum(48, 0.5, [[1, 1, 0.2], [2, 0.08, 0.03]], 2.6, [0.06, 3200, 0.8, 0.004]));
+    B.eSnare = toBuf(drum(190, 0.28, [[1, 0.45, 0.05]], 0.4, [1.5, 4400, 0.5, 0.09]));
+    B.eHat = toBuf(metal(0.05, 0.012, 8200, 0.6, 0.0004));
+    B.eOHat = toBuf(metal(0.32, 0.1, 7600, 0.6, 0.0006));
   }
 
   // huevito (shaker): ráfaga de ruido muy agudo con ataque lento
@@ -404,7 +409,12 @@ var A = ACH.audio = ACH.audio || {};
     strings: { vol: 0.35, pan: 0.0, send: 0.45 },
     perc:  { vol: 1.0, pan: 0.15, send: 0.18 },
     pluck: { vol: 0.5, pan: 0.2, send: 0.35 },
-    sea:   { vol: 0.5, pan: 0.0, send: 0.06 }
+    sea:   { vol: 0.5, pan: 0.0, send: 0.06 },
+    // v0.18: electrónica del malecón (explore / chase / horde)
+    synth: { vol: 0.5, pan: -0.08, send: 0.3 },
+    arp:   { vol: 0.4, pan: 0.24, send: 0.32 },
+    pad:   { vol: 0.42, pan: 0.0, send: 0.45 },
+    sbass: { vol: 0.34, pan: 0.0, send: 0.0 }
   };
   var TRIM = 0.62, CEIL = 0.69, PRE = 0.3;      // CEIL = 0,69 -> -3,2 dBFS
 
@@ -515,6 +525,15 @@ var A = ACH.audio = ACH.audio || {};
     eplp.type = 'lowpass'; eplp.frequency.value = 4200; eplp.Q.value = 0.6; eptr.gain.value = 0.86;
     n.eplfo = c.createOscillator(); n.eplfo.frequency.value = 4.3; n.epdepth = c.createGain(); n.epdepth.gain.value = 0.14; n.eplfo.connect(n.epdepth); n.epdepth.connect(eptr.gain); n.eplfo.start();
     epIn.connect(eplp); eplp.connect(eptr); eptr.connect(n.L.epiano.nm); n.L.epiano.input = epIn;
+    // v0.18 electrónica: «bombeo» de sidechain en el pad y el arpegio (se agacha con cada bombo) y un eco a tiempo (corchea con puntillo) para sintes y arpegio
+    n.pumpP = c.createGain(); n.pumpP.connect(n.L.pad.nm); n.L.pad.input = n.pumpP;
+    n.pumpA = c.createGain(); n.pumpA.connect(n.L.arp.nm); n.L.arp.input = n.pumpA;
+    n.edl = c.createDelay(2); n.edl.delayTime.value = 0.36;
+    var efb = c.createGain(), elp = c.createBiquadFilter(), eret = c.createGain();
+    efb.gain.value = 0.38; elp.type = 'lowpass'; elp.frequency.value = 3600; eret.gain.value = 0.8;
+    n.edl.connect(elp); elp.connect(efb); efb.connect(n.edl); elp.connect(eret); eret.connect(n.pre);
+    n.edlA = c.createGain(); n.edlA.gain.value = 0.32; n.L.arp.fade.connect(n.edlA); n.edlA.connect(n.edl);
+    n.edlS = c.createGain(); n.edlS.gain.value = 0.22; n.L.synth.fade.connect(n.edlS); n.edlS.connect(n.edl);
     // soplo de caña: ruido en bucle
     n.bassWave = c.createPeriodicWave(new Float32Array(7), new Float32Array([0, 1, 0.5, 0.25, 0.12, 0.06, 0.03]));
     return n;
@@ -770,81 +789,133 @@ var A = ACH.audio = ACH.audio || {};
     reg(g.gain, t, stop, o.k);
   }
 
-  // =========================================================================================================
-  // EXPLORE · «Brisa del Malecón» · 126 bpm recto, Mi menor armónico → Mi mayor · 16 compases (A 8 en menor + puente 8 en mayor)
-  //   surf rock miraflorino: melodía con picado trémolo y eco de resorte, bajo a corcheas, charles y toms de surf, rasgueos a contratiempo, oleaje de fondo.
-  //   forma: Em | Em | C | B7 | Em | Em | Am | B7  ·  E | E | C#m | A | E | B | A | B7
-  var MAL_CH = ['Em', 'Em', 'C', 'B7', 'Em', 'Em', 'Am', 'B7', 'E', 'E', 'C#m', 'A', 'E', 'B', 'A', 'B7'];
-  var MAL_MEL = [
-    '0:B4:0.5 0.5:E5:0.5 1:G5:1z 2:F#5:0.5 2.5:E5:0.5 3:D#5:1',
-    '0:E5:1.5z 1.5:G5:0.5 2:B5:1.5z 3.5:A5:0.5',
-    '0:G5:1z 1:E5:1 2:C5:0.5 2.5:E5:0.5 3:G5:1',
-    '0:F#5:1z 1:D#5:0.5 1.5:F#5:0.5 2:B5:1.5z 3.5:A5:0.5',
-    '0:B4:0.5 0.5:E5:0.5 1:G5:1z 2:B5:1 3:G5:1',
-    '0:F#5:0.5 0.5:G5:0.5 1:A5:1 2:B5:2z',
-    '0:A5:1z 1:G5:0.5 1.5:E5:0.5 2:C5:1 3:E5:1',
-    '0:D#5:0.5 0.5:F#5:0.5 1:A5:1 2:G5:0.5 2.5:F#5:0.5 3:D#5:1',
-    '0:G#5:1z 1:B5:1 2:C#6:1.5z 3.5:B5:0.5',
-    '0:B5:0.5 0.5:G#5:0.5 1:E5:1 2:G#5:0.5 2.5:B5:0.5 3:E6:1',
-    '0:C#6:1z 1:B5:0.5 1.5:G#5:0.5 2:E5:2z',
-    '0:E5:0.5 0.5:A5:0.5 1:C#6:1z 2:B5:0.5 2.5:A5:0.5 3:E5:1',
-    '0:G#5:1z 1:E5:0.5 1.5:G#5:0.5 2:B5:1z 3:G#5:1',
-    '0:F#5:1z 1:B5:1 2:D#6:1.5z 3.5:B5:0.5',
-    '0:C#6:0.5 0.5:B5:0.5 1:A5:1 2:E5:1 3:A5:1',
-    '0:D#6:1z 1:B5:0.5 1.5:A5:0.5 2:F#5:1 3:D#5:1'
-  ].map(P);
-
-  function malDrums(c, i, br, L, N) {
-    var d = 1 - 0.3 * N, k, fill = i % 4 === 3;
-    hit(c, 0, 'kickS', 0.62 * d, 'drums'); hit(c, 2.5, 'kickS', 0.5 * d, 'drums');
-    if (br) hit(c, 1.5, 'kickS', 0.4 * d, 'drums');
-    hit(c, 1, 'snare', 0.55 * d, 'drums'); if (!fill) hit(c, 3, 'snare', 0.55 * d, 'drums');
-    for (k = 0; k < 4; k++) {
-      if (br) { hit(c, k, 'ride', (k % 2 ? 0.3 : 0.42) * d, 'hats'); hit(c, k + 0.5, 'hatC', 0.24 * d, 'hats'); }
-      else { hit(c, k, 'hatC', (k % 2 ? 0.4 : 0.48) * d, 'hats'); hit(c, k + 0.5, k === 3 && i % 2 ? 'hatO' : 'hatC', 0.26 * d, 'hats'); }
-    }
-    if (fill) { hit(c, 3, 'tomH', 0.6 * d, 'drums'); hit(c, 3.25, 'tomH', 0.5 * d, 'drums'); hit(c, 3.5, 'tomM', 0.62 * d, 'drums'); hit(c, 3.75, 'tomL', 0.72 * d, 'drums'); }
-    if ((i === 0 || i === 8) && L.lead) hit(c, 0, 'crash', 0.3 * d, 'drums');
-    if (L.palmas) { hit(c, 1, 'clap', 0.45, 'snaps'); hit(c, 3, 'clap', 0.45, 'snaps'); }
-  }
-  function malBass(c, i, ch, nx) {
-    var r = fitBass(rootIn(ch, 38)), nr = fitBass(rootIn(nx, 38)), ap = nr > r ? nr - 1 : nr + 1, j;
-    for (j = 0; j < 8; j++) (function (j) {
-      var m = r;
-      if (j === 3 || j === 7) m = r + 7;
-      if (j === 7 && i % 4 === 3) m = ap;
-      ev(c.at(j * 0.5) + (rnd() - 0.5) * 0.004, 'bass', function (t) { bass(t, m, 0.46 * c.u, hum(j % 2 ? 0.62 : 0.84, 0.06), 'pick'); });
-    })(j);
-  }
-  function malRhy(c, sg) {                                   // rasgueo a contratiempo, apagado, con eco de resorte
-    sg.forEach(function (x) {
-      var vo = voicing(x.ch, M('G3'), 3);
-      [0.5, 1.5, 2.5, 3.5].forEach(function (b2) {
-        if (b2 >= x.s && b2 < x.e) ev(c.at(b2) + (rnd() - 0.5) * 0.006, 'mel', function (t) { strum(t, vo, 'chop', hum(b2 === 1.5 ? 0.5 : 0.42, 0.1), true, 'rhy'); });
-      });
-    });
-  }
-  function surfLine(c, notes, o) {                           // melodía de surf: 'z' = picado trémolo, lo demás, nota normal con el eco de resorte
+  // melodía de surf (la usan Larcomar, la caída y el héroe): 'z' = picado trémolo, lo demás, nota normal con el eco de resorte
+  function surfLine(c, notes, o) {
     line(c, notes, 'mel', function (t, m, d, x, acc) {
       var v = hum((o.vel || 0.72) * (acc ? 1.12 : 1), 0.06);
       if (x.f.indexOf('z') >= 0 && d > 0.3) tremPick(t, m, d, { vel: v, layer: o.layer || 'lead' });
       else gtr(t, m, d, { kind: o.kind || 'twang', vel: v, vib: x.f.indexOf('v') >= 0 || x.d >= 1.5, scoop: x.f.indexOf('~') >= 0, layer: o.layer || 'lead' });
     });
   }
-  function malBar(b, c, L, ent, N) {
-    var i = b % 16, sg = segs(MAL_CH[i]), nxt = chord(firstSym(MAL_CH[(i + 1) % 16])), br = i >= 8;
-    malDrums(c, i, br, L, N);
-    malBass(c, i, sg[0].ch, nxt);
-    if (L.rhy) malRhy(c, sg);
-    if (L.lead) {
-      surfLine(c, MAL_MEL[i], { vel: 0.72 * (1 - 0.2 * N) });
-      if (i === 8) ev(c.at(0), 'mel', function (t) { gtr(t, M('E6'), 1.4, { kind: 'twang', vel: 0.4, dive: 0.5, layer: 'lead' }); });     // caída de palanca al entrar al puente
+
+  // =========================================================================================================
+  // v0.18 — ELECTRÓNICA DE LA COSTA VERDE (explore, título, persecución y horda). Sintes sustractivos hechos aquí mismo: dos sierras desafinadas con filtro de envolvente,
+  // pad «supersaw» con sidechain, bajo sintético (redondo o «acid»), arpegio en semicorcheas con eco de corchea con puntillo y una caja de ritmos propia. Todo original.
+  //   explore «Malecón de neón»   118 bpm, Mi menor, 16 compases (Em-C-G-D dos veces; puente Am-C-Em-D · Am-C-B7-B7). House suave y playero con el oleaje de fondo.
+  //            Intensidad: pad + bombo + charles + bajo siempre · arpegio 0,04 · palmas 0,25 · melodía 0,4 · charles abierto 0,55 · segunda voz 0,8.
+  //   chase  «Ola de bits»          138 bpm, La menor → Do, 16 compases. Bajo rodante en semicorcheas, gancho de sinte, arpegio, subida de ruido y redoble antes del compás 1.
+  //   horde  «Tsunami»              142 bpm, Mi menor, 8 compases. Bajo «acid» con filtro que chilla, bombo duro, pad oscuro, sirena de sinte.
+  // sinte de dos sierras: o {vel, layer, cut (x f), env (apertura extra del filtro), q, pluck (caída corta), dec, att, rel, det (cents), sq (cuadrada en vez de sierra), sub}
+  function syn(t, midi, dur, o) {
+    o = o || {};
+    var c = S.ctx, f = hz(midi), vel = o.vel || 0.6, lp = c.createBiquadFilter(), g = c.createGain(), i, det = o.det == null ? 9 : o.det;
+    var base = Math.min(f * (o.cut || 3), 9000), peak = Math.min(base * (1 + (o.env == null ? 3 : o.env)), 15000);
+    var stop = t + (o.pluck ? Math.min(dur, 0.5) + 0.35 : dur + (o.rel || 0.06) * 6 + 0.05);
+    lp.type = 'lowpass'; lp.Q.value = o.q || 1.4;
+    lp.frequency.setValueAtTime(peak, t); lp.frequency.setTargetAtTime(base, t + 0.004, o.pluck ? 0.05 : 0.14);
+    g.gain.value = 0; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel * 0.6, t + (o.att || 0.004));
+    if (o.pluck) g.gain.setTargetAtTime(0, t + (o.att || 0.004), o.dec || 0.11);
+    else { g.gain.setTargetAtTime(vel * 0.45, t + 0.02, 0.2); g.gain.setTargetAtTime(0, t + dur, o.rel || 0.06); }
+    for (i = 0; i < 2; i++) {
+      var os = c.createOscillator(); os.type = o.sq ? 'square' : 'sawtooth'; os.frequency.value = f; os.detune.value = i ? det : -det;
+      if (o.glide) { os.frequency.setValueAtTime(f * o.glide, t); os.frequency.setTargetAtTime(f, t, 0.03); }
+      os.connect(lp); os.start(t); os.stop(stop);
     }
-    if (L.organ) line(c, MAL_MEL[i], 'mel', function (t, m, d) { organ(t, [m], d, { type: 'farfisa', vel: 0.34 }); });
-    if (L.coro && i % 4 === 3) {
-      var vo = voicing(chordAtBeat(sg, 2), M('G#3'), 3);
-      ev(c.at(2), 'mel', function (t) { coro(t, vo, 1.15 * c.u, 'a', 0.45); });
+    if (o.sub) { var so = c.createOscillator(), sg = c.createGain(); so.type = 'square'; so.frequency.value = f / 2; sg.gain.value = 0.35; so.connect(sg); sg.connect(lp); so.start(t); so.stop(stop); }
+    lp.connect(g); g.connect(layerIn(o.layer || 'synth'));
+    reg(g.gain, t, stop, o.k);
+  }
+  // pad «supersaw»: tres sierras por nota, filtro que se abre con el ataque
+  function pad(t, notes, dur, vel, o) {
+    o = o || {};
+    var c = S.ctx, g = c.createGain(), lp = c.createBiquadFilter(), att = o.att || 0.25, stop = t + dur + 0.9, i, j, v = vel / Math.sqrt(notes.length) / 2.2;
+    lp.type = 'lowpass'; lp.Q.value = 0.8;
+    lp.frequency.setValueAtTime((o.cut || 1700) * 0.4, t); lp.frequency.linearRampToValueAtTime(o.cut || 1700, t + att * 2);
+    g.gain.value = 0; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + att); g.gain.setTargetAtTime(0, t + dur, 0.25);
+    for (i = 0; i < notes.length; i++) for (j = -1; j <= 1; j++) {
+      var os = c.createOscillator(); os.type = 'sawtooth'; os.frequency.value = hz(notes[i]); os.detune.value = j * 13 + (rnd() - 0.5) * 4; os.connect(lp); os.start(t); os.stop(stop);
     }
+    lp.connect(g); g.connect(layerIn(o.layer || 'pad'));
+    reg(g.gain, t, stop, o.k);
+  }
+  // bajo sintético: seno + sierra con filtro; o.acid = filtro resonante que se abre y cierra en cada nota; o.slide = entra deslizando desde la nota anterior
+  function sbass(t, midi, dur, vel, o) {
+    o = o || {};
+    var c = S.ctx, f = hz(midi), s1 = c.createOscillator(), s2 = c.createOscillator(), lp = c.createBiquadFilter(), g = c.createGain(), g2 = c.createGain(), stop = t + dur + 0.2;
+    s1.type = 'sine'; s2.type = 'sawtooth'; s1.frequency.value = f; s2.frequency.value = f; g2.gain.value = o.acid ? 0.9 : 0.45;
+    if (o.slide) { s1.frequency.setValueAtTime(o.slide, t); s1.frequency.exponentialRampToValueAtTime(f, t + 0.06); s2.frequency.setValueAtTime(o.slide, t); s2.frequency.exponentialRampToValueAtTime(f, t + 0.06); }
+    lp.type = 'lowpass'; lp.Q.value = o.acid ? 9 : 1.2;
+    var top = o.acid ? Math.min(f * (8 + 10 * (o.acc || 0)), 5000) : Math.min(f * 6, 1400);
+    lp.frequency.setValueAtTime(top, t); lp.frequency.setTargetAtTime(o.acid ? f * 2.2 : Math.min(f * 2.5, 420), t + 0.005, o.acid ? 0.07 : 0.09);
+    g.gain.value = 0; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel, t + 0.004); g.gain.setTargetAtTime(vel * 0.8, t + 0.01, 0.15); g.gain.setTargetAtTime(0, t + dur, 0.02);
+    s1.connect(g); s2.connect(g2); g2.connect(lp); lp.connect(g); g.connect(layerIn('sbass'));
+    s1.start(t); s2.start(t); s1.stop(stop); s2.stop(stop);
+    reg(g.gain, t, stop, 'b');
+  }
+  // bombo electrónico + sidechain del pad y el arpegio
+  function ekick(c, beat, vel) {
+    var t = c.at(beat);
+    ev(t, 'perc', function (tt) {
+      play(tt, S.buf.eKick, 'drums', vel * 0.5);
+      [[S.n.pumpP, 0.28], [S.n.pumpA, 0.45]].forEach(function (x) { x[0].gain.cancelScheduledValues(tt); x[0].gain.setValueAtTime(x[1], tt); x[0].gain.setTargetAtTime(1, tt + 0.02, c.u * 0.22); });
+    });
+  }
+  function eRiser(c, beat, vel) { ev(c.at(beat), 'perc', function (t) { var b = lazy('riser'); if (b) play(t, b, 'perc', vel); }); }
+  // arpegio en semicorcheas sobre el acorde (patrón: 0 1 2 3 2 1 …), pluck corto con eco
+  var ARP_PAT = [0, 1, 2, 3, 2, 1, 2, 3, 0, 1, 2, 3, 4, 3, 2, 1];
+  function arpBar(c, sg, lo, vel, every) {
+    sg.forEach(function (x) {
+      var vo = voicing(x.ch, M(lo), 5), k;
+      for (k = Math.round(x.s * 4); k < Math.round(x.e * 4); k += every || 1) (function (k) {
+        var m = vo[ARP_PAT[k % 16]];
+        ev(c.at(k / 4) + (rnd() - 0.5) * 0.002, 'mel', function (t) { syn(t, m, 0.2 * c.u, { vel: hum(vel * (k % 4 ? 0.75 : 1), 0.08), layer: 'arp', pluck: true, dec: 0.09, cut: 2.2, env: 5, det: 6, k: 'm' }); });
+      })(k);
+    });
+  }
+  function padBar(c, sg, lo, vel, cut) {
+    sg.forEach(function (x) { var vo = voicing(x.ch, M(lo), 4); ev(c.at(x.s), 'mel', function (t) { pad(t, vo, (x.e - x.s) * c.u * 0.98, vel, { cut: cut }); }); });
+  }
+  function synLine(c, notes, o) {
+    line(c, notes, 'mel', function (t, m, d, x, acc) {
+      syn(t, m + (o.oct || 0), d, { vel: hum((o.vel || 0.6) * (acc ? 1.12 : 1), 0.05), cut: o.cut || 3, env: 2.5, q: 2, rel: 0.1, att: 0.006, glide: x.f.indexOf('~') >= 0 ? 0.94 : 0, sq: o.sq, layer: o.layer || 'synth' });
+    });
+  }
+
+  var EL_CH = ['Em', 'C', 'G', 'D', 'Em', 'C', 'G', 'D', 'Am', 'C', 'Em', 'D', 'Am', 'C', 'B7', 'B7'];
+  var EL_MEL = [
+    '0:B4:1.5 1.5:E5:1 2.5:G5:1 3.5:F#5:0.5',
+    '0:E5:2 2:G5:0.5 2.5:E5:0.5 3:C5:1',
+    '0:D5:1.5 1.5:G5:1 2.5:B5:1 3.5:A5:0.5',
+    '0:F#5:2 2:A5:0.5 2.5:F#5:0.5 3:D5:1',
+    '0:B5:1.5! 1.5:A5:0.5 2:G5:0.5 2.5:F#5:0.5 3:E5:1',
+    '0:G5:1.5 1.5:E5:0.5 2:C5:2',
+    '0:D5:0.5 0.5:G5:0.5 1:B5:1 2:A5:0.5 2.5:G5:0.5 3:D5:1',
+    '0:F#5:3 3:E5:0.5 3.5:F#5:0.5',
+    '0:A5:1.5! 1.5:G5:0.5 2:E5:1 3:C5:1',
+    '0:E5:1.5 1.5:G5:0.5 2:C6:2',
+    '0:B5:1.5 1.5:G5:0.5 2:E5:1 3:G5:1',
+    '0:F#5:1.5 1.5:A5:0.5 2:D6:2',
+    '0:C6:1.5! 1.5:B5:0.5 2:A5:1 3:E5:1',
+    '0:G5:1.5 1.5:E5:0.5 2:C5:1 3:E5:1',
+    '0:D#5:1.5 1.5:F#5:0.5 2:A5:1 3:B5:1',
+    '0:F#5:2 2:D#5:1 3:B4:1'
+  ].map(P);
+  function elBar(b, c, L, ent, N) {
+    var i = b % 16, sg = segs(EL_CH[i]), ch = sg[0].ch, nxt = chord(firstSym(EL_CH[(i + 1) % 16])), d = 1 - 0.35 * N, k, r = fitBass(rootIn(ch, 38)), fill = i % 8 === 7;
+    // batería: bombo en negras, charles a contratiempo, palmas en 2 y 4, charles abierto con intensidad; de noche, bombo en 1 y 3 solamente
+    for (k = 0; k < 4; k++) if (N < 0.5 || k % 2 === 0) ekick(c, k, (k ? 0.72 : 0.82) * d);
+    for (k = 0; k < 4; k++) { hit(c, k + 0.5, L.ohat ? 'eOHat' : 'eHat', (L.ohat ? 0.32 : 0.42) * d, 'hats'); if (L.palmas) { hit(c, k + 0.25, 'eHat', 0.16 * d, 'hats'); hit(c, k + 0.75, 'eHat', 0.2 * d, 'hats'); } }
+    if (L.palmas) { hit(c, 1, 'clap', 0.42 * d, 'snaps'); hit(c, 3, 'clap', 0.42 * d, 'snaps'); }
+    if (fill && L.palmas) for (k = 0; k < 4; k++) hit(c, 3 + k * 0.25, 'eSnare', 0.2 + 0.08 * k, 'drums');
+    if ((i === 0 || i === 8) && L.lead) hit(c, 0, 'crash', 0.22 * d, 'drums');
+    // bajo de house: a contratiempo (raíz, raíz, octava, quinta), y nota de paso al final de la frase
+    [[0.5, r], [1.5, r], [2.5, r + 12], [3.5, i % 4 === 3 ? (fitBass(rootIn(nxt, 38)) + 1) : r + 7]].forEach(function (x, q) {
+      ev(c.at(x[0]), 'bass', function (t) { sbass(t, x[1], 0.42 * c.u, hum((q === 2 ? 0.7 : 0.85) * d, 0.05)); });
+    });
+    padBar(c, sg, 'E3', 0.75 * (1 - 0.2 * N), 1500 - 500 * N);
+    if (L.arp) arpBar(c, sg, 'E4', 0.5 * (1 - 0.4 * N), N > 0.5 ? 2 : 1);
+    if (L.lead) synLine(c, rnd() < N ? EL_MEL[i].filter(function (x) { return x.d >= 1; }) : EL_MEL[i], { vel: 0.55 * (1 - 0.2 * N), cut: 2.6 });
+    if (L.lead2) synLine(c, EL_MEL[i], { vel: 0.22, oct: 12, cut: 2, sq: true, layer: 'arp' });
   }
 
   // =========================================================================================================
@@ -912,106 +983,83 @@ var A = ACH.audio = ACH.audio || {};
   }
 
   // =========================================================================================================
-  // CHASE · «Corre, que viene la ola» · 168 bpm, La menor (armónica) → Do · 16 compases · surf galopante: picado trémolo, bajo a corcheas, caja en 2 y 4, órgano y grito
-  //   forma: Am | Am | F | E7 | Am | Am | Dm | E7  ·  C | G | Am | E7 | C | G | F | E7
-  var SCH_CH = ['Am', 'Am', 'F', 'E7', 'Am', 'Am', 'Dm', 'E7', 'C', 'G', 'Am', 'E7', 'C', 'G', 'F', 'E7'];
-  var SCH_MEL = [
-    '0:A4:0.25 0.25:C5:0.25 0.5:E5:0.25 0.75:A5:0.25 1:E5:0.5 1.5:C5:0.5 2:A4:1z 3:B4:0.5 3.5:C5:0.5',
-    '0:E5:0.25 0.25:A5:0.25 0.5:C6:0.25 0.75:A5:0.25 1:E5:1 2:E5:1z 3:A5:1',
-    '0:F5:0.5 0.5:A5:0.5 1:C6:1z 2:A5:0.5 2.5:F5:0.5 3:C5:1',
-    '0:E5:0.25 0.25:G#5:0.25 0.5:B5:0.25 0.75:D6:0.25 1:B5:0.5 1.5:G#5:0.5 2:E5:2z',
-    '0:A4:0.25 0.25:C5:0.25 0.5:E5:0.25 0.75:A5:0.25 1:C6:1z 2:B5:0.5 2.5:A5:0.5 3:E5:1',
-    '0:A5:0.5 0.5:E5:0.5 1:C6:0.5 1.5:A5:0.5 2:E6:2z',
-    '0:D5:0.5 0.5:F5:0.5 1:A5:1z 2:D6:1 3:A5:0.5 3.5:F5:0.5',
-    '0:G#5:0.5 0.5:B5:0.5 1:D6:1z 2:B5:0.5 2.5:G#5:0.5 3:E5:1',
-    '0:E5:0.5 0.5:G5:0.5 1:C6:1z 2:G5:0.5 2.5:E5:0.5 3:G5:1',
-    '0:D5:0.5 0.5:G5:0.5 1:B5:1z 2:G5:0.5 2.5:D5:0.5 3:B4:1',
-    '0:C5:0.5 0.5:E5:0.5 1:A5:1z 2:E5:0.5 2.5:C5:0.5 3:A4:1',
-    '0:B4:0.5 0.5:G#5:0.5 1:B5:1z 2:D6:1 3:B5:1',
-    '0:C6:1z 1:G5:0.5 1.5:E5:0.5 2:G5:0.5 2.5:C6:0.5 3:E6:1',
-    '0:D6:1z 1:B5:0.5 1.5:G5:0.5 2:D5:0.5 2.5:G5:0.5 3:B5:1',
-    '0:A5:0.5 0.5:C6:0.5 1:F6:1z 2:C6:0.5 2.5:A5:0.5 3:F5:1',
-    '0:E5:0.25 0.25:G#5:0.25 0.5:B5:0.25 0.75:D6:0.25 1:E6:1z 2:B5:2'
+  // v0.18 · CHASE «Ola de bits» · 138 bpm, La menor → Do · 16 compases · electrónica con bajo rodante, gancho de sinte, arpegio, subida y redoble
+  var ECH_CH = ['Am', 'F', 'C', 'G', 'Am', 'F', 'C', 'G', 'F', 'G', 'Am', 'Am', 'F', 'G', 'E7', 'E7'];
+  var ECH_MEL = [
+    '0:A5:0.5 0.5:A5:0.5 1:C6:0.5 1.5:A5:0.5 2:E5:0.5 2.5:G5:0.5 3:A5:1!',
+    '0:A5:0.5 0.5:A5:0.5 1:C6:0.5 1.5:A5:0.5 2:F5:0.5 2.5:G5:0.5 3:A5:1',
+    '0:G5:0.5 0.5:G5:0.5 1:C6:0.5 1.5:G5:0.5 2:E5:0.5 2.5:G5:0.5 3:C6:1!',
+    '0:B5:1 1:A5:0.5 1.5:G5:0.5 2:D5:1 3:G5:0.5 3.5:B5:0.5',
+    '0:A5:0.5 0.5:A5:0.5 1:C6:0.5 1.5:A5:0.5 2:E5:0.5 2.5:G5:0.5 3:A5:1!',
+    '0:A5:0.5 0.5:A5:0.5 1:C6:0.5 1.5:A5:0.5 2:F5:0.5 2.5:G5:0.5 3:A5:1',
+    '0:G5:0.5 0.5:G5:0.5 1:C6:0.5 1.5:G5:0.5 2:E5:0.5 2.5:G5:0.5 3:C6:1!',
+    '0:D6:1 1:B5:0.5 1.5:A5:0.5 2:G5:2',
+    '0:F5:1 1:A5:1 2:C6:1 3:A5:1',
+    '0:G5:1 1:B5:1 2:D6:1 3:B5:1',
+    '0:E6:2! 2:C6:1 3:A5:1',
+    '0:E5:0.5 0.5:A5:0.5 1:C6:0.5 1.5:E6:0.5 2:A6:2!',
+    '0:F5:0.5 0.5:A5:0.5 1:C6:0.5 1.5:F6:0.5 2:E6:1 3:C6:1',
+    '0:G5:0.5 0.5:B5:0.5 1:D6:0.5 1.5:G6:0.5 2:F6:1 3:D6:1',
+    '0:E6:1! 1:D6:0.5 1.5:B5:0.5 2:G#5:1 3:B5:1',
+    '0:E6:2 2:D6:0.5 2.5:B5:0.5 3:G#5:1'
   ].map(P);
-  function chaseDrumsS(c, i, br, L, ent) {
-    var k, fill = i % 4 === 3, big = i === 15;
-    (fill ? [0, 2] : [0, 1.5, 2, 3.5]).forEach(function (b2) { hit(c, b2, 'kick', b2 === 0 ? 1 : 0.8, 'drums'); });
-    for (k = 0; k < 4; k++) { hit(c, k, 'hatC', 0.8, 'hats'); hit(c, k + 0.5, k === 3 && !fill ? 'hatO' : 'hatC', 0.55, 'hats'); }
-    hit(c, 1, 'snare', 0.95, 'drums'); if (!fill) hit(c, 3, 'snare', 0.95, 'drums');
-    if (fill) {
-      if (big) { for (k = 0; k < 8; k++) hit(c, 2 + k * 0.25, k < 6 ? 'snare' : (k === 6 ? 'tomM' : 'tomL'), 0.5 + 0.06 * k, 'drums'); }
-      else { hit(c, 3, 'tomH', 0.8, 'drums'); hit(c, 3.25, 'tomH', 0.7, 'drums'); hit(c, 3.5, 'tomM', 0.8, 'drums'); hit(c, 3.75, 'tomL', 0.9, 'drums'); }
-    }
-    if (i % 4 === 0 && (ent || L.lead)) hit(c, 0, 'crash', 0.5, 'drums');
-    if (L.palmas) { hit(c, 1, 'clap', 0.5, 'snaps'); hit(c, 3, 'clap', 0.5, 'snaps'); }
-  }
-  function chaseBarS(b, c, L, ent, N) {
-    var i = b % 16, ch = chord(SCH_CH[i]), nx = chord(SCH_CH[(i + 1) % 16]), br = i >= 8, j;
-    chaseDrumsS(c, i, br, L, ent);
-    var r = fitBass(rootIn(ch, 38)), nr = fitBass(rootIn(nx, 38)), ap = nr > r ? nr - 1 : nr + 1;
-    for (j = 0; j < 8; j++) (function (j) {
-      var m = (j === 2 || j === 6) ? r + 12 : r;
-      if (j === 7 && i % 4 === 3) m = ap;
-      ev(c.at(j * 0.5) + (rnd() - 0.5) * 0.004, 'bass', function (t) { bass(t, m, 0.42 * c.u, hum(j % 2 ? 0.7 : 0.92, 0.06), 'pick'); });
-    })(j);
-    var rg = rootIn(ch, M('A2'));                                              // riff de dobles cuerdas a corcheas, palm mute con el acento abierto
-    for (j = 0; j < 8; j++) (function (j) {
-      ev(c.at(j * 0.5) + (rnd() - 0.5) * 0.005, 'mel', function (t) {
-        if (j % 4 === 0) strum(t, [rg, rg + 7], 'open', hum(0.85, 0.06), false, 'crunch', 0.42 * c.u);
-        else strum(t, [rg, rg + 7], 'chop', hum(0.58, 0.08), false, 'crunch');
-      });
-    })(j);
-    if (L.lead) surfLine(c, SCH_MEL[i], { vel: 0.74 });
-    if (L.organ) {
-      var vo = voicing(ch, M('C4'), 3);
-      [0, 1.5, 3].forEach(function (b2) { ev(c.at(b2), 'mel', function (t) { organ(t, vo, 0.4 * c.u, { type: 'farfisa', vel: 0.5 }); }); });
-    }
-    if (L.coro && i % 4 === 0) { var vc = voicing(ch, M('A3'), 3); [0, 1.5].forEach(function (b2) { ev(c.at(b2), 'mel', function (t) { coro(t, vc, 0.3 * c.u, 'e', 0.9); }); }); }
+  function elChaseBar(b, c, L, ent, N) {
+    var i = b % 16, sg = segs(ECH_CH[i]), ch = sg[0].ch, r = fitBass(rootIn(ch, 38)), k, build = i >= 14;
+    for (k = 0; k < 4; k++) ekick(c, k, k ? 0.85 : 1);
+    for (k = 0; k < 16; k++) hit(c, k / 4, k % 4 === 2 ? 'eOHat' : 'eHat', k % 4 === 2 ? 0.34 : (k % 2 ? 0.2 : 0.3), 'hats');
+    if (!build || i === 14) { hit(c, 1, 'clap', 0.55, 'snaps'); hit(c, 3, 'clap', 0.55, 'snaps'); hit(c, 1, 'eSnare', 0.35, 'drums'); hit(c, 3, 'eSnare', 0.35, 'drums'); }
+    if (i === 15) for (k = 0; k < 16; k++) hit(c, k / 4, 'eSnare', 0.18 + 0.045 * k, 'drums');      // redoble que sube
+    if (i === 14) eRiser(c, 0.6, 0.55);
+    if (i % 8 === 0 || ent) hit(c, 0, 'crash', 0.45, 'drums');
+    // bajo rodante: semicorcheas menos la primera de cada tiempo (deja el golpe al bombo), octava en la última
+    for (k = 0; k < 16; k++) (function (k) {
+      if (k % 4 === 0) return;
+      var m = k % 4 === 3 && k % 8 === 7 ? r + 12 : r;
+      ev(c.at(k / 4), 'bass', function (t) { sbass(t, m, 0.2 * c.u, hum(k % 4 === 2 ? 0.85 : 0.65, 0.05)); });
+    })(k);
+    padBar(c, sg, 'A3', 0.55, 2200);
+    arpBar(c, sg, 'A4', 0.42, 1);
+    if (L.lead) synLine(c, ECH_MEL[i], { vel: 0.6, cut: 3.2 });
+    if (L.lead2) synLine(c, ECH_MEL[i], { vel: 0.2, oct: -12, cut: 2.4, sq: true, layer: 'arp' });
+    if (L.stab && i % 2 === 0) [0.5, 1.75, 3].forEach(function (b2) {                       // golpes de acorde a contratiempo
+      ev(c.at(b2), 'mel', function (t) { voicing(ch, M('C5'), 3).forEach(function (m) { syn(t, m, 0.25 * c.u, { vel: 0.32, pluck: true, dec: 0.12, cut: 2.5, env: 4 }); }); });
+    });
   }
 
   // =========================================================================================================
-  // HORDE · «Ola de muertos» · 150 bpm, Mi menor, garaje con surf: fuzz con palm mutes, picado trémolo, órgano, pandereta, toms, grito «¡hey!» · 8 compases
-  //   forma: Em | Em | C | B7 | Em | Em | Am | B7
-  var SHD_CH = ['Em', 'Em', 'C', 'B7', 'Em', 'Em', 'Am', 'B7'];
-  var SHD_MEL = [
-    '0:E5:0.25 0.25:G5:0.25 0.5:B5:0.25 0.75:G5:0.25 1:E5:0.5 1.5:B4:0.5 2:E5:1z 3:D#5:1',
-    '0:E5:0.25 0.25:G5:0.25 0.5:B5:0.25 0.75:G5:0.25 1:E6:1.5z 2.5:B5:0.5 3:G5:1',
-    '0:C6:0.5 0.5:G5:0.5 1:E5:1 2:G5:0.5 2.5:C6:0.5 3:E6:1z',
-    '0:D#6:1z 1:B5:0.5 1.5:F#5:0.5 2:D#5:0.5 2.5:F#5:0.5 3:A5:1',
-    '0:E5:0.25 0.25:G5:0.25 0.5:B5:0.25 0.75:G5:0.25 1:E5:0.5 1.5:B4:0.5 2:E5:1z 3:D#5:1',
-    '0:B5:0.5 0.5:G5:0.5 1:E5:0.5 1.5:G5:0.5 2:B5:2z',
-    '0:A5:0.5 0.5:E5:0.5 1:C6:1z 2:A5:1 3:E5:1',
-    '0:F#5:0.25 0.25:A5:0.25 0.5:B5:0.25 0.75:D#6:0.25 1:F#6:2z 3:D#6:1!'
+  // v0.18 · HORDE «Tsunami» · 142 bpm, Mi menor · 8 compases · bombo duro, bajo «acid» con el filtro chillando, pad oscuro y sirena de sinte
+  var EHD_CH = ['Em', 'Em', 'C', 'B7', 'Em', 'Em', 'Am', 'B7'];
+  var EHD_MEL = [
+    '0:E5:1 1:G5:1 2:B5:1.5~ 3.5:A5:0.5',
+    '0:G5:1 1:F#5:1 2:E5:2',
+    '0:E5:1 1:G5:1 2:C6:1.5~ 3.5:B5:0.5',
+    '0:A5:1 1:F#5:1 2:D#5:2!',
+    '0:B5:1 1:E6:1~ 2:D6:0.5 2.5:B5:0.5 3:G5:1',
+    '0:A5:1 1:G5:1 2:F#5:1 3:E5:1',
+    '0:C6:1! 1:A5:1 2:E5:1 3:A5:1',
+    '0:B5:2~ 2:A5:1 3:D#6:1!'
   ].map(P);
-  var SHD_PAT = ['AmmAAmmA', 'AmmtAmmu', 'AmAmAmAm', 'AmmAmmAm', 'AmmAAmmA', 'AmmtAmmv', 'AmAmAmAm', 'AAmAAmAA'];   // A = abierto, m = palm mute, t/u/v = nota de paso (+3, +5, +7)
-  function hordeDrumsS(c, i, L, ent) {
-    var k, fill = i % 4 === 3;
-    [0, 1.5, 2, 3.5].forEach(function (b2) { hit(c, b2, 'kick', b2 === 0 ? 1 : 0.8, 'drums'); });
-    for (k = 0; k < 4; k++) { hit(c, k, 'hatC', 0.5, 'hats'); hit(c, k + 0.5, (k === 1 || k === 3) ? 'hatO' : 'hatC', 0.38, 'hats'); }
-    hit(c, 1, 'snare', 1, 'drums');
-    if (!fill) hit(c, 3, 'snare', 1, 'drums');
-    else { hit(c, 3, 'tomH', 0.8, 'drums'); hit(c, 3.25, 'tomH', 0.7, 'drums'); hit(c, 3.5, 'tomM', 0.8, 'drums'); hit(c, 3.75, 'tomL', 0.9, 'drums'); }
-    for (k = 0; k < 8; k++) hit(c, k * 0.5, k % 4 === 2 ? 'tambH' : 'tamb', k % 4 === 2 ? 0.75 : 0.45, 'hats');
-    if (i === 7) for (k = 0; k < 8; k++) hit(c, k * 0.5 + 0.25, 'tamb', 0.3, 'hats');
-    if (i % 4 === 0 && (ent || i === 0)) hit(c, 0, 'crash', 0.5, 'drums');
-  }
-  function hordeBarS(b, c, L, ent, N) {
-    var i = b % 8, ch = chord(SHD_CH[i]), nx = chord(SHD_CH[(i + 1) % 8]), j;
-    hordeDrumsS(c, i, L, ent);
-    var r = fitBass(rootIn(ch, 38)), nr = fitBass(rootIn(nx, 38)), ap = nr > r ? nr - 1 : nr + 1;
-    for (j = 0; j < 8; j++) (function (j) {
-      var m = j === 3 || j === 7 ? r + 12 : r;
-      if (j === 7 && i % 2 === 1) m = ap;
-      ev(c.at(j * 0.5) + (rnd() - 0.5) * 0.004, 'bass', function (t) { bass(t, m, 0.4 * c.u, hum(j % 2 ? 0.72 : 0.95, 0.06), 'pick'); });
-    })(j);
-    var rt = rootIn(ch, 36), pat = SHD_PAT[i];
-    for (j = 0; j < 8; j++) (function (j) {
-      var f = pat.charAt(j), m = rt + (f === 't' ? 3 : f === 'u' ? 5 : f === 'v' ? 7 : 0), mute = f === 'm';
-      ev(c.at(j * 0.5) + (rnd() - 0.5) * 0.004, 'mel', function (t) { pwr(t, m, mute ? 0.2 * c.u : 0.46 * c.u, { mute: mute, vel: hum(0.8 * (mute ? 0.78 : 1), 0.06) }); });
-    })(j);
-    surfLine(c, SHD_MEL[i], { vel: 0.66 });
-    line(c, SHD_MEL[i], 'mel', function (t, m, d, x, acc) { organ(t, [m], d, { type: 'farfisa', vel: acc ? 0.6 : 0.46 }); });
-    if (i === 3 || i === 7) { var vo = voicing(ch, M('A3'), 3); ev(c.at(3.5), 'mel', function (t) { coro(t, vo, 0.28 * c.u, 'e', 0.7); }); }
+  // bajo acid: [semitonos sobre la raíz, acento] en semicorcheas; null = silencio
+  var ACID = [[0, 1], [0, 0], [12, 0], [0, 0], null, [0, 1], [3, 0], [0, 0], [0, 1], [0, 0], [7, 1], [0, 0], [10, 0], [0, 0], [12, 1], [7, 0]];
+  function elHordeBar(b, c, L, ent, N) {
+    var i = b % 8, sg = segs(EHD_CH[i]), ch = sg[0].ch, r = fitBass(rootIn(ch, 38)), k, prev = null;
+    for (k = 0; k < 4; k++) ekick(c, k, 1);
+    if (i % 4 === 3) ekick(c, 3.5, 0.8);
+    for (k = 0; k < 8; k++) hit(c, k * 0.5 + 0.25, 'eHat', 0.24, 'hats');
+    for (k = 0; k < 4; k++) hit(c, k + 0.5, 'eOHat', 0.36, 'hats');
+    hit(c, 1, 'eSnare', 0.6, 'drums'); hit(c, 3, 'eSnare', 0.6, 'drums'); hit(c, 1, 'clap', 0.5, 'snaps'); hit(c, 3, 'clap', 0.5, 'snaps');
+    if (i === 7) for (k = 0; k < 8; k++) hit(c, 2 + k * 0.25, 'eSnare', 0.25 + 0.06 * k, 'drums');
+    if (i === 0 || ent) hit(c, 0, 'crash', 0.5, 'drums');
+    if (i === 6) eRiser(c, 2, 0.45);
+    ACID.forEach(function (x, k) {
+      if (!x) { prev = null; return; }
+      var m = r + x[0], sl = prev !== null && prev !== m && k % 4 === 1 ? hz(prev) : 0;
+      prev = m;
+      ev(c.at(k / 4), 'bass', function (t) { sbass(t, m, 0.22 * c.u, hum(x[1] ? 0.85 : 0.62, 0.05), { acid: true, acc: x[1], slide: sl }); });
+    });
+    padBar(c, sg, 'B2', 0.6, 900);
+    synLine(c, EHD_MEL[i], { vel: 0.55, cut: 3.5 });
+    synLine(c, EHD_MEL[i], { vel: 0.25, oct: -12, cut: 2, sq: true, layer: 'arp' });
   }
 
   // =========================================================================================================
@@ -1199,12 +1247,12 @@ var A = ACH.audio = ACH.audio || {};
 
   // temas: bpm, swing, compases, ánimo de reanudación (resume), ritmo nocturno (nt), suciedad (dt: el tempo sube con S.dirt), capas según la intensidad
   var PIECES = {
-    explore: { bpm: 126, sw: 0, len: 16, loop: true, resume: 4, nt: 0.2, name: 'Brisa del Malecón', bar: malBar,
-      layers: function (I, b, N) { return { drums: 1, bass: 1, rhy: 1, lead: I >= 0.04, organ: I >= 0.5, palmas: I >= 0.65, coro: I >= 0.8 }; } },
+    explore: { bpm: 118, sw: 0, len: 16, loop: true, resume: 4, nt: 0.12, name: 'Malecón de neón', bar: elBar,
+      layers: function (I, b, N) { return { arp: I >= 0.04, palmas: I >= 0.25, lead: I >= 0.4, ohat: I >= 0.55, lead2: I >= 0.8 }; } },
     larco: { bpm: 104, sw: 0, len: 16, loop: true, resume: 4, nt: 0.1, dt: 0.18, name: 'Terraza Larcomar', bar: larBar, layers: function () { return {}; } },
-    chase: { bpm: 168, sw: 0, len: 16, loop: true, resume: 0, nt: 0.05, name: 'Corre, que viene la ola', bar: chaseBarS,
-      layers: function (I, b, N) { return { lead: I >= 0.25, organ: I >= 0.5, palmas: I >= 0.5, coro: I >= 0.75 }; } },
-    horde: { bpm: 150, sw: 0, len: 8, loop: true, resume: 0, nt: 0.04, name: 'Ola de muertos', bar: hordeBarS, layers: function () { return {}; } },
+    chase: { bpm: 138, sw: 0, len: 16, loop: true, resume: 0, nt: 0.04, name: 'Ola de bits', bar: elChaseBar,
+      layers: function (I, b, N) { return { lead: I >= 0.2, stab: I >= 0.5, lead2: I >= 0.75 }; } },
+    horde: { bpm: 142, sw: 0, len: 8, loop: true, resume: 0, nt: 0.03, name: 'Tsunami', bar: elHordeBar, layers: function () { return {}; } },
     boss: { bpm: 144, sw: 0, len: 8, loop: true, resume: 0, nt: 0.04, name: 'Mesa cuatro (chef)', bar: chfBar,
       layers: function (I, b, N) { return { lead: true, pluck: I >= 0.5, organ: I >= 0.5, fast: I >= 0.75 }; } },
     caida: { bpm: 176, sw: 0, len: 16, loop: true, resume: 0, nt: 0, name: 'Caída libre', bar: caiBar,
@@ -1214,26 +1262,18 @@ var A = ACH.audio = ACH.audio || {};
     won: { bpm: 138, sw: 0, len: 0, loop: false, resume: 0, nt: 0, name: 'final', bar: function () {}, layers: function () { return {}; } }
   };
   PIECES.chef = PIECES.boss;                            // cv.chef: el mismo tema que setBoss(true)
-  PIECES.title = { bpm: 126, sw: 0, len: 16, loop: true, resume: 0, nt: 0.2, name: 'Brisa del Malecón (título)', bar: malBar,
+  PIECES.title = { bpm: 118, sw: 0, len: 16, loop: true, resume: 0, nt: 0.12, name: 'Malecón de neón (título)', bar: elBar,
     layers: function (I, b, N) { return PIECES.explore.layers(0.55, b, N); } };
   var OVERRIDES = { chef: 1, caida: 1, heroe: 1 };      // temas que se piden por nombre (ACH.audio.cv.play)
 
   // notas que se usan en los primeros compases (cada una cuesta unos ms): se calientan al arrancar; lo demás, en pausas pequeñas o al vuelo
   function warmLines(lines, kind) { lines.forEach(function (ln) { ln.forEach(function (x) { x.n.forEach(function (n) { ks(n, kind); }); }); }); }
   function warm(key) {
-    if (key === 'explore') {
-      warmLines(MAL_MEL, 'twang'); warmLines(MAL_MEL, 'trem');
-      MAL_CH.forEach(function (d) { segs(d).forEach(function (x) { voicing(x.ch, M('G3'), 3).forEach(function (n) { ks(n, 'chop'); }); }); });
-      ks(M('E6'), 'twang');
+    if (key === 'explore' || key === 'chase' || key === 'horde') {
+      if (key !== 'explore') lazy('riser');                                // los sintes se crean al vuelo (osciladores): solo hace falta la subida de ruido
     } else if (key === 'larco') {
       warmLines(LAR_MEL, 'nylon'); warmLines(LAR_MEL, 'twang'); warmLines(LAR_MEL, 'trem');
       LAR_CH.forEach(function (d) { segs(d).forEach(function (x) { voicing(x.ch, M('E3'), 4).forEach(function (n) { ks(n, 'nylon'); }); voicing(x.ch, M('G3'), 3).forEach(function (n) { ks(n, 'chop'); ks(n, 'open'); }); }); });
-    } else if (key === 'chase') {
-      warmLines(SCH_MEL, 'twang'); warmLines(SCH_MEL, 'trem');
-      SCH_CH.forEach(function (s) { var rg = rootIn(chord(s), M('A2')); [0, 7].forEach(function (iv) { ks(rg + iv, 'open'); ks(rg + iv, 'chop'); }); });
-    } else if (key === 'horde') {
-      warmLines(SHD_MEL, 'twang'); warmLines(SHD_MEL, 'trem');
-      SHD_CH.forEach(function (s) { var r = rootIn(chord(s), 36); [0, 3, 5, 7].forEach(function (iv) { [0, 7, 12].forEach(function (k) { ks(r + iv + k, 'fuzz'); ks(r + iv + k, 'fmute'); }); }); });
     } else if (key === 'boss' || key === 'chef') {
       [0, 3, 5, 7, 10].forEach(function (o) { [0, 7, 12].forEach(function (k) { ks(40 + o + k, 'fuzz'); ks(40 + o + k, 'fmute'); }); });
       warmLines(CHF_MEL, 'twang');
@@ -1336,9 +1376,9 @@ var A = ACH.audio = ACH.audio || {};
   // =========================================================================================================
   // ánimos: efectos por pieza, noche, secuenciador con cambio en el siguiente tiempo
   var FX = {
-    explore: { trem: 0.22, hz: 5.2, slap: 0.16, spring: 0.7, sea: 1.0, seaF: 650 }, title: { trem: 0.22, hz: 5.2, slap: 0.16, spring: 0.7, sea: 1.0, seaF: 650 },
+    explore: { trem: 0, hz: 5.2, slap: 0.1, spring: 0.3, sea: 1.0, seaF: 650 }, title: { trem: 0, hz: 5.2, slap: 0.1, spring: 0.3, sea: 1.0, seaF: 650 },
     larco: { trem: 0.16, hz: 4.6, slap: 0.2, spring: 0.4, sea: 0.4, seaF: 600 },
-    chase: { trem: 0.08, hz: 6, slap: 0.14, spring: 0.55, sea: 0, seaF: 800 }, horde: { trem: 0, hz: 6, slap: 0.14, spring: 0.5, sea: 0, seaF: 800 },
+    chase: { trem: 0, hz: 6, slap: 0.1, spring: 0.25, sea: 0.25, seaF: 800 }, horde: { trem: 0, hz: 6, slap: 0.1, spring: 0.25, sea: 0, seaF: 800 },
     boss: { trem: 0, hz: 6, slap: 0.12, spring: 0.3, sea: 0, seaF: 800 },
     caida: { trem: 0.08, hz: 6, slap: 0.12, spring: 0.5, sea: 0.9, seaF: 1600 },
     heroe: { trem: 0.1, hz: 5, slap: 0.18, spring: 0.55, sea: 0.7, seaF: 700 },
@@ -1369,6 +1409,7 @@ var A = ACH.audio = ACH.audio || {};
     n.tlfo.frequency.setTargetAtTime(hzv, t, tcs || 0.1);
     n.slapG.gain.setTargetAtTime(sl, t, tcs || 0.2);
     n.sprG.gain.setTargetAtTime(sp, t, tcs || 0.3);
+    var pc = PIECES[key]; if (pc && n.edl) n.edl.delayTime.setTargetAtTime(Math.min(1.9, 45 / pc.bpm * (1 + 0.12 * N)), t, 0.05);   // eco de corchea con puntillo (más largo de noche)
   }
   // noche: sombra de agudos, reverb, multiplicadores por capa y órgano de salón; todos con la misma constante de tiempo
   function applyNight(t, tc) {
@@ -1804,7 +1845,7 @@ var A = ACH.audio = ACH.audio || {};
     },
     _pieces: PIECES,
     _layers: LAYERS,
-    _theory: function () { return { MAL_CH: MAL_CH, MAL_MEL: MAL_MEL, LAR_CH: LAR_CH, LAR_MEL: LAR_MEL, SCH_CH: SCH_CH, SCH_MEL: SCH_MEL, SHD_CH: SHD_CH, SHD_MEL: SHD_MEL, CHF_CH: CHF_CH, CHF_MEL: CHF_MEL, CAI_CH: CAI_CH, CAI_MEL: CAI_MEL, HER_CH: HER_CH, HER_MEL: HER_MEL, chord: chord, isTone: isTone, segs: segs, M: M }; }
+    _theory: function () { return { EL_CH: EL_CH, EL_MEL: EL_MEL, LAR_CH: LAR_CH, LAR_MEL: LAR_MEL, ECH_CH: ECH_CH, ECH_MEL: ECH_MEL, EHD_CH: EHD_CH, EHD_MEL: EHD_MEL, CHF_CH: CHF_CH, CHF_MEL: CHF_MEL, CAI_CH: CAI_CH, CAI_MEL: CAI_MEL, HER_CH: HER_CH, HER_MEL: HER_MEL, chord: chord, isTone: isTone, segs: segs, M: M }; }
   };
   A.musicEngine = engine;
 
