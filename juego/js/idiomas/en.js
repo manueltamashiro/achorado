@@ -357,6 +357,8 @@
     'VÍA EXPRESA': 'VÍA EXPRESA',
     'Jesús María': 'Jesús María',
     'San Felipe': 'San Felipe',
+    'San Isidro': 'San Isidro', 'Centro financiero': 'Financial district', 'CENTRO FINANCIERO': 'FINANCIAL DISTRICT',   // SANISIDRO.md
+    'Rascacielos, bancos y un olivar de 1560. El distrito más pituco de Lima.': 'Skyscrapers, banks and an olive grove from 1560. Lima\'s poshest district.',
     'Costa Verde': 'Costa Verde',
     'Parque Kennedy': 'Parque Kennedy',
     'En combi': 'By combi',

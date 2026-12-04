@@ -7,9 +7,9 @@
   var ACH = window.ACH = window.ACH || {};
 
   var KEY = 'achorado.viaje.v1', PKEY = 'achorado.progreso.v1', DKEY = 'achorado.distritos.v1';
-  var PAGES = { main: 'index.html', miraflores: 'miraflores.html', costaverde: 'costaverde.html', barranco: 'barranco.html', jesusmaria: 'jesusmaria.html', sanfelipe: 'sanfelipe.html', pueblolibre: 'pueblolibre.html', loreto: 'loreto.html', viaexpresa: 'viaexpresa.html' };   // VIAEXPRESA.md   // PUEBLOLIBRE.md: dos subniveles   // JESUSMARIA.md: dos subniveles   // costaverde: COSTAVERDE.md · barranco: BARRANCO.md (§7.3)
+  var PAGES = { main: 'index.html', miraflores: 'miraflores.html', costaverde: 'costaverde.html', barranco: 'barranco.html', jesusmaria: 'jesusmaria.html', sanfelipe: 'sanfelipe.html', pueblolibre: 'pueblolibre.html', loreto: 'loreto.html', viaexpresa: 'viaexpresa.html', sanisidro: 'sanisidro.html' };   // SANISIDRO.md   // VIAEXPRESA.md   // PUEBLOLIBRE.md: dos subniveles   // JESUSMARIA.md: dos subniveles   // costaverde: COSTAVERDE.md · barranco: BARRANCO.md (§7.3)
   var MAX_AGE = 10 * 60 * 1000, MAX_HASH = 6000;
-  var NAMES = { main: 'el mapa', miraflores: 'Miraflores', costaverde: 'el Malecón', barranco: 'Barranco', jesusmaria: 'Jesús María', sanfelipe: 'San Felipe', pueblolibre: 'Pueblo Libre', loreto: 'la Calle Loreto', viaexpresa: 'la Vía Expresa', gambetta: 'la Gambetta', cerro: 'el Cerro' };
+  var NAMES = { main: 'el mapa', miraflores: 'Miraflores', costaverde: 'el Malecón', barranco: 'Barranco', jesusmaria: 'Jesús María', sanfelipe: 'San Felipe', pueblolibre: 'Pueblo Libre', loreto: 'la Calle Loreto', viaexpresa: 'la Vía Expresa', sanisidro: 'San Isidro', gambetta: 'la Gambetta', cerro: 'el Cerro' };
   var memProg = null, going = false, lastRec = null;   // v0.13: lastRec = el viaje que llegó a esta página (game.js lo lee para {continuar})
 
   function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }

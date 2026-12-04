@@ -15,7 +15,7 @@ un puntaje y un ranking con los mejores 50.
 ## Puntaje
 | Qué | Puntos | De dónde |
 |---|---|---|
-| Nivel ganado | 1000 c/u (máx. 10) | `ACH.viaje.progress()`: gambetta, cerro, miraflores, costaverde, barranco, jesusmaria, sanfelipe, pueblolibre, loreto, viaexpresa |
+| Nivel ganado | 1000 c/u (máx. 11) | `ACH.viaje.progress()`: gambetta, cerro, miraflores, costaverde, barranco, jesusmaria, sanfelipe, pueblolibre, loreto, viaexpresa, sanisidro (el tope de 11 también está en `ranking_enviar`: volver a correr `supabase/ranking.sql`) |
 | Distrito visitado | 250 c/u (máx. 14) | `ACH.cima.progress(true).visited` (o `achorado.distritos.v1`) |
 | XP | 1 por XP (máx. 2380 = nivel 15 del árbol) | `ACH.hab.info().state` (o `achorado.habilidades.v1`): XP total de todos los niveles |
 | Zombie tumbado | 2 c/u | `perfil.zombies`: lo que sube `G.fans` mientras `G.state === 'playing'` (cualquier forma de matarlos) |

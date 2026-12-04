@@ -22,13 +22,14 @@
     barranco: 'Casonas, bohemios y un puente con leyenda.',
     chorrillos: 'Allá abajo, el Morro Solar vigila a todos.',
     'jesus-maria': 'Un colegio, una feria y las torres de San Felipe.',
-    'pueblo-libre': 'Una iglesia de 1557, una taberna de 1880 y un cuartel.'
+    'pueblo-libre': 'Una iglesia de 1557, una taberna de 1880 y un cuartel.',
+    'san-isidro': 'Rascacielos, bancos y un olivar de 1560. El distrito más pituco de Lima.'
   };
   var ADJ = { miraflores: [10, 9] };   // ajuste de la etiqueta HTML del mapa por id (px lógicos), para no tapar los íconos que dibuja el arte
-  var NIVELES = { miraflores: ['miraflores', 'costaverde'], barranco: ['barranco'], 'jesus-maria': ['jesusmaria', 'sanfelipe'], 'pueblo-libre': ['pueblolibre', 'loreto', 'viaexpresa'] };   // PUEBLOLIBRE.md: dos subniveles y, al final, la Vía Expresa (VIAEXPRESA.md)   // JESUSMARIA.md: dos subniveles   // v0.10: distritos con nivel jugable (los demás desbloqueados dicen «Próximamente»); v0.12: lista de niveles (onChoose(id) con cada uno)
+  var NIVELES = { miraflores: ['miraflores', 'costaverde'], barranco: ['barranco'], 'jesus-maria': ['jesusmaria', 'sanfelipe'], 'pueblo-libre': ['pueblolibre', 'loreto', 'viaexpresa'], 'san-isidro': ['sanisidro'] };   // SANISIDRO.md: un solo nivel, el centro financiero   // PUEBLOLIBRE.md: dos subniveles y, al final, la Vía Expresa (VIAEXPRESA.md)   // JESUSMARIA.md: dos subniveles   // v0.10: distritos con nivel jugable (los demás desbloqueados dicen «Próximamente»); v0.12: lista de niveles (onChoose(id) con cada uno)
   // v0.12: distrito con varios niveles: el siguiente de ORDEN se abre recién al ganar el último (Miraflores → Costa Verde → Barranco y Chorrillos)
-  var ULTIMO = { miraflores: 'costaverde', barranco: 'barranco', 'jesus-maria': 'sanfelipe', 'pueblo-libre': 'viaexpresa' }, TRAS = { costaverde: ['barranco'], barranco: ['jesus-maria'], sanfelipe: ['pueblo-libre'], viaexpresa: ['chorrillos'] };   // PUEBLOLIBRE.md: San Felipe abre Pueblo Libre; la Vía Expresa (después de la Calle Loreto) abre Chorrillos   // BARRANCO.md §7.3: Costa Verde abre Barranco
-  var LVLABEL = { miraflores: 'PARQUE KENNEDY', costaverde: 'COSTA VERDE', jesusmaria: 'COLEGIO Y FERIA', sanfelipe: 'SAN FELIPE', pueblolibre: 'LA MAGDALENA Y LA QUEIROLO', loreto: 'COLEGIO, CUARTEL Y MERCADO', viaexpresa: 'VÍA EXPRESA' };
+  var ULTIMO = { miraflores: 'costaverde', barranco: 'barranco', 'jesus-maria': 'sanfelipe', 'pueblo-libre': 'viaexpresa', 'san-isidro': 'sanisidro' }, TRAS = { costaverde: ['barranco'], barranco: ['jesus-maria'], sanfelipe: ['pueblo-libre'], viaexpresa: ['chorrillos', 'san-isidro'] };   // SANISIDRO.md: San Isidro va después de Chorrillos; mientras Chorrillos no tenga nivel, se abre junto con él   // PUEBLOLIBRE.md: San Felipe abre Pueblo Libre; la Vía Expresa (después de la Calle Loreto) abre Chorrillos   // BARRANCO.md §7.3: Costa Verde abre Barranco
+  var LVLABEL = { miraflores: 'PARQUE KENNEDY', costaverde: 'COSTA VERDE', jesusmaria: 'COLEGIO Y FERIA', sanfelipe: 'SAN FELIPE', pueblolibre: 'LA MAGDALENA Y LA QUEIROLO', loreto: 'COLEGIO, CUARTEL Y MERCADO', viaexpresa: 'VÍA EXPRESA', sanisidro: 'CENTRO FINANCIERO' };
   var SEEN_KEY = 'achorado.cima.vista';   // v0.10: la primera vez la cinemática no se puede saltar
   var seenMem = false;
   function seen() { if (seenMem) return true; try { return window.localStorage.getItem(SEEN_KEY) === '1'; } catch (e) { return false; } }
@@ -84,7 +85,8 @@
     if (p.miraflores || p.costaverde) { add(m.visited, 'miraflores'); add(m.unlocked, 'miraflores'); }
     if (p.barranco) { add(m.visited, 'barranco'); add(m.unlocked, 'barranco'); }
     if (p.jesusmaria || p.sanfelipe) { add(m.visited, 'jesus-maria'); add(m.unlocked, 'jesus-maria'); }
-    if (p.pueblolibre || p.loreto || p.viaexpresa) { add(m.visited, 'pueblo-libre'); add(m.unlocked, 'pueblo-libre'); }   // PUEBLOLIBRE.md   // JESUSMARIA.md   // BARRANCO.md: ganar Barranco lo marca visitado
+    if (p.pueblolibre || p.loreto || p.viaexpresa) { add(m.visited, 'pueblo-libre'); add(m.unlocked, 'pueblo-libre'); }
+    if (p.sanisidro) { add(m.visited, 'san-isidro'); add(m.unlocked, 'san-isidro'); }   // SANISIDRO.md   // PUEBLOLIBRE.md   // JESUSMARIA.md   // BARRANCO.md: ganar Barranco lo marca visitado
     for (var lv in TRAS) if (p[lv]) TRAS[lv].forEach(function (id) { add(m.unlocked, id); });
     return ch;
   }
@@ -634,8 +636,9 @@
       });
       cardBtn('Todavía no', true, false, closeCard);
     } else {
-      L.cardP.textContent = here() === id ? 'Ya estás aquí, causa.' : s === 'visited' ? 'Ya pasaste por aquí, causa. ¿Volvemos?' : (DESC[id] || 'Un distrito más de Lima. Aquí también puede haber algo.');
-      cardBtn('¡VAMOS!', false, false, function () { pick(id); });
+      var lv1 = Array.isArray(NIVELES[id]) && NIVELES[id].length === 1 ? NIVELES[id][0] : id;   // SANISIDRO.md: el distrito san-isidro es el nivel sanisidro
+      L.cardP.textContent = (here() === id || here() === lv1) ? 'Ya estás aquí, causa.' : s === 'visited' ? 'Ya pasaste por aquí, causa. ¿Volvemos?' : (DESC[id] || 'Un distrito más de Lima. Aquí también puede haber algo.');
+      cardBtn('¡VAMOS!', false, false, function () { pick(lv1); });
       cardBtn('Todavía no', true, false, closeCard);
     }
     L.dim.classList.add('on'); L.card.style.animation = 'none'; void L.card.offsetWidth; L.card.style.animation = '';
@@ -682,7 +685,7 @@
     var cb = L.opts.onChoose;
     L.mode = 'chosen'; L.dim.classList.remove('on');
     if (id === 'barranco' && goBarranco()) return;
-    if ((id === 'jesusmaria' || id === 'sanfelipe' || id === 'pueblolibre' || id === 'loreto' || id === 'viaexpresa') && goPage(id)) return;   // JESUSMARIA.md: cada subnivel es su página   // BARRANCO.md §7.3: Barranco es otra página (game.js no la conoce: se viaja desde aquí)
+    if ((id === 'jesusmaria' || id === 'sanfelipe' || id === 'pueblolibre' || id === 'loreto' || id === 'viaexpresa' || id === 'sanisidro') && goPage(id)) return;   // JESUSMARIA.md: cada subnivel es su página   // BARRANCO.md §7.3: Barranco es otra página (game.js no la conoce: se viaja desde aquí)
     var r; if (typeof cb === 'function') { try { r = cb(id); } catch (e) { warn('onChoose lanzó un error', e); } }
     if (r === false && L && L.mode === 'chosen') L.mode = 'map';
   }

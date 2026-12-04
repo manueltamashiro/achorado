@@ -7,12 +7,12 @@ const path = require('path');
 const { chromium } = require('playwright');
 
 const root = path.join(__dirname, '..', 'dist');
-const pages = ['index.html', 'miraflores.html', 'costaverde.html', 'barranco.html', 'jesusmaria.html', 'sanfelipe.html', 'pueblolibre.html', 'loreto.html', 'pueblolibre.html?lang=en', 'loreto.html?lang=ja', 'viaexpresa.html', 'cima.html',
+const pages = ['index.html', 'miraflores.html', 'costaverde.html', 'barranco.html', 'jesusmaria.html', 'sanfelipe.html', 'pueblolibre.html', 'loreto.html', 'sanisidro.html', 'pueblolibre.html?lang=en', 'loreto.html?lang=ja', 'sanisidro.html?lang=en', 'sanisidro.html?lang=ja', 'viaexpresa.html', 'cima.html',
   'index.html?lang=en', 'index.html?lang=ja',   // v0.16: idioma.js (IDIOMAS.md)
   'index.html?iso=1',   // v0.18: vista 3D isométrica (ISO3D.md)
   'index.html?vista=1p'];   // vista en primera persona de la Gambetta (PRIMERA-PERSONA.md)
 // The 3D and first-person views on every other street level (ISO3D.md, PRIMERA-PERSONA.md): the Cerro (index.html, level 'cerro') and each level page
-const VIEW_LEVELS = [['index.html', 'cerro'], ['miraflores.html'], ['costaverde.html'], ['barranco.html'], ['jesusmaria.html'], ['sanfelipe.html'], ['pueblolibre.html'], ['loreto.html']];
+const VIEW_LEVELS = [['index.html', 'cerro'], ['miraflores.html'], ['costaverde.html'], ['barranco.html'], ['jesusmaria.html'], ['sanfelipe.html'], ['pueblolibre.html'], ['loreto.html'], ['sanisidro.html']];
 for (const [f, lvl] of VIEW_LEVELS) for (const v of ['iso=1', 'vista=1p']) pages.push(`${f}?${v}${lvl ? '&nivel=' + lvl : ''}`);
 const viewPage = p => /[?&]nivel=|^(?!index\.html).*[?&](iso=1|vista=1p)/.test(p);
 
@@ -70,6 +70,27 @@ server.listen(0, async () => {
         await page.evaluate(pl => { try { ACH.debug.pl.tp(pl); } catch (e) { /* no debug API */ } }, place);
         await page.waitForTimeout(400);
       }
+    }
+    // San Isidro: walk the route, ride the elevator of the Torre Lucro up to the helipad and fight the CEO a little
+    if (p === 'sanisidro.html') {
+      await page.evaluate(async () => { const wait = ms => new Promise(res => setTimeout(res, ms)); try { ACH.debug.start(); ACH.debug.si.god(true); } catch (e) { /* no debug API */ } await wait(400); for (let k = 0; k < 8; k++) { try { if (ACH.dialogo.active()) ACH.dialogo.close(); } catch (e) { /* nada */ } await wait(60); } });
+      for (const place of ['jp', 'begonias', 'paseo', 'olivar', 'laguna', 'huaca', 'caminoreal', 'golf', 'green', 'plaza', 'lobby', 'ascensor']) {
+        await page.evaluate(pl => { try { ACH.debug.si.tp(pl); } catch (e) { /* no debug API */ } }, place);
+        await page.waitForTimeout(400);
+      }
+      await page.evaluate(() => { try { ACH.debug.teleport(187.5 * 16, 53.6 * 16); } catch (e) { /* no debug API */ } });   // onto the elevator doors
+      await page.waitForTimeout(3200);   // the elevator ride (fade, floor counter) and the boss's entrance
+      const r = await page.evaluate(async () => {
+        const wait = ms => new Promise(res => setTimeout(res, ms));
+        const W = ACH.world, p = ACH.G.player;
+        if (W.tramoAt(p.x, p.y) !== 'helipuerto') return 'the elevator did not reach the helipad (' + W.tramoAt(p.x, p.y) + ', ' + ACH.G.state + ', hp ' + p.hp + ')';
+        for (let k = 0; k < 8; k++) { try { if (ACH.dialogo.active()) ACH.dialogo.close(); } catch (e) { /* nada */ } await wait(60); }
+        try { ACH.debug.si.god(true); } catch (e) { /* nada */ }
+        await wait(2500);
+        const st = ACH.debug.si.jefe.state();
+        return st.state === 'pelea' || 'the CEO fight did not start (' + JSON.stringify(st) + ')';
+      });
+      if (r !== true) errors.push(`${p}: ${r}`);
     }
     // Vía Expresa: drive the route and fight the boss (spawning and drawing only run while playing)
     if (p === 'viaexpresa.html') {
@@ -137,7 +158,7 @@ server.listen(0, async () => {
         if (iso && st.stripMiss) return 'walls left out of the 3D atlas (' + JSON.stringify(st) + ')';
         // relief (ISO3D.md «Relieve»): [minimum height span in px, bridge decks] per level — the hill, the Bajada, the ravine and
         // Larcomar, the Gambetta's stairs and rooftop; curbs everywhere else
-        const RELIEF = { cerro: [50, 0], barranco: [50, 2], costaverde: [300, 2], gambetta: [50, 0], miraflores: [3, 0], jesusmaria: [3, 0], sanfelipe: [3, 0], pueblolibre: [3, 0], loreto: [3, 0] };
+        const RELIEF = { cerro: [50, 0], barranco: [50, 2], costaverde: [300, 2], gambetta: [50, 0], miraflores: [3, 0], jesusmaria: [3, 0], sanfelipe: [3, 0], pueblolibre: [3, 0], loreto: [3, 0], sanisidro: [3, 0] };
         const want = iso && RELIEF[W.id || W.level];
         if (want && (!st.relief || st.relief[1] - st.relief[0] < want[0] || st.relief[2] < want[1])) return 'no 3D relief (' + JSON.stringify(st) + ')';
         // 3D models (ISO3D.md «Modelos 3D (v5)»): Alexander, the zombies and the props are meshes, and none failed to build
@@ -164,7 +185,7 @@ server.listen(0, async () => {
     }
     // Boss farewell cutscenes (js/cine/despedida*.js): play each one this page has, frozen, through its three shots
     const cines = { 'index.html': ['chofer', 'presidenta'], 'miraflores.html': ['chancaca'], 'costaverde.html': ['wantan'], 'jesusmaria.html': ['caserita'],
-      'sanfelipe.html': ['guardia'], 'pueblolibre.html': ['tinajon'], 'loreto.html': ['general'] }[p.split('?')[0]] || [];
+      'sanfelipe.html': ['guardia'], 'pueblolibre.html': ['tinajon'], 'loreto.html': ['general'], 'sanisidro.html': ['ceo'] }[p.split('?')[0]] || [];
     for (const id of cines) {
       const ok = await page.evaluate(id => { try { return !!(ACH.despedida && ACH.despedida.FICHAS[id] && ACH.despedida.play(id, { freeze: true, t: 2 })); } catch (e) { return String(e); } }, id);
       if (ok !== true) { errors.push(`${p}: despedida '${id}' did not play (${ok})`); continue; }
