@@ -215,3 +215,10 @@ ALIANZA
 LA U
 PERÚ
 CHALACO
+
+# Internal labels in js/engine/cuerpos3d.js (warning keys for the console, a hair-style id): never shown to the player
+acc {x}
+moño
+pose {x}
+build {x}
+animate {x}
