@@ -100,6 +100,22 @@ Detalles que importan:
 - **Textos flotantes del DOM** (`inventario.js`, «+1 piedra»): con la 3D prendida se ubican con `ACH.iso3d.toView`.
 - La noche la sigue empujando el cuadro (`render.iso.tick` llama `ACH.noche.update`, como `render()`).
 
+## Movimiento suave (pedido 2026-12-04)
+Caminando, la escena avanzaba a tirones. El juego simula a pasos fijos de 1/60 s (`game.js`) y la pantalla refresca a su ritmo
+(60 Hz con cuadros que llegan un poco antes o después, 120/144 Hz…): entre dos cuadros caben cero, uno o dos pasos. Antes la 3D
+dibujaba la posición del último paso tal cual y además medía su `dt` con `G.clock` (que salta de a 1/60): un cuadro sin paso daba
+`dt = 0`, y con `dt = 0` la cámara **se clavaba** en su objetivo (sin suavizado). Resultado: la cámara y Alexander se paraban y saltaban.
+- `game.js`: antes de cada paso llama a los `ACH.game.onPreStep(fn)`, cuenta los pasos en `G.simN` y deja `G.alpha` = lo que ya pasó
+  del siguiente paso (0..1). `ACH.game.step(n)` (QA) pone `G.alpha = 1`.
+- `iso3d.js`: antes de cada paso guarda dónde estaba cada cosa que se mueve (Alexander, zombies, perros, gallinazos, gatos, Titina y
+  los sueltos con `x`/`y` de la escena anterior: jefes, NPC, proyectiles). Al dibujar, **solo mientras dura el cuadro**, los pone entre
+  ese punto y el actual según `G.alpha` y al terminar devuelve las posiciones de verdad (la lógica nunca ve las interpoladas).
+  Más de `P.smoothMax` = 48 px en un paso es un teletransporte: no se interpola. `P.smooth = 0` lo apaga.
+- La cámara, el giro, los fundidos y las poses usan el tiempo real entre cuadros (`performance.now()`), y la cámara ya no se
+  clava con `dt = 0` (solo al prender la vista o en un salto de más de 360 px).
+- Medido con un reloj simulado de 144 Hz (±1 ms): la velocidad de la cámara cuadro a cuadro variaba ±120 % (53 de 180 cuadros
+  parada); ahora ±24 %, ninguno parado. Alexander dibujado: de ±140 % a pasos parejos.
+
 ## Lo que en 3D no está (a propósito, por ser experimento)
 Cables entre postes, niebla baja de callejón, garúa, mapa de luz por multiplicación y emisivos del 2D, la lente de `postfx.js`
 (xBR, bloom, tilt‑shift), siluetas detrás de props, el modo F3, ganchos `ysort` sin `x` (van pegados al suelo), personajes HD
@@ -108,7 +124,7 @@ Cables entre postes, niebla baja de callejón, garúa, mapa de luz por multiplic
 ## API
 `ACH.iso3d = { on(), want(), set(b), toggle(), available(), toView(x, y, z), pick(lx, ly), groundAt(x, y, ent), decksOn(), rebuild(), solidProp(pr, s), P, C, stats() }`
 - `P`: parámetros en vivo (`elev` 50°, `yaw` 35°, `fov` 28°, `viewW` 470, `hs` 1,3, niebla, luces, desvanecido, `vol`, `thick`, `body`,
-  `turnK`, `sunDir`, `shadowLen`, `solidK`, `solidAO`, `wallAO`, `rim`, `clutter`, `slashT`…). `C`: cámara. `rim`/`clutter` piden `rebuild()`.
+  `turnK`, `sunDir`, `shadowLen`, `solidK`, `solidAO`, `wallAO`, `rim`, `clutter`, `slashT`, `smooth`, `smoothMax`…). `C`: cámara. `rim`/`clutter` piden `rebuild()`.
 - `solidProp(pr, s)`: ¿el prop es un sólido en 3D? (lo usa `render.js` al hornear `layers().iso`).
 - `stats()` → `{on, want, failed, yaw, zoom, boxes, cards, solids, pdir, pturn, slashes, slots, faded, draws, frames, stripMiss, relief, pz, ms, canvas}`.
 - `entities.js` expone `ACH.ent.facingAng(p)` (la mirada de 8 direcciones en 3D; en 2D, la de `p.dir`).

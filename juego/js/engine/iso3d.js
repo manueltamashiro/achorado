@@ -32,6 +32,8 @@
     hs: 1.3,           // alto de las paredes = px de la fachada horneada × hs (la cámara inclinada las acorta)
     lookAhead: 34,     // la cámara se adelanta hacia donde mira Alexander (px de mundo)
     camSmooth: 6,
+    smooth: 1,         // «Movimiento suave»: personajes y cámara interpolados entre pasos fijos de 1/60 s (0 = como antes, a saltos)
+    smoothMax: 48,     // más que esto en un paso (px de mundo) = teletransporte: no se interpola
     fogNear: 330, fogFar: 900, fogCol: [0.075, 0.07, 0.09],
     propAlign: 0.35,   // tarjetas de props: 0 = paradas a lo largo de la calle (eje x del mundo), 1 = de frente a la cámara
     shadow: 0.42,      // sombra de contacto de los personajes
@@ -1111,7 +1113,7 @@
     }
     // relieve: la cámara mira a la altura de Alexander (o de lo que mira la escena), suavizado
     var tz = RL ? (G.lookAt ? zAt(G.lookAt.x, G.lookAt.y) : zAt(p.x, p.y, p)) : 0;
-    if (!C.init || Math.abs(tx - C.tx) + Math.abs(ty - C.ty) > 360 || dt <= 0) { C.tx = tx; C.ty = ty; C.tz = tz; C.init = true; }
+    if (!C.init || Math.abs(tx - C.tx) + Math.abs(ty - C.ty) > 360) { C.tx = tx; C.ty = ty; C.tz = tz; C.init = true; }   // (un cuadro sin paso de juego ya no la clava: eso daba los tirones)
     else { var k = 1 - Math.exp(-P.camSmooth * dt); C.tx += (tx - C.tx) * k; C.ty += (ty - C.ty) * k; C.tz += (tz - C.tz) * (1 - Math.exp(-P.camZSmooth * dt)); }
     C.shX = G.shakeX || 0; C.shY = G.shakeY || 0;
     C.lw = V.w; C.lh = V.h; C.aspect = V.w / V.h;
@@ -1668,12 +1670,56 @@
     if (i < 0 || !k) return d;
     return order[((i - k) % 4 + 4) % 4];
   }
+  // ---------------- Movimiento suave (ISO3D.md «Movimiento suave») ----------------
+  // El juego avanza a pasos fijos de 1/60 s y la pantalla refresca a su ritmo (60, 120, 144 Hz…, con cuadros que llegan
+  // un poco antes o después): unas veces cabe un paso entre dos cuadros, otras cero o dos. Dibujar la posición del último
+  // paso tal cual hace que todo avance a tirones. Aquí: antes de cada paso (game.js onPreStep) se guarda dónde estaba cada
+  // cosa que se mueve; al dibujar se la pone, solo mientras dura el cuadro, entre ese punto y el actual según G.alpha.
+  var SM = { loose: [], cur: [] };
+  function smoothEnts(G) {
+    var out = [], i, n = G.npcs;
+    if (G.player) out.push(G.player);
+    if (G.zombies) for (i = 0; i < G.zombies.length; i++) out.push(G.zombies[i]);
+    if (n && n.dogs) for (i = 0; i < n.dogs.length; i++) out.push(n.dogs[i]);
+    if (n && n.birds) for (i = 0; i < n.birds.length; i++) out.push(n.birds[i]);
+    if (G.cats) for (i = 0; i < G.cats.length; i++) out.push(G.cats[i]);
+    if (G.titina) out.push(G.titina);
+    for (i = 0; i < SM.loose.length; i++) out.push(SM.loose[i]);   // lo suelto que vino en la escena del cuadro anterior (jefes, NPC, proyectiles…)
+    return out;
+  }
+  function smoothSnap(G) {
+    if (!P.smooth || !active()) return;
+    var L = smoothEnts(G), n = G.simN || 0;
+    for (var i = 0; i < L.length; i++) { var e = L[i]; if (e && typeof e.x === 'number' && typeof e.y === 'number') { e._smX = e.x; e._smY = e.y; e._smN = n; } }
+  }
+  function smoothOn(G) {
+    SM.cur.length = 0;
+    var a = G.alpha; if (!P.smooth || !(a >= 0 && a < 1)) return;
+    var L = smoothEnts(G), n = (G.simN || 0) - 1, mx = P.smoothMax * P.smoothMax;
+    for (var i = 0; i < L.length; i++) {
+      var e = L[i]; if (!e || e._smN !== n || e._smOn) continue;
+      var x = e.x, y = e.y, dx = x - e._smX, dy = y - e._smY;
+      if (typeof x !== 'number' || dx * dx + dy * dy > mx || (!dx && !dy)) continue;
+      e._smOn = 1; SM.cur.push(e, x, y);
+      e.x = e._smX + dx * a; e.y = e._smY + dy * a;
+    }
+  }
+  function smoothOff() {
+    var c = SM.cur;
+    for (var i = 0; i < c.length; i += 3) { var e = c[i]; e.x = c[i + 1]; e.y = c[i + 2]; e._smOn = 0; }
+    c.length = 0;
+  }
   function frame(G) {
+    smoothOn(G);
+    try { frameIn(G); } finally { smoothOff(); }
+  }
+  function frameIn(G) {
     var t0 = performance.now(), R = ACH.render, ISO = R.iso, W = ACH.world, V = R.VIEW;
     ISO.tick(G);
     if (!built || built.W !== W || built.ground !== R.layers().ground) { if (!buildWorld()) return; }
     ensureLayers(); sizeCanvas();
-    var now = G.clock || 0, dt = Math.max(0, Math.min(0.1, now - lastT)); lastT = now;
+    // tiempo de verdad entre cuadros (no el reloj del juego, que avanza a saltos de 1/60 s): cámara, giros y fundidos sin tirones
+    var now = t0 / 1000, dt = lastT ? Math.max(0, Math.min(0.1, now - lastT)) : 0; lastT = now;
     camRotate(dt);
     camUpdate(G, dt);
     lightsFor(G);
@@ -1700,7 +1746,10 @@
     }
 
     // --- escena: tarjetas
-    var list = ISO.scene(G), cards = [], RAD = 640 * C.zoom, slotN = 0, SL = P.slot, perRow = Math.floor(P.atlas / SL), maxSlots = perRow * perRow;
+    var list = ISO.scene(G);
+    SM.loose.length = 0;
+    for (i = 0; i < list.length; i++) { var lo = list[i].loose; if (lo && typeof lo.x === 'number' && typeof lo.y === 'number') SM.loose.push(lo); }
+    var cards = [], RAD = 640 * C.zoom, slotN = 0, SL = P.slot, perRow = Math.floor(P.atlas / SL), maxSlots = perRow * perRow;
     atlasG.setTransform(1, 0, 0, 1, 0, 0); atlasG.clearRect(0, 0, P.atlas, P.atlas);
     function near(x, y) { var dx = x - C.tx, dy = y - C.ty; return dx * dx + dy * dy < RAD * RAD; }
     function slotCard(x, y, drawFn, lit, extra) {
@@ -2182,13 +2231,17 @@
     if (on) C.init = false;
     return on;
   }
+  function hookStep() {
+    var Gm = ACH.game; if (!Gm || !Gm.onPreStep || Gm._iso3dStep) return;
+    Gm._iso3dStep = true; Gm.onPreStep(smoothSnap);
+  }
   function boot() {
-    hookRender(); hookInput();
+    hookRender(); hookInput(); hookStep();
     var css = document.createElement('style');
     css.textContent = '#world3d,#world3dui{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none}' +
       '#world3dui{image-rendering:pixelated;image-rendering:crisp-edges}body.iso3d #world3d,body.iso3d #world3dui{display:block}body.iso3d #world,body.iso3d #worldfx{visibility:hidden}';
     document.head.appendChild(css);
-    (function tick() { sync(); setTimeout(tick, 250); })();
+    (function tick() { sync(); hookStep(); setTimeout(tick, 250); })();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
