@@ -15,6 +15,47 @@
   if (ZT && !ZT.trabajador) ZT.trabajador = { hp: 2, speed: 22, anim: 6, sight: 75, dmg: 8, blind: false, lunge: false };
   if (ACH.ent && ACH.ent.CFG) ACH.ent.CFG.respawnBelow = 0;   // ninguna reaparición (solo en esta página: el nivel 1 no carga este archivo)
 
+  /* ---------------- Cuerpos 3D (vista en primera persona, js/engine/cuerpos3d.js): el uniforme de cada marca, con los colores de arte-personajes.js (TRABS / OUTFITS) ---------------- */
+  var C3R = {
+    verde: ['#3f4a44', '#5f6b55', '#7f8c71', '#a3ad8a'], gris: ['#3a3f46', '#575d66', '#7a8189', '#a2a8aa'], palido: ['#4d4543', '#736760', '#9a8d7d', '#c2b7a0'],
+    negro: ['#0e0c0e', '#241e1f', '#3e3434', '#5a4c46'], casta: ['#1c120f', '#3a2519', '#5e402b', '#85603f'], canas: ['#3a3a3a', '#6a6964', '#9a988e', '#c4c1b3'], rubio: ['#4a3c20', '#7a6636', '#a88f4c', '#cdb468'],
+    blue: ['#0c0870', '#1a12ac', '#2a1cd0', '#5a50ff'], yel: ['#8a5c00', '#c68a00', '#f2b21a', '#ffd75a'], sbg: ['#003624', '#005c3e', '#0a8258', '#44bc90'], wh: ['#6a6c78', '#a4a6b0', '#dcdcda', '#fbfaf2'],
+    chr: ['#0c0c10', '#1c1c22', '#34343c', '#55555e'], blk: ['#06060a', '#14141a', '#26262e', '#42424c'], rcw: ['#5e0309', '#a0050f', '#d40a18', '#f2503e'], rdb: ['#5e0820', '#a00f2c', '#d4143a', '#f2547a'],
+    rwg: ['#660a0c', '#a81218', '#dc1a22', '#ff5c52'], suit: ['#1c1c22', '#34343c', '#50505c', '#7e7e8e'], lime: ['#46681a', '#6c9a2a', '#8dc63f', '#c4ea7a'], tlg: ['#003a26', '#006a44', '#00a160', '#4ccf98'],
+    jean: ['#0c101e', '#1a2036', '#2c385a', '#485a84'], khaki: ['#5a4a30', '#826f46', '#ab9664', '#cebb8a'], slack: ['#14141a', '#24242c', '#383842', '#585866'], pink: ['#7a0046', '#b80068', '#ff0094', '#ff72c0'],
+    shoe: ['#0e0c0e', '#1e1c1c', '#352f2b', '#4f4640']
+  };
+  // cuerpos (HEIGHTS × BUILDS de arte-personajes.js, en las medidas del look 3D)
+  var C3B = {
+    normal: { H: 28, head: 7.5, hip: 10.5, torso: 9, tw: 8 }, normalFlaco: { H: 28, head: 7.5, hip: 10.5, torso: 9, tw: 6.5, thin: true },
+    normalAncho: { H: 28, head: 7.5, hip: 10.5, torso: 9, tw: 10, fat: true, belly: true }, alto: { H: 33, head: 7.5, hip: 14, torso: 10.5, tw: 8 },
+    altoFlaco: { H: 33, head: 7.5, hip: 14, torso: 10.5, tw: 6.5, thin: true }, bajo: { H: 24, head: 6.5, hip: 8.5, torso: 8, tw: 6.5 }
+  };
+  var R = C3R;
+  var C3M = {   // marca → [cuerpo, piel, pelo, color de pelo, ropa]
+    bembos: ['normal', 'verde', 'corto', 'negro', { top: R.blue, slv: 'short', bot: R.jean, hat: { k: 'gorra', c: R.blue }, deco: 'apron', apron: R.yel, blood: 1, acc: [{ k: 'bandeja' }] }],
+    starbucks: ['normalFlaco', 'gris', 'largo', 'casta', { top: R.wh, slv: 'short', bot: R.blk, hat: { k: 'gorra', c: R.sbg }, deco: 'apron', apron: R.sbg, acc: [{ k: 'vaso' }] }],
+    lalucha: ['normalAncho', 'verde', 'calvo', 'negro', { top: R.wh, slv: 'long', bot: R.blk, hat: { k: 'toque', c: R.wh }, deco: 'apron', apron: R.chr, acc: [{ k: 'cuchillo' }] }],
+    chinawok: ['normal', 'gris', 'corto', 'negro', { top: R.rcw, slv: 'short', bot: R.blk, hat: { k: 'gorra', c: R.blk }, deco: 'apron', apron: R.blk, acc: [{ k: 'sarten' }] }],
+    belisario: ['normalAncho', 'verde', 'cana', 'canas', { top: R.rdb, slv: 'short', bot: R.blk, hat: { k: 'gorra', c: R.wh }, deco: 'apron', apron: R.wh, blood: 1, acc: [{ k: 'bandeja' }] }],
+    wong: ['alto', 'verde', 'corto', 'casta', { top: R.rwg, slv: 'short', bot: R.khaki, hat: null, deco: 'polo', trim: R.wh, acc: [{ k: 'celular' }] }],
+    ripley: ['altoFlaco', 'gris', 'cana', 'canas', { top: R.suit, slv: 'long', bot: R.slack, hat: null, deco: 'terno', shirt: R.wh, trim: R.pink, acc: [{ k: 'caja', c: R.blk }] }],
+    saga: ['normalFlaco', 'verde', 'grena', 'rubio', { top: R.lime, slv: 'short', slvR: R.chr, bot: R.blk, hat: null, deco: 'jacket', shirt: R.chr, acc: [{ k: 'caja', c: R.lime }] }],
+    tailoy: ['bajo', 'palido', 'corto', 'negro', { top: R.tlg, slv: 'short', bot: R.khaki, hat: { k: 'gorra', c: R.yel }, deco: 'olla', trim: R.yel, acc: [{ k: 'pincel', c: R.pink }] }]
+  };
+  (ACH.c3tipos = ACH.c3tipos || {}).trabajador = function (z) {
+    var b = z.brand || (z.skin && String(z.skin).indexOf('trab_') === 0 ? String(z.skin).slice(5) : ''), e = C3M[b];
+    if (!e) return { eyes: 'zombie' };
+    var o = {}, k, bd = C3B[e[0]], ou = e[4];
+    o.fat = false; o.thin = false; o.belly = false; o.hunch = 0;
+    for (k in bd) o[k] = bd[k];
+    o.skin = C3R[e[1]]; o.hair = { s: e[2], c: C3R[e[3]] }; o.shoe = R.shoe; o.legs = 'long';
+    o.slvR = null; o.trim = null; o.shirt = null; o.apron = null; o.bag = null; o.backpack = null; o.skirt = null; o.blood = 0;
+    for (k in ou) o[k] = ou[k];
+    o.eyes = 'zombie'; o.mouth = 'slack';
+    return o;
+  };
+
   // v0.13 (D1): solo los de la puerta (los demás salen en emboscadas: ver ENC en emboscadas.js; en total siguen siendo 12)
   var REPARTO = [['belisario', 0], ['wong', 0], ['ripley', 0]];
   var LEASH = 40;
