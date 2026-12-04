@@ -13,6 +13,7 @@ María, San Felipe, Pueblo Libre y Loreto (todas esas páginas cargan `primera.j
 - **Pausa ▸ Opciones ▸ VISTA: 2D → 3D (EXPERIMENTO) → PRIMERA PERSONA** (`pausa.js`, índice 9, después de IDIOMA): una sola fila para
   las dos vistas. **No van juntas**: prender una apaga la otra (`primera.set(true)` apaga `iso3d`, `iso3d.set(true)` apaga
   esta), y si las dos quedaron guardadas manda la 3D (`ACH.primera.active()` es falso mientras `ACH.iso3d.on()`); `?vista=1p` gana.
+- **En el título**: fila **VISTA** del menú (`partida.js`): 2D → 3D → PRIMERA PERSONA, con ENTER, clic o ←/→ (J y F4 la ponen al día).
 - **`?vista=1p`** en la URL la fuerza (`?vista=0` la apaga) sin tocar lo guardado.
 - Se guarda en `localStorage['achorado.vista.v1']` = `'1p' | 'arriba'`.
 - Dibuja en todo nivel cuyo `ACH.world` tenga `LOTS`, `grid`, `T` e `isSolidTile` (`levelOk()`). En la Vía Expresa y la cima no hay
@@ -27,8 +28,8 @@ María, San Felipe, Pueblo Libre y Loreto (todas esas páginas cargan `primera.j
 | ← · → o el mouse | girar (el mouse se captura con el primer clic; ESC lo suelta y abre la pausa) |
 | mouse arriba / abajo | mirar arriba / abajo (también acerca o aleja el punto apuntado) |
 | clic izquierdo · ESPACIO | guitarrazo, hacia la mira |
-| clic derecho | quite (igual que siempre, `equipo.js`) |
-| clic del medio | resortera / molotov, apuntando a la mira |
+| clic derecho (mantener y soltar) | resortera / molotov, apuntando a la mira: mantener tensa (barrita bajo la mira; amarilla = alcance máximo), soltar tira. Mirar más abajo acerca el punto apuntado |
+| clic del medio · Y | quite (en la vista de arriba el quite es el clic derecho; aquí el clic derecho es la resortera) |
 | SHIFT, C, Q, E, F, R, U, O, I, 1-4, K, H, melodías | igual que siempre |
 | celu / mando | el joystick avanza con el eje vertical y gira con el horizontal |
 
