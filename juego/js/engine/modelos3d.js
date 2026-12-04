@@ -1117,7 +1117,11 @@
     var S = 128, AX = 64, AY = 104;
     if (!lcv) { lcv = document.createElement('canvas'); lcv.width = S; lcv.height = S; lcg = lcv.getContext('2d', { willReadFrequently: true }); }
     lcg.setTransform(1, 0, 0, 1, 0, 0); lcg.clearRect(0, 0, S, S);
-    try { draw(lcg, AX, AY); } catch (er) { return null; }
+    // draw(g, cx, cy) pinta como render(): en (x − cx, y − cy), con (cx, cy) la esquina de la cámara (lo mismo que hace slotCard
+    // en iso3d.js). Para dejar los pies de la entrada en (AX, AY) la esquina es (x − AX, y − AY). Antes se pasaba (AX, AY) tal cual:
+    // la pelota, los perros, los vendedores y los NPC de cada nivel se pintaban fuera del cuadro y desaparecían en la vista 3D.
+    var wx = L && typeof L.x === 'number' ? Math.round(L.x) : 0, wy = L && typeof L.y === 'number' ? Math.round(L.y) : 0;
+    try { draw(lcg, wx - AX, wy - AY); } catch (er) { return null; }
     var d = lcg.getImageData(0, 0, S, S).data, x0 = S, y0 = S, x1 = -1, y1 = -1, x, y;
     for (y = 0; y < S; y++) for (x = 0; x < S; x++) if (d[(y * S + x) * 4 + 3] >= 128) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     if (x1 < 0) return { none: true };
