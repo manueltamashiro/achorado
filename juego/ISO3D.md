@@ -257,7 +257,11 @@ programa propio (`progM`: posición, normal, uv, color + emisivo, hueso; hasta 1
   puestos siguen con su ficha sólida de v2 (`VEH`). Los cartelitos colgados (`pr.lift`) siguen como tarjeta.
 - **Objetos sueltos (`armas.js`):** bici y moto tiradas de costado (de pie mientras ruedan o se empujan), carretilla, skate, silla.
   Lo demás que llega con solo una función `draw` (botín, vendedores, NPC de cada nivel) se dibuja en un lienzo, se recorta y se
-  infla; la malla se guarda por el contenido del cuadro (`P.looseMax` en caché).
+  infla; la malla se guarda por el contenido del cuadro (`P.looseMax` en caché). `draw(g, cx, cy)` pinta en (x − cx, y − cy) como
+  en `render.js`: se le pasa la esquina (x − 64, y − 104) para que los pies caigan en (64, 104). *Arreglo 2026-12-04:* se le pasaba
+  (64, 104) tal cual, todo salía fuera del lienzo y se descartaba: en la vista 3D no se veían la pelota ni los perros de
+  `juguetes.js` (Barranco, Costa Verde, Jesús María, San Felipe, Pueblo Libre, Loreto), ni los vendedores y NPC de los niveles
+  (en la Gambetta: el cachinero, Eusebio, Fosforito, la vecina, el perro herido), aunque su aviso «E …/F patear» sí salía.
 - **Luz y sombras:** cada modelo toma el sol por su normal (la cara que mira al noroeste, clara), el cielo desde arriba, los postes y
   la niebla como el resto; de noche, el mismo «lift» que tenían los personajes. Su sombra es su propia malla aplastada en el suelo a lo
   largo del sol (de noche, lejos del poste que más alumbra), con el stencil para no oscurecer dos veces. Los árboles y postes que tapan
@@ -269,4 +273,4 @@ runLean, bob, zReach, inflMax, looseMax }`.
 **API:** `ACH.modelos3d = { P, FL, STATS, alexPose, zombiePose, dogPose, catPose, birdPose, prop(pr, s, solid), loose(e, G, dt, draw, frame),
 corpses(), inflate(canvas, opt), refresh(), stats() }`. Las poses devuelven `{ mesh, mats (huesos, de mundo), atts [{ mesh, m | mats }],
 alpha, flash, tint, shadow, h }`. `ACH.iso3d.stats().models` = modelos en el cuadro.
-**QA:** el smoke test falla si en algún nivel en 3D no hay modelos, si no se armó ningún personaje o prop, o si alguno falló.
+**QA:** el smoke test falla si en algún nivel en 3D no hay modelos, si no se armó ningún personaje o prop, o si alguno falló; donde hay `juguetes.js`, también si la pelota y el perro puestos junto a Alexander no salen como malla.

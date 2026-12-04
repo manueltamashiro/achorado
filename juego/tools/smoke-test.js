@@ -145,6 +145,13 @@ server.listen(0, async () => {
           const m3 = ACH.modelos3d.stats();
           if (!(st.models > 0) || !(m3.chars > 0) || !(m3.props > 0)) return 'no 3D models (' + JSON.stringify([st.models, m3]) + ')';
           if (m3.fails) return 'some 3D models failed to build (' + JSON.stringify(m3) + ')';
+          // things drawn by level hooks (the football and the dogs of juguetes.js, vendors, NPCs) must come out as meshes, not vanish
+          const J = ACH.debug.cv && ACH.debug.cv.juguetes;
+          if (J) {
+            try { J.ball(); J.dog(); } catch (e) { return 'juguetes debug: ' + e.message; }
+            await wait(400);
+            if (!(ACH.modelos3d.stats().loose > 0)) return 'ball and dog not drawn in 3D (' + JSON.stringify(ACH.modelos3d.stats()) + ')';
+          }
         }
         if (!on()) return 'view turned itself off';
         if (iso) ACH.iso3d.set(false); else ACH.primera.set(false);
