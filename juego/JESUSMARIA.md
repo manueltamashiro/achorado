@@ -20,7 +20,7 @@ La clínica sale **bien parada** (sus médicos trabajaban contra la plaga); nada
   Cada una pone `window.ACH_JM_SUB = 1 | 2` en un `<script>` en línea antes de `js/jesusmaria/nivel.js`.
 - `sh build-jesusmaria.sh` → `dist/jesusmaria.html` y `dist/sanfelipe.html` (mismo `awk` de los otros builds).
 - Scripts: la lista de `barranco.html` con estos cambios: `js/jesusmaria/nivel.js` primero; `js/jesusmaria/arte.js` después del arte;
-  `js/audio/musica.js` (la chicha de siempre) en lugar de `criolla.js`; `js/jesusmaria/mundo.js` en lugar del mundo de Barranco;
+  `js/miraflores/rock.js` en lugar de `criolla.js` (v0.18: con el nivel `jesusmaria` / `sanfelipe` toca su propio rock and roll lento, ver «Música»); `js/jesusmaria/mundo.js` en lugar del mundo de Barranco;
   al final `js/jesusmaria/zombis.js`, `vecinos.js`, `jefe.js`. Se quedan `js/barranco/objetos.js` (cajón y botellas que Alexander
   trae en la mochila), `arte-personajes.js`, `sfx-br.js`, `voces-br.js` y lo de Miraflores/Costa Verde, como en Barranco.
 - `ACH.jm` es el mismo objeto que `ACH.br`, `ACH.cv` y `ACH.mira` (así corren `objetos.js`, `juguetes.js`, `inflables.js`).
@@ -142,8 +142,13 @@ Debug: `ACH.debug.tirar(id)` pone uno a los pies de Alexander; `ACH.debug.tirabl
 reales, 4 tiendas, 4 comidas, 2 jefes, cartel, viaje Barranco → Jesús María → San Felipe → mapa (Chorrillos abierto), PROBAR NIVEL,
 `routeCheck` y `spawnCheck` limpios en los dos, prueba de humo sin errores.
 
+**Música (v0.18):** rock and roll lento y suave, en `js/miraflores/rock.js` (piezas `jm.*`, se eligen cuando `ACH.audio.setLevel('jesusmaria' | 'sanfelipe')`,
+que llama `nivel.js` en cada `reset`). `explore` «Slow del Campo de Marte» (66 bpm, 12/8, Do mayor: piano en tresillos, escobillas, guitarra limpia con trémolo,
+saxo y coro «uuh» con la intensidad) · `chase` «Shuffle de la Salaverry» (124 bpm con swing, blues de 12 compases en Do) · `horde` «Medianoche en Jesús María»
+(84 bpm, 12/8, La menor, palillos, órgano y saxo grave). Muerte y victoria: las de Miraflores.
+
 **Pendiente (siguientes pasadas):**
-- **Música propia** (hoy suena la chicha de `musica.js`); sonidos propios (`jm.tiza`, `jm.tomate`, `jm.cura`, `boss.*` hoy son silencio o genéricos).
+- Sonidos propios (`jm.tiza`, `jm.tomate`, `jm.cura`, `boss.*` hoy son silencio o genéricos).
 - **Cinemática** de llegada (hoy: diálogo con retrato); retratos de los sobrevivientes y de la jefa del subnivel 1.
   (La de final de San Felipe ya está: `js/cine/despedida.js`, ficha `guardia`; ver §8.)
 - Pulido de arte: poses propias de los zombies (hoy son caminantes teñidos), animación de los jefes, versión de noche de los letreros.

@@ -269,8 +269,12 @@ diálogo · salida. Primera vez sin saltar; después ENTER salta. Retratos nuevo
   recetario (sin mesa): botella de humo, alcohol para curar, collar con placa. Sonidos `pl.*` → sonidos que ya existían.
 - **Traducciones**: `js/idiomas/pueblolibre.js` (en / ja).
 
-**No se hizo (decisión):** sin órdenes al perro con una tecla (Z ya es una melodía) ni nodos de habilidad para el perro; sin música propia
-(suena la chicha de siempre, como en Jesús María); sin agacharse por debajo de los mostradores; `ACH.puertas` no se usa (se entra caminando y
+**Música (v0.18):** chicha en todos los ánimos de juego, en `js/audio/musica.js` (piezas `PL_P`, se eligen cuando `ACH.audio.setLevel('pueblolibre' | 'loreto')`,
+que llama `nivel.js` en cada `reset`): `explore` «Chicha de la Plaza Bolívar» (100 bpm, La menor, dos guitarras punteadas en terceras con wah y eco, güiro,
+bajo de cumbia, conga y timbal con la intensidad) · `chase` «Chicha a la carrera» (124 bpm, cadencia andaluza Am-G-F-E7, punteo corrido) · `horde`
+«Chicha de los muertos» (112 bpm, riff grave en los bordones con el bajo, guitarra a la octava, timbal pesado). Título, muerte y victoria: los del Callao.
+
+**No se hizo (decisión):** sin órdenes al perro con una tecla (Z ya es una melodía) ni nodos de habilidad para el perro; sin agacharse por debajo de los mostradores; `ACH.puertas` no se usa (se entra caminando y
 el techo se aparta). Fotos de la iglesia: siguen pendientes; el arte de la Magdalena sale de las fuentes.
 
 ## 13. Y después, la Vía Expresa (2026-11-30)
