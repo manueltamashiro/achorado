@@ -69,6 +69,12 @@ Puntos de control: inicio · torres · avenida · jefe.
 faroles, postes, bancas, setos, maceteros, flores, palmeras, juegos, kiosko, asta con la bandera, pasto con flores, losas del Ágora, sardineles).
 En el subnivel 1 se llenaron de edificios las manzanas al norte del colegio, al norte de la feria y al oeste del colegio; postes de alumbrado y
 kioskos en el jirón; cebras; faroles, palmeras, flores y bancas alrededor de la feria; asta, maceteros y faroles en el patio del colegio.
+**Tercera pasada (pedido 2026-12-04: «el colegio se ve vacío; la plaza de la jefa, oscura y sin nada»):** en el colegio, juegos de la
+primaria (columpio, tobogán, sube y baja) junto al pabellón de primaria, un cafetín (kiosko de golosinas) con mesas, bancas junto a la
+cancha, dos bustos, parterres de flores, más macetas, tachos y otra pizarra. La **plaza de la Reina de la Feria** tiene piso propio (losas
+claras con borde, cruz y medallón de ladrillo, `a`/`b`) y feria en los bordes: toldos y puestos al norte y al sur, la **tarima** de la Reina
+con dos mástiles al este, carretas de emoliente y anticuchos, jabas apiladas, neveras, letreros y faroles de globo (de noche alumbran).
+El centro queda libre para la pelea. Los props de `mundo.js` aceptan además `lift` y `sortDy`.
 
 ## 3. Zombies
 | Tipo | Dónde | Comportamiento |
