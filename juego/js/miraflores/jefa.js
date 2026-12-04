@@ -1126,7 +1126,8 @@
     var pz = poseNow(), dead = 0, anim = 'idle';
     if (J.state === 'muerta') dead = 1; else if (J.state === 'muriendo') dead = clamp((J.t - 0.25) / 0.45, 0, 1);
     if (pz === 'camina' || (J.charge && J.charge.ph !== 'back')) anim = 'carry';
-    return { key: 'mira.jefa', ent: J, look: LOOK3, scale: 1.25, yaw: J.face, anim: anim, hurt: pz === 'hurt' && !dead, flash: J.stunT > 0 && Math.floor(J.t * 7) % 2 ? 0.35 : 0, dead: dead, lookR: 200, pose: jefaPose3 };
+    var al = J.state === 'yendo' && J.t > (K.tutVanishAt - K.tutLeaveAt) - 0.6 ? Math.max(0.15, ((K.tutVanishAt - K.tutLeaveAt) - J.t) / 0.6) : 1;   // se va del óvalo: se desvanece
+    return { key: 'mira.jefa', ent: J, look: LOOK3, scale: 1.25, yaw: J.face, anim: anim, hurt: pz === 'hurt' && !dead, flash: J.stunT > 0 && Math.floor(J.t * 7) % 2 ? 0.35 : 0, dead: dead, lookR: 200, pose: jefaPose3, alpha: al };
   }
   // la carretilla de picarones: x a lo ancho, y adelante (hacia donde mira la jefa), z arriba
   function buildCart3(C3) {

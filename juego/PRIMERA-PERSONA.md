@@ -165,6 +165,7 @@ para la vista de arriba y para lo lejano):
 | `zombie`, `hurt`, `flash`, `dead` (0..1, cae de espaldas) | estado |
 | `veh` | `'bici'` · `'moto'` (`vehCol`, `vehBox`) · `'silla'` · `'carretilla'` (`vehLoad`) |
 | `scale`, `z` | tamaño (los jefes grandes) y altura sobre el piso |
+| `alpha` | 0..1: se desvanece (tramado ordenado de 4×4, sin mezclar colores) |
 | `hide` | `{tag: 1}` partes a esconder |
 | `pose(p, HB, t, st, inst)` | retoque propio después de la animación (`ACH.cuerpos3d.setP(p, HB.uaR, yaw, pitch, roll)`, `setT` mueve, `addP` suma) |
 | `build(C3)` / `animate(inst, pose, t, st, cam)` | con `kind: 'modelo'`: un modelo a medida (`new C3.Model()`, `bone`, `cbox`, `wheel`…) para drones, inflables y jefes raros |

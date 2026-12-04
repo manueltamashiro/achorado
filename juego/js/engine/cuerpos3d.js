@@ -161,7 +161,7 @@
   // polígono de trabajo (hasta 8 vértices × [lat, dep, h, u, v])
   var PA = new Float64Array(64), PB = new Float64Array(64), SV = new Float64Array(64);
   var BX0 = 0, BX1 = 0, BY0 = 0, BY1 = 0, RX0 = new Int32Array(0), RX1 = new Int32Array(0);   // y por fila (el contorno recorre solo lo pintado)      // caja de lo pintado por el modelo en curso (para el contorno)
-  var CUR = { id: 0, kr: 1, kg: 1, kb: 1, fr: 0, fg: 0, fb: 0, fl: 0, zoff: 0, noTest: false };
+  var CUR = { al: 1, id: 0, kr: 1, kg: 1, kb: 1, fr: 0, fg: 0, fb: 0, fl: 0, zoff: 0, noTest: false };
   function face(V, i0, i1, i2, i3, tex) {
     // V: Float64Array de 8 esquinas × 3 (lat, dep, h); esquinas en orden TL, TR, BR, BL con uv (0,0) (w,0) (w,h) (0,h)
     var n = 4, near = P.near, k, j, tw = tex.w, th = tex.h;
@@ -186,6 +186,7 @@
     }
     for (k = 1; k + 1 < n; k++) tri(0, k * 5, (k + 1) * 5, tex);
   }
+  var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(function (v) { return (v + 0.5) / 16; });
   var EDG = [new Float64Array(4), new Float64Array(4), new Float64Array(4)];
   function tri(a, b, c, tex) {
     var ax = SV[a], ay = SV[a + 1], bx = SV[b], by = SV[b + 1], cx = SV[c], cy = SV[c + 1];
@@ -207,7 +208,7 @@
     // aristas (área > 0: dentro cuando las tres son ≥ 0). E(p) = (q.x-p0.x)(p.y-p0.y) - (q.y-p0.y)(p.x-p0.x)
     var E = EDG; E[0][0] = ax; E[0][1] = ay; E[0][2] = bx; E[0][3] = by; E[1][0] = bx; E[1][1] = by; E[1][2] = cx; E[1][3] = cy; E[2][0] = cx; E[2][1] = cy; E[2][2] = ax; E[2][3] = ay;
     var buf = CAM.buf, zb = CAM.zb, td = tex.d, tw = tex.w, th = tex.h, twm = tw - 0.001, thm = th - 0.001;
-    var kr = CUR.kr, kg = CUR.kg, kb = CUR.kb, fr = CUR.fr, fg = CUR.fg, fb = CUR.fb, fl = CUR.fl, ifl = 1 - fl, flw = 255 * fl, id = CUR.id, zoff = CUR.zoff, noTest = CUR.noTest;
+    var kr = CUR.kr, kg = CUR.kg, kb = CUR.kb, fr = CUR.fr, fg = CUR.fg, fb = CUR.fb, fl = CUR.fl, ifl = 1 - fl, flw = 255 * fl, id = CUR.id, zoff = CUR.zoff, noTest = CUR.noTest, al = CUR.al;
     for (var y = minY; y <= maxY; y++) {
       var py = y + 0.5, xl = minX, xr = maxX + 1, ok = true;
       for (var e = 0; e < 3; e++) {
@@ -226,6 +227,7 @@
       for (var x = xl; x < xr; x++, iz += zdx, uz += udx, vz += vdx) {
         var i = row + x, dep = 1 / iz, zd = dep * zoff + (zoff ? 0 : dep);
         if (!noTest && zb[i] <= zd) continue;
+        if (al < 1 && BAYER[((y & 3) << 2) | (x & 3)] >= al) continue;   // se desvanece: tramado ordenado
         var u = uz * dep, v = vz * dep;
         if (u < 0) u = 0; else if (u > twm) u = twm;
         if (v < 0) v = 0; else if (v > thm) v = thm;
@@ -289,7 +291,7 @@
     var dep0 = ROOT[10], fogK = opts && opts.view ? 0 : clamp((dep0 - cam.fogN) / cam.fogSpan, 0, cam.fogMax);
     var Lr = light ? light[0] : 0.9, Lg = light ? light[1] : 0.9, Lb = light ? light[2] : 0.9;
     stampId++; if (stampId > 2e9) { stampId = 1; STAMP.fill(0); }
-    CUR.id = stampId; CUR.fl = inst.flash || 0; CUR.zoff = opts && opts.view ? 0.001 : 0; CUR.noTest = false;
+    CUR.id = stampId; CUR.fl = inst.flash || 0; CUR.al = inst.alpha === undefined ? 1 : clamp(inst.alpha, 0, 1); CUR.zoff = opts && opts.view ? 0.001 : 0; CUR.noTest = false;
     BX0 = 1e9; BX1 = -1; BY0 = 1e9; BY1 = -1;
     if (RX0.length !== cam.RH) { RX0 = new Int32Array(cam.RH); RX1 = new Int32Array(cam.RH); } RX0.fill(1e9); RX1.fill(-1);
     var cY2 = cam.cosY, sY2 = cam.sinY, eye = cam.eye, inv = 1 / s;
@@ -1350,7 +1352,7 @@
       var ic = sc.inst || (sc.inst = { model: null, pose: null });
       if (ic.model !== Mc) { ic.model = Mc; ic.pose = poseArr(Mc); }
       ic.x = o.x; ic.y = o.y; ic.z = m.z || 0; ic.yaw = m.yaw !== undefined && !m.turn ? m.yaw : sc.yaw; ic.st = sc; ic.d = Mc.d || {}; ic.scale = m.scale || 1;
-      ic.flash = m.hurt ? 0.5 : (m.flash || 0); ic.hide = m.hide || null;
+      ic.flash = m.hurt ? 0.5 : (m.flash || 0); ic.hide = m.hide || null; ic.alpha = m.alpha;
       zero(ic.pose); if (Mc.wheels) spin(Mc, ic.pose, sc);
       if (typeof m.animate === 'function') { try { m.animate(ic, ic.pose, sc.t, sc, cam); } catch (e) { warnOnce('animate ' + m.key, e); } }
       return ic;
@@ -1370,7 +1372,7 @@
     var inst = st.inst || (st.inst = { model: null, pose: null });
     if (inst.model !== M) { inst.model = M; inst.pose = poseArr(M); }
     inst.x = o.x; inst.y = o.y; inst.z = m.z || 0; inst.yaw = st.yaw; inst.st = st; inst.d = M.d; inst.scale = m.scale || 1;
-    inst.flash = m.hurt ? 0.5 : (m.flash || 0); inst.hide = m.hide || null;
+    inst.flash = m.hurt ? 0.5 : (m.flash || 0); inst.hide = m.hide || null; inst.alpha = m.alpha;
     poseHuman(inst, m, cam);
     if (m.dead) { var e = clamp(m.dead, 0, 1); S(inst.pose, HB.base, 0, e * 1.52, 0); T(inst.pose, HB.base, 0, 0, e * M.d.td * 0.5); }
     return inst;
