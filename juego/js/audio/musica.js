@@ -24,6 +24,8 @@ var A = ACH.audio = ACH.audio || {};
  * v0.19: setLevel('galeon') = MARINERA DE ALTAMAR (sección 10: acordeón de lengüetas, silbato, coro de marineros, pisotones y palmas en la cubierta, contrabajo;
  *       88 / 128 / 112 bpm, La menor/dórico). setLevel('lancha') = HAWAIANA TROPICAL (sección 11: guitarra hawaiana de acero con glissandos, ukelele, shaker,
  *       tambor de tronco, bajo; 84 / 132 / 118 bpm, La mayor; la pelea en Fa# menor). CHORRILLOS.md §9.
+ * v0.20: setLevel('lince') = CUMBIA DE 8 BITS (sección 12: melodía y arpegios de chip en onda de pulso sobre güiro, conga y bajo de cumbia; 100 / 130 / 112 bpm,
+ *       La menor). LINCE.md §9.
  * Pruebas: _offline(ctx, out, reverbSend, script, dur) programa todo contra un reloj simulado (OfflineAudioContext).
  */
 (function () {
@@ -342,7 +344,9 @@ var A = ACH.audio = ACH.audio || {};
     deck:   { vol: 0.33, pan: 0.05, send: 0.3 },         // v0.19: pisotones, palmas y campana de a bordo
     steel:  { vol: 0.26, pan: -0.18, send: 0.38 },        // v0.19: guitarra hawaiana de acero (lancha)
     uke:    { vol: 0.36, pan: 0.34, send: 0.14 },        // v0.19: ukelele
-    shk:    { vol: 0.22, pan: 0.48, send: 0.1 }          // v0.19: shaker
+    shk:    { vol: 0.22, pan: 0.48, send: 0.1 },         // v0.19: shaker
+    chip:   { vol: 0.34, pan: -0.12, send: 0.14 },        // v0.20: melodía de chip de Lince (pulso 25 %)
+    chip2:  { vol: 0.24, pan: 0.26, send: 0.12 }         // v0.20: arpegios y eco de chip (pulso 12,5 %)
   };
   var ALWAYS = { fill: 1, stg: 1, nperc: 1 };
   var TRIM = 0.62;
@@ -437,6 +441,9 @@ var A = ACH.audio = ACH.audio || {};
     // v0.19: lengüeta de acordeón (armónicos impares más fuertes: sonido hueco) y cuerda de acero hawaiana (dulce, pocos armónicos)
     n.reedWave = c.createPeriodicWave(new Float32Array(10), new Float32Array([0, 1, 0.32, 0.62, 0.2, 0.42, 0.13, 0.26, 0.08, 0.14]));
     n.steelWave = c.createPeriodicWave(new Float32Array(8), new Float32Array([0, 1, 0.5, 0.3, 0.2, 0.1, 0.06, 0.03]));
+    // v0.20: ondas de pulso de consola vieja (25 % y 12,5 %), 24 armónicos
+    function pulse(d) { var N = 24, re = new Float32Array(N + 1), im = new Float32Array(N + 1); for (var h = 1; h <= N; h++) { re[h] = Math.sin(2 * Math.PI * h * d) / h; im[h] = (1 - Math.cos(2 * Math.PI * h * d)) / h; } return c.createPeriodicWave(re, im); }
+    n.p25 = pulse(0.25); n.p12 = pulse(0.125);
     // v0.8: bordón nocturno (La1 + La2 con un batido lento), siempre corriendo y mudo de día; el nivel lo pone applyNight
     n.drone = c.createGain(); n.drone.gain.value = 0;
     var dlp = c.createBiquadFilter(), dsend = c.createGain();
@@ -1135,8 +1142,8 @@ var A = ACH.audio = ACH.audio || {};
   function cerroOn() { return !!S && S.level === 'cerro'; }
   function chaseCh(i) { return (cerroOn() ? CHASE_CH2 : CHASE_CH)[((i % 4) + 4) % 4]; }
   // v0.18: niveles de música. El Callao (gambetta) y el Cerro siguen en cumbia/huayno + salsa; Pueblo Libre y Loreto tocan chicha en todos los ánimos de juego.
-  function musLevel(id) { return id === 'cerro' ? 'cerro' : (id === 'pueblolibre' || id === 'loreto') ? 'pueblolibre' : (id === 'galeon' || id === 'lancha') ? id : 'gambetta'; }   // v0.19: Chorrillos
-  function pieceOf(m, lv) { return (lv === 'cerro' && CERRO_P[m]) || (lv === 'pueblolibre' && PL_P[m]) || (lv === 'galeon' && GN_P[m]) || (lv === 'lancha' && LX_P[m]) || PIECES[m]; }
+  function musLevel(id) { return id === 'cerro' ? 'cerro' : (id === 'pueblolibre' || id === 'loreto') ? 'pueblolibre' : (id === 'galeon' || id === 'lancha' || id === 'lince') ? id : 'gambetta'; }   // v0.19: Chorrillos · v0.20: Lince
+  function pieceOf(m, lv) { return (lv === 'cerro' && CERRO_P[m]) || (lv === 'pueblolibre' && PL_P[m]) || (lv === 'galeon' && GN_P[m]) || (lv === 'lancha' && LX_P[m]) || (lv === 'lince' && LN_P[m]) || PIECES[m]; }
   function pc(m) { return pieceOf(m, S ? S.level : wantLevel); }
   function warmCerro() { for (var m = M('C#6'); m <= M('E6'); m++) ks(m, 'lead'); }      // las notas agudas de la melodía del Cerro, para que no se calculen en pleno compás
 
@@ -1580,6 +1587,137 @@ var A = ACH.audio = ACH.audio || {};
     }
   };
   function warmLX() { for (var m = M('C4'); m <= M('B5'); m++) ks(m, 'uke'); }
+
+  // ---------------------------------------------------------------------------------------------------------
+  // 12) v0.20 — LINCE: CUMBIA DE 8 BITS. Cumbia con sintetizador de consola vieja: melodía en onda de pulso (25 %), arpegios rapidísimos de chip (12,5 %) y eco
+  //     de chip, sobre el güiro, la conga y el bajo de cumbia de siempre. La menor. Todo original. (LINCE.md §9)
+  //     explore «Cumbia de 8 bits»        100 bpm, 16 barras (A: Am-G-F-E7 ×2 con la melodía en arpegios que suben; B: C-G-Am-Am-F-G-E7-Am, más arriba).
+  //     chase   «Nivel Extra»             130 bpm, 8 barras Am-F-G-E7: melodía en arpegios corridos de semicorcheas, bajo a la octava, timbal.
+  //     horde   «Jefe Final»              112 bpm, 8 barras Am-Am-F-F-Dm-Dm-E7-E7: riff grave de pulso al unísono con el bajo, arpegios encima.
+  function chip(t, midi, dur, o) {
+    o = o || {};
+    var c = S.ctx, f = hz(midi), vel = o.vel || 0.4, end = t + dur, os = c.createOscillator(), g = c.createGain();
+    os.setPeriodicWave(o.thin ? S.n.p12 : S.n.p25);
+    if (o.slide) { os.frequency.setValueAtTime(f * 0.94, t); os.frequency.linearRampToValueAtTime(f, t + 0.035); } else os.frequency.value = f;
+    if (o.vib && dur > 0.3) {
+      var vl = c.createOscillator(), vg = c.createGain(); vl.frequency.value = 6.5;
+      vg.gain.setValueAtTime(0, t); vg.gain.setValueAtTime(0, t + Math.min(0.25, dur * 0.4)); vg.gain.linearRampToValueAtTime(22, t + Math.min(0.45, dur * 0.7));
+      vl.connect(vg); vg.connect(os.detune); vl.start(t); vl.stop(end + 0.1);
+    }
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel, t + 0.003);
+    g.gain.setTargetAtTime(vel * 0.72, t + 0.01, 0.12); g.gain.setTargetAtTime(0, end, 0.012);
+    os.connect(g); g.connect(layerIn(o.layer || 'chip')); os.start(t); os.stop(end + 0.08);
+  }
+  function chipLine(t0, sd, notes, v, o) {       // melodía de chip; o.echo = eco a 3 pasos, más bajito (el «delay» de las consolas)
+    o = o || {};
+    notes.forEach(function (x) {
+      var acc = x.f.indexOf('!') >= 0, vib = x.f.indexOf('v') >= 0, n = x.n + (o.up || 0);
+      ev(t0 + x.s * sd, 'mel', function (t) { chip(t, n, x.d * sd * 0.9, { vel: hum(v * (acc ? 1.15 : 1), 0.04), vib: vib, slide: x.d >= 2 && rnd() < 0.12, layer: o.layer, thin: o.thin }); });
+      if (o.echo) ev(t0 + (x.s + 3) * sd, 'mel', function (t) { chip(t, n, x.d * sd * 0.8, { vel: v * 0.3, layer: 'chip2', thin: true }); });
+    });
+  }
+  function chipArp(t0, sd, ch, lo, v, half) {    // arpeggio de chip: 2 notas por paso (fusas), tres tonos del acorde que suben
+    var vo = voicing(ch, lo, 3), n = half ? 8 : 16;
+    for (var k = 0; k < n * 2; k++) {
+      (function (k) { ev(t0 + k * sd / 2, 'mel', function (t) { chip(t, vo[k % 3], sd * 0.45, { vel: v * (k % 6 === 0 ? 1 : 0.75), layer: 'chip2', thin: true }); }); })(k);
+    }
+  }
+  var LN_CH = ['Am', 'G', 'F', 'E7', 'Am', 'G', 'F', 'E7', 'C', 'G', 'Am', 'Am', 'F', 'G', 'E7', 'Am'];
+  var LN_MEL = [
+    '0:A4:1 1:C5:1 2:E5:1 3:A5:1 4:G5:2 6:E5:2 8:A5:3! 11:G5:1 12:E5:2 14:C5:2',
+    '0:B4:1 1:D5:1 2:G5:1 3:B5:1 4:A5:2 6:G5:2 8:D5:3! 11:E5:1 12:D5:2 14:B4:2',
+    '0:A4:1 1:C5:1 2:F5:1 3:A5:1 4:G5:2 6:F5:2 8:C5:3! 11:D5:1 12:C5:2 14:A4:2',
+    '0:G#4:2 2:B4:2 4:D5:2 6:E5:2 8:G#5:4v 12:B5:2 14:G#5:2',
+    '0:E5:2! 2:E5:1 3:D5:1 4:C5:2 6:D5:2 8:E5:2 10:A5:2 12:E5:4',
+    '0:D5:2! 2:D5:1 3:C5:1 4:B4:2 6:C5:2 8:D5:2 10:G5:2 12:D5:4',
+    '0:C5:2! 2:C5:1 3:B4:1 4:A4:2 6:C5:2 8:F5:2 10:E5:2 12:D5:2 14:C5:2',
+    '0:B4:4v 4:G#4:2 6:B4:2 8:E5:4 12:D5:2 14:B4:2',
+    '0:G5:3! 3:E5:1 4:C5:2 6:E5:2 8:G5:2 10:C6:2 12:B5:2 14:G5:2',
+    '0:B5:3! 3:G5:1 4:D5:2 6:G5:2 8:B5:2 10:D6:2 12:C6:2 14:B5:2',
+    '0:C6:2 2:B5:1 3:A5:1 4:E5:4v 8:A5:1 9:B5:1 10:C6:1 11:B5:1 12:A5:4',
+    '0:E5:1 1:A5:1 2:C6:1 3:E6:1 4:D6:2 6:C6:2 8:B5:2 10:A5:2 12:G5:2 14:E5:2',
+    '0:F5:2! 2:A5:2 4:C6:4v 8:A5:2 10:F5:2 12:G5:2 14:A5:2',
+    '0:G5:2! 2:B5:2 4:D6:4v 8:B5:2 10:G5:2 12:A5:2 14:B5:2',
+    '0:G#5:2 2:B5:2 4:D6:2 6:B5:2 8:G#5:2 10:E5:2 12:D5:2 14:B4:2',
+    '0:A4:8v 8:C5:2 10:E5:2 12:A5:4'
+  ].map(P);
+  var LNC_CH = ['Am', 'F', 'G', 'E7', 'Am', 'F', 'G', 'E7'];
+  var LNC_MEL = [
+    '0:A5:1 1:E5:1 2:C5:1 3:E5:1 4:A5:1 5:E5:1 6:C5:1 7:E5:1 8:B5:1 9:E5:1 10:C6:2! 12:B5:1 13:A5:1 14:G5:2',
+    '0:A5:1 1:F5:1 2:C5:1 3:F5:1 4:A5:1 5:F5:1 6:C5:1 7:F5:1 8:G5:1 9:F5:1 10:E5:2! 12:F5:1 13:G5:1 14:A5:2',
+    '0:B5:1 1:G5:1 2:D5:1 3:G5:1 4:B5:1 5:G5:1 6:D5:1 7:G5:1 8:C6:1 9:B5:1 10:A5:2! 12:G5:1 13:A5:1 14:B5:2',
+    '0:G#5:2! 2:E5:1 3:G#5:1 4:B5:2 6:G#5:1 7:B5:1 8:D6:2! 10:B5:1 11:G#5:1 12:E5:2 14:G#5:2',
+    '0:E6:2! 2:C6:1 3:A5:1 4:E5:2 6:A5:1 7:C6:1 8:E6:1 9:D6:1 10:C6:1 11:B5:1 12:A5:2 14:E5:2',
+    '0:F5:2! 2:A5:1 3:C6:1 4:F6:2 6:C6:1 7:A5:1 8:F5:1 9:G5:1 10:A5:1 11:C6:1 12:A5:2 14:F5:2',
+    '0:G5:2! 2:B5:1 3:D6:1 4:G6:2 6:D6:1 7:B5:1 8:G5:1 9:A5:1 10:B5:1 11:D6:1 12:B5:2 14:G5:2',
+    '0:E5:1 1:G#5:1 2:B5:1 3:E6:1 4:D6:1 5:B5:1 6:G#5:1 7:E5:1 8:D5:1 9:E5:1 10:G#5:1 11:B5:1 12:E6:4!'
+  ].map(P);
+  var LNH_CH = ['Am', 'Am', 'F', 'F', 'Dm', 'Dm', 'E7', 'E7'];
+  var LNH_RIFF = [
+    '0:A3:2! 2:A3:1 3:A4:1 4:G4:1 5:E4:1 6:A3:2 8:A3:1 9:C4:1 10:D4:1 11:D#4:1 12:E4:2 14:G4:2',
+    '0:A4:2! 2:G4:1 3:E4:1 4:A3:2 6:C4:1 7:D4:1 8:E4:2! 10:G4:1 11:E4:1 12:D4:2 14:C4:2',
+    '0:F3:2! 2:F3:1 3:F4:1 4:E4:1 5:C4:1 6:F3:2 8:F3:1 9:A3:1 10:C4:1 11:C#4:1 12:D4:2 14:F4:2',
+    '0:F4:2! 2:E4:1 3:C4:1 4:F3:2 6:A3:1 7:C4:1 8:D4:2! 10:F4:1 11:E4:1 12:C4:2 14:A3:2',
+    '0:D4:2! 2:D4:1 3:D5:1 4:C5:1 5:A4:1 6:D4:2 8:D4:1 9:F4:1 10:G4:1 11:G#4:1 12:A4:2 14:C5:2',
+    '0:D5:2! 2:C5:1 3:A4:1 4:D4:2 6:F4:1 7:G4:1 8:A4:2! 10:C5:1 11:A4:1 12:G4:2 14:F4:2',
+    '0:E4:2! 2:E4:1 3:E5:1 4:D5:1 5:B4:1 6:E4:2 8:E4:1 9:G#4:1 10:B4:1 11:C5:1 12:D5:2 14:E5:2',
+    '0:E5:2! 2:D5:1 3:B4:1 4:G#4:2 6:B4:1 7:D5:1 8:E5:2! 10:F5:1 11:E5:1 12:D5:1 13:C5:1 14:B4:1 15:G#4:1'
+  ].map(P);
+  var LN_P = {
+    explore: {
+      kind: 'explore', bpm: 100, sd: 60 / 100 / 4, len: 16, loop: true, resume: 8,
+      layers: function (I, b) {
+        var L = { guiro: 1, bass: 1, chip: 1, conga: 1 };
+        if (I >= 0.35 || b % 16 >= 8) L.chip2 = 1;
+        if (I >= 0.75) L.timb = 1;
+        return L;
+      },
+      fx: { trem: 0, tremHz: 6, slap: 0.1, echo: 0.12, echoT: 0.45, spring: 0.08 },
+      bar: function (b, t0, sd, L) {
+        var i = b % 16, ch = chord(LN_CH[i]), nx = chord(LN_CH[(i + 1) % 16]);
+        cumbiaGuiro(t0, sd, 0.85);
+        cumbiaBass(t0, sd, ch, nx, 0.88);
+        cumbiaConga(t0, sd, 0.8);
+        if (L.timb) cumbiaTimb(t0, sd, b, 0.85);
+        chipLine(t0, sd, LN_MEL[i], 0.5, { echo: true });
+        if (L.chip2) chipArp(t0, sd, ch, M('A4'), 0.42, i < 8);
+        if (i === 15) timbalFill(t0 + 16 * sd, sd, 4, false);
+      }
+    },
+    chase: {
+      bpm: 130, sd: 60 / 130 / 4, len: 8, loop: true, everyBar: true,
+      layers: function () { return { guiro: 1, bass: 1, chip: 1, chip2: 1, conga: 1, timb: 1 }; },
+      fx: { trem: 0, tremHz: 6, slap: 0.1, echo: 0.08, echoT: 0.346, spring: 0.06 },
+      bar: function (b, t0, sd, L, entering) {
+        var i = b % 8, ch = chord(LNC_CH[i]), nx = chord(LNC_CH[(i + 1) % 8]);
+        if (entering) plEnter(t0);
+        cumbiaGuiro(t0, sd, 1);
+        upright(t0, sd, ch, nx, [[0, 'r', 1.6], [2, '8', 1.6, 0.7], [4, 'r', 1.6], [6, '8', 1.6, 0.7], [8, 'r', 1.6], [10, '8', 1.6, 0.7], [12, '5', 1.6], [14, 'a', 1.6, 0.8]], 0.9);
+        cumbiaConga(t0, sd, 1);
+        cumbiaTimb(t0, sd, i, 0.9);
+        chipLine(t0, sd, LNC_MEL[i], 0.48, {});
+        chipArp(t0, sd, ch, M('A3'), 0.3, false);
+        if (i === 7) timbalFill(t0 + 16 * sd, sd, 4, false);
+      }
+    },
+    horde: {
+      bpm: 112, sd: 60 / 112 / 4, len: 8, loop: true, everyBar: true,
+      layers: function (I) { var L = { guiro: 1, bass: 1, chip: 1, conga: 1, timb: 1 }; if (I >= 0.5) L.chip2 = 1; return L; },
+      fx: { trem: 0, tremHz: 6, slap: 0.12, echo: 0.1, echoT: 0.402, spring: 0.08 },
+      bar: function (b, t0, sd, L, entering) {
+        var i = b % 8, ch = chord(LNH_CH[i]);
+        if (entering) plEnter(t0);
+        cumbiaGuiro(t0, sd, 1);
+        plRiffBass(t0, sd, LNH_RIFF[i], 0.95);
+        cumbiaConga(t0, sd, 1);
+        cumbiaTimb(t0, sd, i, 1);
+        [0, 8].forEach(function (s) { ev(t0 + s * sd, 'perc', function (t) { play(t, S.buf.tL, 'conga', 0.5, 0.5); }); });
+        chipLine(t0, sd, LNH_RIFF[i], 0.55, { up: 12 });
+        if (L.chip2) chipArp(t0, sd, ch, M('A5'), 0.3, false);
+        if (i === 3 || i === 7) timbalFill(t0 + 16 * sd, sd, 4, false);
+      }
+    }
+  };
 
   // ---------------------------------------------------------------------------------------------------------
   // 7) La orquesta zombie (diegética): «Velorio en Clave» — salsa dura, 168 bpm, Re menor, clave 2-3.
@@ -2185,7 +2323,7 @@ var A = ACH.audio = ACH.audio || {};
     // v0.9: nivel del juego ('gambetta' | 'cerro'). Cambia el explore (huayno en el Cerro) y el mambo de la salsa; la pieza activa se cambia en la siguiente barra.
     // Si la música aún no arrancó, se recuerda. Las posiciones guardadas de cada pieza (resume) se olvidan.
     // v0.18: también 'pueblolibre' | 'loreto' (chicha en explore, persecución y horda); cualquier otro id = gambetta.
-    // v0.19: 'galeon' (marinera de altamar) y 'lancha' (hawaiana tropical).
+    // v0.19: 'galeon' (marinera de altamar) y 'lancha' (hawaiana tropical). v0.20: 'lince' (cumbia de 8 bits).
     setLevel: function (id) {
       id = musLevel(id);
       if (!S || !S.offline) wantLevel = id;

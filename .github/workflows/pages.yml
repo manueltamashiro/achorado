@@ -35,6 +35,7 @@ jobs:
           sh build-cima.sh
           sh build-viaexpresa.sh
           sh build-chorrillos.sh
+          sh build-lince.sh
           ls -la dist
 
       - uses: actions/configure-pages@v5

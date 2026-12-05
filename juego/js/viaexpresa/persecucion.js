@@ -696,7 +696,7 @@
     try { if (ACH.viaje && ACH.viaje.setDone) ACH.viaje.setDone('viaexpresa'); } catch (e) { /* nada */ }
     $('winTime').textContent = fmtTime(G.timePlayed); $('winFans').textContent = G.fans; $('winDeaths').textContent = G.deaths;
     $('winDatos').textContent = Object.keys(G.datos).length + ' / ' + TX.totalDatos;
-    $('winGo').textContent = tr(canTravel() ? 'ENTER — VOLVER AL MAPA' : 'ENTER para jugar de nuevo');
+    $('winGo').textContent = tr(canTravel() ? (ACH.viaje.PAGES.lince ? 'ENTER — A LINCE' : 'ENTER — VOLVER AL MAPA') : 'ENTER para jugar de nuevo');   // LINCE.md: la radio manda a Lince
   }
   function fmtTime(s) { s = Math.round(s); return ((s / 60) | 0) + ':' + ('0' + (s % 60)).slice(-2); }
   function canTravel() { var V = ACH.viaje; return !!(V && V.go && V.PAGES && V.PAGES.main); }
@@ -712,6 +712,11 @@
     if (!canTravel()) { setState('title'); return; }
     leaving = true; motorSound(false);
     var k = carryOut();
+    if (won && V.PAGES.lince) {   // LINCE.md §1: al ganar, la combi sigue a Lince (como San Felipe → Pueblo Libre)
+      try { if (ACH.partida && ACH.partida.save) ACH.partida.save({}, { force: true, level: 'lince', page: 'lince', fresh: true, carry: k }); } catch (e) { /* nada */ }
+      if (V.go('lince', k, { from: 'viaexpresa' }) === false) leaving = false;
+      return;
+    }
     try { if (ACH.partida && ACH.partida.save) ACH.partida.save({}, won ? { force: true, level: 'mapa', page: 'main', fresh: true, carry: k } : { force: true, level: 'viaexpresa', page: 'viaexpresa', fresh: true, carry: k }); } catch (e) { /* nada */ }
     if (V.go('main', k, { mapa: true, from: 'viaexpresa' }) === false) leaving = false;
   }

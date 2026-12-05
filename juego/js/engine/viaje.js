@@ -7,9 +7,9 @@
   var ACH = window.ACH = window.ACH || {};
 
   var KEY = 'achorado.viaje.v1', PKEY = 'achorado.progreso.v1', DKEY = 'achorado.distritos.v1';
-  var PAGES = { main: 'index.html', miraflores: 'miraflores.html', costaverde: 'costaverde.html', barranco: 'barranco.html', jesusmaria: 'jesusmaria.html', sanfelipe: 'sanfelipe.html', pueblolibre: 'pueblolibre.html', loreto: 'loreto.html', viaexpresa: 'viaexpresa.html', galeon: 'galeon.html', lancha: 'lancha.html', sanisidro: 'sanisidro.html' };   // SANISIDRO.md   // CHORRILLOS.md   // VIAEXPRESA.md   // PUEBLOLIBRE.md: dos subniveles   // JESUSMARIA.md: dos subniveles   // costaverde: COSTAVERDE.md · barranco: BARRANCO.md (§7.3)
+  var PAGES = { main: 'index.html', miraflores: 'miraflores.html', costaverde: 'costaverde.html', barranco: 'barranco.html', jesusmaria: 'jesusmaria.html', sanfelipe: 'sanfelipe.html', pueblolibre: 'pueblolibre.html', loreto: 'loreto.html', viaexpresa: 'viaexpresa.html', lince: 'lince.html', galeon: 'galeon.html', lancha: 'lancha.html', sanisidro: 'sanisidro.html' };   // SANISIDRO.md   // CHORRILLOS.md   // VIAEXPRESA.md   // PUEBLOLIBRE.md: dos subniveles   // JESUSMARIA.md: dos subniveles   // costaverde: COSTAVERDE.md · barranco: BARRANCO.md (§7.3)
   var MAX_AGE = 10 * 60 * 1000, MAX_HASH = 6000;
-  var NAMES = { main: 'el mapa', miraflores: 'Miraflores', costaverde: 'el Malecón', barranco: 'Barranco', jesusmaria: 'Jesús María', sanfelipe: 'San Felipe', pueblolibre: 'Pueblo Libre', loreto: 'la Calle Loreto', viaexpresa: 'la Vía Expresa', galeon: 'el galeón', lancha: 'la lancha', sanisidro: 'San Isidro', gambetta: 'la Gambetta', cerro: 'el Cerro' };
+  var NAMES = { main: 'el mapa', miraflores: 'Miraflores', costaverde: 'el Malecón', barranco: 'Barranco', jesusmaria: 'Jesús María', sanfelipe: 'San Felipe', pueblolibre: 'Pueblo Libre', loreto: 'la Calle Loreto', viaexpresa: 'la Vía Expresa', lince: 'Lince', galeon: 'el galeón', lancha: 'la lancha', sanisidro: 'San Isidro', gambetta: 'la Gambetta', cerro: 'el Cerro' };
   var memProg = null, going = false, lastRec = null;   // v0.13: lastRec = el viaje que llegó a esta página (game.js lo lee para {continuar})
 
   function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
@@ -121,9 +121,10 @@
     var v = Array.isArray(d.visited) ? d.visited.slice() : [], u = Array.isArray(d.unlocked) ? d.unlocked.slice() : ['miraflores'];
     if (v.indexOf(id) < 0) v.push(id);
     if (u.indexOf(id) < 0) u.push(id);
-    var nx = ORDEN[ORDEN.indexOf(id) + 1]; if (nx && u.indexOf(nx) < 0 && (id !== 'miraflores' || loadProg().costaverde) && (id !== 'barranco' || loadProg().barranco) && (id !== 'jesus-maria' || loadProg().sanfelipe) && (id !== 'pueblo-libre' || loadProg().viaexpresa) && id !== 'chorrillos') u.push(nx);
+    var nx = ORDEN[ORDEN.indexOf(id) + 1]; if (nx && u.indexOf(nx) < 0 && (id !== 'miraflores' || loadProg().costaverde) && (id !== 'barranco' || loadProg().barranco) && (id !== 'jesus-maria' || loadProg().sanfelipe) && (id !== 'pueblo-libre' || loadProg().viaexpresa) && id !== 'chorrillos' && id !== 'lince') u.push(nx);
     if (id === 'chorrillos' && loadProg().lancha && u.indexOf('san-isidro') < 0) u.push('san-isidro');   // CHORRILLOS.md: la lancha desembarca en San Isidro
-    if (id === 'pueblo-libre' && loadProg().viaexpresa && u.indexOf('chorrillos') < 0) u.push('chorrillos');   // PUEBLOLIBRE.md / VIAEXPRESA.md: Chorrillos se abre al salir de la Vía Expresa
+    if (id === 'pueblo-libre' && loadProg().viaexpresa && u.indexOf('lince') < 0) u.push('lince');   // LINCE.md: la Vía Expresa abre Lince
+    if (id === 'lince' && loadProg().lince && u.indexOf('chorrillos') < 0) u.push('chorrillos');   // LINCE.md: Lince abre Chorrillos
     if (id === 'barranco' && loadProg().barranco && u.indexOf('jesus-maria') < 0) u.push('jesus-maria');   // JESUSMARIA.md: después de Barranco viene Jesús María   // v0.12: Miraflores tiene 2 niveles · BARRANCO.md: Chorrillos se abre recién al ganar Barranco
     try { lsSet(DKEY, JSON.stringify({ visited: v, unlocked: u })); } catch (e) { /* nada */ }
     return { visited: v, unlocked: u };

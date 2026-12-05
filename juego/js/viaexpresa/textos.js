@@ -40,8 +40,12 @@
     fin: [
       ['Don Lucho', '¡Salimos, causa! Barranco. De aquí al Morro Solar es una subidita nomás.'],
       ['Alexander', 'Gracias, Don Lucho. Nunca me había gustado tanto ir colgado de la puerta.'],
-      ['Don Lucho', 'La combi es así, pues: siempre hay sitio. ¡Al fondo hay sitio!']
-    ],
+      ['Don Lucho', 'La combi es así, pues: siempre hay sitio. ¡Al fondo hay sitio!'],
+      ['Dra. Quispe (radio)', '¡Kshhh!… ¿Me escuchan? Habla la Dra. Quispe, desde el laboratorio del Morro Solar.'],
+      ['Dra. Quispe (radio)', 'Llegaron las neveras, pero la computadora que calcula la fórmula se quemó. Necesito una máquina potente, de esas de los torneos de videojuegos.'],
+      ['Don Lucho', '¡Eso es en Lince, causa! El Arenales, donde los chibolos juegan sus campeonatos. Nos regresamos por Petit Thouars.'],
+      ['Alexander', 'Vamos a Lince. Total, el Morro no se va a mover.']
+    ],   // LINCE.md §1: la radio del final lleva a Lince
     // avisos cortos (toasts)
     aviso: {
       cp: 'PUNTO DE CONTROL',

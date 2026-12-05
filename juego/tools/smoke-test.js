@@ -9,11 +9,12 @@ const { chromium } = require('playwright');
 const root = path.join(__dirname, '..', 'dist');
 const pages = ['index.html', 'miraflores.html', 'costaverde.html', 'barranco.html', 'jesusmaria.html', 'sanfelipe.html', 'pueblolibre.html', 'loreto.html', 'sanisidro.html', 'pueblolibre.html?lang=en', 'loreto.html?lang=ja', 'sanisidro.html?lang=en', 'sanisidro.html?lang=ja', 'viaexpresa.html', 'cima.html',
   'galeon.html', 'lancha.html', 'galeon.html?lang=en', 'lancha.html?lang=ja',   // CHORRILLOS.md
+  'lince.html', 'lince.html?lang=en', 'lince.html?lang=ja',   // LINCE.md
   'index.html?lang=en', 'index.html?lang=ja',   // v0.16: idioma.js (IDIOMAS.md)
   'index.html?iso=1',   // v0.18: vista 3D isométrica (ISO3D.md)
   'index.html?vista=1p'];   // vista en primera persona de la Gambetta (PRIMERA-PERSONA.md)
 // The 3D and first-person views on every other street level (ISO3D.md, PRIMERA-PERSONA.md): the Cerro (index.html, level 'cerro') and each level page
-const VIEW_LEVELS = [['index.html', 'cerro'], ['miraflores.html'], ['costaverde.html'], ['barranco.html'], ['jesusmaria.html'], ['sanfelipe.html'], ['pueblolibre.html'], ['loreto.html'], ['galeon.html'], ['sanisidro.html']];
+const VIEW_LEVELS = [['index.html', 'cerro'], ['miraflores.html'], ['costaverde.html'], ['barranco.html'], ['jesusmaria.html'], ['sanfelipe.html'], ['pueblolibre.html'], ['loreto.html'], ['galeon.html'], ['lince.html'], ['sanisidro.html']];
 for (const [f, lvl] of VIEW_LEVELS) for (const v of ['iso=1', 'vista=1p']) pages.push(`${f}?${v}${lvl ? '&nivel=' + lvl : ''}`);
 const viewPage = p => /[?&]nivel=|^(?!index\.html).*[?&](iso=1|vista=1p)/.test(p);
 

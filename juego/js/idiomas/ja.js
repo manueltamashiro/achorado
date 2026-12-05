@@ -367,6 +367,10 @@
     'el galeón': 'ガレオン船', 'la lancha': 'モーターボート', 'El Galeón': 'ガレオン船', 'La Lancha': 'モーターボート',   // CHORRILLOS.md
     'EL GALEÓN': 'ガレオン船', 'LA LANCHA': 'モーターボート', 'CHORRILLOS': 'チョリージョス',
     'El galeón pirata': '海賊のガレオン船',
+    'LINCE': 'リンセ',
+    'Mercado y Arenales': '市場とアレナレス',
+    'MERCADO Y ARENALES': '市場とアレナレス',
+    'El distrito más chico de Lima: un mercado, huariques y el Arenales.': 'リマでいちばん小さい区。市場と食堂街、そしてアレナレス。',
     'Torres con luz y frío: ahí se termina la cura.': '電気と冷蔵設備のあるビル街。そこで治療薬が完成する。',
     'ENTER — A LA VÍA EXPRESA': 'ENTER — ビア・エクスプレサへ',
     'TRICICLO {a}': '{a}の三輪車',

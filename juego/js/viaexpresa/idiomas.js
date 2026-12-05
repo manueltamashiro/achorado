@@ -43,7 +43,12 @@
     '¡Está soltando a los pasajeros! ¡Cuidado con los que se bajan!': 'It\'s letting passengers off! Watch out for the ones getting off!',
     '¡Salimos, causa! Barranco. De aquí al Morro Solar es una subidita nomás.': 'We made it, pal! Barranco. From here the Morro Solar is just a little climb.',
     'Gracias, Don Lucho. Nunca me había gustado tanto ir colgado de la puerta.': 'Thanks, Don Lucho. I never liked hanging off a van door this much.',
-    'La combi es así, pues: siempre hay sitio. ¡Al fondo hay sitio!': 'That\'s the combi for you: there\'s always room. Plenty of room in the back!'
+    'La combi es así, pues: siempre hay sitio. ¡Al fondo hay sitio!': 'That\'s the combi for you: there\'s always room. Plenty of room in the back!',
+    '¡Kshhh!… ¿Me escuchan? Habla la Dra. Quispe, desde el laboratorio del Morro Solar.': 'Kshhh!… Can you hear me? This is Dr. Quispe, at the lab on the Morro Solar.',
+    'Llegaron las neveras, pero la computadora que calcula la fórmula se quemó. Necesito una máquina potente, de esas de los torneos de videojuegos.': 'The coolers arrived, but the computer that works out the formula burned out. I need a powerful machine, the kind they use at video game tournaments.',
+    '¡Eso es en Lince, causa! El Arenales, donde los chibolos juegan sus campeonatos. Nos regresamos por Petit Thouars.': 'That\'s in Lince, pal! The Arenales, where the kids play their championships. We\'ll head back up Petit Thouars.',
+    'Vamos a Lince. Total, el Morro no se va a mover.': 'Lince it is. The Morro isn\'t going anywhere.',
+    'Dra. Quispe (radio)': 'Dr. Quispe (radio)', 'ENTER — A LINCE': 'ENTER — TO LINCE',
   });
   ACH.i18n.add('ja', {
     'LIMA · VÍA EXPRESA · «EL ZANJÓN»': 'リマ・ビア・エクスプレサ・「ザンホン（大溝）」',
@@ -84,6 +89,11 @@
     '¡Está soltando a los pasajeros! ¡Cuidado con los que se bajan!': '乗客を降ろしてるぞ！降りてくるやつに気をつけろ！',
     '¡Salimos, causa! Barranco. De aquí al Morro Solar es una subidita nomás.': '抜けたぞ、相棒！バランコだ。ここからモロ・ソラールまではちょっと登るだけだ。',
     'Gracias, Don Lucho. Nunca me había gustado tanto ir colgado de la puerta.': 'ありがとう、ドン・ルチョ。ドアにぶら下がるのがこんなに楽しいなんて。',
-    'La combi es así, pues: siempre hay sitio. ¡Al fondo hay sitio!': 'コンビってのはそういうもんだ。いつでも席はある。奥へどうぞ！'
+    'La combi es así, pues: siempre hay sitio. ¡Al fondo hay sitio!': 'コンビってのはそういうもんだ。いつでも席はある。奥へどうぞ！',
+    '¡Kshhh!… ¿Me escuchan? Habla la Dra. Quispe, desde el laboratorio del Morro Solar.': 'ザザッ…聞こえる？モロ・ソラールの研究所のキスペ博士よ。',
+    'Llegaron las neveras, pero la computadora que calcula la fórmula se quemó. Necesito una máquina potente, de esas de los torneos de videojuegos.': 'クーラーボックスは届いたけど、処方を計算するコンピューターが焼けちゃった。強いマシンが要るの。ゲーム大会で使うようなやつ。',
+    '¡Eso es en Lince, causa! El Arenales, donde los chibolos juegan sus campeonatos. Nos regresamos por Petit Thouars.': 'それならリンセだぜ、相棒！若いのが大会をやってるアレナレスだ。ペティ・トゥアルスを戻るぞ。',
+    'Vamos a Lince. Total, el Morro no se va a mover.': 'リンセへ行こう。モロは逃げやしない。',
+    'Dra. Quispe (radio)': 'キスペ博士（無線）', 'ENTER — A LINCE': 'ENTER — リンセへ',
   });
 })();

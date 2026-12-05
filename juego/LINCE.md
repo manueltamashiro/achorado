@@ -1,6 +1,10 @@
 # ACHORADO — Lince (plan y contrato)
 
-Estado: **PLAN** (2026-12-04). Nada de código todavía: esto es P0 (como el primer paso de Pueblo Libre).
+Estado: **EN OBRA** (2026-12-05). La dueña contestó §10: historia de la computadora **sí**; **un solo subnivel** (`lince.html`, id `lince`;
+no hay `arenales.html` ni `ACH_LN_SUB`); lugares **los de la lista** (con «CENTRO COMERCIAL ARENALES» en el letrero); sin fotos (lo de siempre).
+Con un solo subnivel: la **Caserita Mayor** es la jefa de medio camino (plaza de la Municipalidad) y **El Invicto** el jefe final (local de torneos
+del CC Arenales); después, la torre gamer a cuestas por el Parque Castilla hasta la combi. Las pistas son **`cura-15b`** y **`cura-15c`**
+(San Isidro ya usa `cura-16` y `cura-17`). Al ganar, ENTER **sigue al galeón de Chorrillos** (`galeon.html`), no al mapa.
 Investigación: `../diseno/investigacion-lince.md` (cada dato con su fuente; lo marcado ⚠ se confirma antes de entrar al juego).
 **Ningún dato presentado como real es inventado.** Lo que va después: `CHORRILLOS.md`.
 
@@ -170,7 +174,7 @@ Mientras juegas, los zombies te pueden agarrar: la máquina se juega «de espald
 `setLevel('lince' | 'arenales')`: **cumbia con sintetizador de 8 bits** (chiptune + güiro y bajo de cumbia, original), más brillante en
 el CC Arenales; la persecución con la torre, salsa brava como siempre. Lo compone el compositor (`musica.js`).
 
-## 10. Preguntas para la dueña (P0)
+## 10. Preguntas para la dueña (P0) — contestadas el 2026-12-05: 1 sí · 2 uno · 3 esos · 4 lo de siempre · 5 la migración la corre la dueña (tope 14)
 1. **¿Te gusta la historia de la computadora quemada** para justificar Lince entre la Vía Expresa (que termina en Barranco) y Chorrillos?
    Otra opción: acortar la persecución para que salga por Javier Prado (más trabajo en la Vía Expresa).
 2. **¿Dos subniveles o uno?** Lince es el distrito más chico de Lima: se puede hacer en uno solo (mercado → Arenales → parque).

@@ -365,6 +365,10 @@
     'el galeón': 'the galleon', 'la lancha': 'the motorboat', 'El Galeón': 'The Galleon', 'La Lancha': 'The Motorboat',   // CHORRILLOS.md
     'EL GALEÓN': 'THE GALLEON', 'LA LANCHA': 'THE MOTORBOAT', 'CHORRILLOS': 'CHORRILLOS',
     'El galeón pirata': 'The pirate galleon',
+    'LINCE': 'LINCE',
+    'Mercado y Arenales': 'The market and the Arenales',
+    'MERCADO Y ARENALES': 'THE MARKET AND THE ARENALES',
+    'El distrito más chico de Lima: un mercado, huariques y el Arenales.': 'The smallest district in Lima: a market, hole-in-the-wall eateries and the Arenales.',
     'Torres con luz y frío: ahí se termina la cura.': 'Towers with power and cold storage: that is where the cure gets finished.',
     'ENTER — A LA VÍA EXPRESA': 'ENTER — TO THE VÍA EXPRESA',
     'TRICICLO {a}': '{a} TRICYCLE',
