@@ -9,19 +9,23 @@ que cuentan los sobrevivientes sale de su §7. Grupo Lucro, la Torre Lucro, su h
 - **Un solo nivel**, «justo después de Chorrillos». Que sea **pituco**: edificios, tiendas y calles con **rascacielos**, torres altas,
   muy cosmopolita, porque es el **centro financiero**. Fiel a la realidad (investigación del distrito y su paisaje).
 - **El jefe: el CEO de una empresa financiera.**
-- Chorrillos todavía no tiene nivel. Mientras tanto San Isidro se abre **junto con** Chorrillos al terminar la Vía Expresa
-  (`js/cine/cima.js`: `TRAS.viaexpresa = ['chorrillos', 'san-isidro']`). **Cuando Chorrillos tenga nivel**: quitar `'san-isidro'` de ahí y
-  poner `TRAS.<último nivel de Chorrillos> = ['san-isidro']`.
+- Chorrillos ya es nivel (`CHORRILLOS.md`): San Isidro se abre al ganar **la lancha**, su último subnivel (`js/cine/cima.js`:
+  `TRAS.lancha = ['san-isidro']`). La historia sigue donde la deja la lancha (pista `cura-20`, §1).
 
 ## 1. La historia (ficción del juego)
-- Intro (`nivel.js`): en el Morro Solar el laboratorio quedó vacío; las cajas de las neveras llevaban el logo de **GRUPO LUCRO**, que tiene
-  su torre en San Isidro, junto al Golf (diario `si-llegada`).
-- **Valeria** (analista, Paseo Begonias): Grupo Lucro compró el laboratorio del Morro al contado (`cura-16`).
+- **Viene de Chorrillos**: Alexander recuperó las neveras de los piratas; el laboratorio del Morro quedó destrozado y la Dra. Quispe
+  necesita **luz y frío de verdad**, que solo hay arriba, en San Isidro (`cura-20`). Don Lucho los sube en su combi.
+- Intro (`nivel.js`): Alexander y la **Dra. Quispe** (sin retrato, solo el nombre, como en Chorrillos) en la Javier Prado. Ni bien bajan de
+  la combi, unas camionetas negras de **GRUPO LUCRO** se llevan las neveras «por su seguridad»; dicen que su torre es la única con luz y
+  frío, y a la doctora no la dejaron entrar (diario `si-llegada`).
+- **Valeria** (analista, Paseo Begonias): Grupo Lucro compró al contado todo el petróleo de los grifos; por eso su torre es la única con
+  luz (`cura-21`).
 - **Don Julián** (jardinero de El Olivar): las camionetas negras pasaron por Camino Real hacia el Golf (`si-neveras`).
 - **Carmela** (caddie del Golf): don Maximiliano subió las neveras al **helipuerto** de la Torre Lucro: «la cura cotiza mejor en el
-  extranjero» (`cura-17`).
-- **Maximiliano Lucro**, al vencerlo (`cura-18`): las neveras con la cura están junto al helicóptero; la doctora que la hizo no quiso
-  venderse y se quedó en el laboratorio del Morro Solar: «ella sabe terminarla». Alexander se lleva las neveras de vuelta al Morro.
+  extranjero» (`cura-22`).
+- **Maximiliano Lucro**, al vencerlo (`cura-23`): las neveras están junto al helicóptero; el grupo electrógeno y la cámara de frío del
+  sótano de la torre son de la doctora: «que termine la cura». Alexander baja con las neveras.
+- Numeración: `cura-16`/`17` están reservadas para Lince (`LINCE.md`) y `cura-18`…`20` son de Chorrillos; San Isidro usa `cura-21`…`23`.
 
 ## 2. Arquitectura (la misma que Pueblo Libre)
 - Página `sanisidro.html` → `sh build-sanisidro.sh` → `dist/sanisidro.html`. Id de nivel `sanisidro`; distrito `san-isidro`.
@@ -96,7 +100,7 @@ Vida 54. Empieza al salir del ascensor (0,7 s de respiro). Barra con los colores
 - **¡ESTÁS DESPEDIDO!**: puñetazo a la mesa que no hay: onda + lluvia de cartas de despido rosadas; si te alcanza, te frena 2 s.
 - **¡JUNTA DE DIRECTORIO!**: al empezar, al 66 % y al 33 % llama 3 ejecutivos (`si_ejecutivo`, `siJunta`, `siDelCeo`); mientras quede uno
   de la junta en pie, Lucro recibe la **mitad del daño** («¡LA JUNTA LO RESPALDA!»; la barra se pone celeste).
-- Al vencerlo: la junta cae, +160 XP, sencillo ×20, sánguche triple, 2 cafés; diario `cura-18`; despedida `'ceo'`; `ACH.si.finish()`.
+- Al vencerlo: la junta cae, +160 XP, sencillo ×20, sánguche triple, 2 cafés; diario `cura-23`; despedida `'ceo'`; `ACH.si.finish()`.
 - Primera persona: humanoide propio (terno, corbata roja con prendedor, pelo engominado con canas, reloj de oro, el driver) con poses de
   swing de golf, embestida, «¡despedido!», brazos abiertos ante la junta, mareo y caída (`m3d`, kind `'modelo'`).
 
@@ -107,7 +111,8 @@ Vida 54. Empieza al salir del ascensor (0,7 s de respiro). Barra con los colores
 - **Contraplano**: los retratos. El de Lucro lo hace el generador de `retratos-v013.js` + un calco encima (pelo engominado con canas,
   cuello, corbata roja, solapas, pañuelo), como el gorro del Maestro Wantán. El mismo retrato sale en los diálogos del nivel.
 - **Vista**: hacia el sur: el Golf, la Javier Prado con su río de faros, Miraflores y la costa, y el **Morro Solar** con su cruz y la luz
-  verde del laboratorio. Rótulos «SAN ISIDRO, AL ATARDECER» / «AL SUR, EL MORRO SOLAR · Donde nació la cura».
+  verde del laboratorio (de donde vienen la cura y la historia, `CHORRILLOS.md`). Rótulos «SAN ISIDRO, AL ATARDECER» / «AL SUR, EL MORRO
+  SOLAR · Donde nació la cura».
 
 ## 9. Pruebas
 - `node tools/smoke-test.js`: `sanisidro.html` (+ `?lang=en`, `?lang=ja`, `?iso=1`, `?vista=1p`): recorre la ruta, sube en ascensor,

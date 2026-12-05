@@ -338,7 +338,8 @@
   }
   var INTRO = [
     { quien: 'alexander', cara: 'serio', texto: 'San Isidro. La Javier Prado, los rascacielos, los bancos… Nunca había visto tanto vidrio junto.' },
-    { quien: 'alexander', cara: 'habla', texto: 'Dicen que en el Morro Solar el laboratorio quedó vacío. Las cajas de las neveras tenían un logo: GRUPO LUCRO. Su torre está aquí.' },
+    { quien: 'quispe', nombre: 'DRA. QUISPE', cara: 'triste', texto: 'Bajamos de la combi y en dos minutos unas camionetas negras de GRUPO LUCRO se llevaron las neveras. «Por su seguridad», dijeron.' },
+    { quien: 'quispe', nombre: 'DRA. QUISPE', cara: 'serio', texto: 'Dicen que su torre es la única con luz y frío de verdad. A mí no me dejaron entrar. Está al otro lado del Golf.' },
     { quien: 'titina', cara: 'feliz', texto: '¡Gurú-gurú!' },
     { quien: 'alexander', cara: 'picaro', texto: 'Las Begonias, El Olivar y la torre. Si me preguntan, vengo a una reunión, causa.' }
   ];
@@ -364,7 +365,7 @@
       try { if (ACH.objetivo && ACH.objetivo.set) ACH.objetivo.set(OBJ_TXT[0]); } catch (e3) { /* nada */ }
       try {
         if (ACH.objetivo && ACH.objetivo.diario && !cont) {
-          ACH.objetivo.diario('si-llegada', 'SAN ISIDRO', 'Dicen que el laboratorio del Morro Solar quedó vacío. Las cajas de las neveras llevaban el logo de GRUPO LUCRO, que tiene su torre en San Isidro, junto al Golf.');
+          ACH.objetivo.diario('si-llegada', 'SAN ISIDRO', 'En la Javier Prado, unas camionetas negras de GRUPO LUCRO se llevaron las neveras de la Dra. Quispe «por su seguridad». Su torre, la única con luz y frío de verdad, está al otro lado del Golf.');
         }
       } catch (e4) { /* nada */ }
     },
@@ -486,7 +487,7 @@
     noPortraits();
   }
   // Diálogos: los vecinos no tienen retrato propio (solo su nombre), como en Barranco
-  var SIN_RETRATO = ['julian', 'valeria', 'eusebio', 'carmela', 'vecino', 'vendedor'];
+  var SIN_RETRATO = ['julian', 'valeria', 'eusebio', 'carmela', 'quispe', 'lucho', 'vecino', 'vendedor'];
   function noPortraits() {
     var R = ACH.retratos, con = (R && R.CON) || {};
     var list = SIN_RETRATO.filter(function (q) { return !con[q]; });

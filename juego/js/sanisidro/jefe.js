@@ -5,7 +5,7 @@
        ¡ESTÁS DESPEDIDO!     golpea la mesa invisible: onda + lluvia de cartas de despido; si te alcanza, te frena 2 s.
        ¡JUNTA DE DIRECTORIO! llama 3 ejecutivos (si_ejecutivo, embisten más seguido) al empezar, al 66 % y al 33 %; mientras quede
                              uno de la junta en pie, Lucro recibe la MITAD del daño (como la fila del General Reducto).
-   Al vencerlo: pista cura-18, monedas, la despedida corta de js/sanisidro/despedida.js ('ceo') y ACH.si.finish().
+   Al vencerlo: pista cura-23 (Lucro presta el grupo electrógeno y la cámara de frío de la torre), monedas, la despedida corta de js/sanisidro/despedida.js ('ceo') y ACH.si.finish().
    API: ACH.si.jefe = { state, start(), win(), info() }   Debug: ACH.debug.si.jefe */
 (function () {
   'use strict';
@@ -18,18 +18,18 @@
     col: '#1c2438',
     entrada: [
       { quien: 'ceo', nombre: 'MAXIMILIANO LUCRO', cara: 'habla', texto: 'Ah, el delivery. Llegas tarde: la junta empezó hace cinco minutos. Siéntate… ah, no. No hay silla para ti.' },
-      { quien: 'alexander', cara: 'serio', texto: 'Vengo por las neveras del Morro Solar. Esa cura no es suya.' },
-      { quien: 'ceo', nombre: 'MAXIMILIANO LUCRO', cara: 'habla', texto: '¿No es mía? La compré al contado, con laboratorio y todo. En esta ciudad todo tiene precio. Hasta el fin del mundo.' },
+      { quien: 'alexander', cara: 'serio', texto: 'Vengo por las neveras de la Dra. Quispe. Esa cura no es suya.' },
+      { quien: 'ceo', nombre: 'MAXIMILIANO LUCRO', cara: 'habla', texto: '¿No es mía? Está en mi torre, enfriada con mi luz, que pagué al contado. En esta ciudad todo tiene precio. Hasta el fin del mundo.' },
       { quien: 'ceo', nombre: 'MAXIMILIANO LUCRO', cara: 'molesta', texto: 'El helicóptero sale en diez minutos. Y tú… tú estás DESPEDIDO.' },
       { quien: 'alexander', cara: 'picaro', texto: 'Ni siquiera trabajo para usted, compadre.' }],
     lines: { wind: ['¡FORE!', '¡Cuidado con la bola!', '¡Hoyo en uno!'], dash: '¡RECORTE DE PERSONAL!', slam: '¡ESTÁS DESPEDIDO!', summon: '¡JUNTA DE DIRECTORIO! ¡Respáldenme!', dizzy: '¡Mi… mi bono de fin de año!' },
     fin: [
       { quien: 'ceo', nombre: 'MAXIMILIANO LUCRO', cara: 'triste', texto: 'Treinta pisos, un helipuerto, tres directorios… y no pude comprar ni una mañana más.' },
       { quien: 'ceo', nombre: 'MAXIMILIANO LUCRO', cara: 'habla', texto: 'Las neveras están ahí, junto al helicóptero. Adentro va la cura. Iba a vendérsela al que pagara más.' },
-      { quien: 'ceo', nombre: 'MAXIMILIANO LUCRO', cara: 'triste', texto: 'La doctora que la hizo no quiso venderse. Se quedó en el laboratorio del Morro Solar. Ella sabe terminarla.' },
-      { quien: 'alexander', cara: 'serio', texto: 'Entonces la cura vuelve a donde nació. Y esta vez no tiene precio.' },
-      { quien: 'alexander', cara: 'feliz', texto: 'Titina, agarra la nevera chica. Nos vamos al Morro.' }],
-    cura: ['cura-18', 'Las neveras, de vuelta al Morro Solar', 'Maximiliano Lucro, en el helipuerto de la Torre Lucro: «Las neveras con la cura están junto al helicóptero. La doctora que la hizo se quedó en el laboratorio del Morro Solar: ella sabe terminarla.»'],
+      { quien: 'ceo', nombre: 'MAXIMILIANO LUCRO', cara: 'triste', texto: 'Llévatelas. Y dile a tu doctora que el grupo electrógeno y la cámara de frío del sótano son suyos. Que termine la cura.' },
+      { quien: 'alexander', cara: 'serio', texto: 'Entonces la cura se termina aquí, con su luz. Y esta vez no tiene precio.' },
+      { quien: 'alexander', cara: 'feliz', texto: 'Titina, agarra la nevera chica. ¡Doctora, ya bajamos!' }],
+    cura: ['cura-23', 'Luz y frío para la cura', 'Maximiliano Lucro, en el helipuerto de la Torre Lucro: «Las neveras están junto al helicóptero. El grupo electrógeno y la cámara de frío del sótano son de tu doctora: que termine la cura.»'],
     drops: [{ id: 'sencillo', n: 20 }, { id: 'sangucheTriple', n: 1 }, { id: 'cafeAmericano', n: 2 }]
   };
 

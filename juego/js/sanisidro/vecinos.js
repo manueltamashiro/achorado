@@ -99,8 +99,8 @@
     { id: 'valeria', name: 'VALERIA', shop: 'valeria', at: 'valeria',
       intro: [
         L('valeria', 'VALERIA', 'sorpresa', '¡Alto ahí! ¿Eres de seguridad? …No, con esa guitarra no eres de seguridad.'),
-        AX('serio', 'Busco unas neveras con muestras. En el Morro Solar dicen que se las llevaron en cajas de GRUPO LUCRO.'),
-        L('valeria', 'VALERIA', 'serio', 'GRUPO LUCRO… Yo hacía sus reportes. Compraron el laboratorio del Morro la semana pasada. Al contado. Nadie compra nada al contado.'),
+        AX('serio', 'Busco unas neveras con muestras. Se las llevaron unas camionetas negras de GRUPO LUCRO.'),
+        L('valeria', 'VALERIA', 'serio', 'GRUPO LUCRO… Yo hacía sus reportes. La semana pasada compraron todo el petróleo de los grifos. Al contado. Nadie compra nada al contado.'),
         L('valeria', 'VALERIA', 'habla', 'Su torre está al otro lado del Golf. Valeria, analista. Si quieres te cuento de San Isidro mientras llega el fin del mundo.')],
       datos: [
         ['Aquí viven unos 60 mil vecinos, pero cada día entraban unas 800 mil personas a trabajar. Ahora entran… otras cosas.',
@@ -122,7 +122,7 @@
     { id: 'julian', name: 'DON JULIÁN', shop: 'julian', at: 'julian',
       intro: [
         L('julian', 'DON JULIÁN', 'serio', '¡Cuidado con el olivo! Ese tiene más años que tu abuelo y que el abuelo de tu abuelo.'),
-        AX('serio', 'Perdón, don. ¿Vio pasar unas neveras? Cajas con el logo de GRUPO LUCRO.'),
+        AX('serio', 'Perdón, don. ¿Vio pasar unas neveras? Se las llevaron unas camionetas de GRUPO LUCRO.'),
         L('julian', 'DON JULIÁN', 'habla', 'Pasaron en camionetas negras, por Camino Real, hacia el Golf. Las obras les cerraron la pista y entraron por la reja del club.'),
         L('julian', 'DON JULIÁN', 'habla', 'Julián, jardinero de este bosque hace treinta años. Pregunta nomás, que de olivos sé.')],
       datos: [
@@ -162,7 +162,7 @@
         L('carmela', 'CARMELA', 'sorpresa', '¡FORE! …Ah, no eres pelota. Perdón, es la costumbre.'),
         AX('serio', 'Busco la torre de GRUPO LUCRO. Dicen que está al otro lado del Golf.'),
         L('carmela', 'CARMELA', 'serio', 'Ahí al fondo, la negra con letras doradas. Su dueño, don Maximiliano, juega aquí los sábados. Yo le cargo los palos.'),
-        L('carmela', 'CARMELA', 'serio', 'Esta mañana subió las neveras al helipuerto. Dijo que la cura «cotiza mejor en el extranjero». Carmela, caddie. Pregunta lo que quieras.')],
+        L('carmela', 'CARMELA', 'serio', 'Hace un rato subió unas neveras al helipuerto. Dijo que la cura «cotiza mejor en el extranjero». Carmela, caddie. Pregunta lo que quieras.')],
       datos: [
         ['El Lima Golf Club se fundó el 28 de mayo de 1924. Cien años y no me dejan jugar ni un hoyo.',
           'El Lima Golf Club se fundó el 28 de mayo de 1924.'],
@@ -181,9 +181,9 @@
   ];
   var TOTAL = V.reduce(function (a, v) { return a + v.datos.length; }, 0);
   var BYID = {}; V.forEach(function (v) { BYID[v.id] = v; });
-  var PISTA = { valeria: ['cura-16', 'GRUPO LUCRO compró el laboratorio', 'Valeria, analista, en el Paseo Begonias: «GRUPO LUCRO compró el laboratorio del Morro Solar la semana pasada, al contado. Su torre está al otro lado del Golf.»'],
+  var PISTA = { valeria: ['cura-21', 'GRUPO LUCRO compró la luz', 'Valeria, analista, en el Paseo Begonias: «GRUPO LUCRO compró todo el petróleo de los grifos la semana pasada, al contado. Por eso su torre es la única con luz y frío. Está al otro lado del Golf.»'],
     julian: ['si-neveras', 'Las neveras, por Camino Real hacia el Golf', 'Don Julián, jardinero del Olivar: las camionetas negras de GRUPO LUCRO pasaron por Camino Real hacia el Golf y entraron por la reja del club.'],
-    carmela: ['cura-17', 'Las neveras, en el helipuerto', 'Carmela, caddie del Golf: «Don Maximiliano subió las neveras al helipuerto de la Torre Lucro. Dijo que la cura cotiza mejor en el extranjero.»'] };
+    carmela: ['cura-22', 'Las neveras, en el helipuerto', 'Carmela, caddie del Golf: «Don Maximiliano subió las neveras al helipuerto de la Torre Lucro. Dijo que la cura cotiza mejor en el extranjero.»'] };
 
   /* ---------------- estado ---------------- */
   var near = null, menu = null, busy = false, placed = false;
