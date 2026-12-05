@@ -87,6 +87,7 @@
   fill(0, 38, 96, 47, 'S'); fill(0, 48, 96, 48, 'z');
   fill(97, 38, COLS - 1, 63, 'w');
   fill(0, 49, 96, 69, 'w'); fill(0, 70, 79, ROWS - 1, 'w');
+  fill(80, 64, COLS - 1, 68, 'w');   // mar abierto al sur del galeón (antes era vacío negro pegado al casco)
   REG.playa = rect(0, 38, 96, 48);
   // el Club Regatas Lima (su local sobre la arena y su muelle celeste y blanco)
   lot('REGATAS', 80, 94, 38, 42, 'gn_regatas', { name: brand('regatas'), face: 4 });
@@ -469,6 +470,31 @@
     id: ID, sub: 1, zona: zona, arena: ARENA, inArena: inArena, regions: REG, interiors: [], fixLayer: function () { }, layerAt: function () { return 'abajo'; },
     isWater: isWater, CANONES: CANONES, MID: MID
   };
+
+  /* ---------------- Primera persona (primera.js): qué es cada tile sólido que no es lote ----------------
+     Sin esto, primera.js dibuja todo sólido como fachada de casa: el mar, la borda y el vacío se veían como casas pegadas sin entrada.
+     'piso' = se ve el suelo horneado (el mar, la bocana abierta, la escalerilla, el aire de la jarcia, el acantilado visto desde arriba). */
+  function planks(g, w, h, base, dark, light) {
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    for (var y = 0; y < h; y += 4) { g.fillStyle = dark; g.fillRect(0, y + 3, w, 1); }
+    for (var x = 0; x < w; x += 8) { g.fillStyle = dark; g.fillRect((x + (x >> 3) * 3) % w, 0, 1, h); g.fillStyle = light; g.fillRect((x + 4) % w, 1, 2, 1); }
+  }
+  var FP_WALLS = {
+    w: 'piso', o: 'piso', l: 'piso', A: 'piso', K: 'piso',
+    // la borda: baja (los ojos van a 23), se ve el mar por encima; regala con un pasamanos más oscuro
+    h: { h: 11, w: 32, paint: function (g, w, h) { planks(g, w, h, '#6e4a2c', '#4a301c', '#8a6040'); g.fillStyle = '#3a2414'; g.fillRect(0, 0, w, 2); g.fillStyle = '#9a7048'; g.fillRect(0, 0, w, 1); for (var x = 2; x < w; x += 16) { g.fillStyle = '#2a1a10'; g.fillRect(x, 3, 1, 1); g.fillRect(x, 7, 1, 1); } } },
+    // mamparos de la bodega y la batería
+    I: { h: 40, w: 32, paint: function (g, w, h) { planks(g, w, h, '#5a3c24', '#3a2616', '#6e4c30'); g.fillStyle = '#2a1a10'; g.fillRect(0, h - 3, w, 3); g.fillRect(0, 0, w, 2); g.fillStyle = '#3a2616'; g.fillRect(15, 0, 2, h); } },
+    // las troneras: mamparo con la portañola abierta y el mar afuera
+    u: { h: 40, w: 32, paint: function (g, w, h) { planks(g, w, h, '#5a3c24', '#3a2616', '#6e4c30'); g.fillStyle = '#1e140c'; g.fillRect(8, 14, 16, 14); g.fillStyle = '#3e6e7c'; g.fillRect(10, 16, 12, 10); g.fillStyle = '#5a8e9a'; g.fillRect(10, 16, 12, 3); g.fillStyle = '#8a1e1a'; g.fillRect(8, 12, 16, 2); } },
+    // la baranda del Malecón Grau: de fierro y baja (antes era una barricada que tapaba la bahía)
+    X: { h: 10, w: 16, paint: function (g, w, h) { g.clearRect(0, 0, w, h); g.fillStyle = '#c8ccd0'; g.fillRect(0, 0, w, 2); g.fillStyle = '#9ca2a8'; g.fillRect(0, h - 2, w, 2); for (var x = 1; x < w; x += 3) { g.fillStyle = '#7a8086'; g.fillRect(x, 2, 1, h - 4); } g.fillStyle = '#5a6066'; g.fillRect(0, 0, 2, h); } },
+    // el Morro Solar: roca y tierra
+    H: { h: 72, w: 48, side: 0.9, paint: function (g, w, h) { g.fillStyle = '#8a7a5e'; g.fillRect(0, 0, w, h); for (var i = 0; i < 90; i++) { var x = (i * 37) % w, y = (i * 53) % h; g.fillStyle = i % 3 ? '#76684e' : '#a08e6c'; g.fillRect(x, y, 3 + i % 4, 2); } g.fillStyle = '#6a7a4a'; g.fillRect(0, 0, w, 3); } },
+    // el vacío entre «islas» (bodega, batería, jarcia): un banco de niebla de panza de burro que tapa las cubiertas de adentro
+    '#': { h: 64, w: 8, fog: true, paint: function (g, w, h) { g.fillStyle = '#969aa0'; g.fillRect(0, 0, w, h); } }
+  };
+  ACH.world.fpWalls = FP_WALLS;
 
   /* ---------------- Sistema: puntos de control (solo suben) ---------------- */
   function cpUpgrade(G, id) {

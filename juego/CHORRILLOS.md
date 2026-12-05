@@ -266,7 +266,11 @@ Mando (gamepad): sí, desde el principio (es el nivel que más lo pide).
 - 21 datos, solo de la investigación (ninguno ⚠); los piratas solo aparecen como historia del Callao.
 - Depuración: `?gn=jefe|jarcia|cofa|final|bodega|bateria|<lugar>`; `ACH.debug.gn` (tp, skip, god, give, flags, state, `.barco`,
   `.jefe`, `.vecinos`). Balance (bot que solo lee los avisos, 6 semillas): Papaya, Tranqui y Achorado 6/6; Bravazo 1/6 (sin cañón ni comida).
-- Música propia desde el 2026-12-05 (§9: marinera de altamar). Pendiente: la jarcia es sencilla; en 1P el cielo muestra la ciudad baja; en la vista
+- **Primera persona arreglada (2026-12-05):** el mar, la borda y el vacío salían como fachadas de casas (casas pegadas sin entrada en vez
+  de un barco). Ahora `mundo.js` define `FP_WALLS` (PRIMERA-PERSONA.md): el mar y la bocana son piso, la borda es una baranda baja de
+  madera, mamparos y troneras de madera, la baranda del malecón de fierro y baja, el Morro de roca, y el vacío un banco de niebla. El mar
+  se ensanchó al sur del casco (filas 64–68).
+- Música propia desde el 2026-12-05 (§9: marinera de altamar). Pendiente: la jarcia es sencilla; las cubiertas de adentro no tienen techo en 1P; en la vista
   isométrica el barco es plano (sin relieve propio) y los jefes son humanoides genéricos; tarjetas de despedida (`despedida.js`).
 
 **La lancha** (`lancha.html`, `js/lancha/`, `css/lancha.css`; motor propio `ACH.lx`, Mode 7 en canvas 2D, sin WebGL):
