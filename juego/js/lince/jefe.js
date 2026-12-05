@@ -23,7 +23,7 @@
   var TAU = Math.PI * 2;
 
   var FICHAS = {
-    caseritamayor: { id: 'caseritamayor', name: 'LA CASERITA MAYOR', hp: 40, speed: 22, r: 14, contact: 8, col: '#c83a8a', home: [80.5, 26.5], arena: 'plaza', top: 72,
+    caseritamayor: { id: 'caseritamayor', name: 'LA CASERITA MAYOR', hp: 40, speed: 22, r: 14, contact: 7, col: '#c83a8a', home: [80.5, 26.5], arena: 'plaza', top: 72,
       lines: { casero: ['¡Casero, casero! ¡Choclo gordito!', '¡A sol la mano, casero!', '¡Llévate tu choclito!'], carretillazo: '¡Abran paso, que pasa la carretilla!', yapa: '¡Mi yapa! ¡Caseras, vengan!', balanza: ['¡Te peso, casero!', '¡Kilo exacto!'], atascada: '¡Ay, se me trabó la balanza!', cae: '¡Ay, mis rodillas… cuarenta años parada en el puesto!' } },
     invicto: { id: 'invicto', name: 'EL INVICTO', hp: 48, speed: 42, r: 11, contact: 7, col: '#7a3aff', home: [95, 59], arena: 'torneo', top: 70,
       lines: { combo: ['¡Combo!', '¡Arriba, abajo, izquierda!', '¡Toma este combo!'], especial: '¡ESPECIAL!', lag: '¡LAG! ¡Se me trabó el mando!', hinchada: '¡Hinchada! ¡Aliéntenme!', rage: '¡RAGE QUIT! ¡Esto está roto!', cae: 'No… no puede ser… perdí.' } }
@@ -81,6 +81,7 @@
   function difId() { try { return ACH.dif && ACH.dif.get ? ACH.dif.get() : 'achorado'; } catch (e) { return 'achorado'; } }
   var DIFK = { papaya: { hp: 0.8, sp: 0.8, cd: 1.35 }, tranqui: { hp: 0.9, sp: 0.9, cd: 1.15 }, achorado: { hp: 1, sp: 1, cd: 1 }, bravazo: { hp: 1.15, sp: 1.1, cd: 0.85 } };
   function dk() { return DIFK[difId()] || DIFK.achorado; }
+  var ADDS = { papaya: 2, tranqui: 2, achorado: 3, bravazo: 4 };
   function windK(b) { var w = (M.lnDif ? M.lnDif().wind : 1) || 1; return Math.max(0.75, w) * (b && b.rage ? 0.85 : 1); }
   function dmgMul() { var D = ACH.dif, m = D && typeof D.bossDmgMul === 'function' ? +D.bossDmgMul() : 1; return m > 0 && isFinite(m) ? m : 1; }
   var texts = [], shots = [], warns = [], parts = [];
@@ -216,7 +217,7 @@
     var p = G.player, A = A0(), w = windK(b);
     var a = { k: k, t: 0, wind: 0.6 * w, done: false };
     if (k === 'casero') {   // tres abanicos, uno tras otro, cada uno apuntado adonde estás en ese momento
-      a.wind = Math.max(0.55, 0.7 * w); a.fans = []; a.next = 0; a.every = 0.55 * Math.max(0.85, w); a.n = 3;
+      a.wind = Math.max(0.55, 0.7 * w); a.fans = []; a.next = 0; a.every = 0.55 * Math.max(0.85, w); a.n = (difId() === 'papaya' || difId() === 'tranqui') ? 2 : 3;
       sayLine(b, pickLine(b.f.lines.casero));
     } else if (k === 'carretillazo') {
       a.wind = Math.max(0.65, 0.85 * w);
@@ -255,7 +256,7 @@
     b.atk = a; b.flip = p.x < b.x;
     sfx('boss.wind', { x: b.x, y: b.y });
   }
-  function choclo(b, ang, sp) { shots.push({ x: b.x + Math.cos(ang) * 12, y: b.y - 2 + Math.sin(ang) * 8, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, t: 0, life: 170 / sp, dmg: 7, r: 6, k: 'choclo', rot: Math.random() * 6 }); }
+  function choclo(b, ang, sp) { shots.push({ x: b.x + Math.cos(ang) * 12, y: b.y - 2 + Math.sin(ang) * 8, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, t: 0, life: 170 / sp, dmg: 6, r: 6, k: 'choclo', rot: Math.random() * 6 }); }
   function updateAtk(G, b, dt) {
     var a = b.atk, p = G.player, A = A0(); a.t += dt;
     if (a.k === 'casero') {
@@ -263,7 +264,7 @@
       while (a.fans.length < a.n && a.t >= a.next) {
         var ang = Math.atan2(p.y - b.y, p.x - b.x), f = { ang: ang, t0: a.t, fired: false };
         a.fans.push(f); a.next += a.every;
-        warns.push({ k: 'arco', x: b.x, y: b.y - 2, ang: ang, r: 150, half: 0.3, t: 0, dur: a.wind, col: '#ffe500' });
+        warns.push({ k: 'arco', x: b.x, y: b.y - 2, ang: ang, r: 180, half: 0.32, t: 0, dur: a.wind, col: '#ffe500' });
         b.flip = p.x < b.x;
       }
       a.fans.forEach(function (f2) {
@@ -337,11 +338,14 @@
   function yapa(G, b) {
     var Z = M.zombis; if (!Z || !Z.spawn) return;
     var A = A0(), pts = [[A.x0 + 40, A.y0 + 140], [A.x1 - 40, A.y0 + 140], [A.x0 + 40, A.y1 - 30], [A.x1 - 40, A.y1 - 30]];
-    var types = b.id === 'caseritamayor' ? ['ln_casera', 'ln_casera', 'ln_carretillero'] : ['ln_gamer', 'ln_gamer', 'ln_cosplayer', 'ln_cosplayer'];
+    // cuántos llegan depende de la dificultad (Papaya/Tranqui 2 · Achorado 3 · Bravazo 4); vienen con menos vida que los de la calle
+    var n = ADDS[difId()] || 3;
+    var types = (b.id === 'caseritamayor' ? (b.yapa >= 2 ? ['ln_carretillero', 'ln_casera', 'ln_casera', 'ln_carretillero'] : ['ln_casera', 'ln_casera', 'ln_casera', 'ln_casera'])
+      : ['ln_gamer', 'ln_cosplayer', 'ln_gamer', 'ln_cosplayer']).slice(0, n);
     types.forEach(function (ty, i) {
       var q = pts[i % pts.length], z = null;
       for (var tries = 0; tries < 6 && !z; tries++) z = Z.spawn(ty, q[0] + rand(-20, 20), q[1] + rand(-16, 16));
-      if (z) { z.lnHinchada = b.id; z.state = 'perseguir'; parts.push({ x: z.x, y: z.y, t: 0, ring: 14 }); }
+      if (z) { z.lnHinchada = b.id; z.state = 'perseguir'; if (z.hpMax > 1.5) { z.hpMax = Math.max(1.5, z.hpMax * 0.7); z.hp = Math.min(z.hp, z.hpMax); } parts.push({ x: z.x, y: z.y, t: 0, ring: 14 }); }
     });
   }
   function hinchadaViva(G) { var n = 0; (G.zombies || []).forEach(function (z) { if (z.lnHinchada === 'invicto' && z.state !== 'muerto') n++; }); return n; }

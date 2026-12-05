@@ -76,7 +76,7 @@
     var p = G.player; nearDoor = null; if (!p || p.hp <= 0) return null;
     for (var i = 0; i < DOORS.length; i++) {
       var d = DOORS[i], ax = Math.abs(p.x - d.at.x), ay = Math.abs(p.y - d.at.y);
-      if (d.dx ? (ax <= 18 && ay <= 22) : (ax <= 16 && ay <= 20)) { nearDoor = d; return d; }
+      if (d.dx ? (ax <= 26 && ay <= 22) : (ax <= 16 && ay <= 20)) { nearDoor = d; return d; }
     }
     return null;
   }
@@ -369,8 +369,8 @@
       g.drawImage(pc, lx - (pc.width >> 1), ly - 6); return;
     }
     g.font = '8px sans-serif'; g.textAlign = 'center'; var tw = g.measureText(label).width + 8;
-    g.globalAlpha = 0.82; g.fillStyle = '#131015'; g.fillRect(lx - tw / 2, ly - 8, tw, 12); g.globalAlpha = 1;
-    g.fillStyle = edge || '#3ad6ff'; g.fillRect(lx - tw / 2, ly + 4, tw, 1);
+    g.globalAlpha = 0.82; g.fillStyle = '#131015'; g.fillRect(lx - tw / 2, ly - 8, tw, 14); g.globalAlpha = 1;
+    g.fillStyle = edge || '#3ad6ff'; g.fillRect(lx - tw / 2, ly + 6, tw, 1);
     g.fillStyle = '#f2f2f2'; g.fillText(label, lx, ly + 1); g.textAlign = 'start';
   };
   function torreSpr() { return M.lnSpr ? M.lnSpr('torre') : null; }
@@ -408,13 +408,13 @@
     var touch = ACH.touch && ACH.touch.on;
     if (ctxNow && !touch && !AR.on) M.lnPrompt(g, ctxNow.es, ctxNow.x - cx, ctxNow.y - cy, ctxNow.k === 'door' && ctxNow.d.need && !ctxNow.d.need() ? '#ff2e3a' : null);
     if (TW.state === 'held' || TW.state === 'dropped') {
-      // la barra de la torre (arriba al centro)
-      var Vw = (ACH.render && ACH.render.VIEW) || { w: 480, h: 270 }, n = TW.max, bw = 8, gap = 2, W0 = n * (bw + gap) - gap, x0 = Math.round((Vw.w - W0) / 2), y0 = 20;
+      // la barra de la torre (abajo al centro: arriba la tapan el objetivo y los avisos)
+      var Vw = (ACH.render && ACH.render.VIEW) || { w: 480, h: 270 }, n = TW.max, bw = 8, gap = 2, W0 = n * (bw + gap) - gap, x0 = Math.round((Vw.w - W0) / 2), y0 = Vw.h - 56;
       g.fillStyle = 'rgba(19,16,21,.85)'; g.fillRect(x0 - 40, y0 - 11, W0 + 48, 20);
       var s = torreSpr(); if (s) g.drawImage(s, 0, 0, s.width, s.height, x0 - 36, y0 - 9, 12, 16);
       g.font = '6px Silkscreen, monospace'; g.textBaseline = 'middle'; g.fillStyle = '#c9c5cf'; g.fillText(tr('TORRE'), x0 - 22, y0 - 4);
       for (var i = 0; i < n; i++) { g.fillStyle = i < TW.bar ? (TW.bar <= 2 ? '#ff2e3a' : '#1fe07a') : '#2a2630'; g.fillRect(x0 + i * (bw + gap), y0 + 1, bw, 5); }
-      if (TW.state === 'dropped' && Math.floor((G.clock || 0) * 3) % 2 === 0) { g.textAlign = 'center'; g.fillStyle = '#ffe500'; g.fillText(tr('¡LA TORRE ESTÁ EN EL PISO!'), Math.round(Vw.w / 2), y0 + 15); g.textAlign = 'start'; }
+      if (TW.state === 'dropped' && Math.floor((G.clock || 0) * 3) % 2 === 0) { var dt0 = tr('¡LA TORRE ESTÁ EN EL PISO!'), dw = g.measureText(dt0).width + 10; g.fillStyle = 'rgba(19,16,21,.85)'; g.fillRect(Math.round((Vw.w - dw) / 2), y0 - 23, Math.round(dw), 11); g.textAlign = 'center'; g.fillStyle = '#ffe500'; g.fillText(dt0, Math.round(Vw.w / 2), y0 - 17); g.textAlign = 'start'; }
       g.textBaseline = 'alphabetic';
       if (TW.state === 'dropped' && !touch) M.lnPrompt(g, 'E levantar la torre', TW.x - cx, TW.y - cy - 34, '#ffe500');
     }

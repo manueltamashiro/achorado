@@ -466,7 +466,7 @@
       return;
     }
     g.font = '8px sans-serif'; g.textAlign = 'center'; var tw = g.measureText(label).width + 8;
-    g.globalAlpha = 0.82; g.fillStyle = '#131015'; g.fillRect(lx - tw / 2, ly - 8, tw, 12); g.globalAlpha = 1;
+    g.globalAlpha = 0.82; g.fillStyle = '#131015'; g.fillRect(lx - tw / 2, ly - 8, tw, 14); g.globalAlpha = 1;
     g.fillStyle = '#f2f2f2'; g.fillText(label, lx, ly + 1); g.textAlign = 'start';
   }
 
