@@ -1,6 +1,6 @@
 # ACHORADO — Lince (plan y contrato)
 
-Estado: **EN OBRA** (2026-12-05). La dueña contestó §10: historia de la computadora **sí**; **un solo subnivel** (`lince.html`, id `lince`;
+Estado: **JUGABLE** (2026-12-05; ver §12 «Hecho»). La dueña contestó §10: historia de la computadora **sí**; **un solo subnivel** (`lince.html`, id `lince`;
 no hay `arenales.html` ni `ACH_LN_SUB`); lugares **los de la lista** (con «CENTRO COMERCIAL ARENALES» en el letrero); sin fotos (lo de siempre).
 Con un solo subnivel: la **Caserita Mayor** es la jefa de medio camino (plaza de la Municipalidad) y **El Invicto** el jefe final (local de torneos
 del CC Arenales); después, la torre gamer a cuestas por el Parque Castilla hasta la combi. Las pistas son **`cura-15b`** y **`cura-15c`**
@@ -195,3 +195,23 @@ el CC Arenales; la persecución con la torre, salsa brava como siempre. Lo compo
 | **P6** | Los dos jefes + bot de balance | bot gana en 2–4 min |
 | **P7** | Cinemáticas `caserita`, `invicto`, llegada; radio del final de la Vía Expresa | capturas `?t=&freeze=1` |
 | **P8** | Música, vistas 3D/1P, traducciones en/ja, prueba táctil, QA | `smoke-test`, `i18n-check`, `motion-lab` |
+
+## 12. Hecho (2026-12-05)
+- **Una página:** `lince.html` (id `lince`), motor de calle (`ACH.ln = ACH.gn = ACH.pl = ACH.jm`), código en `js/lince/`
+  (`nivel`, `mundo`, `arte`, `arte-arenales`, `zombis`, `vecinos`, `arcade`, `jefe`, `despedida`); traducciones en `js/idiomas/lince.js`.
+  Build: `build-lince.sh` (también en `.github/workflows/pages.yml`).
+- **Viaje:** ganar la Vía Expresa → radio de la Dra. Quispe → `lince.html` (con la vida y los fans de la Vía Expresa) → ENTER en la ficha
+  final («¡AL MORRO, CAUSA!») → `galeon.html`. En el mapa, la Vía Expresa abre Lince y Lince abre Chorrillos (`TRAS` en `js/cine/cima.js`).
+  El interruptor es la entrada `lince` de `PAGES` en `js/engine/viaje.js`: sin ella todo vuelve a «Vía Expresa → Chorrillos».
+- **Jefes:** `caseritamayor` (plaza de la Municipalidad, pista `cura-15b`) y `invicto` (sala de torneos del CC Arenales, pista `cura-15c`).
+  Fichas de despedida registradas en `js/lince/despedida.js` (no en `js/cine/despedida.js`). Sobreviviente nuevo: `donchalo`.
+- **Balance (bot, personaje nivel 1 sin comida, los dos jefes juntos):** Papaya 56–91 s · Tranqui 131–143 s · Achorado ~3 min (máx. 1 muerte)
+  · Bravazo 5–10 min. Refuerzos por invocación 2/2/3/4 según dificultad, con 0,7× de vida.
+- **Cambios frente al plan:** un solo subnivel (no hay `arenales.html`); los carritos del mercado usan los objetos pateables de `armas.js`
+  (no `rodables.js`); la torre gamer es su propio sistema de carga (`arcade.js`, F la suelta, E la recoge). La máquina de arcade se juega
+  pero no da ficha de poder; la receta de la granada de choclo **queda pendiente**.
+- **Música:** `setLevel('lince')` = «Cumbia de 8 bits» (`musica.js` v0.20, sección 12).
+- **Pruebas:** recorrido completo con entrada real en es/en/ja, y con `?iso=1` y `?vista=1p`; `smoke-test` (lince normal, en, ja, iso, 1p)
+  e `i18n-check` (0 sin traducir). Depuración: `?ln=<etapa|lugar>`, `ACH.debug.ln` (`tp`, `skip`, `god`, `finish`, `jefe.*`, `torre`, …).
+- **Pendiente conocido:** en `?vista=1p`, dentro del mercado, la pared del fondo puede mostrar la fachada de la estación Canadá (cosmético;
+  se arregla en `primera.js`). La dueña corre la migración de `supabase/ranking.sql` (tope 14 niveles).
