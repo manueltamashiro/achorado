@@ -211,7 +211,10 @@
     }
   })();
   var MAP = grid.map(function (rw) { return rw.join(''); });
-  var START_HOME = { x: CHECKPOINTS[0].x, y: CHECKPOINTS[0].y }, START = { x: START_HOME.x, y: START_HOME.y };
+  // El nivel empieza A BORDO (al pie de la escalerilla, donde lo deja el bote de Don Olaya): el galeón es lo primero que se ve.
+  // La tierra (malecón, plaza, playa, muelle) sigue ahí, opcional: la escalerilla «VOLVER AL MUELLE» baja, Don Olaya vuelve a subir.
+  var CP_INICIO = 2;   // CHECKPOINTS[2] = 'cubierta'
+  var START_HOME = { x: CHECKPOINTS[CP_INICIO].x, y: CHECKPOINTS[CP_INICIO].y }, START = { x: START_HOME.x, y: START_HOME.y };
 
   /* ---------------- Suelo ---------------- */
   function nVar(name) { var o = ACH.sprites && ACH.sprites.tiles && ACH.sprites.tiles[name]; return Array.isArray(o) ? Math.max(1, o.length) : 1; }
@@ -478,7 +481,7 @@
   GN.cpUpgrade = cpUpgrade;
   GN.register({
     name: 'mundo',
-    reset: function (G) { G.jmCp = 0; START.x = START_HOME.x; START.y = START_HOME.y; if (G && G.player) { G.player.x = START.x; G.player.y = START.y; } },
+    reset: function (G) { G.jmCp = CP_INICIO; START.x = START_HOME.x; START.y = START_HOME.y; if (G && G.player) { G.player.x = START.x; G.player.y = START.y; } },
     update: function (G) {
       var p = G.player; if (!p) return;
       var t = tramoAt(p.x, p.y), F = GN.flag || function () { return false; };

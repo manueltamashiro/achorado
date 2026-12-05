@@ -350,13 +350,14 @@
     cfg.atTime = NOCHE.atTime; cfg.triggerX = null; if ('triggerY' in cfg) cfg.triggerY = null;
     cfg.kicker = 'CHORRILLOS · 6:00 P.M.';
   }
-  // CHORRILLOS.md §1 y §9: la combi de Don Lucho los deja en el Malecón Grau; por la radio, la Dra. Quispe desde el Morro
+  // CHORRILLOS.md §1 y §9: el nivel empieza A BORDO: Don Olaya acaba de dejar a Alexander en la escalerilla del galeón; por la radio, la
+  // Dra. Quispe desde el Morro. La tierra queda detrás, opcional (la escalerilla «VOLVER AL MUELLE»).
   var INTRO = [
-    { quien: 'lucho', nombre: 'DON LUCHO', cara: 'habla', texto: 'Malecón Grau, Chorrillos. Hasta aquí nomás llega la combi, causa.' },
+    { quien: 'olaya', nombre: 'DON OLAYA', cara: 'serio', texto: 'Hasta aquí te traigo, hermano. Este es el galeón pirata: sube despacito por la escalerilla.' },
     { quien: 'quispe', nombre: 'DRA. QUISPE (RADIO)', cara: 'sorpresa', texto: '¡Alexander! ¿Me escuchas? ¡Un galeón pirata lleno de zombies fondeó en la bahía!' },
     { quien: 'quispe', nombre: 'DRA. QUISPE (RADIO)', cara: 'triste', texto: 'Los piratas asaltaron el laboratorio del Morro… ¡y se llevaron las neveras con las muestras!' },
-    { quien: 'lucho', nombre: 'DON LUCHO', cara: 'serio', texto: 'Yo subo al Morro con la torre de Lince, a ver qué se salvó. Tú baja a la playa, causa.' },
-    { quien: 'alexander', cara: 'serio', texto: 'Desde la baranda se ve clarito: el galeón está frente a la Playa Pescadores.' },
+    { quien: 'olaya', nombre: 'DON OLAYA', cara: 'habla', texto: 'Yo te espero abajo, en el bote. Si quieres volver al muelle, baja por la escalerilla y te llevo.' },
+    { quien: 'alexander', cara: 'serio', texto: 'Las neveras deben estar en la popa, con el capitán. Primero hay que cruzar esa bocana.' },
     { quien: 'titina', cara: 'feliz', texto: '¡Gurú-gurú!' },
     { quien: 'alexander', cara: 'picaro', texto: 'Piratas zombies… Ya me lo veía venir. ¡Vamos, Titina!' }
   ];
@@ -379,9 +380,10 @@
       if (ACH.world) ACH.world.vendors = [];   // nada de vendedores de Miraflores/Costa Verde aquí
       each('reset', G);
       OBJ.stage = -1; OBJ.t = 0;
-      try { if (ACH.objetivo && ACH.objetivo.set) ACH.objetivo.set(OBJ_TXT[0]); } catch (e3) { /* nada */ }
+      if (!cont) M.flag('abordo', true);   // se empieza a bordo (mundo.js: CP_INICIO)
+      try { if (ACH.objetivo && ACH.objetivo.set) ACH.objetivo.set(OBJ_TXT[3]); } catch (e3) { /* nada */ }
       try {
-        if (ACH.objetivo && ACH.objetivo.diario && !cont) ACH.objetivo.diario('gn-llegada', 'CHORRILLOS', 'Don Lucho me dejó en el Malecón Grau. Por la radio, la Dra. Quispe: un galeón pirata lleno de zombies fondeó en la bahía y los piratas se llevaron las neveras del laboratorio del Morro.');
+        if (ACH.objetivo && ACH.objetivo.diario && !cont) ACH.objetivo.diario('gn-llegada', 'CHORRILLOS', 'Don Olaya me llevó en su bote hasta el galeón pirata fondeado en la bahía. Por la radio, la Dra. Quispe: los piratas zombies se llevaron las neveras del laboratorio del Morro.');
       } catch (e4) { /* nada */ }
     },
     onRespawn: function (G) { each('onRespawn', G); },
