@@ -196,7 +196,7 @@
     cc2: px(115.5, 75.6), galeria2: px(128, 69), torneoPuerta: px(111, 58.5), jefe2: px(95, 59), jefe2At: px(90, 56), salidaParque: px(82.4, 58.5),
     parque: px(194, 120), entradaParque: px(188, 120), maruja: px(184, 116.4), vivero: px(146, 114.8), avenida: px(120.5, 120), gimnasio: px(104, 112),
     laguna: px(62, 118.2), lagunaN: px(62, 103.6), anfiteatro: px(30, 138.6), juegos: px(54, 132), canchas: px(137, 133), biblioteca: px(171, 140),
-    combi: px(4.2, 120), finParque: px(11, 120)
+    combi: px(4.4, 121.4), finParque: px(11, 120)
   };
   CHECKPOINTS = [
     { id: 'inicio', x: S1.x, y: S1.y, label: 'la estación Canadá' },
@@ -228,13 +228,13 @@
   [[166.8, 12.6], [167.6, 15.2], [167, 17.4]].forEach(function (q, i) { P('jm_jaba', q[0], q[1], i % 2, { decor: true }); });
   P('ln_valla', 167.5, 13.8, 0, { decor: true });
   // los carritos de mercado: se patean (arcade.js) y ruedan
-  [[174, 15.6], [160, 13], [145, 16], [127, 13.2], [203, 66], [190, 54.2], [196, 59.2], [184, 64.6]].forEach(function (q) { P('ln_carrito', q[0], q[1]); });
+  var CARTS = [[174, 15.6], [160, 13], [145, 16], [127, 13.2], [203, 66.4], [190, 54], [196, 59], [184, 64.4]];   // objetos sueltos de armas.js (looseDecor)
   // el Jr. Risso: mesitas en la vereda, el puesto de conchas negras, la cevichería, la sanguchería, la juguería
   P('ln_puestoHuarique', 126, 19.4, 0); P('ln_puestoHuarique', 133, 19.4, 1); P('ln_puestoHuarique', 143, 19.4, 2); P('ln_puestoHuarique', 148.5, 19.4, 3);
   [[127.5, 21.8], [131, 21.8], [140, 21.8], [146, 21.8], [150, 21.6]].forEach(function (q, i) { P('ln_mesita', q[0], q[1], i % 2); });
   // la Av. Arequipa: paraderos del Corredor Azul en la berma, buses azules abandonados
   P('ln_paradero', 115.5, 10.6, 0, { decor: true }); P('ln_paradero', 115.5, 19, 1, { decor: true });
-  P('ln_bus', 113, 6, 0); P('ln_bus', 118.4, 26, 1); P('ln_bus', 188.6, 27, 1);
+  P('ln_bus', 128, 16.2, 0); P('ln_bus', 188.6, 27, 1);
   P('jm_cono', 112, 17.4); P('jm_cono', 119, 11.6);
   // la Municipalidad: el toldo, las bancas y la plaza (con barricadas de puestos volcados en los bordes)
   P('ln_toldoMuni', 103.6, 20.6, 0); P('jm_banderola', 99, 18.4, 0, { decor: true });
@@ -263,8 +263,8 @@
   [[83, 51], [107, 51], [83, 64], [107, 64]].forEach(function (q, i) { P('ln_sillaGamer', q[0], q[1], i % 2); });
   P('ln_cartelTorneo', 95, 49.2, 0, { decor: true });
   // ---- el Parque Castilla ----
-  P('ln_letreroParque', 186, 117.2, 0); P('ln_letreroParque', 12, 117.2, 0);
-  P('ln_combi', 4.2, 115.6, 0);
+  P('ln_letreroParque', 186, 117.2, 0); P('ln_letreroParque', 13.4, 117.2, 0);
+  P('ln_combi', 4.2, 125.4, 0);
   function grass(cc, rr) { var a = grid[Math.floor(rr)] && grid[Math.floor(rr)][Math.floor(cc)], b = grid[Math.floor(rr)] && grid[Math.floor(rr)][Math.floor(cc) + 1], u = grid[Math.floor(rr) - 1] && grid[Math.floor(rr) - 1][Math.floor(cc)]; return a === 'p' && b === 'p' && u === 'p'; }
   function tree(k, cc, rr) { if (grass(cc, rr)) P(k, cc, rr); }
   for (var tx = 12; tx < 188; tx += 9) { tree(['jm_molle', 'jm_ficus', 'jm_arbolito'][tx % 3], tx + (hs(tx, 1) % 3), 116.4); tree(['jm_ficus', 'jm_molle', 'jm_arbolito'][tx % 3], tx + 2 + (hs(tx, 2) % 3), 124.8); }
@@ -318,7 +318,7 @@
       case 'I': return Q(at(cc, rr + 1) === 'C' || at(cc, rr + 1) === 'K' || at(cc, rr + 1) === 'N' || at(cc, rr + 1) === 'q' ? 'muroCCfrente' : 'muroCC', h);
       case 'C': return Q('pisoCC', (cc + rr) & 3);
       case 'K': return Q('pisoComida', (cc + rr) & 1);
-      case 'N': return Q('pisoNeon', ((cc >> 1) + (rr >> 1)) & 3);
+      case 'N': return Q('pisoNeon', cc % 7 === 3 ? 2 : rr % 6 === 2 ? 1 : (rr === 70 ? 3 : 0));
       case 'q': return Q('escalera', cc & 1);
       case 'e': return Q('puerta', at(cc - 1, rr) !== 'e' ? 0 : at(cc + 1, rr) !== 'e' ? 2 : 1);
       case 'w': {
@@ -356,6 +356,7 @@
 
   /* ---------------- Props ---------------- */
   var props = [], poles = { N: [], S: [] }, looseDecor = [], dynSolids = [], decals = [], decor = [];
+  CARTS.forEach(function (q) { looseDecor.push({ id: 'ln_carrito', x: Math.round(q[0] * T), y: Math.round(q[1] * T) }); });
   var BREAK = {
     ln_mesita: { cls: 'junk', hp: 2, h: 12, loot: null, mat: 'wood', hitSfx: 'prop.hit.wood', breakSfx: 'prop.break.cart', noise: 50, comida: true },
     ln_vitrina: { cls: 'junk', hp: 2, h: 14, loot: null, mat: 'glass', hitSfx: 'prop.hit.metal', breakSfx: 'prop.break.cart', noise: 70 },
