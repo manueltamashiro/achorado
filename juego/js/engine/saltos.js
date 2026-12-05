@@ -70,9 +70,11 @@
     if (ACH.cfg && ACH.cfg.saltosTodo) return true;
     try { return /[?&#]prueba\b/.test(location.search + location.hash); } catch (e) { return false; }
   }
+  function hidden(L) { var V = ACH.viaje; return L.id === 'lince' && !(V && V.PAGES && V.PAGES.lince); }
   function reached(L, i, P, me) {
     if (L.id === 'main' || L.id === me || P[L.id]) return true;
     var prev = LEVELS[i - 1];
+    if (prev && hidden(prev)) prev = LEVELS[i - 2];   // LINCE.md: si Lince aún no está, el galeón sigue a la Vía Expresa
     if (prev && P[prev.id]) return true;
     if (L.id === 'miraflores' && (P.cerro || P.gambetta)) return true;   // la página principal termina en el Cerro
     return false;
@@ -84,6 +86,7 @@
     box.innerHTML = ''; rows = [];
     var me = here(), todo = allOpen(), P = call(ACH.viaje, 'progress') || {};
     LEVELS.forEach(function (L, i) {
+      if (hidden(L)) return;   // LINCE.md: aparece cuando lince.html está registrada
       var t = L.label + (L.sub ? ' · ' + L.sub : '') + (L.id === me && from !== 'titulo' ? '  (reiniciar)' : '');
       if (todo || reached(L, i, P, me)) btn(t, function () { jump(L.id); }, '', 'sl-' + L.id);
       else btn(t, function () { sfx('ui.back'); }, 'alt locked', 'sl-' + L.id);   // it. 10: apagado hasta que llegues

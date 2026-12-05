@@ -28,6 +28,7 @@
   };
   var ADJ = { miraflores: [10, 9] };   // ajuste de la etiqueta HTML del mapa por id (px lógicos), para no tapar los íconos que dibuja el arte
   var NIVELES = { miraflores: ['miraflores', 'costaverde'], barranco: ['barranco'], 'jesus-maria': ['jesusmaria', 'sanfelipe'], 'pueblo-libre': ['pueblolibre', 'loreto', 'viaexpresa'], lince: ['lince'], chorrillos: ['galeon', 'lancha'], 'san-isidro': ['sanisidro'] };   // LINCE.md: un solo nivel   // CHORRILLOS.md: el galeón y la lancha   // SANISIDRO.md: un solo nivel, el centro financiero   // PUEBLOLIBRE.md: dos subniveles y, al final, la Vía Expresa (VIAEXPRESA.md)   // JESUSMARIA.md: dos subniveles   // v0.10: distritos con nivel jugable (los demás desbloqueados dicen «Próximamente»); v0.12: lista de niveles (onChoose(id) con cada uno)
+  if (!(ACH.viaje && ACH.viaje.PAGES && ACH.viaje.PAGES.lince)) delete NIVELES.lince;   // LINCE.md: hasta que lince.html esté registrada, Lince sigue «Próximamente»
   // v0.12: distrito con varios niveles: el siguiente de ORDEN se abre recién al ganar el último (Miraflores → Costa Verde → Barranco y Chorrillos)
   var ULTIMO = { miraflores: 'costaverde', barranco: 'barranco', 'jesus-maria': 'sanfelipe', 'pueblo-libre': 'viaexpresa', lince: 'lince', chorrillos: 'lancha', 'san-isidro': 'sanisidro' }, TRAS = { lancha: ['san-isidro'], costaverde: ['barranco'], barranco: ['jesus-maria'], sanfelipe: ['pueblo-libre'], viaexpresa: ['lince'], lince: ['chorrillos'] };   // LINCE.md: Vía Expresa → Lince → Chorrillos   // SANISIDRO.md: San Isidro va después de Chorrillos; mientras Chorrillos no tenga nivel, se abre junto con él   // PUEBLOLIBRE.md: San Felipe abre Pueblo Libre; la Vía Expresa (después de la Calle Loreto) abre Chorrillos   // BARRANCO.md §7.3: Costa Verde abre Barranco
   var LVLABEL = { miraflores: 'PARQUE KENNEDY', costaverde: 'COSTA VERDE', jesusmaria: 'COLEGIO Y FERIA', sanfelipe: 'SAN FELIPE', pueblolibre: 'LA MAGDALENA Y LA QUEIROLO', loreto: 'COLEGIO, CUARTEL Y MERCADO', lince: 'MERCADO Y ARENALES', galeon: 'EL GALEÓN', lancha: 'LA LANCHA', viaexpresa: 'VÍA EXPRESA', sanisidro: 'CENTRO FINANCIERO' };
@@ -90,7 +91,8 @@
     if (p.sanisidro) { add(m.visited, 'san-isidro'); add(m.unlocked, 'san-isidro'); }   // SANISIDRO.md   // PUEBLOLIBRE.md   // JESUSMARIA.md   // BARRANCO.md: ganar Barranco lo marca visitado
     if (p.galeon || p.lancha) { add(m.visited, 'chorrillos'); add(m.unlocked, 'chorrillos'); }   // CHORRILLOS.md
     if (p.lince) { add(m.visited, 'lince'); add(m.unlocked, 'lince'); }   // LINCE.md
-    for (var lv in TRAS) if (p[lv]) TRAS[lv].forEach(function (id) { add(m.unlocked, id); });
+    var lnOn = !!(ACH.viaje && ACH.viaje.PAGES && ACH.viaje.PAGES.lince);   // LINCE.md: sin lince.html registrada, la Vía Expresa sigue abriendo Chorrillos
+    for (var lv in TRAS) if (p[lv]) TRAS[lv].forEach(function (id) { add(m.unlocked, id === 'lince' && !lnOn ? 'chorrillos' : id); });
     return ch;
   }
   function progress(raw) { var m = load(); if (derive(m)) save(); return { visited: m.visited.slice(), unlocked: (forceAll && !raw) ? ORDEN.slice() : m.unlocked.slice() }; }

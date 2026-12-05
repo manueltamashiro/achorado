@@ -16,6 +16,8 @@ const pages = ['index.html', 'miraflores.html', 'costaverde.html', 'barranco.htm
 // The 3D and first-person views on every other street level (ISO3D.md, PRIMERA-PERSONA.md): the Cerro (index.html, level 'cerro') and each level page
 const VIEW_LEVELS = [['index.html', 'cerro'], ['miraflores.html'], ['costaverde.html'], ['barranco.html'], ['jesusmaria.html'], ['sanfelipe.html'], ['pueblolibre.html'], ['loreto.html'], ['galeon.html'], ['lince.html'], ['sanisidro.html']];
 for (const [f, lvl] of VIEW_LEVELS) for (const v of ['iso=1', 'vista=1p']) pages.push(`${f}?${v}${lvl ? '&nivel=' + lvl : ''}`);
+// LINCE.md: lince.html se agrega mientras se construye; si todavía no está en dist/, se salta (y se dice)
+for (let i = pages.length - 1; i >= 0; i--) if (pages[i].startsWith('lince.html') && !fs.existsSync(path.join(root, 'lince.html'))) { console.log('SKIP ' + pages[i] + ' (lince.html todavía no existe)'); pages.splice(i, 1); }
 const viewPage = p => /[?&]nivel=|^(?!index\.html).*[?&](iso=1|vista=1p)/.test(p);
 
 const server = http.createServer((req, res) => {
