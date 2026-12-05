@@ -53,6 +53,13 @@ trabajo sueltan el mouse.
 ## Cómo se dibuja (`js/engine/primera.js`)
 Raycaster por software con **profundidad por píxel**. Todo con el arte que ya existe.
 
+**Paredes que no son lotes (`ACH.world.fpWalls`, 2026-12-05).** Un tile sólido que no es lote sale como pared genérica de 48 px con la
+fachada lateral del primer lote, o sea, **una casa**. Sirve en la ciudad, pero en el galeón el mar, la borda, la bocana y el vacío entre
+cubiertas se veían como casas pegadas sin entrada. Un nivel puede decir qué es cada carácter sólido: `{ ch: 'piso' }` (se ve el suelo
+horneado: mar, escotillas, acantilado visto desde arriba) o `{ ch: { h, w, paint(g, w, h), side, fog } }` (pared de `h` px pintada por el
+nivel; las bajas, como la borda de 11 px, dejan ver por encima porque el rayo sigue). `fog: true` la pinta del color exacto de la niebla:
+un banco de niebla que tapa lo que no se debe ver. Hoy solo lo usa `js/galeon/mundo.js` (`FP_WALLS`).
+
 **Detalle (pedidos 2026-12-03: «50 % más detalle, menos pixelado» y después «50 % más resolución: no se leen los letreros ni el E/F»)**
 - Resolución: **2,25×** la vista lógica (1080×608 en una vista de 480×270; antes 1,5×), `P.q`. Automática (`P.q = 0`, arranca en
   `P.qStart` = 2,25): pasos 1 · 1,25 · 1,5 · 1,75 · 2 · 2,25 · 2,5 · 3 según el costo del cuadro (baja si pasa de `P.costHi` = 13 ms, sube

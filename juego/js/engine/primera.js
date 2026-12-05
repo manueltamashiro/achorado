@@ -452,10 +452,19 @@
     }
     var gen = { h: 48, x0: 0, x1: T, y0: 0, y1: T, front: -1, ftex: null, stex: null, wrap: true, lit: null };
     gen.ftex = b.walls[0] ? b.walls[0].stex : bar.ftex; gen.stex = gen.ftex; var genK = b.walls.length; b.walls.push(gen);
+    // paredes propias del nivel (ACH.world.fpWalls): sin esto, todo tile sólido que no es lote sale como fachada de casa (el mar, la borda
+    // y el vacío del galeón se veían como casas pegadas). {ch: 'piso'} = se ve el suelo horneado; {ch: {h, w, paint(g, w, h), fog}} = pared
+    var FPW = W.fpWalls || null, fpK = {};
+    if (FPW) for (var fch in FPW) {
+      if (FPW[fch] === 'piso') { fpK[fch] = -1; continue; }
+      var fd = null; try { fd = customWall(FPW[fch], T); } catch (e) { warnOnce('fpWalls', e); }
+      if (fd) { fpK[fch] = b.walls.length; b.walls.push(fd); }
+    }
     for (r = 0; r < ROWS; r++) for (c = 0; c < COLS; c++) {
       var i = r * COLS + c, ch = W.grid[r][c];
       if (ch === 'S' && b.calK >= 0 && r >= 9 && r <= 10 && c >= 120 && c <= 123) { kind[i] = b.calK; continue; }
       if (kind[i] !== -2) continue;
+      if (FPW && fpK[ch] !== undefined) { kind[i] = fpK[ch]; continue; }
       kind[i] = ch === 'X' ? barK : genK;
     }
     SKYCFG = skyConfig(W, ground); b.sea = SKYCFG.sea; b.sky = buildSky();
@@ -527,6 +536,16 @@
     gr.addColorStop(0, 'rgba(160,150,150,0.25)'); gr.addColorStop(1, 'rgba(20,14,10,0.25)');
     g.fillStyle = gr; g.fillRect(0, 0, w, H);
     return c;
+  }
+  // Pared pintada por el nivel (ACH.world.fpWalls): repetida a lo ancho, costados un poco más oscuros. fog: se pinta del color exacto de
+  // la niebla (un banco de niebla que tapa lo que no se debe ver, como las cubiertas de adentro del galeón vistas desde afuera)
+  function customWall(spec, T) {
+    if (!spec || typeof spec.paint !== 'function') return null;
+    var w = spec.w || 32, h = Math.max(1, spec.h | 0), c = mk(w, h, true);
+    spec.paint(c.getContext('2d'), w, h);
+    var tex = epx2(texOf(c, 0, 0, w, h, 1));
+    if (!tex) return null;
+    return { h: h, x0: 0, x1: T, y0: 0, y1: T, front: -1, ftex: tex, stex: shadeTex(tex, spec.side || 0.82), wrap: true, lit: null, fog: !!spec.fog };
   }
   function barricadeTex() {   // tablas con franjas rojas y blancas + costales (la misma idea que drawBarricade de render.js)
     var w = 32, h = 34, c = mk(w, h, true), g = c.getContext('2d');
@@ -1132,7 +1151,7 @@
           var lxw = hx + (nrmW === 2 ? -3 : nrmW === 3 ? 3 : 0), lyw = hyw + (nrmW === 0 ? -3 : nrmW === 1 ? 3 : 0);
           lightAt(lxw, lyw, LTw);
           var shadeK = side === 0 ? 0.86 : 1;
-          var fW = tHit >= maxD ? 1 : Math.max(0, Math.min(fogMax, (tHit - fogN) / fogSpan));
+          var fW = (tHit >= maxD || wd.fog) ? 1 : Math.max(0, Math.min(fogMax, (tHit - fogN) / fogSpan));
           var lit = front && wd.lit ? wd.lit : null, litU = lit ? Math.min(lit.w - 1, Math.max(0, u | 0)) : 0;
           var wKey = k * 4 + nrmW, ya0 = Math.max(0, yT), wHalf = smOn && halfAt > 0 && (tHit / focal) * (tex.k || 1) * halfAt <= 1, cp = -1;
           // muy de cerca (bloques de 2×2): la columna impar copia de la de al lado lo que las dos tienen de la misma cara

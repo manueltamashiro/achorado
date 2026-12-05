@@ -77,7 +77,12 @@ Dos subniveles con **dos motores distintos**:
 
 ## 3. Los mapas
 ### 3.1 Subnivel 1 — «El galeón» · tarde → atardecer
-**En tierra (corto, ~100 × 50 tiles):**
+**Se empieza A BORDO** (2026-12-05): antes se empezaba en el Malecón Grau y el galeón quedaba a ~100 tiles, fuera de la vista; al jugar
+parecía un nivel de casas pegadas sin entrada. Ahora la intro es en la escalerilla del galeón (Don Olaya acaba de traer a Alexander en su
+bote) y el primer punto de control es `cubierta` (`CP_INICIO` en `mundo.js`; la bandera `abordo` ya está puesta). La tierra sigue entera y es
+**opcional**: la escalerilla «VOLVER AL MUELLE» baja al muelle y Don Olaya («Llévame al galeón») vuelve a subir.
+
+**En tierra (opcional, ~100 × 50 tiles):**
 1. **Malecón Grau:** baranda y faroles sobre la bahía; la **Plaza Matriz de San Pedro** con su **pileta** (restaurada en 2026) frente a la
    **parroquia San Pedro** (⚠ pedir foto: la forma real no está descrita); casonas bajas genéricas. Al sur, el **Morro Solar** con la cruz y
    el Cristo blanco (fondo horneado). Desde la baranda se **ve el galeón** fondeado: el objetivo siempre a la vista.
@@ -95,7 +100,7 @@ Dos subniveles con **dos motores distintos**:
 7. **El alcázar (popa)**, sobre la cabina del capitán: la **arena de los jefes**. La cabina: mapa, cofre, el loro.
 8. **La huida:** el galeón se incendia y se hunde por la proa → se **trepa la jarcia** hasta la **cofa** (§6.3) → desde la cofa se ve toda la
    bahía (Morro y La Herradura al sur, Barranco al norte, San Lorenzo y El Frontón al noroeste) → **la cuerda** (§6.4) → la lancha.
-   Puntos de control: malecón · muelle · cubierta · bodega · jefes · jarcia.
+   Puntos de control: (malecón · muelle, solo si se baja a tierra) · **cubierta (inicio)** · bodega · jefes · jarcia.
 
 ### 3.2 Subnivel 2 — «La lancha» · cámara detrás de la lancha
 **Cómo se ve:** **mar en perspectiva** («modo 7»: un plano con la textura del mar dibujado fila por fila desde la cámara), horizonte con la
@@ -251,7 +256,8 @@ Mando (gamepad): sí, desde el principio (es el nivel que más lo pide).
 
 ## 12. Hecho (2026-12-04)
 **El galeón** (`galeon.html`, `js/galeon/`, `js/idiomas/galeon.js`; motor de calle, `ACH.gn` = `ACH.pl` = `ACH.jm`):
-- Malecón y muelle (Doña Fortunata, Don Olaya: 7 datos cada uno; «Llévame al galeón» → bandera `abordo`) → bocana con columpio de práctica
+- Se empieza en la cubierta (desde el 2026-12-05, §3.1). Opcional: la escalerilla baja al malecón y al muelle (Doña Fortunata, Don Olaya:
+  7 datos cada uno; «Llévame al galeón» vuelve a bordo) → bocana con columpio de práctica
   (`bocana`) → bodega: jaula del cocinero, que da la llave (`llave`; 7 datos del Callao, tienda) → batería: cañones contra las chalanas
   zombies (`bateria`) → popa: la arena se cierra, Capitán Panzaeburro (30 pv) y Contramaestre Garúa (22 pv), escalados por dificultad.
 - Todo ataque se avisa en el piso (andanada, garfio, estocada, columpio, red); el cañón del alcázar (E) aturde 1,5 s; si cae uno, el otro
@@ -260,7 +266,11 @@ Mando (gamepad): sí, desde el principio (es el nivel que más lo pide).
 - 21 datos, solo de la investigación (ninguno ⚠); los piratas solo aparecen como historia del Callao.
 - Depuración: `?gn=jefe|jarcia|cofa|final|bodega|bateria|<lugar>`; `ACH.debug.gn` (tp, skip, god, give, flags, state, `.barco`,
   `.jefe`, `.vecinos`). Balance (bot que solo lee los avisos, 6 semillas): Papaya, Tranqui y Achorado 6/6; Bravazo 1/6 (sin cañón ni comida).
-- Música propia desde el 2026-12-05 (§9: marinera de altamar). Pendiente: la jarcia es sencilla; en 1P el cielo muestra la ciudad baja; en la vista
+- **Primera persona arreglada (2026-12-05):** el mar, la borda y el vacío salían como fachadas de casas (casas pegadas sin entrada en vez
+  de un barco). Ahora `mundo.js` define `FP_WALLS` (PRIMERA-PERSONA.md): el mar y la bocana son piso, la borda es una baranda baja de
+  madera, mamparos y troneras de madera, la baranda del malecón de fierro y baja, el Morro de roca, y el vacío un banco de niebla. El mar
+  se ensanchó al sur del casco (filas 64–68).
+- Música propia desde el 2026-12-05 (§9: marinera de altamar). Pendiente: la jarcia es sencilla; las cubiertas de adentro no tienen techo en 1P; en la vista
   isométrica el barco es plano (sin relieve propio) y los jefes son humanoides genéricos; tarjetas de despedida (`despedida.js`).
 
 **La lancha** (`lancha.html`, `js/lancha/`, `css/lancha.css`; motor propio `ACH.lx`, Mode 7 en canvas 2D, sin WebGL):
