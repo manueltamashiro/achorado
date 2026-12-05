@@ -368,7 +368,7 @@
     win: { title: WIN.title, go: 'ENTER para jugar de nuevo' },
     update: function (G, dt) { updateHora(G, dt); try { updateObjetivo(G, dt); } catch (eo) { /* nada */ } each('update', G, dt); },
     reset: function (G) {
-      try { if (ACH.audio && typeof ACH.audio.setLevel === 'function') ACH.audio.setLevel('gambetta'); } catch (ea) { /* música del mar (la Gambetta tiene olas): no hay estilo propio todavía (CHORRILLOS.md §9) */ }
+      try { if (ACH.audio && typeof ACH.audio.setLevel === 'function') ACH.audio.setLevel('galeon'); } catch (ea) { /* música propia: marinera de altamar (musica.js §10, CHORRILLOS.md §9) */ }
       applyNoche(); wrapWin(); finished = false; traveling = false; if (FZ.on) { FZ.on = false; FZ.prev = null; }
       var P = ACH.partida, cont = false;
       try { cont = !!(P && P.continuando && P.continuando()); } catch (e) { cont = false; }

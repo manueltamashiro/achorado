@@ -1409,7 +1409,7 @@
     var rec = null; try { rec = ACH.viaje && ACH.viaje.take ? ACH.viaje.take() : null; } catch (e) { rec = null; }
     carryIn = rec && rec.carry ? rec.carry : null;
     if (!carryIn) { try { var sv = ACH.partida && ACH.partida.load ? ACH.partida.load() : null; if (sv && sv.carry) carryIn = sv.carry; } catch (e) { /* nada */ } }
-    try { if (ACH.audio && ACH.audio.setLevel) ACH.audio.setLevel('gambetta'); } catch (e) { /* nada */ }
+    try { if (ACH.audio && ACH.audio.setLevel) ACH.audio.setLevel('lancha'); } catch (e) { /* hawaiana tropical (musica.js §11) */ }
     setupTouch(); setupMouse(); buildProgress(); fit();
     window.addEventListener('resize', fit);
     var fs = $('fsBtn'); if (fs) fs.addEventListener('click', function () { try { var d = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else if (d.requestFullscreen) d.requestFullscreen(); } catch (e) { /* nada */ } });

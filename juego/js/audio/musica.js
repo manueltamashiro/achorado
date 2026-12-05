@@ -21,6 +21,9 @@ var A = ACH.audio = ACH.audio || {};
  *       explore <-> chase siguen cayendo en barra con el mismo puente (E-G#-B -> La). setNight funciona igual que en la Gambetta (misma maquinaria N(t)). El script offline acepta {level}.
  * v0.18: setLevel('pueblolibre' | 'loreto') = CHICHA en explore, chase y horde (sección 9: dos guitarras punteadas en terceras con wah, güiro, bajo de cumbia, conga,
  *       timbal; 100 / 124 / 112 bpm, La menor). Cualquier otro id que no sea 'cerro' = gambetta (el Callao: cumbia + salsa, como siempre).
+ * v0.19: setLevel('galeon') = MARINERA DE ALTAMAR (sección 10: acordeón de lengüetas, silbato, coro de marineros, pisotones y palmas en la cubierta, contrabajo;
+ *       88 / 128 / 112 bpm, La menor/dórico). setLevel('lancha') = HAWAIANA TROPICAL (sección 11: guitarra hawaiana de acero con glissandos, ukelele, shaker,
+ *       tambor de tronco, bajo; 84 / 132 / 118 bpm, La mayor; la pelea en Fa# menor). CHORRILLOS.md §9.
  * Pruebas: _offline(ctx, out, reverbSend, script, dur) programa todo contra un reloj simulado (OfflineAudioContext).
  */
 (function () {
@@ -174,13 +177,29 @@ var A = ACH.audio = ACH.audio || {};
     return norm(d, 0.9);
   }
 
+  // v0.19: palmas (tres golpes de ruido muy juntos, banda media) y shaker (ruido agudo con subida suave)
+  function palmas() {
+    var sr = S.sr, n = Math.ceil(0.2 * sr), d = noise(n), env = new Float32Array(n), i;
+    biq(d, 'bp', 1250, 1.1, sr); biq(d, 'hp', 600, 0.7, sr);
+    [0, 0.009, 0.019].forEach(function (o, k) { var i0 = Math.floor(o * sr); for (i = i0; i < n; i++) env[i] += (k === 2 ? 1 : 0.6) * Math.exp(-(i - i0) / sr / (k === 2 ? 0.035 : 0.006)); });
+    for (i = 0; i < n; i++) d[i] *= env[i];
+    return norm(d, 0.9);
+  }
+  function shaker(dur) {
+    var sr = S.sr, n = Math.ceil(dur * sr), d = noise(n), i;
+    biq(d, 'bp', 6500, 0.9, sr); biq(d, 'hp', 3500, 0.7, sr);
+    for (i = 0; i < n; i++) { var t = i / sr; d[i] *= Math.min(1, t / (dur * 0.35)) * Math.exp(-Math.max(0, t - dur * 0.35) / (dur * 0.25)); }
+    return norm(d, 0.9);
+  }
+
   // Karplus-Strong: cuerda pulsada con excitación filtrada y posición de púa; devuelve buffer + playbackRate de afinación
   var KS = {
     lead:  { bright: 0.8, t60: 2.4, dur: 2.2, pick: 0.18 },
     title: { bright: 0.62, t60: 3.0, dur: 2.8, pick: 0.22 },
     solo:  { bright: 0.5, t60: 3.6, dur: 3.6, pick: 0.25 },
     clean: { bright: 0.55, t60: 0.9, dur: 0.9, pick: 0.2 },
-    mute:  { bright: 0.42, t60: 0.09, dur: 0.16, pick: 0.15 }
+    mute:  { bright: 0.42, t60: 0.09, dur: 0.16, pick: 0.15 },
+    uke:   { bright: 0.66, t60: 0.6, dur: 0.75, pick: 0.33 }        // v0.19: ukelele de la lancha (cuerdas de nailon: corto y dulce)
   };
   function ks(midi, kind) {
     var key = kind + midi;
@@ -262,6 +281,10 @@ var A = ACH.audio = ACH.audio || {};
     B.gS = [0, 1, 2].map(function () { return toBuf(guiro(0.045, 4, 1)); });
     B.chk = toBuf(chuckNoise());
     B.qn = toBuf(noise(2 * S.sr));                    // v0.9: soplo de la quena (ruido blanco de 2 s, en bucle)
+    // v0.19: pisotón en la cubierta (bombo de madera), palmas, shaker
+    B.pisa = toBuf(drum(64, 0.45, [[1, 1, 0.16], [1.52, 0.3, 0.05], [2.3, 0.1, 0.03]], 0.35, [0.5, 900, 0.9, 0.01]));
+    B.palma = toBuf(palmas());
+    B.shk = [0, 1].map(function (k) { return toBuf(shaker(k ? 0.05 : 0.08)); });
     // guitarra y piano: precalentar el registro que se usa
     var m;
     for (m = M('C4'); m <= M('C6'); m++) ks(m, 'lead');
@@ -314,7 +337,12 @@ var A = ACH.audio = ACH.audio || {};
     fill:   { vol: 0.3, pan: 0.32, send: 0.18 },
     stg:    { vol: 0.45, pan: 0.0, send: 0.25 },
     nperc:  { vol: 0.5, pan: 0.36, send: 0.35 },         // v0.8: percusión nocturna (güiro suelto, contratiempos); siempre abierta, la dosifica N(t)
-    quena:  { vol: 0.2, pan: 0.28, send: 0.4 }           // v0.9: quena del Cerro (flauta andina sintetizada), con eco y reverb largos
+    quena:  { vol: 0.2, pan: 0.28, send: 0.4 },          // v0.9: quena del Cerro (flauta andina sintetizada), con eco y reverb largos; v0.19: también el silbato del galeón
+    acc:    { vol: 0.3, pan: -0.3, send: 0.22 },        // v0.19: acordeón de lengüetas del galeón
+    deck:   { vol: 0.33, pan: 0.05, send: 0.3 },         // v0.19: pisotones, palmas y campana de a bordo
+    steel:  { vol: 0.26, pan: -0.18, send: 0.38 },        // v0.19: guitarra hawaiana de acero (lancha)
+    uke:    { vol: 0.36, pan: 0.34, send: 0.14 },        // v0.19: ukelele
+    shk:    { vol: 0.22, pan: 0.48, send: 0.1 }          // v0.19: shaker
   };
   var ALWAYS = { fill: 1, stg: 1, nperc: 1 };
   var TRIM = 0.62;
@@ -406,6 +434,9 @@ var A = ACH.audio = ACH.audio || {};
     // ondas
     var re = new Float32Array([0, 0, 0, 0, 0, 0, 0]), im = new Float32Array([0, 1, 0.45, 0.22, 0.1, 0.05, 0.025]);
     n.bassWave = c.createPeriodicWave(re, im);
+    // v0.19: lengüeta de acordeón (armónicos impares más fuertes: sonido hueco) y cuerda de acero hawaiana (dulce, pocos armónicos)
+    n.reedWave = c.createPeriodicWave(new Float32Array(10), new Float32Array([0, 1, 0.32, 0.62, 0.2, 0.42, 0.13, 0.26, 0.08, 0.14]));
+    n.steelWave = c.createPeriodicWave(new Float32Array(8), new Float32Array([0, 1, 0.5, 0.3, 0.2, 0.1, 0.06, 0.03]));
     // v0.8: bordón nocturno (La1 + La2 con un batido lento), siempre corriendo y mudo de día; el nivel lo pone applyNight
     n.drone = c.createGain(); n.drone.gain.value = 0;
     var dlp = c.createBiquadFilter(), dsend = c.createGain();
@@ -1104,8 +1135,8 @@ var A = ACH.audio = ACH.audio || {};
   function cerroOn() { return !!S && S.level === 'cerro'; }
   function chaseCh(i) { return (cerroOn() ? CHASE_CH2 : CHASE_CH)[((i % 4) + 4) % 4]; }
   // v0.18: niveles de música. El Callao (gambetta) y el Cerro siguen en cumbia/huayno + salsa; Pueblo Libre y Loreto tocan chicha en todos los ánimos de juego.
-  function musLevel(id) { return id === 'cerro' ? 'cerro' : (id === 'pueblolibre' || id === 'loreto') ? 'pueblolibre' : 'gambetta'; }
-  function pieceOf(m, lv) { return (lv === 'cerro' && CERRO_P[m]) || (lv === 'pueblolibre' && PL_P[m]) || PIECES[m]; }
+  function musLevel(id) { return id === 'cerro' ? 'cerro' : (id === 'pueblolibre' || id === 'loreto') ? 'pueblolibre' : (id === 'galeon' || id === 'lancha') ? id : 'gambetta'; }   // v0.19: Chorrillos
+  function pieceOf(m, lv) { return (lv === 'cerro' && CERRO_P[m]) || (lv === 'pueblolibre' && PL_P[m]) || (lv === 'galeon' && GN_P[m]) || (lv === 'lancha' && LX_P[m]) || PIECES[m]; }
   function pc(m) { return pieceOf(m, S ? S.level : wantLevel); }
   function warmCerro() { for (var m = M('C#6'); m <= M('E6'); m++) ks(m, 'lead'); }      // las notas agudas de la melodía del Cerro, para que no se calculen en pleno compás
 
@@ -1237,6 +1268,318 @@ var A = ACH.audio = ACH.audio || {};
     PL_MEL.concat(PLC_MEL).forEach(function (ln) { ln.forEach(function (x) { ks(x.n, 'lead'); }); });
     PLH_RIFF.forEach(function (ln) { ln.forEach(function (x) { ks(x.n, 'lead'); ks(x.n + 12, 'lead'); }); });
   }
+
+  // ---------------------------------------------------------------------------------------------------------
+  // v0.19 — instrumentos de Chorrillos (todo sintetizado en tiempo real, cada nota crea sus nodos)
+  // acordeón: dos lengüetas por nota desafinadas ±7 cents (el «musette» que bate), fuelle con ataque suave. o: {vel, bright}
+  function acordeon(t, notes, dur, o) {
+    o = o || {};
+    var c = S.ctx, vel = o.vel || 0.5, end = t + dur, g = c.createGain(), lp = c.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = o.bright || 2300; lp.Q.value = 0.7;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel, t + 0.022);
+    g.gain.setTargetAtTime(vel * 0.78, t + 0.03, 0.12); g.gain.setTargetAtTime(0, end, 0.035);
+    var k = 0.5 / Math.sqrt(notes.length);
+    notes.forEach(function (m) {
+      [-7, 7].forEach(function (cents) {
+        var os = c.createOscillator(), og = c.createGain();
+        os.setPeriodicWave(S.n.reedWave); os.frequency.value = hz(m); os.detune.value = cents + (rnd() - 0.5) * 2;
+        og.gain.value = k; os.connect(og); og.connect(lp); os.start(t); os.stop(end + 0.25);
+      });
+    });
+    lp.connect(g); g.connect(layerIn('acc'));
+  }
+  // guitarra hawaiana de acero: barra que se desliza (glide = semitonos desde donde entra), vibrato ancho de barra, cola larga.
+  // o: {vel, glide, gt (s), vib, layer}
+  function steel(t, midi, dur, o) {
+    o = o || {};
+    var c = S.ctx, f = hz(midi), vel = o.vel || 0.6, end = t + dur, stop = end + 0.45;
+    var g = c.createGain(), lp = c.createBiquadFilter(), os = c.createOscillator();
+    lp.type = 'lowpass'; lp.Q.value = 0.9;
+    lp.frequency.setValueAtTime(Math.min(f * 7, 6500), t); lp.frequency.setTargetAtTime(Math.min(f * 3.4, 3200), t + 0.02, 0.3);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel, t + 0.01);
+    g.gain.setTargetAtTime(vel * 0.6, t + 0.03, 0.4); g.gain.setTargetAtTime(0, end, 0.08);
+    os.setPeriodicWave(S.n.steelWave);
+    if (o.glide) {                          // la barra entra deslizando (desde abajo si glide > 0, desde arriba si < 0)
+      var gt = o.gt || Math.min(0.12, dur * 0.4);
+      os.frequency.setValueAtTime(f * Math.pow(2, -o.glide / 12), t); os.frequency.exponentialRampToValueAtTime(f, t + gt);
+    } else os.frequency.value = f;
+    if (o.vib || dur > 0.5) {
+      var vl = c.createOscillator(), vg = c.createGain();
+      vl.frequency.value = 5.1; vg.gain.setValueAtTime(0, t); vg.gain.setValueAtTime(0, t + Math.min(0.18, dur * 0.3));
+      vg.gain.linearRampToValueAtTime(18, t + Math.min(0.6, dur * 0.7));
+      vl.connect(vg); vg.connect(os.detune); vl.start(t); vl.stop(stop);
+    }
+    os.connect(lp); lp.connect(g); g.connect(layerIn(o.layer || 'steel')); os.start(t); os.stop(stop);
+  }
+  // ukelele: rasgueo de cuatro cuerdas de nailon (Karplus-Strong 'uke'), hacia abajo o hacia arriba
+  function ukeStrum(t, notes, vel, up) {
+    var ord = up ? notes.slice().reverse() : notes;
+    ord.forEach(function (m, i) { var k = ks(m, 'uke'); play(t + i * 0.009, k.buf, 'uke', vel * (up ? 0.8 : 1) * (0.7 + 0.1 * i), k.rate); });
+  }
+  function ukeChord(ch) { return voicing(ch, M('C4'), 4); }
+  function shk(t0, sd, pat, v) { pat.forEach(function (x) { ev(t0 + x[0] * sd + (rnd() - 0.5) * 0.004, 'perc', function (t) { play(t, S.buf.shk[x[1] > 0.5 ? 0 : 1], 'shk', hum(v * x[1], 0.12)); }); }); }
+  // percusión de cubierta / de tronco: [paso, muestra, vel, rate?] → capa
+  function hits(t0, sd, pat, layer, v) {
+    pat.forEach(function (x) { ev(t0 + x[0] * sd + (rnd() - 0.5) * 0.005, 'perc', function (t) { play(t, S.buf[x[1]], layer, hum(v * x[2], 0.07), x[3]); }); });
+  }
+  // línea de notas para un instrumento (fn(t, nota, dur, acento, flags))
+  function line(t0, sd, notes, fn) {
+    notes.forEach(function (x) { ev(t0 + x.s * sd + (rnd() - 0.5) * 0.006, 'mel', function (t) { fn(t, x.n, x.d * sd, x.f.indexOf('!') >= 0, x.f); }); });
+  }
+  // bajo de contrabajo (redondo, entra deslizando): [paso, 'r'|'5'|'8'|'a' (aproximación al acorde siguiente), duración]
+  function upright(t0, sd, ch, nx, pat, v) {
+    var r = rootIn(ch, 33), f5 = r + 7; if (f5 > 45) f5 -= 12;
+    var nr = rootIn(nx, 33), ap = nr === r ? r + 7 : (nr > r ? nr - 1 : nr + 1);
+    pat.forEach(function (x) {
+      var m = x[1] === 'r' ? r : x[1] === '5' ? f5 : x[1] === '8' ? r + 12 : ap;
+      ev(t0 + x[0] * sd, 'bass', function (t) { bass(t, m, x[2] * sd * 0.92, hum(v * (x[3] || 1), 0.05), true); });
+    });
+  }
+
+  // ---------------------------------------------------------------------------------------------------------
+  // 10) v0.19 — EL GALEÓN: MARINERA DE ALTAMAR. Canción de faena de barco: acordeón de lengüetas, silbato (la quena una octava arriba), coro de marineros
+  //     que canta el estribillo, pisotones y palmas en la cubierta, campana de a bordo, contrabajo. La menor con sexta dórica (Fa#) en la estrofa. Todo original.
+  //     explore «Saloma del Galeón»          88 bpm, 16 barras (A: el silbato cuenta; B: el coro de marineros responde, «oh-a»). Acordeón en «um-pá».
+  //     chase   «Hornpipe de la Batería»     128 bpm, 8 barras Am-G-Am-E7-Am-G-F-E7: silbato corrido, acordeón que lo dobla con intensidad, pisotón en cada tiempo.
+  //     horde   «¡Al abordaje!»              112 bpm, 8 barras Am-Am-Dm-Dm-Am-Am-E7-E7: riff de acordeón al unísono con el bajo, coro grave que grita en quintas.
+  var GN_CH = ['Am', 'Am', 'G', 'G', 'Am', 'Am', 'Em', 'Am', 'C', 'G', 'Am', 'Am', 'F', 'C', 'E7', 'Am'];
+  var GN_MEL = [
+    '0:E4:3 3:A4:1 4:A4:3 7:A4:1 8:C5:3 11:B4:1 12:A4:4',
+    '0:E5:3 3:D5:1 4:C5:3 7:B4:1 8:A4:4 12:G4:2 14:A4:2',
+    '0:B4:3 3:G4:1 4:G4:3 7:G4:1 8:B4:3 11:C5:1 12:D5:4',
+    '0:D5:3 3:E5:1 4:D5:3 7:B4:1 8:G4:4v 12:A4:2 14:B4:2',
+    '0:C5:3 3:B4:1 4:A4:3 7:B4:1 8:C5:3 11:D5:1 12:E5:4',
+    '0:F#5:3 3:E5:1 4:D5:3 7:C5:1 8:E5:4v 12:D5:2 14:C5:2',
+    '0:B4:3 3:C5:1 4:D5:3 7:C5:1 8:B4:3 11:G4:1 12:E4:4',
+    '0:A4:8v 8:E4:2 10:A4:2 12:B4:2 14:C5:2',
+    '0:E5:4! 4:E5:2 6:D5:2 8:C5:3 11:D5:1 12:E5:4',
+    '0:D5:4! 4:B4:2 6:G4:2 8:B4:3 11:C5:1 12:D5:4',
+    '0:C5:3 3:B4:1 4:A4:3 7:B4:1 8:C5:2 10:D5:2 12:E5:4',
+    '0:A5:6v 6:G5:2 8:E5:4 12:C5:4',
+    '0:C5:3 3:D5:1 4:F5:3 7:E5:1 8:D5:3 11:C5:1 12:A4:4',
+    '0:G4:3 3:A4:1 4:C5:3 7:D5:1 8:E5:4v 12:G5:4',
+    '0:G#4:3 3:B4:1 4:E5:3 7:D5:1 8:B4:3 11:G#4:1 12:E4:4',
+    '0:A4:12v 12:E4:2 14:G#4:2'
+  ].map(P);
+  var GNC_CH = ['Am', 'G', 'Am', 'E7', 'Am', 'G', 'F', 'E7'];
+  var GNC_MEL = [
+    '0:A4:1 1:B4:1 2:C5:1 3:A4:1 4:E5:2! 6:A4:1 7:C5:1 8:E5:1 9:D5:1 10:C5:1 11:B4:1 12:A4:2 14:E4:2',
+    '0:G4:1 1:A4:1 2:B4:1 3:G4:1 4:D5:2! 6:G4:1 7:B4:1 8:D5:1 9:E5:1 10:D5:1 11:B4:1 12:G4:2 14:B4:2',
+    '0:C5:1 1:B4:1 2:A4:1 3:C5:1 4:E5:1 5:A5:1 6:G5:1 7:E5:1 8:F#5:1 9:E5:1 10:D5:1 11:C5:1 12:B4:1 13:C5:1 14:D5:2',
+    '0:E5:2! 2:B4:1 3:G#4:1 4:E4:2 6:G#4:1 7:B4:1 8:D5:2! 10:B4:1 11:G#4:1 12:E4:1 13:F#4:1 14:G#4:2',
+    '0:A4:2! 2:E5:1 3:C5:1 4:A4:1 5:C5:1 6:E5:1 7:A5:1 8:G5:2! 10:E5:1 11:C5:1 12:D5:1 13:E5:1 14:C5:2',
+    '0:B4:2! 2:D5:1 3:B4:1 4:G4:1 5:B4:1 6:D5:1 7:G5:1 8:F#5:2! 10:D5:1 11:B4:1 12:A4:1 13:B4:1 14:G4:2',
+    '0:A4:1 1:C5:1 2:F5:1 3:C5:1 4:A4:1 5:C5:1 6:F5:1 7:A5:1 8:G5:1 9:F5:1 10:E5:1 11:D5:1 12:C5:2 14:A4:2',
+    '0:G#4:1 1:A4:1 2:B4:1 3:D5:1 4:E5:2! 6:D5:1 7:B4:1 8:G#4:2 10:B4:1 11:D5:1 12:E5:4!'
+  ].map(P);
+  var GNH_CH = ['Am', 'Am', 'Dm', 'Dm', 'Am', 'Am', 'E7', 'E7'];
+  var GNH_RIFF = [
+    '0:A3:2! 2:A3:1 3:C4:1 4:E4:2 6:A3:1 7:G3:1 8:A3:2! 10:C4:1 11:D4:1 12:E4:2 14:G4:2',
+    '0:A4:2! 2:G4:1 3:E4:1 4:D4:2 6:C4:1 7:D4:1 8:E4:2! 10:D4:1 11:C4:1 12:A3:4',
+    '0:D4:2! 2:D4:1 3:F4:1 4:A4:2 6:D4:1 7:C4:1 8:D4:2! 10:F4:1 11:G4:1 12:A4:2 14:F4:2',
+    '0:D4:2! 2:C4:1 3:A3:1 4:G3:2 6:F3:1 7:G3:1 8:A3:2! 10:G3:1 11:F3:1 12:D3:4',
+    '0:E4:2! 2:A4:1 3:E4:1 4:C4:2 6:E4:1 7:C4:1 8:A3:2! 10:C4:1 11:E4:1 12:A4:4',
+    '0:G4:2! 2:E4:1 3:C4:1 4:D4:2 6:B3:1 7:C4:1 8:A3:4 12:B3:2 14:C4:2',
+    '0:B3:2! 2:G#3:1 3:B3:1 4:D4:2 6:B3:1 7:G#3:1 8:E3:2! 10:G#3:1 11:B3:1 12:D4:2 14:E4:2',
+    '0:E4:4! 4:D4:2 6:B3:2 8:G#3:4 12:B3:1 13:D4:1 14:E4:1 15:G#4:1'
+  ].map(P);
+  var GN_VOW = ['o', 'a', 'e', 'o', 'a', 'u'];
+  function whistle(t0, sd, notes, v, up) {
+    line(t0, sd, notes, function (t, n, d, acc, f) { quena(t, n + (up || 0), d * 0.92, { vel: hum(v * (acc ? 1.12 : 1), 0.05), scoop: f.indexOf('~') >= 0 || (d > 0.4 && rnd() < 0.3), vib: f.indexOf('v') >= 0, breath: 0.7 }); });
+  }
+  function sailors(t0, sd, notes, ch, v) {       // el coro de marineros canta la melodía una octava abajo, con la tercera debajo; solo las notas de 2 pasos o más
+    notes.forEach(function (x, k) {
+      if (x.d < 2) return;
+      ev(t0 + x.s * sd, 'mel', function (t) { coro(t, [x.n - 12, thirdBelow(x.n, ch) - 12], x.d * sd * 0.9, GN_VOW[k % GN_VOW.length], hum(v * (x.f.indexOf('!') >= 0 ? 1.15 : 1), 0.05)); });
+    });
+  }
+  function squeeze(t0, sd, ch, pat, v) {           // acordeón «um-pá»: [paso, duración, vel]
+    var vo = voicing(ch, M('A3'), 3);
+    pat.forEach(function (x) { ev(t0 + x[0] * sd, 'mel', function (t) { acordeon(t, vo, x[1] * sd * 0.9, { vel: hum(v * x[2], 0.06) }); }); });
+  }
+  function shipBell(t0, v) { ev(t0, 'perc', function (t) { play(t, S.buf.campana, 'deck', v, 0.5); play(t + 0.42, S.buf.campana, 'deck', v * 0.7, 0.5); }); }
+  function deckRoll(tEnd, sd, v) {                  // redoble de pisotones al final de la frase (en lugar del timbal)
+    [[0, 0.55], [1, 0.65], [2, 0.8], [3, 1]].forEach(function (x) { ev(tEnd - (4 - x[0]) * sd, 'fill', function (t) { play(t, S.buf.pisa, 'fill', v * x[1]); }); });
+    ev(tEnd - 2 * sd, 'fill', function (t) { play(t, S.buf.palma, 'fill', v * 0.6); });
+  }
+  var GN_P = {
+    explore: {
+      kind: 'explore', bpm: 88, sd: 60 / 88 / 4, len: 16, loop: true, resume: 8,
+      layers: function (I, b) {
+        var L = { bass: 1, deck: 1, acc: 1, quena: 1 };
+        if (b % 16 >= 8) L.coro = 1;
+        if (I >= 0.6) L.conga = 1;
+        return L;
+      },
+      fx: { trem: 0, tremHz: 6, slap: 0.1, echo: 0.16, echoT: 0.511, spring: 0.12 },
+      bar: function (b, t0, sd, L) {
+        var i = b % 16, ch = chord(GN_CH[i]), nx = chord(GN_CH[(i + 1) % 16]);
+        if (i % 8 === 0) shipBell(t0, 0.32);
+        hits(t0, sd, [[0, 'pisa', 0.9], [8, 'pisa', 0.75], [4, 'palma', 0.55], [12, 'palma', 0.6]], 'deck', 0.85);
+        upright(t0, sd, ch, nx, [[0, 'r', 6], [8, '5', 5], [14, 'a', 2, 0.7]], 0.85);
+        squeeze(t0, sd, ch, [[4, 3, 0.6], [6, 1, 0.35], [12, 3, 0.6], [14, 1, 0.35]], 0.85);
+        if (L.conga) hits(t0, sd, [[2, 'tOpen', 0.4, 0.6], [10, 'tOpen', 0.4, 0.6], [15, 'cMute', 0.3]], 'conga', 0.8);
+        if (i < 8) whistle(t0, sd, GN_MEL[i], 0.62, 0);
+        else {
+          sailors(t0, sd, GN_MEL[i], ch, 0.7);
+          if (S.I >= 0.5) whistle(t0, sd, GN_MEL[i], 0.35, 12);
+        }
+        if (i === 15) deckRoll(t0 + 16 * sd, sd, 0.8);
+      }
+    },
+    chase: {
+      bpm: 128, sd: 60 / 128 / 4, len: 8, loop: true, everyBar: true,
+      layers: function () { return { bass: 1, deck: 1, acc: 1, quena: 1, conga: 1 }; },
+      fx: { trem: 0, tremHz: 6, slap: 0.1, echo: 0.1, echoT: 0.352, spring: 0.1 },
+      bar: function (b, t0, sd, L, entering) {
+        var i = b % 8, ch = chord(GNC_CH[i]), nx = chord(GNC_CH[(i + 1) % 8]);
+        if (entering) { shipBell(t0, 0.4); ev(t0, 'fill', function (t) { play(t, S.buf.pisa, 'fill', 1); }); }
+        hits(t0, sd, [[0, 'pisa', 1], [4, 'pisa', 0.6], [8, 'pisa', 0.9], [12, 'pisa', 0.6], [4, 'palma', 0.6], [12, 'palma', 0.65]], 'deck', 0.9);
+        hits(t0, sd, [[2, 'tOpen', 0.45, 0.55], [6, 'tOpen', 0.45, 0.55], [10, 'tOpen', 0.45, 0.55], [14, 'tOpen', 0.5, 0.55], [15, 'tOpen', 0.4, 0.55]], 'conga', 0.85);
+        upright(t0, sd, ch, nx, [[0, 'r', 3], [4, '5', 3], [8, 'r', 3], [12, 'a', 3, 0.8]], 0.9);
+        squeeze(t0, sd, ch, [[2, 1.5, 0.55], [6, 1.5, 0.55], [10, 1.5, 0.55], [14, 1.5, 0.55]], 0.85);
+        whistle(t0, sd, GNC_MEL[i], 0.5, 12);
+        if (S.I >= 0.5) line(t0, sd, GNC_MEL[i], function (t, n, d, acc) { acordeon(t, [n], d * 0.85, { vel: acc ? 0.42 : 0.32, bright: 2800 }); });
+        if (i === 7) deckRoll(t0 + 16 * sd, sd, 0.9);
+      }
+    },
+    horde: {
+      bpm: 112, sd: 60 / 112 / 4, len: 8, loop: true, everyBar: true,
+      layers: function () { return { bass: 1, deck: 1, acc: 1, quena: 1, coro: 1, conga: 1 }; },
+      fx: { trem: 0, tremHz: 6, slap: 0.12, echo: 0.14, echoT: 0.402, spring: 0.12 },
+      bar: function (b, t0, sd, L, entering) {
+        var i = b % 8, ch = chord(GNH_CH[i]), r = rootIn(ch, M('A2'));
+        if (entering) { shipBell(t0, 0.45); ev(t0, 'fill', function (t) { play(t, S.buf.pisa, 'fill', 1); play(t, S.buf.palma, 'fill', 0.7); }); }
+        hits(t0, sd, [[0, 'pisa', 1], [4, 'pisa', 0.85], [8, 'pisa', 1], [12, 'pisa', 0.85], [4, 'palma', 0.7], [12, 'palma', 0.75], [14, 'pisa', 0.5], [15, 'pisa', 0.6]], 'deck', 0.95);
+        hits(t0, sd, [[2, 'tL', 0.4, 0.5], [6, 'tL', 0.4, 0.5], [10, 'tL', 0.4, 0.5]], 'conga', 0.85);
+        plRiffBass(t0, sd, GNH_RIFF[i], 0.95);
+        line(t0, sd, GNH_RIFF[i], function (t, n, d, acc) { acordeon(t, [n + 12], d * 0.85, { vel: acc ? 0.9 : 0.7, bright: 2600 }); });
+        [[0, 'o'], [8, 'a']].forEach(function (x) { ev(t0 + x[0] * sd, 'mel', function (t) { coro(t, [r, r + 7], 6 * sd, x[1], 0.42); }); });
+        if (S.I >= 0.4) whistle(t0, sd, GNH_RIFF[i], 0.42, 24);
+        if (i === 3 || i === 7) deckRoll(t0 + 16 * sd, sd, 1);
+      }
+    }
+  };
+
+  // ---------------------------------------------------------------------------------------------------------
+  // 11) v0.19 — LA LANCHA: HAWAIANA TROPICAL. Guitarra hawaiana de acero (la barra entra deslizando, vibrato ancho), ukelele en rasgueo isleño
+  //     (abajo, abajo-arriba, arriba-abajo-arriba), shaker, tambor de tronco y congas, contrabajo. La mayor (la pelea, en Fa# menor). Todo original.
+  //     explore «Brisa de Agua Dulce»        84 bpm, 16 barras (A: A-A-D-D-E7-E7-A-A; B: D-Dm-A-F#m-B7-E7-A-E7, con la sexta y la subdominante menor).
+  //     chase   «Ola Brava»                  132 bpm, 8 barras A-F#m-D-E7-A-F#m-B7-E7: ukelele corrido, bajo en tresillo, la guitarra de acero canta y se desliza.
+  //     horde   «Tormenta en la Bahía»       118 bpm, 8 barras F#m-F#m-D-D-Bm-Bm-C#7-C#7: tambor de tronco pesado, ukelele cortado, acero que cae en picada.
+  var LX_CH = ['A', 'A', 'D', 'D', 'E7', 'E7', 'A', 'A', 'D', 'Dm', 'A', 'F#m', 'B7', 'E7', 'A', 'E7'];
+  var LX_MEL = [
+    '0:E5:4~ 4:C#5:2 6:A4:2 8:C#5:8v~',
+    '0:E5:2 2:F#5:2 4:A5:6v~ 10:F#5:2 12:E5:4',
+    '0:F#5:4~ 4:D5:2 6:A4:2 8:D5:6v 14:E5:2',
+    '0:F#5:2 2:A5:2 4:B5:4~ 8:A5:8v',
+    '0:G#5:4~ 4:E5:2 6:B4:2 8:D5:4 12:E5:4~',
+    '0:B5:6v~ 6:A5:2 8:G#5:2 10:F#5:2 12:E5:2 14:D5:2',
+    '0:C#5:6v~ 6:E5:2 8:A5:4 12:G#5:2 14:A5:2',
+    '0:A5:12v~ 12:E5:2 14:C#5:2',
+    '0:D5:4~ 4:F#5:2 6:A5:2 8:D6:6v~ 14:C#6:2',
+    '0:D6:2 2:A5:2 4:F5:4~ 8:D5:8v',
+    '0:C#5:4~ 4:E5:2 6:A5:2 8:C#6:6v 14:B5:2',
+    '0:A5:2 2:F#5:2 4:C#5:4~ 8:F#5:8v',
+    '0:D#5:4~ 4:F#5:2 6:A5:2 8:B5:6v~ 14:A5:2',
+    '0:G#5:4 4:F#5:2 6:E5:2 8:D5:4~ 12:B4:4',
+    '0:A4:2 2:C#5:2 4:E5:2 6:A5:2 8:C#6:8v~',
+    '0:B5:4v 4:G#5:2 6:E5:2 8:D5:4 12:B4:2 14:G#4:2'
+  ].map(P);
+  var LXC_CH = ['A', 'F#m', 'D', 'E7', 'A', 'F#m', 'B7', 'E7'];
+  var LXC_MEL = [
+    '0:E5:2~ 2:A5:2 4:C#6:2 6:A5:1 7:E5:1 8:F#5:2 10:E5:2 12:C#5:2 14:E5:2',
+    '0:F#5:3~ 3:A5:1 4:C#6:2 6:A5:2 8:F#5:2 10:E5:1 11:C#5:1 12:A4:4~',
+    '0:D5:2 2:F#5:2 4:A5:2 6:B5:1 7:A5:1 8:F#5:2 10:A5:2 12:D6:4~',
+    '0:E6:3v 3:D6:1 4:B5:2 6:G#5:2 8:E5:2 10:G#5:1 11:B5:1 12:D6:2 14:B5:2',
+    '0:C#6:4~ 4:A5:2 6:E5:2 8:A5:2 10:C#6:2 12:E6:4v~',
+    '0:C#6:2 2:A5:1 3:F#5:1 4:C#5:2 6:F#5:2 8:A5:3~ 11:G#5:1 12:F#5:4',
+    '0:D#5:2~ 2:F#5:2 4:A5:2 6:B5:2 8:D#6:4v~ 12:C#6:2 14:B5:2',
+    '0:B5:2 2:G#5:2 4:E5:2 6:D5:2 8:B4:2 10:D5:1 11:E5:1 12:G#5:2 14:B5:2'
+  ].map(P);
+  var LXH_CH = ['F#m', 'F#m', 'D', 'D', 'Bm', 'Bm', 'C#7', 'C#7'];
+  var LXH_MEL = [
+    '0:F#5:2! 2:A5:1 3:C#6:1 4:F#6:4v~ 8:E6:2 10:C#6:2 12:A5:2 14:C#6:2',
+    '0:F#5:4~ 4:E5:2 6:C#5:2 8:F#5:2 10:A5:2 12:G#5:4',
+    '0:A5:2! 2:F#5:1 3:A5:1 4:D6:4v~ 8:C#6:2 10:A5:2 12:F#5:2 14:A5:2',
+    '0:D6:4~ 4:C#6:2 6:A5:2 8:F#5:4 12:E5:4',
+    '0:B4:2! 2:D5:1 3:F#5:1 4:B5:4v~ 8:A5:2 10:F#5:2 12:D5:2 14:F#5:2',
+    '0:B5:4~ 4:A5:2 6:F#5:2 8:D5:4 12:C#5:4',
+    '0:C#5:2! 2:F5:1 3:G#5:1 4:C#6:4v~ 8:B5:2 10:G#5:2 12:F5:2 14:G#5:2',
+    '0:G#5:4v 4:F5:2 6:C#5:2 8:B4:2 10:C#5:2 12:F5:2 14:G#5:2'
+  ].map(P);
+  function steelLine(t0, sd, notes, ch, v, harm) {
+    line(t0, sd, notes, function (t, n, d, acc, f) {
+      var gl = f.indexOf('~') >= 0 ? (d > 0.5 ? 3 : 2) : (d <= 0.25 && rnd() < 0.2 ? 1 : 0);
+      steel(t, n, d * 0.96, { vel: hum(v * (acc ? 1.15 : 1), 0.05), glide: gl, vib: f.indexOf('v') >= 0 });
+      if (harm) steel(t + 0.004, thirdBelow(n, ch, true), d * 0.96, { vel: v * 0.5, glide: gl });
+    });
+  }
+  function ukePat(t0, sd, ch, pat, v) {             // [paso, vel, arriba?]
+    var vo = ukeChord(ch);
+    pat.forEach(function (x) { ev(t0 + x[0] * sd + (rnd() - 0.5) * 0.004, 'mel', function (t) { ukeStrum(t, vo, hum(v * x[1], 0.08), !!x[2]); }); });
+  }
+  function lxSwoop(t0) {                            // entrada: la barra sube una octava entera hasta La
+    ev(t0, 'fill', function (t) { steel(t, M('A5'), 0.9, { vel: 0.7, glide: 12, gt: 0.32, vib: true, layer: 'stg' }); play(t + 0.32, S.buf.tOpen, 'fill', 0.8, 0.5); });
+  }
+  function lxRoll(tEnd, sd, v) {
+    [[0, 'cOpen', 0.55], [1, 'cOpen', 0.65], [2, 'tOpen', 0.8], [3, 'tOpen', 1]].forEach(function (x) { ev(tEnd - (4 - x[0]) * sd, 'fill', function (t) { play(t, S.buf[x[1]], 'fill', v * x[2]); }); });
+  }
+  var UKE_ISLA = [[0, 0.85], [4, 0.7], [6, 0.5, 1], [10, 0.55, 1], [12, 0.7], [14, 0.5, 1]];
+  var LX_P = {
+    explore: {
+      kind: 'explore', bpm: 84, sd: 60 / 84 / 4, len: 16, loop: true, resume: 8,
+      layers: function (I) {
+        var L = { uke: 1, bass: 1, steel: 1 };
+        if (I >= 0.25) L.shk = 1;
+        if (I >= 0.5) L.conga = 1;
+        return L;
+      },
+      fx: { trem: 0, tremHz: 6, slap: 0.1, echo: 0.2, echoT: 0.536, spring: 0.15 },
+      bar: function (b, t0, sd, L) {
+        var i = b % 16, ch = chord(LX_CH[i]), nx = chord(LX_CH[(i + 1) % 16]);
+        ukePat(t0, sd, ch, UKE_ISLA, 0.8);
+        upright(t0, sd, ch, nx, [[0, 'r', 6], [8, '5', 4], [12, 'r', 2, 0.6], [14, 'a', 2, 0.7]], 0.8);
+        if (L.shk) shk(t0, sd, [[0, 0.35], [2, 0.7], [4, 0.35], [6, 0.7], [8, 0.35], [10, 0.7], [12, 0.35], [14, 0.7]], 0.85);
+        if (L.conga) hits(t0, sd, [[0, 'tOpen', 0.55], [6, 'cOpen', 0.45], [8, 'tOpen', 0.45], [11, 'cMute', 0.35], [14, 'cOpen', 0.5]], 'conga', 0.8);
+        steelLine(t0, sd, LX_MEL[i], ch, 0.62, S.I >= 0.45);
+        if (i === 15) lxRoll(t0 + 16 * sd, sd, 0.7);
+      }
+    },
+    chase: {
+      bpm: 132, sd: 60 / 132 / 4, len: 8, loop: true, everyBar: true,
+      layers: function () { return { uke: 1, bass: 1, steel: 1, shk: 1, conga: 1 }; },
+      fx: { trem: 0, tremHz: 6, slap: 0.12, echo: 0.12, echoT: 0.341, spring: 0.12 },
+      bar: function (b, t0, sd, L, entering) {
+        var i = b % 8, ch = chord(LXC_CH[i]), nx = chord(LXC_CH[(i + 1) % 8]);
+        if (entering) lxSwoop(t0);
+        ukePat(t0, sd, ch, [[0, 0.85], [2, 0.45, 1], [4, 0.6], [6, 0.6, 1], [8, 0.8], [10, 0.45, 1], [12, 0.6], [14, 0.65, 1]], 0.85);
+        upright(t0, sd, ch, nx, [[0, 'r', 3], [3, '5', 2, 0.8], [6, '8', 2, 0.75], [8, 'r', 3], [11, '5', 2, 0.8], [14, 'a', 2, 0.8]], 0.9);
+        var sp = []; for (var k = 0; k < 16; k++) sp.push([k, k % 2 ? 0.7 : 0.35]);
+        shk(t0, sd, sp, 0.9);
+        hits(t0, sd, [[0, 'tOpen', 0.75], [4, 'cSlap', 0.55], [8, 'tOpen', 0.7], [12, 'cSlap', 0.6], [14, 'cOpen', 0.5], [15, 'cOpen', 0.55]], 'conga', 0.9);
+        steelLine(t0, sd, LXC_MEL[i], ch, 0.6, S.I >= 0.6);
+        if (i === 7) lxRoll(t0 + 16 * sd, sd, 0.85);
+      }
+    },
+    horde: {
+      bpm: 118, sd: 60 / 118 / 4, len: 8, loop: true, everyBar: true,
+      layers: function () { return { uke: 1, bass: 1, steel: 1, shk: 1, conga: 1, deck: 1 }; },
+      fx: { trem: 0, tremHz: 6, slap: 0.12, echo: 0.16, echoT: 0.381, spring: 0.14 },
+      bar: function (b, t0, sd, L, entering) {
+        var i = b % 8, ch = chord(LXH_CH[i]);
+        if (entering) lxSwoop(t0);
+        hits(t0, sd, [[0, 'tL', 0.9, 0.5], [4, 'tL', 0.7, 0.5], [8, 'tL', 0.9, 0.5], [12, 'tL', 0.7, 0.5], [14, 'tL', 0.5, 0.5], [15, 'tL', 0.6, 0.5]], 'deck', 0.95);
+        hits(t0, sd, [[4, 'cSlap', 0.7], [12, 'cSlap', 0.75], [6, 'tOpen', 0.5], [10, 'tOpen', 0.5]], 'conga', 0.9);
+        plRiffBass(t0, sd, LXH_MEL[i], 0.9);
+        ukePat(t0, sd, ch, [[2, 0.7], [6, 0.7], [10, 0.7], [14, 0.75, 1]], 0.8);
+        shk(t0, sd, [[0, 0.4], [2, 0.7], [4, 0.4], [6, 0.7], [8, 0.4], [10, 0.7], [12, 0.4], [14, 0.7]], 0.9);
+        steelLine(t0, sd, LXH_MEL[i], ch, 0.66, false);
+        if (i === 3 || i === 7) lxRoll(t0 + 16 * sd, sd, 1);
+      }
+    }
+  };
+  function warmLX() { for (var m = M('C4'); m <= M('B5'); m++) ks(m, 'uke'); }
 
   // ---------------------------------------------------------------------------------------------------------
   // 7) La orquesta zombie (diegética): «Velorio en Clave» — salsa dura, 168 bpm, Re menor, clave 2-3.
@@ -1842,6 +2185,7 @@ var A = ACH.audio = ACH.audio || {};
     // v0.9: nivel del juego ('gambetta' | 'cerro'). Cambia el explore (huayno en el Cerro) y el mambo de la salsa; la pieza activa se cambia en la siguiente barra.
     // Si la música aún no arrancó, se recuerda. Las posiciones guardadas de cada pieza (resume) se olvidan.
     // v0.18: también 'pueblolibre' | 'loreto' (chicha en explore, persecución y horda); cualquier otro id = gambetta.
+    // v0.19: 'galeon' (marinera de altamar) y 'lancha' (hawaiana tropical).
     setLevel: function (id) {
       id = musLevel(id);
       if (!S || !S.offline) wantLevel = id;
@@ -1849,6 +2193,7 @@ var A = ACH.audio = ACH.audio || {};
       S.level = id; S.saved = {};
       if (id === 'cerro') { try { warmCerro(); } catch (e) { if (S.offline) throw e; } }
       if (id === 'pueblolibre') { try { warmPL(); } catch (e) { if (S.offline) throw e; } }
+      if (id === 'lancha') { try { warmLX(); } catch (e) { if (S.offline) throw e; } }
     },
     level: function () { return S ? S.level : wantLevel; },
     // Orquesta zombie en (x, y) del mundo. on=true: arranca con cuenta «un, dos…» (o sigue, y solo se mueve);

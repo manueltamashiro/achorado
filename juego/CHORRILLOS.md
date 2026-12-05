@@ -214,8 +214,15 @@ Mando (gamepad): sí, desde el principio (es el nivel que más lo pide).
 - **`panzaeburro` · «BAHÍA DE MIRAFLORES, AL ATARDECER»** (fin del subnivel 2): el Capitán en el agua, la Contramaestre sentada en la popa.
 - **`sanisidro` · «PLAYA SAN ISIDRO»** — la vuelta a la ciudad (§1): la Dra. Quispe y Don Lucho; vista hacia arriba del acantilado, las
   torres de San Isidro. Abre San Isidro en el mapa.
-- **Música:** subnivel 1, **festejo con aire de canción marinera** (cajón, guitarra, coro de piratas zombies, original); subnivel 2,
-  **surf rock con cajón** a toda velocidad (original); los jefes, la misma pieza en menor con metales.
+- **Música** (cambió el 2026-12-05, pedido de la dueña: «marina» para el galeón, «hawaiana tropical» para la lancha; `js/audio/musica.js` §10 y §11,
+  todo original y sintetizado):
+  - **El galeón — marinera de altamar** (`setLevel('galeon')`): acordeón de lengüetas, silbato (la quena una octava arriba), coro de marineros,
+    pisotones y palmas en la cubierta, campana de a bordo, contrabajo; La menor con sexta dórica. Explorar «Saloma del Galeón» (88 bpm, 16 barras:
+    el silbato cuenta, el coro responde); persecución «Hornpipe de la Batería» (128 bpm); horda y jefes «¡Al abordaje!» (112 bpm, riff de acordeón,
+    coro grave en quintas).
+  - **La lancha — hawaiana tropical** (`setLevel('lancha')`): guitarra hawaiana de acero (la barra entra deslizando, vibrato ancho), ukelele en
+    rasgueo isleño, shaker, tambor de tronco y congas, contrabajo; La mayor. Explorar «Brisa de Agua Dulce» (84 bpm, 16 barras); persecución
+    «Ola Brava» (132 bpm, entra con un glissando de una octava); jefes «Tormenta en la Bahía» (118 bpm, Fa# menor).
 
 ## 10. Orden de trabajo (pasadas)
 | Pasada | Qué | Listo cuando |
@@ -253,7 +260,7 @@ Mando (gamepad): sí, desde el principio (es el nivel que más lo pide).
 - 21 datos, solo de la investigación (ninguno ⚠); los piratas solo aparecen como historia del Callao.
 - Depuración: `?gn=jefe|jarcia|cofa|final|bodega|bateria|<lugar>`; `ACH.debug.gn` (tp, skip, god, give, flags, state, `.barco`,
   `.jefe`, `.vecinos`). Balance (bot que solo lee los avisos, 6 semillas): Papaya, Tranqui y Achorado 6/6; Bravazo 1/6 (sin cañón ni comida).
-- Pendiente: estilo de música propio (usa el de la Gambetta); la jarcia es sencilla; en 1P el cielo muestra la ciudad baja; en la vista
+- Música propia desde el 2026-12-05 (§9: marinera de altamar). Pendiente: la jarcia es sencilla; en 1P el cielo muestra la ciudad baja; en la vista
   isométrica el barco es plano (sin relieve propio) y los jefes son humanoides genéricos; tarjetas de despedida (`despedida.js`).
 
 **La lancha** (`lancha.html`, `js/lancha/`, `css/lancha.css`; motor propio `ACH.lx`, Mode 7 en canvas 2D, sin WebGL):
@@ -264,7 +271,7 @@ Mando (gamepad): sí, desde el principio (es el nivel que más lo pide).
 - Los letreros flotantes quedan en castellano (la fuente pixel no tiene japonés), como los carteles de las calles.
 - Depuración: `?lx=bahia|aguadulce|barranco|miraflores|sanisidro|jefes`, `?lxq=2` (mar a media resolución), `ACH.debug.lx` (tp, god,
   boss, win, skip, rapido, dif, give, state, perf). Mar Mode 7 ≈ 1 ms por cuadro.
-- Balance (bot que no esquiva): Papaya entera en 162 s sin morir; Tranqui ≈ 4,8 min con 2 muertes. Pendiente: música surf-rock propia.
+- Balance (bot que no esquiva): Papaya entera en 162 s sin morir; Tranqui ≈ 4,8 min con 2 muertes. Música propia desde el 2026-12-05 (§9: hawaiana tropical).
 
 **Cableado:** `viaje.js`, `cima.js` (mapa: CHORRILLOS → EL GALEÓN / LA LANCHA, la lancha abre San Isidro), `partida.js`, `saltos.js`
 (PROBAR NIVEL), `perfil.js` (12 niveles), `supabase/ranking.sql` (tope de 12 niveles: **la dueña tiene que correr la migración en
