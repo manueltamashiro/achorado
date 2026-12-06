@@ -101,7 +101,10 @@
     b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); focus(i); act(i); b.blur(); });
     b.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'touch') focus(i); });
   }
-  function focus(i) { if (!rows.length) return; sel = (i + rows.length) % rows.length; rows.forEach(function (r, k) { r.b.classList.toggle('f', k === sel); }); }
+  function focus(i) {
+    if (!rows.length) return; sel = (i + rows.length) % rows.length; rows.forEach(function (r, k) { r.b.classList.toggle('f', k === sel); });
+    try { rows[sel].b.scrollIntoView({ block: 'nearest' }); } catch (e) { /* nada */ }   // con 14 distritos la lista puede pasar el alto de la pantalla
+  }
   function act(i) { var r = rows[i]; if (!r) return; if (i < rows.length - 1) sfx('ui.ok'); try { r.fn(); } catch (e) { try { console.warn('[saltos]', e); } catch (x) { /* nada */ } } }
   function build() {
     if (over) return over;
@@ -109,6 +112,7 @@
     over = el('div', 'screen dim sl-over', st); over.id = 'slOver'; over.setAttribute('data-ui', '');
     over.style.zIndex = '60';
     var p = el('div', 'poster small', over);
+    p.style.maxHeight = '100%'; p.style.overflowY = 'auto'; p.style.boxSizing = 'border-box';   // pantallas bajas (1280×720): se desplaza en vez de salirse
     el('h2', null, p, 'ELEGIR DISTRITO');   // v0.19 it. 6 (REVISION-JUEGO.md): antes «PROBAR NIVEL · prueba», parecía a medio hacer
     el('p', 'pz-note', p, allOpen() ? 'Vuelve al inicio de cualquier distrito, con tu mochila.' : 'Vuelve al inicio de un distrito al que ya llegaste, con tu mochila. Los apagados se abren jugando.');
     var box = el('div', 'pz', p); box.style.marginTop = 'calc(var(--u) * 4)';

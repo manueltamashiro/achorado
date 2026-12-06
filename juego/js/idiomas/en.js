@@ -133,7 +133,7 @@
     'ESC para seguir': 'ESC to continue',
 
     /* ---- Pausa: menú ---- */
-    'SEGUIR': 'RESUME',
+    'SEGUIR JUGANDO': 'RESUME',   // el botón de la pausa; 'SEGUIR' a secas es el de seguir una receta (TRACK, más abajo)
     'MOCHILA (I)': 'BACKPACK (I)',
     'RECETARIO (L)': 'RECIPES (L)',
     'MI CUARTO (H)': 'MY ROOM (H)',

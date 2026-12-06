@@ -1,7 +1,7 @@
 /* ACHORADO v0.16 — js/engine/idioma.js → ACH.i18n: idioma del juego (ESPAÑOL por defecto · ENGLISH · 日本語). Contrato: IDIOMAS.md.
    - El texto fuente es el español de siempre: los diccionarios (js/idiomas/*.js) van de «texto en español» → traducción.
      Lo que no está en el diccionario se queda en español (nunca se rompe nada, solo falta traducir).
-   - ACH.i18n.t('SEGUIR') → 'RESUME'. Con variables: t('hace {n} min', {n: 5}) → '5 min ago'.
+   - ACH.i18n.t('SEGUIR JUGANDO') → 'RESUME'. Con variables: t('hace {n} min', {n: 5}) → '5 min ago'.
    - Traducción automática del DOM: un MutationObserver sobre <body> traduce cada nodo de texto (y aria-label / title)
      cuyo texto entero esté en el diccionario. Si no está entero, prueba por partes: «A · B · C» (cada trozo) y «ETIQUETA: VALOR».
      Así el HTML estático de las 4 páginas y los menús que arman los .js (pausa, título, toasts, táctil) se traducen sin tocarlos.

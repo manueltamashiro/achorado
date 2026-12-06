@@ -676,6 +676,7 @@
   J.markDone = markDone;
   J.win = function () {   // debug: tumba al jefe actual por el camino de verdad (fall → despedida → pista)
     var G = ACH.G; if (!G) return null;
+    if (J.state === 'muriendo') return J.state;   // ya está cayendo: forzar 'pelea' con J.b = null rompía updateBoss
     if (J.state !== 'pelea') { var id = J.cur || nextId(); if (!id) return 'vencido'; if (J.state !== 'entrada') start(id); if (ACH.dialogo && ACH.dialogo.active && ACH.dialogo.active()) { for (var i = 0; i < 20 && ACH.dialogo.active(); i++) ACH.dialogo.advance(); } if (J.state !== 'pelea') { J.state = 'pelea'; showBar(true); } }
     var b = J.b; b.invulT = 0; b.round = 2; b.rage = true; b.hp = 0.1; damage(G, b, 1); return J.state;
   };

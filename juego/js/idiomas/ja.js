@@ -137,7 +137,7 @@
     'ESC para seguir': 'ESCで再開',
 
     /* ---- Pausa: menú ---- */
-    'SEGUIR': '再開',
+    'SEGUIR JUGANDO': '再開',   // ポーズの「再開」。'SEGUIR' だけはレシピ追跡（下）
     'MOCHILA (I)': 'リュック (I)',
     'RECETARIO (L)': 'レシピ (L)',
     'MI CUARTO (H)': '自分の部屋 (H)',

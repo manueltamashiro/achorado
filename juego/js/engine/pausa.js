@@ -43,7 +43,7 @@
   // Cierra la pausa y después hace fn (la mochila y el recetario solo abren con el juego en 'playing')
   function resumeThen(fn) { close(); if (state() === 'playing') { try { fn(); } catch (e) { try { console.warn('[pausa]', e); } catch (x) { /* nada */ } } } }
 
-  addItem({ id: 'seguir', label: 'SEGUIR', order: 10, onClick: function () { close(); } });
+  addItem({ id: 'seguir', label: 'SEGUIR JUGANDO', order: 10, onClick: function () { close(); } });
   addItem({ id: 'mochila', label: 'MOCHILA (I)', order: 20,
     enabled: function () { return fnOk(ACH.inv, 'open') && backPlaying(); }, note: 'Ahorita no se puede, causa.',
     onClick: function () { resumeThen(function () { ACH.inv.open(); }); } });
@@ -298,6 +298,7 @@
     if (!rows.length) return;
     sel = (i + rows.length) % rows.length;
     rows.forEach(function (r, k) { r.b.classList.toggle('f', k === sel); });
+    try { rows[sel].b.scrollIntoView({ block: 'nearest' }); } catch (e) { /* nada */ }   // el afiche se desplaza: la fila escogida siempre a la vista (↑ desde SEGUIR salta a SALIR)
     var m = box.querySelector('.pz-msg'); if (m) m.textContent = rows[sel].on ? '' : rows[sel].note;
   }
   function activate(i) {

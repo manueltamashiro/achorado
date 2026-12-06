@@ -394,6 +394,18 @@ html.px .pz-btn { font-size: calc(var(--u) * 6.5) !important; padding: calc(var(
 html.px .pz-btn::before { content: none; }
 html.px .pz { gap: calc(var(--u) * 1); }
 html.px .pz-host > h2 { margin-bottom: calc(var(--u) * 3); }
+/* vista baja (body.view-short: 1280×720 = 240 px lógicos): la lista de la pausa (12 entradas) y ELEGIR DISTRITO (14) no entraban
+   y la última fila quedaba cortada; filas y títulos más apretados */
+html.px body.view-short .pz-btn { padding-top: calc(var(--u) * .5) !important; padding-bottom: calc(var(--u) * .5) !important; }
+html.px body.view-short .pz { gap: calc(var(--u) * .5); }
+html.px body.view-short #pause .poster.pz-host, html.px body.view-short #pzOver .poster.pz-host { padding-top: calc(var(--u) * 10) !important; padding-bottom: calc(var(--u) * 3) !important; }
+html.px body.view-short .pz-host[data-pz="menu"] > h2 { font-size: calc(var(--u) * 18) !important; margin-bottom: calc(var(--u) * 1.5); }
+/* ELEGIR DISTRITO (saltos.js): 14 filas no entran con el afiche normal en ninguna pantalla 16:9: siempre apretado */
+html.px .sl-over .poster { padding-top: calc(var(--u) * 6) !important; padding-bottom: calc(var(--u) * 4) !important; }
+html.px .sl-over .poster > h2 { font-size: calc(var(--u) * 15) !important; }
+html.px .sl-over .pz { margin-top: calc(var(--u) * 2) !important; gap: calc(var(--u) * .5); }
+html.px .sl-over .pz-btn { padding-top: calc(var(--u) * .5) !important; padding-bottom: calc(var(--u) * .5) !important; }
+html.px .sl-over.screen { padding-top: calc(var(--u) * 4) !important; padding-bottom: calc(var(--u) * 4) !important; }
 /* sub-pantallas: debajo de PAUSA, el nombre de la sección en grande con su color */
 html.px .pz-host[data-pz]:not([data-pz="menu"]) > h2 { font-size: calc(var(--u) * 14) !important; }
 html.px .pz-btn.tkey { font-size: calc(var(--u) * 6) !important; color: var(--px-cream) !important; }
