@@ -404,10 +404,13 @@
   function coarse() { try { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } }
   // v0.16: en teléfono la lente arranca APAGADA (CLÁSICO). Su costo es de GPU (xBR + bloom a la resolución de pantalla) y el monitor de
   // calidad solo mide tiempo de CPU, así que nunca la bajaba: en teléfonos el juego iba lento. Se puede prender en OPCIONES.
-  var cur = forced || saved() || (coarse() ? 'clasico' : 'alto');
+  // QA: si en esta sesión la lente ya tuvo que apagarse por lenta (< 20 fps, típico de WebGL por software), las páginas siguientes
+  // (cada nivel es otra página) arrancan ya en CLÁSICO: si no, el título y la intro de cada nivel se arrastraban a ~4 fps.
+  function slowSession() { try { return window.sessionStorage.getItem('ach.gfx.lento') === '1'; } catch (e) { return false; } }
+  var cur = forced || saved() || (coarse() || slowSession() ? 'clasico' : 'alto');
   var auto = !forced && !saved();   // auto‑bajada solo si el jugador no eligió (y nunca se guarda)
   var drops = [], main = null, attached = [], failReason = '', finishMode = /[?&]fxdebug=1/.test(qs);
-  var mon = { last: 0, acc: 0, n: 0, sum: 0, cost: 0, frame: 0, good: 0, stack: [], raiseAt: 0, raiseWait: 0, settle: 0 }, raises = [];
+  var mon = { last: 0, acc: 0, n: 0, sum: 0, cost: 0, frame: 0, good: 0, stack: [], raiseAt: 0, raiseWait: 0, settle: 0, lensLock: auto && slowSession() }, raises = [];
 
   function glOk() { return !!(main && main.ok && !main.lost); }
   function active() { return cur !== 'clasico' && glOk(); }
@@ -451,7 +454,10 @@
     if (t < mon.settle || !(cost >= 0) || cost > P.spikeMs) return;   // recién cambiado, o pico aislado
     mon.acc += Math.min(dt, 250); mon.sum += cost; mon.n++;
     if (mon.acc >= P.slowWin * 1000) {
-      if (mon.n >= 30) judge('auto', mon.sum / mon.n, mon.acc);
+      // QA: con WebGL por software (sin GPU) cada cuadro tarda ~230 ms: en la ventana entraban 4–6 cuadros, nunca 30, y la calidad
+      // no bajaba jamás (el juego quedaba a 4 fps). Pocos cuadros Y caros ya son prueba suficiente; a menos de 20 fps la lente no vuelve a subir sola.
+      var avgC = mon.n ? mon.sum / mon.n : 0, fpsW = mon.n * 1000 / mon.acc;
+      if (mon.n >= 30 || (mon.n >= 6 && avgC > P.costHi)) { if (judge('auto', avgC, mon.acc) === 'drop' && fpsW < 20) { mon.lensLock = true; try { window.sessionStorage.setItem('ach.gfx.lento', '1'); } catch (e) { /* nada */ } } }
       mon.acc = 0; mon.n = 0; mon.sum = 0;
     }
   }
@@ -495,7 +501,7 @@
     while (mon.stack.length) {
       var f = mon.stack.pop(), rec = { from: null, to: f, avgMs: avg ? +(+avg).toFixed(1) : null, by: who || 'auto' };
       if (f === 'hd') { if (hdCanUp() && ACH.render.hd.autoRaise(who, avg)) { rec.from = 'clasico'; rec.to = 'hd'; raises.push(rec); return true; } continue; }
-      if (lensAuto() && ORDER.indexOf(f) < ORDER.indexOf(cur)) {
+      if (lensAuto() && !mon.lensLock && ORDER.indexOf(f) < ORDER.indexOf(cur)) {
         rec.from = cur; cur = f; raises.push(rec);
         console.info('[ACHORADO] postfx: costo bajo (' + (avg ? (+avg).toFixed(1) + ' ms' : '?') + ') → ' + NAMES[cur]);
         return true;
