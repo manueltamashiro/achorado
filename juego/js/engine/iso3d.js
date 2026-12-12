@@ -59,6 +59,7 @@
     reliefK: 1,        // × las alturas de cada nivel (terrazas, acantilados, quebradas) (pide rebuild())
     slopeK: 0.25,      // luz de las pendientes (las que miran al sol, más claras)
     camZSmooth: 5,     // la cámara sube y baja con Alexander (suavizado)
+    detail: 1,         // v6: grano de los materiales del suelo y mugre de las paredes, suelo con filtro lineal (con gráficos «alto» y «medio»)
     real: 1,           // v6 (ISO3D.md «Realismo (v6)»): personas lisas (humanos3d.js), luz por material, posproceso (0 = como v5)
     models: 1,         // v5 (modelos3d.js): personajes, animales, props y objetos sueltos como mallas 3D (0 = las tarjetas de v4)
     dprMax: 2, maxW: 2400,
@@ -140,6 +141,65 @@
   // a_zb = la base de la pared (para la oclusión de su pie); −1e4 = sin oclusión (suelo, techos)
   // u_mode > 0: «manto» (v4, relieve): la malla del suelo se dibuja otra vez con una capa plana (cadáveres, botín / efectos) proyectada
   // desde arriba: uv = (x, y) de mundo → u_ov. 1 = con luz y niebla (suelo), 2 = sin luz (efectos).
+  // v6 (ISO3D.md «Realismo (v6)»): DETALLE del suelo y las paredes, en el sombreador (sin texturas nuevas). El color del suelo horneado
+  // dice qué material es (pasto: verde; agua: azul; tierra/arena: cálido; gris oscuro: asfalto; gris claro: vereda/concreto) y encima
+  // va su grano a la escala del mundo (1 px = 6 cm): el árido del asfalto, las hojas del pasto, los granos de la tierra, las manchas
+  // del concreto, más variación grande (desgaste). La altura de ese grano se ilumina con el sol (relieve). Paredes: mugre que baja
+  // del techo, salpicado del pie, grano del tarrajeo.
+  var DETAIL_FN =
+    'float hs(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }\n' +
+    'float vn(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(hs(i), hs(i + vec2(1.0, 0.0)), u.x), mix(hs(i + vec2(0.0, 1.0)), hs(i + vec2(1.0, 1.0)), u.x), u.y); }\n' +
+    'vec4 mats(vec3 c) {\n' +   // pesos: asfalto, concreto, pasto, tierra (el agua queda lisa)
+    '  float lum = dot(c, vec3(0.3, 0.59, 0.11));\n' +
+    '  float gr = smoothstep(0.02, 0.09, c.g - max(c.r, c.b));\n' +
+    '  float wa = smoothstep(0.04, 0.12, c.b - max(c.r, c.g)) * (1.0 - gr);\n' +
+    '  float so = smoothstep(0.05, 0.15, c.r - c.b) * (1.0 - gr) * (1.0 - wa);\n' +
+    '  float gy = max(0.0, 1.0 - gr - wa - so);\n' +
+    '  float as = gy * (1.0 - smoothstep(0.3, 0.46, lum));\n' +
+    '  return vec4(as, gy - as, gr, so);\n' +
+    '}\n' +
+    'float hgt(vec2 w, vec4 m) {\n' +
+    '  float a = vn(w * 1.7), b = vn(w * 3.3), g1 = vn(vec2(w.x * 2.6 + w.y * 0.9, w.y * 4.1)), g2 = vn(w * 7.3);\n' +
+    '  return m.x * (a * 0.5 + b * 0.5 + step(0.82, hs(floor(w * 2.0))) * 0.6) + m.y * (a * 0.35 + vn(w * 0.4) * 0.3) + m.z * (g1 * 0.9 + g2 * 0.7) + m.w * (b * 0.7 + step(0.9, hs(floor(w * 1.3))) * 0.9);\n' +
+    '}\n' +
+    'vec4 groundDetail(vec3 c, vec2 w) {\n' +
+    '  vec4 m = mats(c);\n' +
+    '  float n1 = vn(w * 1.7), n2 = vn(w * 3.3), n3 = vn(w * 0.23), nb = vn(w * 0.045), g1 = vn(vec2(w.x * 2.6 + w.y * 0.9, w.y * 4.1)), g2 = vn(w * 7.3);\n' +
+    '  float k = 1.0;\n' +
+    '  k += m.x * ((n2 - 0.5) * 0.26 + (n1 - 0.5) * 0.14 + (n3 - 0.5) * 0.16 + step(0.82, hs(floor(w * 2.0))) * 0.14);\n' +   // asfalto: árido, parches
+    '  k += m.y * ((n2 - 0.5) * 0.12 + (n3 - 0.5) * 0.14 + (vn(w * 0.4) - 0.5) * 0.1);\n' +   // concreto: grano y manchas
+    '  k += m.w * ((n2 - 0.5) * 0.24 + (g2 - 0.5) * 0.16 + step(0.9, hs(floor(w * 1.3))) * 0.18);\n' +   // tierra: granos y piedritas
+    '  k += (nb - 0.5) * 0.14 * (1.0 - m.z);\n' +   // desgaste grande
+    '  vec3 o = c * k;\n' +
+    '  vec3 gv = c * (0.62 + 0.42 * g1 + 0.3 * g2) * mix(vec3(0.92, 1.0, 0.82), vec3(1.12, 1.08, 0.78), n3);\n' +   // pasto: hojas y matas secas
+    '  o = mix(o, gv, m.z);\n' +
+    '  float h0 = hgt(w, m), h1 = hgt(w + u_sunW.xy * 0.45, m);\n' +
+    '  return vec4(o, (h0 - h1) * 0.55 * u_sunK);\n' +   // relieve del grano a contraluz del sol
+    '}\n' +
+    'vec3 wallDetail(vec3 c, vec3 p, float h) {\n' +
+    '  float n = vn(vec2(p.x + p.y, p.z) * 1.9), st = vn(vec2((p.x + p.y) * 0.35, p.z * 0.06)), sp = vn(vec2(p.x + p.y, p.z) * 0.5);\n' +
+    '  float k = 1.0 + (n - 0.5) * 0.1 - smoothstep(0.55, 0.9, st) * 0.12 - (1.0 - smoothstep(0.0, 6.0, h)) * (0.1 + 0.1 * sp);\n' +
+    '  return c * k;\n' +
+    '}\n';
+  // v6: el suelo horneado es pixel art (escalones y tramado). Se reconstruye liso: alrededor de cada punto, 8 muestras (filtro lineal)
+  // dan el color más oscuro y el más claro de la zona y un promedio. Si hay un borde de verdad (pintura sobre asfalto, vereda y pista),
+  // el promedio se vuelve a cortar entre los dos colores (como una silueta suavizada: los escalones salen curvas); si no (tramado,
+  // ruido), queda el promedio (liso). Va con el grano de groundDetail encima.
+  var SMOOTH_FN =
+    'float lu(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }\n' +
+    'vec3 smoothGround(vec2 uv, vec3 c0) {\n' +
+    '  vec2 o = u_gts * 1.3;\n' +
+    '  vec3 s0 = texture2D(u_tex, uv + vec2(o.x, 0.0)).rgb, s1 = texture2D(u_tex, uv - vec2(o.x, 0.0)).rgb, s2 = texture2D(u_tex, uv + vec2(0.0, o.y)).rgb, s3 = texture2D(u_tex, uv - vec2(0.0, o.y)).rgb;\n' +
+    '  vec3 s4 = texture2D(u_tex, uv + o * 0.7).rgb, s5 = texture2D(u_tex, uv - o * 0.7).rgb, s6 = texture2D(u_tex, uv + vec2(o.x, -o.y) * 0.7).rgb, s7 = texture2D(u_tex, uv + vec2(-o.x, o.y) * 0.7).rgb;\n' +
+    '  vec3 lo = c0, hi = c0; float ll = lu(c0), lh = ll;\n' +
+    '  vec3 S[8]; S[0] = s0; S[1] = s1; S[2] = s2; S[3] = s3; S[4] = s4; S[5] = s5; S[6] = s6; S[7] = s7;\n' +
+    '  vec3 m = c0;\n' +
+    '  for (int i = 0; i < 8; i++) { vec3 q = S[i]; float l = lu(q); m += q; if (l < ll) { ll = l; lo = q; } if (l > lh) { lh = l; hi = q; } }\n' +
+    '  m /= 9.0;\n' +
+    '  float con = lh - ll;\n' +
+    '  vec3 edge = mix(lo, hi, smoothstep(0.32, 0.6, (lu(mix(m, c0, 0.4)) - ll) / max(con, 0.001)));\n' +
+    '  return mix(m, edge, smoothstep(0.12, 0.26, con));\n' +
+    '}\n';
   var VS_W =
     'attribute vec3 a_pos; attribute vec2 a_uv; attribute float a_shade; attribute float a_box; attribute float a_zb;\n' +
     'uniform mat4 u_mvp; uniform vec4 u_boxA[' + (MAXBOX / 4) + ']; uniform float u_mode; uniform vec4 u_ov;\n' +
@@ -150,7 +210,9 @@
   var FS_W = HEAD + LIGHT_FN + FOG_FN +
     'uniform sampler2D u_tex; uniform float u_pass; uniform float u_ao; uniform float u_cut; uniform float u_mode; uniform float u_dlift;\n' +   // u_pass: 0 = opacos (a = 1), 1 = desvanecidos (a < 1)
     'uniform vec4 u_dk[4]; uniform float u_dkz[4]; uniform float u_dkm[4];\n' +
+    'uniform float u_smp; uniform vec2 u_gts; uniform float u_det; uniform vec3 u_sunW; uniform float u_sunK;\n' +   // v6: muestreo del suelo, detalle, sol
     'varying vec2 v_uv; varying float v_shade; varying vec3 v_p; varying float v_a; varying float v_h;\n' +
+    DETAIL_FN + SMOOTH_FN +
     'void main() {\n' +
     '  if (u_mode > 0.5) {\n' +
     '    if (v_uv.x < 0.0 || v_uv.y < 0.0 || v_uv.x > 1.0 || v_uv.y > 1.0) discard;\n' +
@@ -168,10 +230,18 @@
     '    return;\n' +
     '  }\n' +
     '  if (u_pass < 0.5 ? v_a < 0.995 : v_a >= 0.995) discard;\n' +
-    '  vec4 t = texture2D(u_tex, v_uv);\n' +
+    '  bool wall = v_h < 900.0;\n' +
+    '  vec4 t;\n' +
+    '  if (u_smp > 0.5) {\n' +   // v6: el suelo horneado con filtro lineal
+    '    vec2 tp = v_uv / u_gts;\n' +
+    '    if (wall) { vec2 fq = fract(tp) - 0.5; t = texture2D(u_tex, (floor(tp) + 0.5 + clamp(fq * 3.0, -0.5, 0.5)) * u_gts); }\n' +   // fachadas: nítidas, sin escalones duros
+    '    else { t = texture2D(u_tex, v_uv); t.rgb = smoothGround(v_uv, t.rgb); }\n' +
+    '  } else t = texture2D(u_tex, v_uv);\n' +
     '  if (t.a < u_cut) discard;\n' +   // barandas y faroles de los puentes (recortes)
-    '  float ao = v_h < 900.0 ? mix(1.0 - u_ao, 1.0, smoothstep(0.0, 18.0, v_h)) : 1.0;\n' +   // pie de pared en sombra
-    '  vec3 c = t.rgb * v_shade * ao * lightAt(v_p);\n' +
+    '  float ao = wall ? mix(1.0 - u_ao, 1.0, smoothstep(0.0, 18.0, v_h)) : 1.0;\n' +   // pie de pared en sombra
+    '  vec3 alb = t.rgb, sh = vec3(1.0);\n' +
+    '  if (u_det > 0.0) { if (wall) alb = wallDetail(alb, v_p, v_h); else { vec4 gd = groundDetail(alb, v_p.xy); alb = gd.rgb; sh *= 1.0 + gd.a * u_det; } }\n' +
+    '  vec3 c = alb * sh * v_shade * ao * lightAt(v_p);\n' +
     '  gl_FragColor = vec4(fogged(c, v_p), v_a);\n' +
     '}\n';
   // tarjetas y quads planos: a_feet = punto de los pies (la profundidad de toda la tarjeta sale de ahí); a_lit: 0 = con luz, 1 = sin luz
@@ -264,6 +334,10 @@
   // 2 tela (mate, brillo de borde), 3 pelo (brillo largo), 4 cuero/goma, 5 metal, 6 ojo/brillante, 7 sangre/mojado. Cielo y suelo
   // (hemisferio), sol con brillo especular (hacia la cámara, u_eye), luz de borde de Fresnel y oclusión cerca del suelo (v_h).
   var FS_M = HEAD + LIGHT_FN + FOG_FN +
+    'float h3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }\n' +
+    'float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);\n' +
+    '  return mix(mix(mix(h3(i), h3(i + vec3(1.0, 0.0, 0.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 0.0)), h3(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),\n' +
+    '             mix(mix(h3(i + vec3(0.0, 0.0, 1.0)), h3(i + vec3(1.0, 0.0, 1.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 1.0)), h3(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }\n' +
     'uniform sampler2D u_tex; uniform float u_useTex; uniform float u_cut; uniform float u_alpha; uniform float u_flash; uniform vec4 u_tint;\n' +
     'uniform vec3 u_sunW; uniform float u_sunK; uniform float u_lift; uniform float u_shadow; uniform vec4 u_shCol; uniform vec3 u_eye; uniform float u_real;\n' +
     'varying vec3 v_p; varying vec3 v_n; varying vec2 v_uv; varying vec4 v_col; varying float v_h;\n' +
@@ -275,8 +349,15 @@
     '  float em = v_col.a, mat = em < -0.01 ? floor(-em * 10.0 + 0.5) : 0.0, emis = max(em, 0.0);\n' +
     '  vec3 base = t.rgb * v_col.rgb;\n' +
     '  vec3 V = normalize(u_eye - v_p);\n' +
+    '  bool fol = mat > 7.5;\n' +   // 8 copa (con el dibujo de las hojas), 9 penca de palmera
+    '  if (fol && dot(n, V) < 0.0) n = -n;\n' +   // follaje: la hoja tiene dos caras
+    '  if (mat == 8.0 && u_real > 0.0) {\n' +   // hojas: manchas de luz, huecos oscuros entre hojas, la normal de cada hoja
+    '    vec3 q = v_p * 0.85; float l1 = vn3(q), l2 = vn3(q * 2.3 + 7.0), l3 = vn3(q * 0.4 + 3.0);\n' +
+    '    base *= (0.62 + 0.55 * l2) * (0.85 + 0.3 * l3) * mix(0.45, 1.0, smoothstep(0.18, 0.42, l1));\n' +
+    '    n = normalize(n + (vec3(l2, vn3(q * 2.3 + 19.0), l1) - 0.5) * 1.1);\n' +
+    '  }\n' +
     '  float ndl = dot(n, u_sunW), hemi = 0.5 + 0.5 * n.z;\n' +
-    '  float wrap = mat == 1.0 ? 0.5 : (mat == 3.0 ? 0.35 : (mat == 2.0 ? 0.25 : 0.12));\n' +
+    '  float wrap = mat == 1.0 ? 0.5 : (fol ? 0.6 : (mat == 3.0 ? 0.35 : (mat == 2.0 ? 0.25 : 0.12)));\n' +
     '  float diff = max(0.0, (ndl + wrap) / (1.0 + wrap));\n' +
     '  float k = mix(0.5 + 0.28 * hemi + 0.42 * max(0.0, ndl) * u_sunK + 0.22 * (1.0 - u_sunK) * hemi,\n' +
     '                0.4 + 0.3 * hemi + 0.55 * diff * u_sunK + 0.24 * (1.0 - u_sunK) * hemi, u_real);\n' +
@@ -285,15 +366,16 @@
     '  float ao = mix(1.0, mix(0.7, 1.0, smoothstep(0.0, 7.0, v_h)), u_real);\n' +
     '  vec3 c = base * k * l * ao;\n' +
     '  if (u_real > 0.0) {\n' +
-    '    if (mat == 1.0) c += base * vec3(0.9, 0.32, 0.2) * 0.22 * (1.0 - abs(ndl)) * u_sunK * u_real;\n' +   // luz bajo la piel en el borde de sombra
+    '    if (mat == 1.0) c += base * vec3(0.9, 0.32, 0.2) * 0.22 * (1.0 - abs(ndl)) * u_sunK * u_real;\n' +
+    '    if (fol) c += base * vec3(0.55, 0.75, 0.25) * 0.5 * max(0.0, -dot(V, u_sunW)) * (0.4 + 0.6 * max(0.0, -ndl)) * u_sunK * u_real;\n' +   // el sol que pasa por las hojas   // luz bajo la piel en el borde de sombra
     '    float g = 10.0, ks = 0.035;\n' +
     '    if (mat == 1.0) { g = 22.0; ks = 0.09; } else if (mat == 2.0) { g = 6.0; ks = 0.025; } else if (mat == 3.0) { g = 36.0; ks = 0.16; }\n' +
-    '    else if (mat == 4.0) { g = 30.0; ks = 0.22; } else if (mat == 5.0) { g = 60.0; ks = 0.7; } else if (mat == 6.0) { g = 120.0; ks = 1.1; } else if (mat == 7.0) { g = 70.0; ks = 0.55; }\n' +
+    '    else if (mat == 4.0) { g = 30.0; ks = 0.22; } else if (mat == 5.0) { g = 60.0; ks = 0.7; } else if (mat == 6.0) { g = 120.0; ks = 1.1; } else if (mat == 7.0) { g = 70.0; ks = 0.55; } else if (fol) { g = 18.0; ks = 0.06; }\n' +
     '    vec3 Hh = normalize(u_sunW + V);\n' +
     '    float sp = ks * pow(max(dot(n, Hh), 0.0), g) * step(0.0, ndl) * (0.35 + 0.65 * u_sunK);\n' +
     '    vec3 spc = mat == 5.0 ? base * 1.4 + 0.2 : vec3(1.0);\n' +
     '    float fr = pow(1.0 - max(dot(n, V), 0.0), 3.0);\n' +
-    '    float rimK = mat == 2.0 ? 0.22 : (mat == 1.0 ? 0.14 : (mat == 0.0 ? 0.06 : 0.12));\n' +   // el polvo de la tela y el brillo de borde
+    '    float rimK = mat == 2.0 ? 0.22 : (mat == 1.0 ? 0.14 : (mat == 0.0 ? 0.06 : (fol ? 0.18 : 0.12)));\n' +   // el polvo de la tela y el brillo de borde
     '    c += (spc * sp + vec3(0.62, 0.68, 0.78) * fr * rimK * hemi) * l * u_real;\n' +
     '  }\n' +
     '  c = mix(c, base * 1.15, emis);\n' +   // emisivo: faroles, focos, pantallas
@@ -1652,6 +1734,20 @@
     if (U.u_camR) gl.uniform2f(U.u_camR, C.r[0], C.r[1]);
     if (U.u_camB) gl.uniform2f(U.u_camB, -C.r[1], C.r[0]);
     if (U.u_ao) gl.uniform1f(U.u_ao, P.wallAO);
+    if (U.u_det) { gl.uniform1f(U.u_det, detail()); gl.uniform3f(U.u_sunW, SUNW[0], SUNW[1], SUNW[2]); gl.uniform1f(U.u_sunK, 1 - 0.85 * ACH.render.iso.nightT()); gl.uniform1f(U.u_smp, 0); }
+  }
+  // v6: el detalle del suelo y las paredes (y el filtro lineal del suelo): con «Realismo» y gráficos que no sean «clásico»
+  // (el nivel ELEGIDO de postfx.js, no el activo: con la vista 3D la lente 2D no corre y level() dice «clasico»). Se mira cada ½ s.
+  var detT = -1e9, detV = 1;
+  function detail() {
+    if (!P.real || !P.detail) return 0;
+    var now = performance.now();
+    if (now - detT > 500) {
+      detT = now; var lv = 'alto';
+      try { var st = ACH.postfx && ACH.postfx.stats ? ACH.postfx.stats() : null; if (st && st.chosen) lv = st.chosen; } catch (e) { lv = 'alto'; }
+      detV = lv === 'clasico' ? 0 : (lv === 'medio' ? 0.75 : 1);
+    }
+    return detV;
   }
   // el sol en el plano de las tarjetas (para el relieve) y la dirección de las sombras en el suelo
   var SUN = [0, 0.5, 0.86, 1], SDIR = [0.41, 0.91];
@@ -2099,6 +2195,12 @@
   }
   function drawMesh(m, tex) {
     if (!m || !m.n) return;
+    var U = progW.U;
+    if (U.u_smp) {   // v6: el suelo horneado con filtro lineal (y su tramado fundido); lo demás, como siempre
+      var sm = tex === gTex && detail() ? 1 : 0, lf = sm ? gl.LINEAR : gl.NEAREST;
+      gl.uniform1f(U.u_smp, sm); if (sm) gl.uniform2f(U.u_gts, 1 / (tex._w || 1), 1 / (tex._h || 1));
+      if (tex && tex._flt !== lf) { gl.bindTexture(gl.TEXTURE_2D, tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, lf); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, lf); tex._flt = lf; }
+    }
     gl.bindTexture(gl.TEXTURE_2D, tex); gl.bindBuffer(gl.ARRAY_BUFFER, m.buf);
     bindAttribs(progW, [3, 2, 1, 1, 1]); gl.drawArrays(gl.TRIANGLES, 0, m.n); stats.draws++;
   }

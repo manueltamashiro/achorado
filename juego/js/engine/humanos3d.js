@@ -771,6 +771,7 @@
 
   ACH.humanos3d = {
     P: P, M: M, STATS: STATS, build: build, guitar: guitar, quad: quadSmooth, bird: birdSmooth, alexLook: alexLook, fromC3: fromC3, dims: dims,
+    lib: { Geo: Geo, surf: surf, ellipsoid: ellipsoid, profile: profile, vnoise: vnoise, fbm: fbm, shc: shc, mixc: mixc, lumc: lumc, clamp: clamp, mix: mix, smooth: smooth, hash3: hash3 },   // para paisaje3d.js
     clear: function () { CACHE = {}; },
     stats: function () { var o = {}; for (var k in STATS) o[k] = STATS[k]; o.cached = Object.keys(CACHE).length; return o; }
   };

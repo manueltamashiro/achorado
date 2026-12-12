@@ -1091,8 +1091,9 @@
     if (FLAT.test(k)) return 'flat';
     return THIN.test(k) ? 'thin' : 'infl';
   }
-  function propMesh(kind, s) {
+  function propMesh(kind, s, k) {
     var I = pixels(s); if (!I) return null;
+    if (kind === 'tree' && H3() && ACH.paisaje3d) { var tm = ACH.paisaje3d.tree(I, k); if (tm) return { mesh: tm, m: mI(), tree: 1 }; }   // v6: árbol o palmera de verdad
     switch (kind) {
       case 'bike': { var fc = satColor(I, [200, 40, 40, 255]); return { mesh: acc('pbike|' + fc.join(), function () { return bikeMesh(fc); }), m: mI() }; }
       case 'vcart': return { mesh: vendorCartMesh(I), m: mT(1.5, -1, 0) };
@@ -1108,9 +1109,9 @@
   function prop(pr, s, solid) {
     if (!P.on || !P.props || !s || !s.width) return null;
     var kind = propKind(pr, s, solid); if (!kind) return null;
-    var key = kind + '|' + VER, e = PCH ? PCH.get(s) : s.__m3prop;
+    var key = kind + '|' + VER + (kind === 'tree' && H3() ? '|v6' : ''), e = PCH ? PCH.get(s) : s.__m3prop;
     if (!e || e.key !== key) {
-      var r = null; try { r = propMesh(kind, s); } catch (er) { warn('prop.' + (pr.k || '?'), er); r = null; }
+      var r = null; try { r = propMesh(kind, s, pr.k); } catch (er) { warn('prop.' + (pr.k || '?'), er); r = null; }
       e = { key: key, r: r && r.mesh ? r : null };
       if (e.r) STATS.props++;
       if (PCH) PCH.set(s, e); else try { s.__m3prop = e; } catch (e2) { /* nada */ }
@@ -1118,6 +1119,7 @@
     if (!e.r) return null;
     // de fondo: el pie del prop (su huella va de y − fh a y); lo delgado se para en la línea de la huella
     var r2 = e.r, m = r2.m;
+    if (kind === 'tree' && r2.mesh.flora) m = mMul(m, mRz(((pr.x * 0.37 + pr.y * 0.61) % 6.283)));   // cada árbol girado distinto: no se repiten
     if (kind === 'infl' || kind === 'thin') { var dz = Math.min((pr.fh || 0) / 2, r2.mesh.max[1]); if (dz > 0) m = mMul(mT(0, -dz, 0), m); }
     return { mesh: r2.mesh, m: m, kind: kind, tall: kind === 'tree' || r2.mesh.max[2] > 34 };
   }
