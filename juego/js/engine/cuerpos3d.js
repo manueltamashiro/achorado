@@ -1551,7 +1551,7 @@
    *  API
    * ===================================================================================================== */
   ACH.cuerpos3d = {
-    P: P, begin: begin, draw: draw, forZombie: forZombie, forTag: forTag, forDog: forDog, forCat: forCat, forBird: forBird, forTitina: forTitina, forLoose: forLoose, viewmodel: viewmodel,
+    P: P, begin: begin, draw: draw, forZombie: forZombie, zombieLook: zombieLook, tagLook: tagLook, forTag: forTag, forDog: forDog, forCat: forCat, forBird: forBird, forTitina: forTitina, forLoose: forLoose, viewmodel: viewmodel,
     buildQuad: buildQuad, buildBird: buildBird, poseQuad: poseQuad, poseBird: poseBird, poseHuman: poseHuman, QB: QB, AB: AB, HUMAN_DEF: HUMAN_DEF,
     // para extender desde otros módulos (y cuerpos3d-tipos): looks por tipo, humanoides genéricos
     ZTYPE: ZTYPE, LOOKS: LOOKS, MODELS: MODELS, buildHumanoid: buildHumanoid, lookFromSprite: lookFromSprite, merge: merge, rampOf: rampOf, R4: R4, C: C,

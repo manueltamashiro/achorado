@@ -534,7 +534,8 @@
     if (st >= 3) return null;
     var wood = [168, 110, 56, 255];
     try { var I = pixels(spriteOf('alex.nobird.idle.up')); var m = I && modeOf(armRegion(I, 7, 14, 13, 21)); if (m && sat(m) > 0.25) wood = m; } catch (e2) { /* nada */ }
-    return acc('guitar|' + st + '|' + wood.join(','), function () { return guitarMesh(wood, st); });
+    var h3 = H3();
+    return acc('guitar|' + st + '|' + wood.join(',') + (h3 ? '|v6' : ''), function () { return h3 ? h3.guitar(wood, st) : guitarMesh(wood, st); });
   }
   function armRegion(I, x0, x1, y0, y1) { var L = []; for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) L.push(body(I, x, y)); return L; }
   // rueda en el plano XZ (eje y), centro (x, y, z), radio r
@@ -669,7 +670,15 @@
     CH[key] = { m: m, ver: VER }; if (m) STATS.chars++;
     return m;
   }
+  function spriteH(I) { if (!I) return 28; for (var r = 0; r <= I.ay; r++) for (var x = 0; x < I.w; x++) if (body(I, x, r)) return I.ay - r + 1; return 28; }
+  function H3() { var h = ACH.humanos3d; return h && h.P.on && ACH.iso3d && ACH.iso3d.P && ACH.iso3d.P.real ? h : null; }
   function alexModel(p) {
+    var h3 = H3();
+    if (h3) {   // v6: Alexander de verdad (humanos3d.js), con los colores del aspecto
+      var hH = CH.alexH || (CH.alexH = spriteH(pixels(spriteOf('alex.nobird.idle.down'))));
+      var L = h3.alexLook(hH), r = h3.build(L, L.key);
+      if (r) { if (!r.counted) { r.counted = 1; STATS.chars++; } return r; }
+    }
     return cacheBy('alex', function () {
       var F = pixels(spriteOf('alex.nobird.idle.down')), B = pixels(spriteOf('alex.nobird.idle.up')), S = pixels(spriteOf('alex.nobird.idle.right'));
       if (!F || !frontOk(F)) return null;
@@ -678,6 +687,11 @@
   }
   var HUMAN_SKIN = /^(gb_|trabajador|vendedor|senor|vecin)/;
   function zombieModel(z) {
+    var h3 = H3(), C3 = ACH.cuerpos3d;
+    if (h3 && C3 && C3.zombieLook) {   // v6: el look de cuerpos3d.js (tablas de zombies.js o lo medido del sprite) → persona lisa
+      var Lz = null; try { Lz = C3.zombieLook(z, spriteOf('zombie.' + z.type + '.walk')); } catch (e) { Lz = null; }
+      if (Lz) { var hz = h3.build(h3.fromC3(Lz, Lz.key), 'z|' + Lz.key); if (hz) { if (!hz.counted) { hz.counted = 1; STATS.chars++; } return hz; } }
+    }
     var skin = z.skin, set = skin && ACH.sprites && ACH.sprites.zvar && ACH.sprites.zvar[skin];
     if (set) {
       var base = skin;
@@ -738,9 +752,14 @@
     if (s.ang === null) s.ang = want || 0;
     else if (want !== null && want !== undefined) s.ang = angLerp(s.ang, want, Math.min(1, dt * 12 + (dt <= 0 ? 1 : 0)));
   }
-  function Q() { return { bob: 0, lean: 0, twist: 0, roll: 0, hp: 0, hy: 0, hr: 0, aR: [0, 0.06], aL: [0, 0.06], lR: 0, lL: 0, root: null, hip: null }; }
+  function Q() { return { bob: 0, lean: 0, twist: 0, roll: 0, hp: 0, hy: 0, hr: 0, aR: [0, 0.06], aL: [0, 0.06], lR: 0, lL: 0, root: null, hip: null, eR: null, eL: null, kR: null, kL: null }; }
+  // v6 (humanos3d.js): codos y rodillas. Si la pose no los dio: el codo se dobla un poco (más con el brazo adelante); la rodilla,
+  // con el muslo levantado (sentado, saltando: la canilla queda vertical) o un poco con la pierna atrás
+  function elbowOf(q, a) { return 0.14 + Math.max(0, Math.min(2.4, a[0])) * 0.22; }
+  function kneeOf(l) { return l > 0.4 ? Math.min(2.2, l * 0.98) : Math.max(0.04, -l * 0.45); }
   // matrices de los 7 huesos de un muñeco (E = la entidad en el mundo)
   function humanMats(rig, E, q, out) {
+    if (rig.v2) return humanMats2(rig, E, q, out);
     var hz = (q.hip === null || q.hip === undefined ? rig.hipZ : q.hip) + q.bob;
     var M0 = q.root ? mMul(E, q.root) : E;
     var Mp = mMul(M0, mT(0, 0, hz));
@@ -753,6 +772,28 @@
     [Mp, Mt, Mh, Ma, Mb, Ml, Mm].forEach(function (m, i) { out.set(m, i * 16); });
     return { Mp: Mp, Mt: Mt, Mh: Mh, Ma: Ma, Mb: Mb, hand: function (side) { return mMul(side < 0 ? Mb : Ma, mT(0, 0, -rig.armL + 0.6)); } };
   }
+  // v6: esqueleto de 11 huesos (humanos3d.js). La malla está en el espacio del modelo de pie: cada matriz es la del hueso por la inversa
+  // de su pivote de descanso (skinning lineal: la piel cerca de una articulación mezcla dos huesos).
+  function humanMats2(rig, E, q, out) {
+    var hz = (q.hip === null || q.hip === undefined ? rig.hipZ : q.hip) + q.bob, H0 = rig.hipZ;
+    var M0 = q.root ? mMul(E, q.root) : E;
+    var Mp = mMul(M0, mT(0, 0, hz));
+    var Mt = chain(Mp, mRz(q.twist), mRy(q.lean), mRx(q.roll));
+    var Mh = chain(Mt, mT(0, 0, rig.torsoH), mRy(q.hp), mRz(q.hy), mRx(q.hr));
+    var Ma = chain(Mt, mT(0, rig.shY, rig.shZ), mRy(-q.aR[0]), mRx(q.aR[1]));
+    var Mb = chain(Mt, mT(0, -rig.shY, rig.shZ), mRy(-q.aL[0]), mRx(-q.aL[1]));
+    var eR = q.eR === null || q.eR === undefined ? elbowOf(q, q.aR) : q.eR, eL = q.eL === null || q.eL === undefined ? elbowOf(q, q.aL) : q.eL;
+    var kR = q.kR === null || q.kR === undefined ? kneeOf(q.lR) : q.kR, kL = q.kL === null || q.kL === undefined ? kneeOf(q.lL) : q.kL;
+    var Mfa = chain(Ma, mT(0, 0, -rig.ua), mRy(-eR)), Mfb = chain(Mb, mT(0, 0, -rig.ua), mRy(-eL));
+    var Ml = chain(Mp, mT(0, rig.legY, 0), mRy(-q.lR)), Mm = chain(Mp, mT(0, -rig.legY, 0), mRy(-q.lL));
+    var Msl = chain(Ml, mT(0, 0, -rig.thigh), mRy(kR)), Msm = chain(Mm, mT(0, 0, -rig.thigh), mRy(kL));
+    var piv = [[0, 0, H0], [0, 0, H0], [0, 0, H0 + rig.torsoH], [0, rig.shY, H0 + rig.shZ], [0, -rig.shY, H0 + rig.shZ], [0, rig.legY, H0], [0, -rig.legY, H0],
+      [0, rig.shY, H0 + rig.shZ - rig.ua], [0, -rig.shY, H0 + rig.shZ - rig.ua], [0, rig.legY, H0 - rig.thigh], [0, -rig.legY, H0 - rig.thigh]];
+    [Mp, Mt, Mh, Ma, Mb, Ml, Mm, Mfa, Mfb, Msl, Msm].forEach(function (m, i) { out.set(mMul(m, mT(-piv[i][0], -piv[i][1], -piv[i][2])), i * 16); });
+    return { Mp: Mp, Mt: Mt, Mh: Mh, Ma: Ma, Mb: Mb, v2: true,
+      hand: function (side) { return chain(side < 0 ? Mfb : Mfa, mT(0, 0, -rig.fa - rig.hand * 0.45)); } };
+  }
+  function matsOf(rig) { return new Float32Array(16 * (rig.v2 ? 11 : 7)); }
   function ent(x, y, z, ang, s) { var E = mMul(mT(x, y, z), mRz(ang)); return s && s !== 1 ? mMul(E, mS(s, s, s)) : E; }
   function walkQ(q, ph, A, run) {
     var s = Math.sin(ph);
@@ -760,6 +801,9 @@
     q.bob = (1 - Math.cos(ph * 2)) * 0.5 * (run ? P.bob * 1.5 : P.bob);
     q.twist = s * (run ? 0.12 : 0.06); q.lean = run ? P.runLean : 0.03;
     q.hy = -q.twist * 0.6;
+    var c = Math.cos(ph), kk = run ? 1.25 : 0.62;   // la rodilla se dobla al pasar la pierna adelante (y un poco al empujar)
+    q.kR = 0.1 + kk * Math.max(0, c) + 0.12 * Math.max(0, -s); q.kL = 0.1 + kk * Math.max(0, -c) + 0.12 * Math.max(0, s);
+    q.eR = (run ? 1.2 : 0.3) + Math.max(0, q.aR[0]) * 0.35; q.eL = (run ? 1.2 : 0.3) + Math.max(0, q.aL[0]) * 0.35;
   }
 
   // ---- Alexander ----
@@ -803,9 +847,9 @@
     // caído
     var dead = p.hp <= 0;
     if (dead) { var ft = clamp((G && G.deadT || 0) / 0.35, 0, 1); q.root = mMul(mT(0, 0, ft * 2.6), mRx(ft * Math.PI / 2)); q.aR = [0.3, 0.9 * ft]; q.aL = [0.3, 0.9 * ft]; }
-    var out = new Float32Array(16 * 7), E = ent(p.x, p.y, zg + lift, s.ang), H = humanMats(rig, E, q, out), atts = [];
+    var out = matsOf(rig), E = ent(p.x, p.y, zg + lift, s.ang), H = humanMats(rig, E, q, out), atts = [];
     if (guitar === 'hand' && !held) { var gm = guitarFor(p); if (gm) atts.push({ mesh: gm, m: mMul(H.hand(1), mRy(-0.25)) }); }
-    else { var gb = guitarFor(p); if (gb) atts.push({ mesh: gb, m: chain(H.Mt, mT(-4.3, 2.2, rig.torsoH + 2.5), mRx(-0.42), mRz(Math.PI)) }); }
+    else { var gb = guitarFor(p); if (gb) atts.push({ mesh: gb, m: chain(H.Mt, mT(rig.v2 ? rig.backX - 0.7 : -4.3, rig.v2 ? 0.6 : 2.2, rig.torsoH + (rig.v2 ? 1.5 : 2.5)), mRx(-0.42), mRz(Math.PI)) }); }
     if (held) {
       var hm = heldMesh(held.spr);
       if (hm && !held.push) {   // la bici / moto empujada la dibuja su objeto suelto (loose), no la mano
@@ -819,7 +863,7 @@
     var inv = p.invisT > 0 && p.hp > 0;
     if (inv) { a = 0.28 + 0.08 * Math.sin(now * 9); tint = [0.75, 0.92, 1.0, 0.5]; }
     if (p.sickT > 0) tint = [0.55, 0.85, 0.35, 0.35];
-    return { mesh: mdl.mesh, mats: out, nb: 7, atts: atts, alpha: a, tint: tint, flash: 0, ang: s.ang, shadow: !inv && !dead, h: rig.H };
+    return { mesh: mdl.mesh, mats: out, nb: rig.v2 ? 11 : 7, atts: atts, alpha: a, tint: tint, flash: 0, ang: s.ang, shadow: !inv && !dead, h: rig.H };
   }
   // lo que Alexander lleva en la mano: su sprite de prop inflado (skate, escoba, tele…)
   function heldMesh(k) {
@@ -921,7 +965,7 @@
       hip = null;
     }
     q.hip = hip;
-    var out = new Float32Array(16 * 7), E = ent(z.x, z.y, zg, s.ang, scale), H = humanMats(rig, E, q, out);
+    var out = matsOf(rig), E = ent(z.x, z.y, zg, s.ang, scale), H = humanMats(rig, E, q, out);
     var fa = [];
     atts.forEach(function (a) {
       switch (a.kind) {
@@ -933,7 +977,7 @@
         case 'cart': { var cr = acc('cart', function () { return cartMesh([120, 124, 128, 255]); }); if (cr) fa.push({ mesh: cr, m: mMul(E, mT(rig.armL + 2, 0, 0)) }); break; }
       }
     });
-    return { mesh: mdl.mesh, mats: out, nb: 7, atts: fa, alpha: alpha, flash: flash, tint: null, ang: s.ang, shadow: !dead || z.deadT < 0.4, h: rig.H, dead: dead };
+    return { mesh: mdl.mesh, mats: out, nb: rig.v2 ? 11 : 7, atts: fa, alpha: alpha, flash: flash, tint: null, ang: s.ang, shadow: !dead || z.deadT < 0.4, h: rig.H, dead: dead };
   }
   function potFor(type) { return /Balde/.test(type) ? acc('balde', function () { return potMesh([70, 120, 190, 255], true); }) : acc('olla', function () { return potMesh([120, 122, 128, 255], false); }); }
   function bikeFor(z) { var c = [[200, 40, 40, 255], [40, 110, 200, 255], [40, 160, 80, 255], [220, 180, 40, 255]][Math.abs(Math.floor((z.homeY || z.y || 0) / 7)) % 4]; return acc('bike|' + c.join(), function () { return bikeMesh(c); }); }
@@ -1109,9 +1153,10 @@
   var LC = {}, LCn = [], lcv = null, lcg = null, missN = 0, missFrame = -1;
   function hashPx(d, w, h) { var a = 2166136261 | 0, b = w * 131 + h; for (var i = 0; i < d.length; i += 4) { if (d[i + 3] < 8) { b = (b * 33 + i) | 0; continue; } a = Math.imul(a ^ d[i], 16777619); a = Math.imul(a ^ d[i + 1], 16777619); a = Math.imul(a ^ (d[i + 2] + (d[i + 3] << 8)), 16777619); } return (a >>> 0).toString(36) + '.' + (b >>> 0).toString(36); }
   // e: la entrada de isoScene ({ loose }); draw(g, cx, cy) la pinta con los pies en (cx, cy)
-  function loose(e, G, dt, draw, frameN) {
+  function loose(e, G, dt, draw, frameN, zg) {
     if (!P.on || !P.loose) return null;
     var L = e.loose;
+    if (L && L.m3d && typeof L.x === 'number') { var pn = null; try { pn = npcPose(L, L.m3d, G, dt || 0, zg || 0); } catch (en) { warn('npc', en); pn = null; } if (pn) return { pose: pn }; }
     if (L && L.loose && typeof L.loose.x === 'number' && (L.loose.id || L.loose.def)) { var ra = looseArmas(L.loose, G, dt || 0); if (ra !== undefined) return ra; }
     if (!draw) return null;
     var S = 128, AX = 64, AY = 104;
@@ -1150,6 +1195,57 @@
     // lo que flota sobre sus pies (algo en el aire, una pelota que rebota) sube lo mismo
     return { mesh: hit.mesh, m: mT(0, 0, hit.lift), shadow: hit.lift < 3, face: true };
   }
+  /* ---- v6: NPC con etiqueta m3d (vecinos, vendedores, jefes, sobrevivientes…): persona lisa (humanos3d.js) con su animación ---- */
+  var PX = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function proxyOf(e) { var o = PX ? PX.get(e) : e.__m3px2; if (!o) { o = { x: 0, y: 0, z: 0, state: '', moving: false }; if (PX) PX.set(e, o); else e.__m3px2 = o; } return o; }
+  function npcPose(D, m, G, dt, zg) {
+    var h3 = H3(), C3 = ACH.cuerpos3d; if (!h3 || !C3 || !C3.tagLook) return null;
+    var kind = m.kind || 'humano', who = m.ent || D, px = proxyOf(who);
+    px.x = D.x; px.y = D.y; px.z = m.z || 0;
+    if (kind === 'perro' || kind === 'gato') {
+      px.state = m.anim === 'sit' || m.anim === 'lie' ? 'sit' : (m.anim === 'bark' ? 'bark' : ''); px.moving = stOf(px).spd > 4;
+      if (typeof m.yaw === 'number') px.face = Math.cos(m.yaw) < 0 ? -1 : 1;
+      return kind === 'gato' ? catPose(px, G, dt, zg) : dogPose(px, G, dt, zg);
+    }
+    if (kind !== 'humano') return null;
+    var L = null; try { L = C3.tagLook(m); } catch (e) { L = null; }
+    if (!L) return null;
+    var mdl = h3.build(h3.fromC3(L, L.key), 't|' + L.key); if (!mdl) return null;
+    if (!mdl.counted) { mdl.counted = 1; STATS.chars++; }
+    var rig = mdl.rig, s = stOf(px), q = Q(), now = (G && G.clock) || 0, p = G && G.player, seed = (hsh(Math.round(D.x), Math.round(D.y)) * 10) || 0;
+    var want;
+    if (typeof m.yaw === 'number') want = m.yaw;
+    else if (typeof m.face === 'number') want = m.face < 0 ? Math.PI : 0;
+    else if (p && !m.zombie && (p.x - D.x) * (p.x - D.x) + (p.y - D.y) * (p.y - D.y) < 70 * 70) want = Math.atan2(p.y - D.y, p.x - D.x);
+    var ox = s.lx, oy = s.ly;
+    track(px, s, dt, s.spd > 6 ? undefined : want);
+    s.ph = (s.ph || 0) + Math.hypot(D.x - ox, D.y - oy) / Math.max(4, rig.H * 0.42) * Math.PI;
+    var anim = m.anim || 'idle', mv = s.spd > 6, t = now + seed, k;
+    if (mv && anim !== 'sit' && anim !== 'lie') walkQ(q, s.ph, m.zombie ? [0.45, 0.12] : [P.walkLeg, P.walkArm], false);
+    else { q.bob = Math.sin(t * 2.1) * 0.15; q.aR[0] = Math.sin(t * 1.3) * 0.05; q.aL[0] = -q.aR[0]; q.hy = Math.sin(t * 0.4) * 0.25; }
+    switch (anim) {
+      case 'talk': k = Math.sin(t * 3.1); q.aR = [0.45 + 0.25 * k, 0.15]; q.eR = 1.25 + 0.3 * k; q.aL = [0.3 - 0.15 * k, 0.12]; q.eL = 1.0; q.hp = 0.05 * Math.sin(t * 5); break;
+      case 'wave': q.aR = [2.5, 0.55 + 0.35 * Math.sin(t * 9)]; q.eR = 0.6; break;
+      case 'cheer': q.aR = [2.8, 0.25 + 0.2 * Math.sin(t * 7)]; q.aL = [2.8, 0.25 - 0.2 * Math.sin(t * 7)]; q.eR = q.eL = 0.3; q.bob = Math.abs(Math.sin(t * 7)) * 1.2; break;
+      case 'point': q.aR = [1.5, 0.05]; q.eR = 0.05; break;
+      case 'play': q.aR = [0.9, -0.35]; q.eR = 1.5 + 0.2 * Math.sin(t * 12); q.aL = [1.05, 0.3]; q.eL = 1.35; q.hp = 0.15; break;
+      case 'dance': q.twist = Math.sin(t * 4) * 0.35; q.bob = Math.abs(Math.sin(t * 8)) * 1.1; q.aR = [1.2 + Math.sin(t * 4), 0.4]; q.aL = [1.2 - Math.sin(t * 4), 0.4]; q.eR = q.eL = 1.2; q.lR = Math.max(0, Math.sin(t * 4)) * 0.5; q.lL = Math.max(0, -Math.sin(t * 4)) * 0.5; break;
+      case 'work': case 'cook': case 'sell': k = Math.sin(t * 4.5); q.aR = [0.85 + 0.15 * k, -0.1]; q.aL = [0.8 - 0.1 * k, -0.1]; q.eR = q.eL = 1.25; q.lean = 0.1; q.hp = 0.2; break;
+      case 'sweep': k = Math.sin(t * 3); q.aR = [0.75, -0.25]; q.aL = [0.95, -0.2]; q.eR = 0.8; q.eL = 1.1; q.twist = k * 0.3; q.lean = 0.12; break;
+      case 'carry': q.aR = [1.15, 0.1]; q.aL = [1.15, 0.1]; q.eR = q.eL = 1.0; break;
+      case 'drink': case 'phone': q.aR = [0.55, 0.35]; q.eR = 2.3; q.hr = 0.1; break;
+      case 'fight': k = Math.sin(t * 7); q.aR = [1.4 + 0.3 * Math.max(0, k), -0.1]; q.eR = 1.6 - 1.4 * Math.max(0, k); q.aL = [1.4 + 0.3 * Math.max(0, -k), -0.1]; q.eL = 1.6 - 1.4 * Math.max(0, -k); q.lean = 0.12; break;
+      case 'cower': q.lean = 0.55; q.aR = [2.5, 0.3]; q.aL = [2.5, 0.3]; q.eR = q.eL = 2.0; q.hip = rig.hipZ * 0.8; q.lR = q.lL = 0.6; q.hp = 0.4; break;
+      case 'sit': q.hip = (m.seatZ !== undefined ? m.seatZ : rig.hipZ * 0.5) + rig.s * 0.02; q.lR = q.lL = 1.5; q.kR = q.kL = 1.5; q.aR = [0.5, 0.1]; q.aL = [0.5, 0.1]; q.eR = q.eL = 0.9; q.bob = 0; break;
+      case 'lie': q.root = mMul(mT(0, 0, rig.s * 0.12), mRy(-Math.PI / 2)); q.bob = 0; break;
+      case 'zombie': q.aR[0] += P.zReach; q.aL[0] += P.zReach; q.lean += 0.1; q.hp = 0.12; break;
+    }
+    if (m.zombie && anim !== 'zombie') { q.aR[0] += P.zReach * 0.9; q.aL[0] += P.zReach * 0.9; q.lean += 0.08; }
+    if (m.dead > 0) { var fe = clamp(m.dead, 0, 1); q.root = mMul(mT(-fe * 1.5, 0, fe * 2.4), mRy(-fe * Math.PI / 2)); q.aR = [0.4 + fe * 2.2, 0.5]; q.aL = [0.4 + fe * 2, 0.6]; q.bob = 0; q.hip = null; }
+    var out = matsOf(rig), E = ent(D.x, D.y, zg + (m.z || 0), s.ang, m.scale || 1);
+    humanMats(rig, E, q, out);
+    return { mesh: mdl.mesh, mats: out, nb: 11, atts: [], alpha: m.alpha === undefined ? 1 : m.alpha, flash: m.hurt ? 0.5 : (m.flash || 0), tint: null, ang: s.ang, shadow: !(m.dead > 0.5), h: rig.H * (m.scale || 1) };
+  }
   // cadáveres 3D: los muertos se tumban con zombiePose; render.js deja de pintarlos en el suelo mientras esto esté prendido
   function corpses() { return !!P.on; }
 
@@ -1160,7 +1256,7 @@
     dogPose: function (d, G, dt, zg) { if (!P.on) return null; try { return dogPose(d, G, dt, zg); } catch (e) { warn('dog', e); return null; } },
     catPose: function (c, G, dt, zg) { if (!P.on) return null; try { return catPose(c, G, dt, zg); } catch (e) { warn('cat', e); return null; } },
     birdPose: function (b, G, dt, zg, kind) { if (!P.on) return null; try { return birdPose(b, G, dt, zg, kind); } catch (e) { warn('bird', e); return null; } },
-    prop: prop, loose: function (e, G, dt, draw, fr) { try { return loose(e, G, dt, draw, fr); } catch (er) { warn('loose', er); return null; } },
+    prop: prop, loose: function (e, G, dt, draw, fr, zg) { try { return loose(e, G, dt, draw, fr, zg); } catch (er) { warn('loose', er); return null; } },
     corpses: corpses, inflate: inflate,
     dropMesh: null,   // lo pone iso3d.js (suelta el búfer de GL de una malla)
     refresh: function () { VER++; CH = {}; },   // el aspecto de Alexander cambió: se rearman los muñecos

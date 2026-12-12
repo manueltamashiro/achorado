@@ -59,6 +59,7 @@
     reliefK: 1,        // × las alturas de cada nivel (terrazas, acantilados, quebradas) (pide rebuild())
     slopeK: 0.25,      // luz de las pendientes (las que miran al sol, más claras)
     camZSmooth: 5,     // la cámara sube y baja con Alexander (suavizado)
+    real: 1,           // v6 (ISO3D.md «Realismo (v6)»): personas lisas (humanos3d.js), luz por material, posproceso (0 = como v5)
     models: 1,         // v5 (modelos3d.js): personajes, animales, props y objetos sueltos como mallas 3D (0 = las tarjetas de v4)
     dprMax: 2, maxW: 2400,
     atlas: 1024, slot: 128, slotAx: 64, slotAy: 104
@@ -91,6 +92,7 @@
   function active() { return want() && available() && !!ensureGL(); }
 
   // ---------------- Lienzo y WebGL ----------------
+  var U32 = null, DERIV = null;
   var cv = null, gl = null, progW = null, progC = null, progM = null, lost = false, ui = null, uiG = null;
   function ensureCanvas() {
     if (cv && cv.isConnected) return cv;
@@ -111,6 +113,7 @@
     try { gl = c.getContext('webgl', { antialias: true, alpha: false, depth: true, stencil: true, premultipliedAlpha: false, preserveDrawingBuffer: true }) || c.getContext('experimental-webgl'); }
     catch (e) { gl = null; }
     if (!gl) { failed = 'sin WebGL'; console.warn('[ACHORADO] iso3d: sin WebGL → 2D'); return null; }
+    U32 = gl.getExtension('OES_element_index_uint'); DERIV = gl.getExtension('OES_standard_derivatives');
     try { buildPrograms(); } catch (e2) { failed = String(e2 && e2.message || e2); gl = null; console.warn('[ACHORADO] iso3d: ' + failed); return null; }
     return gl;
   }
@@ -247,30 +250,53 @@
   var VS_M =
     'attribute vec3 a_pos; attribute vec3 a_nrm; attribute vec2 a_uv; attribute vec4 a_col; attribute float a_bone;\n' +
     'uniform mat4 u_mvp; uniform mat4 u_B[' + NB + ']; uniform float u_shadow; uniform vec3 u_sd; uniform float u_gz;\n' +
-    'varying vec3 v_p; varying vec3 v_n; varying vec2 v_uv; varying vec4 v_col;\n' +
+    'varying vec3 v_p; varying vec3 v_n; varying vec2 v_uv; varying vec4 v_col; varying float v_h;\n' +
     'void main() {\n' +
-    '  mat4 B = u_B[int(a_bone + 0.5)];\n' +
-    '  vec4 w = B * vec4(a_pos, 1.0);\n' +
-    '  v_n = (B * vec4(a_nrm, 0.0)).xyz; v_uv = a_uv; v_col = a_col;\n' +
-    '  if (u_shadow > 0.5) { float h = max(0.0, w.z - u_gz); w.xy += u_sd.xy * h * u_sd.z; w.z = u_gz + 0.35; }\n' +
-    '  v_p = w.xyz; gl_Position = u_mvp * w;\n' +
+    // v6 (humanos3d.js): hueso = b1 + 16·b2 + 256·round(255·w), w = peso de b2 (las mallas viejas: solo b1)
+    '  float ab = a_bone + 0.5; float wq = floor(ab / 256.0); float rb = ab - wq * 256.0; float b2 = floor(rb / 16.0); float b1 = floor(rb - b2 * 16.0); float w = wq / 255.0;\n' +
+    '  mat4 B = u_B[int(b1)] * (1.0 - w) + u_B[int(b2)] * w;\n' +
+    '  vec4 wp = B * vec4(a_pos, 1.0);\n' +
+    '  v_n = (B * vec4(a_nrm, 0.0)).xyz; v_uv = a_uv; v_col = a_col; v_h = wp.z - u_gz;\n' +
+    '  if (u_shadow > 0.5) { float h = max(0.0, wp.z - u_gz); wp.xy += u_sd.xy * h * u_sd.z; wp.z = u_gz + 0.35; }\n' +
+    '  v_p = wp.xyz; gl_Position = u_mvp * wp;\n' +
     '}\n';
+  // v6 (ISO3D.md «Realismo (v6)»): luz por material. emisivo < 0 = material (humanos3d.js): 1 piel (luz que envuelve, rojo bajo la piel),
+  // 2 tela (mate, brillo de borde), 3 pelo (brillo largo), 4 cuero/goma, 5 metal, 6 ojo/brillante, 7 sangre/mojado. Cielo y suelo
+  // (hemisferio), sol con brillo especular (hacia la cámara, u_eye), luz de borde de Fresnel y oclusión cerca del suelo (v_h).
   var FS_M = HEAD + LIGHT_FN + FOG_FN +
     'uniform sampler2D u_tex; uniform float u_useTex; uniform float u_cut; uniform float u_alpha; uniform float u_flash; uniform vec4 u_tint;\n' +
-    'uniform vec3 u_sunW; uniform float u_sunK; uniform float u_lift; uniform float u_shadow; uniform vec4 u_shCol;\n' +
-    'varying vec3 v_p; varying vec3 v_n; varying vec2 v_uv; varying vec4 v_col;\n' +
+    'uniform vec3 u_sunW; uniform float u_sunK; uniform float u_lift; uniform float u_shadow; uniform vec4 u_shCol; uniform vec3 u_eye; uniform float u_real;\n' +
+    'varying vec3 v_p; varying vec3 v_n; varying vec2 v_uv; varying vec4 v_col; varying float v_h;\n' +
     'void main() {\n' +
     '  vec4 t = u_useTex > 0.5 ? texture2D(u_tex, v_uv) : vec4(1.0);\n' +
     '  if (t.a < u_cut) discard;\n' +
     '  if (u_shadow > 0.5) { gl_FragColor = u_shCol; return; }\n' +
     '  vec3 n = normalize(v_n);\n' +
-    '  float sun = max(0.0, dot(n, u_sunW)), sky = 0.5 + 0.5 * n.z;\n' +
-    '  float k = 0.5 + 0.28 * sky + (0.42 * sun) * u_sunK + 0.22 * (1.0 - u_sunK) * sky;\n' +
+    '  float em = v_col.a, mat = em < -0.01 ? floor(-em * 10.0 + 0.5) : 0.0, emis = max(em, 0.0);\n' +
     '  vec3 base = t.rgb * v_col.rgb;\n' +
+    '  vec3 V = normalize(u_eye - v_p);\n' +
+    '  float ndl = dot(n, u_sunW), hemi = 0.5 + 0.5 * n.z;\n' +
+    '  float wrap = mat == 1.0 ? 0.5 : (mat == 3.0 ? 0.35 : (mat == 2.0 ? 0.25 : 0.12));\n' +
+    '  float diff = max(0.0, (ndl + wrap) / (1.0 + wrap));\n' +
+    '  float k = mix(0.5 + 0.28 * hemi + 0.42 * max(0.0, ndl) * u_sunK + 0.22 * (1.0 - u_sunK) * hemi,\n' +
+    '                0.4 + 0.3 * hemi + 0.55 * diff * u_sunK + 0.24 * (1.0 - u_sunK) * hemi, u_real);\n' +
     '  vec3 l = lightAt(v_p + vec3(0.0, 0.0, 4.0));\n' +
     '  l = mix(l, max(l, vec3(1.0)), u_lift);\n' +
-    '  vec3 c = base * k * l;\n' +
-    '  c = mix(c, base * 1.15, v_col.a);\n' +   // emisivo: faroles, focos, pantallas
+    '  float ao = mix(1.0, mix(0.7, 1.0, smoothstep(0.0, 7.0, v_h)), u_real);\n' +
+    '  vec3 c = base * k * l * ao;\n' +
+    '  if (u_real > 0.0) {\n' +
+    '    if (mat == 1.0) c += base * vec3(0.9, 0.32, 0.2) * 0.22 * (1.0 - abs(ndl)) * u_sunK * u_real;\n' +   // luz bajo la piel en el borde de sombra
+    '    float g = 10.0, ks = 0.035;\n' +
+    '    if (mat == 1.0) { g = 22.0; ks = 0.09; } else if (mat == 2.0) { g = 6.0; ks = 0.025; } else if (mat == 3.0) { g = 36.0; ks = 0.16; }\n' +
+    '    else if (mat == 4.0) { g = 30.0; ks = 0.22; } else if (mat == 5.0) { g = 60.0; ks = 0.7; } else if (mat == 6.0) { g = 120.0; ks = 1.1; } else if (mat == 7.0) { g = 70.0; ks = 0.55; }\n' +
+    '    vec3 Hh = normalize(u_sunW + V);\n' +
+    '    float sp = ks * pow(max(dot(n, Hh), 0.0), g) * step(0.0, ndl) * (0.35 + 0.65 * u_sunK);\n' +
+    '    vec3 spc = mat == 5.0 ? base * 1.4 + 0.2 : vec3(1.0);\n' +
+    '    float fr = pow(1.0 - max(dot(n, V), 0.0), 3.0);\n' +
+    '    float rimK = mat == 2.0 ? 0.22 : (mat == 1.0 ? 0.14 : (mat == 0.0 ? 0.06 : 0.12));\n' +   // el polvo de la tela y el brillo de borde
+    '    c += (spc * sp + vec3(0.62, 0.68, 0.78) * fr * rimK * hemi) * l * u_real;\n' +
+    '  }\n' +
+    '  c = mix(c, base * 1.15, emis);\n' +   // emisivo: faroles, focos, pantallas
     '  c = mix(c, u_tint.rgb * dot(c, vec3(0.35, 0.45, 0.2)) * 1.6, u_tint.a);\n' +
     '  c = mix(c, vec3(1.0), u_flash);\n' +
     '  gl_FragColor = vec4(fogged(c, v_p), u_alpha);\n' +
@@ -1816,8 +1842,10 @@
         else if (e.dog) ps = M.dogPose(e.dog, G, dt, zge);
         else if (e.cat) ps = M.catPose(e.cat, G, dt, zge);
         else if (e.loose) {
-          var lr = M.loose(e, G, dt, (function (e2) { return function (g, cx, cy) { ISO.draw(g, e2, G, cx, cy); }; })(e), frameId);
+          var zgl0 = RL ? zAt(ex, ey, null) : 0;
+          var lr = M.loose(e, G, dt, (function (e2) { return function (g, cx, cy) { ISO.draw(g, e2, G, cx, cy); }; })(e), frameId, zgl0);
           if (lr && lr.none) continue;
+          if (lr && lr.pose) { addModel(lr.pose, ex, ey, zgl0, true); if (lr.pose.shadow) shadows.push({ x: ex, y: ey, z: zgl0, w: 14 }); continue; }   // v6: NPC con etiqueta m3d
           if (lr && lr.mesh) {
             var zgl = RL ? zAt(ex, ey, null) : 0, lm = lr.face ? mulM(rotZ(Math.atan2(C.r[1], C.r[0])), lr.m) : lr.m;
             addModel({ mesh: lr.mesh, mats: wmat(ex, ey, zgl, lm), shadow: lr.shadow }, ex, ey, zgl, true);
@@ -2119,10 +2147,14 @@
     if (b) return b;
     if (!m.n) return null;
     b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, m.v, gl.STATIC_DRAW);
+    if (m.idx) {   // v6: mallas con índices (humanos3d.js); Uint32 pide OES_element_index_uint
+      if (m.idx instanceof Uint32Array && !U32) { m.idx = null; }
+      else { b.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.idx, gl.STATIC_DRAW); b.it = m.idx instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT; }
+    }
     if (MBUF) MBUF.set(m, b); else m.__isoBuf = b;
     return b;
   }
-  function dropMesh(m) { var b = MBUF ? MBUF.get(m) : m.__isoBuf; if (b && gl) { gl.deleteBuffer(b); if (MBUF) MBUF.delete(m); else m.__isoBuf = null; } }
+  function dropMesh(m) { var b = MBUF ? MBUF.get(m) : m.__isoBuf; if (b && gl) { if (b.ib) gl.deleteBuffer(b.ib); gl.deleteBuffer(b); if (MBUF) MBUF.delete(m); else m.__isoBuf = null; } }
   function mulM(a, b) {   // columnas (como modelos3d.js)
     var o = new Float32Array(16);
     for (var c = 0; c < 4; c++) for (var r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
@@ -2134,13 +2166,17 @@
     setShared(progM); var U = progM.U;
     gl.uniform3f(U.u_sunW, SUNW[0], SUNW[1], SUNW[2]); gl.uniform1f(U.u_sunK, 1 - 0.85 * ACH.render.iso.nightT());
     gl.uniform1i(U.u_tex, 0); gl.uniform1f(U.u_shadow, 0);
+    if (U.u_eye) gl.uniform3f(U.u_eye, C.eye[0], C.eye[1], C.eye[2]);
+    if (U.u_real) gl.uniform1f(U.u_real, P.real);
   }
   function drawMM(mesh, mats) {
     var U = progM.U, b = mesh && mbufOf(mesh); if (!b) return;
     gl.uniformMatrix4fv(U.u_B, false, mats);
     var t = mesh.tex ? texOf(mesh.tex) : null;
     gl.bindTexture(gl.TEXTURE_2D, t || whiteT); gl.uniform1f(U.u_useTex, t ? 1 : 0); gl.uniform1f(U.u_cut, t ? (mesh.cut || 0.5) : 0);
-    gl.bindBuffer(gl.ARRAY_BUFFER, b); bindAttribs(progM, [3, 3, 2, 4, 1]); gl.drawArrays(gl.TRIANGLES, 0, mesh.n); stats.draws++;
+    gl.bindBuffer(gl.ARRAY_BUFFER, b); bindAttribs(progM, [3, 3, 2, 4, 1]);
+    if (b.ib) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.ib); gl.drawElements(gl.TRIANGLES, mesh.ni, b.it, 0); } else gl.drawArrays(gl.TRIANGLES, 0, mesh.n);
+    stats.draws++;
   }
   function drawModel(it, shadowPass) {
     var U = progM.U;
@@ -2148,6 +2184,7 @@
       gl.uniform1f(U.u_alpha, Math.min(1, it.alpha)); gl.uniform1f(U.u_flash, it.flash || 0);
       var tn = it.tint; if (tn) gl.uniform4f(U.u_tint, tn[0], tn[1], tn[2], tn[3]); else gl.uniform4f(U.u_tint, 1, 1, 1, 0);
       gl.uniform1f(U.u_lift, it.char ? P.entLift * ACH.render.iso.nightT() : 0);
+      gl.uniform1f(U.u_gz, it.gz || 0);
     }
     drawMM(it.mesh, it.mats);
     for (var i = 0; i < it.atts.length; i++) { var a = it.atts[i]; if (a && a.mesh) drawMM(a.mesh, a.mats || a.m); }
