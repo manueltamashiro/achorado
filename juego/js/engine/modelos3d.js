@@ -711,11 +711,13 @@
       return frontOk(I) ? buildFront(I, null, null) : buildProfile(I, {});
     });
   }
+  function qMesh(fur, dark, o) { var h = H3(); return h ? h.quad(fur, dark, o) : quadMesh(fur, dark, o); }   // v6: animales lisos
+  function bMesh(a, b, c, d, e, o) { var h = H3(); return h ? h.bird(a, b, c, d, e, o) : birdMesh(a, b, c, d, e, o); }
   function dogModel(d) {
     return cacheBy('dog', function () {
       var I = pixels(first(dig('npc.perro.idle')) || first(dig('npc.perro.walk.right')));
       var fur = (I && modeOf(armRegion(I, 0, I.w - 1, 0, I.h - 1))) || [201, 167, 122, 255];
-      return { mesh: quadMesh(fur, sh(fur, 0.62), { L: 11, W: 5, Hb: 5, legH: 5, hW: 4.4, hH: 4.4, hL: 3.4, snout: 2.4, tail: 4 }), quad: { hipZ: 5.5, L: 11, W: 5, Hb: 5 } };
+      return { mesh: qMesh(fur, sh(fur, 0.62), { L: 11, W: 5, Hb: 5, legH: 5, hW: 4.4, hH: 4.4, hL: 3.4, snout: 2.4, tail: 4 }), quad: { hipZ: 5.5, L: 11, W: 5, Hb: 5 } };
     });
   }
   function catModel(c) {
@@ -727,16 +729,16 @@
         var st = c.state; c.state = 'sit'; ACH.inter.drawCat(g, c, Math.round(c.x) - 24, Math.round(c.y - (c.z || 0)) - 30); c.state = st;
         var I = pixels(cv); delete cv.__m3px; var m = I && modeOf(armRegion(I, 0, 47, 0, 39)); if (m) fur = m;
       } catch (e) { /* nada */ }
-      return { mesh: quadMesh(fur, sh(fur, 0.6), { L: 7.5, W: 3.4, Hb: 3.4, legH: 3.4, hW: 3.6, hH: 3.2, hL: 2.8, snout: 0.8, tail: 4.5, cat: true }), quad: { hipZ: 3.7, L: 7.5, W: 3.4, Hb: 3.4 } };
+      return { mesh: qMesh(fur, sh(fur, 0.6), { L: 7.5, W: 3.4, Hb: 3.4, legH: 3.4, hW: 3.6, hH: 3.2, hL: 2.8, snout: 0.8, tail: 4.5, cat: true }), quad: { hipZ: 3.7, L: 7.5, W: 3.4, Hb: 3.4 } };
     });
   }
   function birdModel(kind) {
     return cacheBy('bird|' + kind, function () {
       if (kind === 'titina') {
         var I = pixels(first(dig('titina.fly'))), grey = (I && modeOf(armRegion(I, 0, I.w - 1, 0, I.h - 1))) || [142, 147, 155, 255];
-        return { mesh: birdMesh(grey, sh(grey, 0.92), sh(grey, 0.72), [59, 52, 54, 255], [224, 122, 42, 255], { k: 0.75, span: 5.5 }) };
+        return { mesh: bMesh(grey, sh(grey, 0.92), sh(grey, 0.72), [59, 52, 54, 255], [224, 122, 42, 255], { k: H3() ? 0.62 : 0.75, span: 5.5, irid: true, pale: 0.1 }) };
       }
-      return { mesh: birdMesh([34, 32, 36, 255], [120, 100, 98, 255], [28, 26, 30, 255], [200, 190, 170, 255], [200, 60, 40, 255], { k: 1.05, span: 8 }) };
+      return { mesh: bMesh([34, 32, 36, 255], [120, 100, 98, 255], [28, 26, 30, 255], [200, 190, 170, 255], [200, 60, 40, 255], { k: 1.05, span: 8 }) };
     });
   }
 
@@ -857,7 +859,7 @@
         else atts.push({ mesh: hm, m: chain(H.hand(1), mRx(-Math.PI / 2), mT(0, 0, 0)) });
       }
     }
-    if (p.bird) { var tb = birdModel('titina'); if (tb) atts.push({ mesh: tb.mesh, mats: birdMats(chain(H.Mt, mT(0.5, rig.shY - 0.6, rig.torsoH + 0.2)), 0.75, Math.sin(now * 3) > 0.97 ? 0.6 : 0, true), nb: 3 }); }
+    if (p.bird) { var tb = birdModel('titina'); if (tb) atts.push({ mesh: tb.mesh, mats: birdMats(chain(H.Mt, rig.v2 ? mT(-0.3, rig.shY * 0.95, rig.shZ + 0.7) : mT(0.5, rig.shY - 0.6, rig.torsoH + 0.2)), rig.v2 ? 0.62 : 0.75, Math.sin(now * 3) > 0.97 ? 0.6 : 0, true), nb: 3 }); }
     var a = 1, tint = null;
     if (p.hurtT > 0 && Math.floor(p.hurtT * 20) % 2 === 0) a = 0.45;
     var inv = p.invisT > 0 && p.hp > 0;
@@ -1011,7 +1013,7 @@
     var s = stOf(b), now = (G && G.clock) || 0, perch = b.state === 'perch' || b.state === 'hombro';
     track(b, s, dt, perch ? (b.flip ? Math.PI : (s.ang === null ? Math.PI : s.ang)) : (typeof b.ang === 'number' ? b.ang : undefined));
     var flap = perch ? 0 : Math.sin(now * (kind === 'titina' ? 22 : 9) + (b.x || 0)) * 0.9;
-    var k = kind === 'titina' ? 0.75 : 1.05, E = ent(b.x, b.y, zg + (b.z || 0), s.ang);
+    var k = kind === 'titina' ? (H3() ? 0.62 : 0.75) : 1.05, E = ent(b.x, b.y, zg + (b.z || 0), s.ang);
     if (!perch) E = mMul(E, mRy(0.15));
     return { mesh: m.mesh, mats: birdMats(E, k, flap, perch), nb: 3, atts: [], alpha: 1, flash: 0, tint: null, ang: s.ang, shadow: true, h: 6 };
   }

@@ -640,6 +640,79 @@
     return G.done();
   }
 
+  /* ---------------- ANIMALES LISOS (mismos huesos y pivotes que quadMesh / birdMesh de modelos3d.js, en px) ----------------
+     Perro y gato: 0 cuerpo (origen abajo al centro, x adelante), 1 cabeza (pivote en (L/2 − 0.5, 0, Hb − 1)), 2 cola (pivote en
+     (−L/2, 0, Hb − 1)), 3–6 patas DD DI TD TI (pivote en (±(L/2 − 1), ±(W/2 − 0.8), 0.5), hacia −Z). Mallas en el espacio de cada hueso. */
+  function quadSmooth(fur, dark, o) {
+    var G = new Geo(), L = o.L, W = o.W, Hb = o.Hb, legH = o.legH, cat = !!o.cat, belly = mixc(fur, [235, 225, 205], 0.35);
+    function furAt(p, n, base) { var c = shc(base || fur, 0.9 + 0.2 * vnoise(p[0] * 2.2, p[1] * 2.2, p[2] * 2.2)); if (n && n[2] < -0.4) c = mixc(c, belly, 0.6); return c; }
+    // cuerpo: de la grupa al pecho
+    var rows = cat ? [[0, 0.3, 0.35, 0.55], [0.15, 0.44, 0.44, 0.55], [0.5, 0.4, 0.38, 0.58], [0.8, 0.46, 0.47, 0.52], [0.95, 0.38, 0.4, 0.58], [1, 0.0, 0.0, 0.6]]
+      : [[0, 0.3, 0.32, 0.6], [0.12, 0.46, 0.44, 0.6], [0.45, 0.4, 0.36, 0.66], [0.75, 0.48, 0.56, 0.52], [0.93, 0.42, 0.46, 0.6], [1, 0.0, 0.0, 0.64]];
+    var pr = profile(rows);
+    surf(G, 18, 18, function (u, v, oo) {
+      var th = u * Math.PI * 2, r = pr(v), x = mix(-L / 2 - 0.4, L / 2 + 0.3, v), k = v < 0.06 ? Math.sin(v / 0.06 * Math.PI / 2) : 1;
+      oo.p = [x, Math.sin(th) * r[0] * W * 1.05 * k, r[2] * Hb + Math.cos(th) * r[1] * Hb * k]; oo.c = [x, 0, r[2] * Hb];
+    }, function (u, v, p, n) { var c = furAt(p, n); if (o.spots && vnoise(p[0] * 0.5 + 3, p[1] * 0.5, p[2] * 0.5) > 0.6) c = dark; if (n[2] > 0.5 && !cat && o.saddle) c = mixc(c, dark, 0.5); return [c, M.CLOTH, 0, 0, 0]; });
+    // cuello + cabeza (hueso 1): cráneo, hocico, nariz, ojos, orejas
+    var hW = o.hW, hH = o.hH, hL = o.hL, sn = o.snout;
+    surf(G, 12, 6, function (u, v, oo) {   // cuello: del pecho (en el espacio de la cabeza) a la nuca
+      var th = u * Math.PI * 2, x = mix(-1.6, 0.8, v), z = mix(-1.4, hH * 0.45, v), r = mix(hW * 0.48, hW * 0.42, v);
+      oo.p = [x + Math.cos(th) * r * 0.7, Math.sin(th) * r, z + Math.cos(th) * r * 0.5]; oo.c = [x, 0, z];
+    }, function (u, v, p, n) { return [furAt(p, n), M.CLOTH, 1, 0, 0]; });
+    ellipsoid(G, 16, 12, [hL * 0.5, 0, hH * 0.55], [hL * 0.62, hW * 0.5, hH * 0.5], function (u, v, p, n) { return [furAt(p, n), M.CLOTH, 1, 0, 0]; });
+    surf(G, 12, 8, function (u, v, oo) {   // hocico
+      var th = u * Math.PI * 2, x = mix(hL * 0.55, hL + sn, v), r = mix(hW * 0.34, hW * (cat ? 0.2 : 0.22), v), rz = mix(hH * 0.3, hH * 0.2, v);
+      if (v > 0.92) { var kk = Math.sqrt((1 - v) / 0.08); r *= kk; rz *= kk; }
+      oo.p = [x, Math.sin(th) * r, hH * 0.32 + Math.cos(th) * rz]; oo.c = [x, 0, hH * 0.32];
+    }, function (u, v, p, n) { var c = furAt(p, n, mixc(fur, belly, 0.3)); if (!cat && n[2] < -0.5 && v > 0.4) c = [60, 34, 34]; return [c, M.CLOTH, 1, 0, 0]; });
+    ellipsoid(G, 8, 6, [hL + sn - 0.1, 0, hH * 0.42], [0.4, cat ? 0.3 : 0.55, cat ? 0.25 : 0.38], function () { return [[30, 24, 24], M.WET, 1, 0, 0]; });
+    [-1, 1].forEach(function (s) {
+      ellipsoid(G, 8, 6, [hL * 0.92, s * hW * 0.28, hH * 0.72], [0.32, 0.32, 0.32], function () { return [cat ? [150, 160, 60] : [26, 20, 18], M.GLOSS, 1, 0, 0]; });
+      if (cat) surf(G, 3, 4, function (u, v, oo) { var a = u * Math.PI * 2, r = 1.0 * (1 - v); oo.p = [hL * 0.35 + Math.cos(a) * r * 0.5, s * (hW * 0.34 + Math.sin(a) * r * 0.45), hH * 0.95 + v * 2.0]; oo.c = [hL * 0.35, s * hW * 0.34, hH]; }, function () { return [dark, M.CLOTH, 1, 0, 0]; });
+      else ellipsoid(G, 8, 6, [hL * 0.2, s * hW * 0.5, hH * 0.62], [0.9, 0.3, 1.5], function () { return [dark, M.CLOTH, 1, 0, 0]; }, function (q) { var a = s * 0.35; return [q[0], q[1] * Math.cos(a) - q[2] * Math.sin(a), q[2] * Math.cos(a) + q[1] * Math.sin(a) - 0.6]; });
+    });
+    // cola (hueso 2), curvada hacia arriba
+    var tl = o.tail;
+    surf(G, 8, 10, function (u, v, oo) {
+      var th = u * Math.PI * 2, x = -v * tl, z = v * tl * (cat ? 0.9 : 0.5) + v * v * tl * 0.15, r = mix(cat ? 0.5 : 0.75, 0.2, v) * (v > 0.95 ? 0.5 : 1);
+      oo.p = [x, Math.sin(th) * r, z + Math.cos(th) * r]; oo.c = [x, 0, z];
+    }, function (u, v, p, n) { return [v > 0.7 && cat ? dark : furAt(p, n, cat ? fur : mixc(fur, dark, 0.3)), M.CLOTH, 2, 0, 0]; });
+    // patas
+    for (var b = 3; b <= 6; b++) (function (b) {
+      var front = b <= 4, rr = front ? 0.95 : 1.15;
+      surf(G, 10, 10, function (u, v, oo) {
+        var th = u * Math.PI * 2, z = -v * legH, r = mix(rr * (cat ? 0.75 : 1), 0.42, Math.pow(v, 0.7)) * (cat ? 0.85 : 1), x = front ? 0 : Math.sin(v * Math.PI) * -0.6;
+        if (v < 0.05) r *= 0.6 + v * 8;
+        oo.p = [x + Math.cos(th) * r, Math.sin(th) * r * 0.85, z]; oo.c = [x, 0, z];
+      }, function (u, v, p, n) { return [furAt(p, n, front ? fur : shc(fur, 0.92)), M.CLOTH, b, 0, 0]; });
+      ellipsoid(G, 8, 6, [0.35, 0, -legH + 0.25], [0.7, 0.5, 0.35], function (u, v, p, n) { return [shc(fur, 0.85), M.CLOTH, b, 0, 0]; });
+    })(b);
+    return G.done();
+  }
+  // ave: 0 cuerpo, 1 ala derecha (pivote (0, 1.6k, 4k), hacia +Y), 2 ala izquierda (hacia −Y)
+  function birdSmooth(bodyC, headC, wingC, beak, eye, o) {
+    o = o || {};
+    var G = new Geo(), k = o.k || 1, span = (o.span || 6) * k;
+    ellipsoid(G, 16, 12, [0, 0, 3.2 * k], [3.5 * k, 2.0 * k, 2.2 * k], function (u, v, p, n) { var c = n[2] < -0.3 ? mixc(bodyC, [230, 225, 220], o.pale || 0.2) : bodyC; return [shc(c, 0.92 + 0.12 * vnoise(p[0] * 2, p[1] * 2, p[2] * 2)), M.CLOTH, 0, 0, 0]; },
+      function (q) { return [q[0], q[1], q[2] + (q[0] > 0 ? q[0] * 0.25 : 0)]; });
+    ellipsoid(G, 14, 10, [2.9 * k, 0, 5.5 * k], [1.5 * k, 1.3 * k, 1.4 * k], function (u, v, p, n) { var c = headC; if (o.irid && n[1] * n[1] > 0.3 && p[2] < 5.2 * k) c = mixc(c, [80, 140, 110], 0.4); return [c, M.CLOTH, 0, 0, 0]; });
+    surf(G, 8, 6, function (u, v, oo) { var th = u * Math.PI * 2, x = mix(4.1, 5.6, v) * k, r = mix(0.42, 0.04, v) * k; oo.p = [x, Math.sin(th) * r, 5.3 * k + Math.cos(th) * r * 0.8 - v * 0.25 * k]; oo.c = [x, 0, 5.3 * k]; }, function () { return [beak, M.LEATHER, 0, 0, 0]; });
+    [-1, 1].forEach(function (s) { ellipsoid(G, 8, 6, [3.75 * k, s * 0.95 * k, 5.85 * k], [0.32 * k, 0.32 * k, 0.32 * k], function () { return [eye, M.GLOSS, 0, 0, 0]; }); });
+    surf(G, 8, 3, function (u, v, oo) { var a = (u - 0.5) * 1.2, r = mix(2.4, 6.2, v) * k; oo.p = [-r * Math.cos(a), r * Math.sin(a) * 0.5, 3.4 * k + 0.25 * k * Math.cos(u * Math.PI * 2) * (1 - v)]; oo.n = [0, 0, 1]; }, function (u, v) { return [v > 0.7 ? shc(wingC, 0.7) : wingC, M.CLOTH, 0, 0, 0]; }, true);
+    [[1, 1], [2, -1]].forEach(function (q) {
+      var b = q[0], s = q[1];
+      surf(G, 10, 10, function (u, v, oo) {   // ala: perfil grueso adelante, plumas largas atrás y en la punta
+        var th = u * Math.PI * 2, y = v * span, chord = mix(4.0, 2.2, v) * k * (v > 0.85 ? (1 - v) / 0.15 * 0.6 + 0.4 : 1), th2 = mix(0.35, 0.1, v) * k;
+        var x = 1.6 * k - (0.5 - 0.5 * Math.cos(th)) * chord, z = Math.sin(th) * th2 * (Math.cos(th) > 0 ? 1.4 : 0.6);
+        oo.p = [x - v * v * 1.2 * k, s * y, z]; oo.c = [1.6 * k - chord * 0.5, s * y, 0];
+      }, function (u, v, p) { var tip = 0.5 - 0.5 * Math.cos(u * Math.PI * 2); return [shc(wingC, tip > 0.7 || v > 0.7 ? 0.72 : 1), M.CLOTH, b, 0, 0]; });
+    });
+    surf(G, 6, 4, function (u, v, oo) { var th = u * Math.PI * 2; oo.p = [0.5 * k + Math.cos(th) * 0.22 * k, 0.8 * k + Math.sin(th) * 0.22 * k, mix(1.4, 0, v) * k]; oo.c = [0.5 * k, 0.8 * k, mix(1.4, 0, v) * k]; }, function () { return [beak, M.LEATHER, 0, 0, 0]; });
+    surf(G, 6, 4, function (u, v, oo) { var th = u * Math.PI * 2; oo.p = [0.5 * k + Math.cos(th) * 0.22 * k, -0.8 * k + Math.sin(th) * 0.22 * k, mix(1.4, 0, v) * k]; oo.c = [0.5 * k, -0.8 * k, mix(1.4, 0, v) * k]; }, function () { return [beak, M.LEATHER, 0, 0, 0]; });
+    return G.done();
+  }
+
   /* ---------------- armar ---------------- */
   var CACHE = {};
   function build(L, key) {
@@ -697,7 +770,7 @@
   }
 
   ACH.humanos3d = {
-    P: P, M: M, STATS: STATS, build: build, guitar: guitar, alexLook: alexLook, fromC3: fromC3, dims: dims,
+    P: P, M: M, STATS: STATS, build: build, guitar: guitar, quad: quadSmooth, bird: birdSmooth, alexLook: alexLook, fromC3: fromC3, dims: dims,
     clear: function () { CACHE = {}; },
     stats: function () { var o = {}; for (var k in STATS) o[k] = STATS[k]; o.cached = Object.keys(CACHE).length; return o; }
   };
