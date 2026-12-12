@@ -8,6 +8,10 @@
 >
 > **Modelos 3D (v5, pedido 2026-12-04).** Los personajes, los animales, los props y los objetos sueltos dejaron de ser tarjetas planas:
 > son mallas 3D armadas a partir de sus sprites 2D, Alexander y los zombies con esqueleto y animación. Ver «Modelos 3D (v5)», al final.
+>
+> **Realismo (v6, pedido 2026-12-12).** Fuera el aspecto de cubitos: personas de anatomía real (esqueleto con codos y rodillas), animales
+> lisos, árboles y palmeras armados en código, vehículos de carrocería lisa, suelo liso con grano de material y posproceso (SSAO,
+> resplandor, curva de cine, FXAA). Ver «Realismo (v6)», al final.
 
 Pedido del usuario (2026-12-02): probar, **solo en el primer nivel**, pasar de la vista 2D a una vista **3D isométrica**
 «como Diablo / Diablo 3», donde se vea más del entorno en 3D. Es un experimento: la vista 2D sigue siendo la de siempre y
@@ -274,3 +278,64 @@ runLean, bob, zReach, inflMax, looseMax }`.
 corpses(), inflate(canvas, opt), refresh(), stats() }`. Las poses devuelven `{ mesh, mats (huesos, de mundo), atts [{ mesh, m | mats }],
 alpha, flash, tint, shadow, h }`. `ACH.iso3d.stats().models` = modelos en el cuadro.
 **QA:** el smoke test falla si en algún nivel en 3D no hay modelos, si no se armó ningún personaje o prop, o si alguno falló; donde hay `juguetes.js`, también si la pelota y el perro puestos junto a Alexander no salen como malla.
+
+## Realismo (v6, pedido 2026-12-12)
+Pedido: «salir del diseño cuadrado tipo Minecraft: personas de alta resolución, más realistas (Alexander, los enemigos, los NPC, los
+perros…), redondo lo que es redondo y filudo lo que es filudo, que se vea como un juego AAA. Y el paisaje: mucho más realista». Se hizo
+primero en la vista 3D isométrica, sin archivos ni librerías nuevas (todo en código, sigue abriendo desde `file://`). `P.real = 0` lo
+apaga entero (vuelve v5).
+
+**Personas (`js/engine/humanos3d.js`).** Ya no son muñecos de vóxeles: superficies lisas con normales suaves, armadas en metros para
+una persona de 1,75 m y escaladas a su alto. Torso con hombros, cintura y cuello; piernas con rodilla, pantorrilla y tobillo; brazos con
+codo; manos con dedos y pulgar; cabeza con ojos (brillo, iris, párpados), cejas, nariz, orejas, labios y boca (cerrada, floja, abierta,
+sonrisa), barba o bigote; pelo con volumen (corto, largo, greña, afro, canas, moño, rulos, trenzas y el de Alexander) y sombreros
+(gorra, sombrero/chupalla, casco, toque, boina, vincha, capucha, corona…). Ropa con costuras y estampados (las franjas del polo de
+Alexander, terno y corbata, mandil, overol, buzo, la camiseta de la selección, floreado), zapatos o sandalias, mochila, cartera,
+canguro; sangre, mugre y pudrición en los zombies. **Esqueleto de 11 huesos** (cadera, torso, cabeza, brazos, antebrazos, muslos,
+canillas) con la piel repartida entre dos huesos cerca de cada articulación: codo y rodilla se doblan sin quebrarse. De dónde sale cada
+uno: el «look» de `cuerpos3d.js` (`zombieLook`, `tagLook` de las etiquetas `m3d` de los NPC) y, para Alexander, los colores de
+`ACH.aspecto`. Los NPC con etiqueta `m3d` (de todos los niveles) son ahora personas lisas con su animación: hablar, saludar, alentar,
+señalar, tocar, bailar, trabajar/cocinar/vender, barrer, cargar, tomar o hablar por celular, pelear, encogerse de miedo, sentarse,
+echarse, zombie. La guitarra (en la mano o colgada) también es lisa: caja con aro y boca, mástil con trastes, clavijas de metal.
+Perros, gatos, gallinazos, palomas y Titina: cuerpos lisos con pelaje (ruido), hocico, orejas, cola curva, patas con pata; aves con
+alas que aletean y plumas iridiscentes (Titina).
+
+**Material en el vértice.** `emisivo < 0` = material, y el sombreador de modelos (`FS_M`) lo ilumina distinto: 1 piel (luz que envuelve
+y rojo bajo la piel en el borde de la sombra), 2 tela (mate, polvo en el borde), 3 pelo (brillo largo), 4 cuero/goma, 5 metal,
+6 ojo/brillante, 7 sangre/mojado, 8 copa de árbol (dos caras, el sol que pasa por las hojas, dibujo de hojas por píxel), 9 penca de
+palmera, 10 pintura de carro (brillo del sol y el cielo reflejado, más en el borde). Hueso = `b1 + 16·b2 + 256·round(255·w)`.
+
+**Árboles y palmeras (`js/engine/paisaje3d.js`).** Reemplazan al sprite inflado. Del sprite salen el alto, el ancho de la copa, dónde
+empieza la copa, el grosor del tronco, tres verdes (sombra, base, luz), las flores (jacarandá) y el color del tronco fila por fila (los
+troncos pintados de blanco salen solos). Hoja ancha (ficus, molle, jacarandá): tronco con raíces que se ensanchan, ramas, copa de
+masas de follaje con bultos y matas chicas en el borde que rompen la silueta. Palmeras (`k` con «palm»): tronco curvo con anillos,
+capitel, pencas en arco con folíolos en V y dientes, pencas secas colgando, dátiles; `palmeraSeca` con pencas pajizas. Cada árbol va
+girado distinto (por su posición).
+
+**Vehículos lisos (`vehModel` en `iso3d.js`).** Carros, ticos, combis, cústers, mototaxis, tráileres y la combi volcada del inicio:
+carrocería lisa (una sección redondeada por columna del sprite, perfil suavizado, cabina más angosta, nariz y cola cerradas en curva)
+con el sprite como pintura (costados con las filas del costado, techo con las de arriba, filtro lineal), ruedas de verdad (caucho
+con canto redondo, aro de metal, tapas). Lo raro (de punta, carretillas, puestos, quioscos) sigue como sólido de v2.
+
+**Suelo.** El suelo horneado (pixel art) se reconstruye liso en el sombreador: 8 muestras con filtro lineal dan el color más oscuro, el
+más claro y el promedio de la zona; en un borde de verdad (pintura sobre asfalto, vereda y pista) el promedio se corta otra vez entre
+los dos colores (los escalones salen curvas: «BUS», las rayas, los sardineles); si no, queda el promedio (el tramado se funde). Encima,
+**grano de material** según el color (a la escala del mundo, 1 px = 6 cm): árido y parches del asfalto, grano y manchas del concreto,
+hojas y matas del pasto, granos y piedritas de la tierra, desgaste grande; su relieve se ilumina con el sol. Las paredes: mugre que
+baja del techo, salpicado del pie, grano del tarrajeo; las fachadas horneadas se muestrean nítidas pero sin escalón duro.
+
+**Posproceso.** La escena va a un lienzo aparte (color + profundidad con stencil, `WEBGL_depth_texture` si está) y de ahí a la
+pantalla: oclusión ambiental SSAO a media resolución (normal sacada de la profundidad, 12 muestras en la media esfera, giro en patrón de
+4×4 desenfocado), resplandor a ¼ (lo más claro, dos pasadas de gaussiana; más fuerte de noche), curva de cine ACES con exposición,
+saturación, sombras frías y luces cálidas, FXAA y viñeta.
+
+**Calidad.** Sigue al nivel de gráficos ELEGIDO en OPCIONES (`ACH.postfx.stats().chosen`; con la vista 3D la lente 2D no corre):
+«alto» = todo; «medio» = detalle del suelo, curva de cine y FXAA (sin SSAO ni resplandor); «clásico» = nada de esto (personas, árboles
+y vehículos lisos sí, pero sin posproceso ni detalle de suelo).
+
+**Parámetros:** `ACH.iso3d.P.real` (0 = v5), `P.detail` (suelo y paredes), `P.post`, `P.aoK`, `P.aoR`, `P.bloomK`, `P.bloomTh`,
+`P.expo`, `P.satK`, `P.vign`, `P.ppDebug` (1 = ver la oclusión). `ACH.humanos3d.P = { on, headK, seg, eyeK }`.
+**API:** `ACH.humanos3d = { P, M, build(look, key) → { mesh, rig }, guitar, quad, bird, alexLook, fromC3, dims, lib, clear(), stats() }`;
+`ACH.paisaje3d = { tree(píxeles, k), analyze, clear(), stats() }`.
+**Lo que falta:** la primera persona (`cuerpos3d.js`) sigue con sus cuerpos de v5; los edificios siguen siendo cajas con la fachada
+horneada; letreros, faroles, rejas y lo demás «inflado» siguen con su grosor de v5.

@@ -59,6 +59,8 @@
     reliefK: 1,        // × las alturas de cada nivel (terrazas, acantilados, quebradas) (pide rebuild())
     slopeK: 0.25,      // luz de las pendientes (las que miran al sol, más claras)
     camZSmooth: 5,     // la cámara sube y baja con Alexander (suavizado)
+    post: 1,           // v6: posproceso (oclusión ambiental, resplandor, curva de cine, FXAA, viñeta) según el nivel de gráficos
+    aoK: 0.85, aoR: 9, bloomK: 0.22, bloomTh: 0.86, expo: 0.78, satK: 1.1, vign: 0.28,
     detail: 1,         // v6: grano de los materiales del suelo y mugre de las paredes, suelo con filtro lineal (con gráficos «alto» y «medio»)
     real: 1,           // v6 (ISO3D.md «Realismo (v6)»): personas lisas (humanos3d.js), luz por material, posproceso (0 = como v5)
     models: 1,         // v5 (modelos3d.js): personajes, animales, props y objetos sueltos como mallas 3D (0 = las tarjetas de v4)
@@ -93,7 +95,7 @@
   function active() { return want() && available() && !!ensureGL(); }
 
   // ---------------- Lienzo y WebGL ----------------
-  var U32 = null, DERIV = null;
+  var U32 = null, DERIV = null, DEPTHX = null;
   var cv = null, gl = null, progW = null, progC = null, progM = null, lost = false, ui = null, uiG = null;
   function ensureCanvas() {
     if (cv && cv.isConnected) return cv;
@@ -114,7 +116,7 @@
     try { gl = c.getContext('webgl', { antialias: true, alpha: false, depth: true, stencil: true, premultipliedAlpha: false, preserveDrawingBuffer: true }) || c.getContext('experimental-webgl'); }
     catch (e) { gl = null; }
     if (!gl) { failed = 'sin WebGL'; console.warn('[ACHORADO] iso3d: sin WebGL → 2D'); return null; }
-    U32 = gl.getExtension('OES_element_index_uint'); DERIV = gl.getExtension('OES_standard_derivatives');
+    U32 = gl.getExtension('OES_element_index_uint'); DERIV = gl.getExtension('OES_standard_derivatives'); DEPTHX = gl.getExtension('WEBGL_depth_texture');
     try { buildPrograms(); } catch (e2) { failed = String(e2 && e2.message || e2); gl = null; console.warn('[ACHORADO] iso3d: ' + failed); return null; }
     return gl;
   }
@@ -370,13 +372,14 @@
     '    if (fol) c += base * vec3(0.55, 0.75, 0.25) * 0.5 * max(0.0, -dot(V, u_sunW)) * (0.4 + 0.6 * max(0.0, -ndl)) * u_sunK * u_real;\n' +   // el sol que pasa por las hojas   // luz bajo la piel en el borde de sombra
     '    float g = 10.0, ks = 0.035;\n' +
     '    if (mat == 1.0) { g = 22.0; ks = 0.09; } else if (mat == 2.0) { g = 6.0; ks = 0.025; } else if (mat == 3.0) { g = 36.0; ks = 0.16; }\n' +
-    '    else if (mat == 4.0) { g = 30.0; ks = 0.22; } else if (mat == 5.0) { g = 60.0; ks = 0.7; } else if (mat == 6.0) { g = 120.0; ks = 1.1; } else if (mat == 7.0) { g = 70.0; ks = 0.55; } else if (fol) { g = 18.0; ks = 0.06; }\n' +
+    '    else if (mat == 4.0) { g = 30.0; ks = 0.22; } else if (mat == 5.0) { g = 60.0; ks = 0.7; } else if (mat == 6.0) { g = 120.0; ks = 1.1; } else if (mat == 7.0) { g = 70.0; ks = 0.55; } else if (fol) { g = 18.0; ks = 0.06; } else if (mat == 10.0) { g = 80.0; ks = 0.55; }\n' +
     '    vec3 Hh = normalize(u_sunW + V);\n' +
     '    float sp = ks * pow(max(dot(n, Hh), 0.0), g) * step(0.0, ndl) * (0.35 + 0.65 * u_sunK);\n' +
     '    vec3 spc = mat == 5.0 ? base * 1.4 + 0.2 : vec3(1.0);\n' +
     '    float fr = pow(1.0 - max(dot(n, V), 0.0), 3.0);\n' +
     '    float rimK = mat == 2.0 ? 0.22 : (mat == 1.0 ? 0.14 : (mat == 0.0 ? 0.06 : (fol ? 0.18 : 0.12)));\n' +   // el polvo de la tela y el brillo de borde
     '    c += (spc * sp + vec3(0.62, 0.68, 0.78) * fr * rimK * hemi) * l * u_real;\n' +
+    '    if (mat == 10.0) { vec3 R = reflect(-V, n); c += mix(vec3(0.42, 0.4, 0.38), vec3(0.72, 0.8, 0.92), smoothstep(-0.2, 0.6, R.z)) * (0.06 + 0.32 * fr) * (0.4 + 0.6 * u_sunK) * l * u_real; }\n' +   // pintura de carro: el cielo reflejado (más en el borde)
     '  }\n' +
     '  c = mix(c, base * 1.15, emis);\n' +   // emisivo: faroles, focos, pantallas
     '  c = mix(c, u_tint.rgb * dot(c, vec3(0.35, 0.45, 0.2)) * 1.6, u_tint.a);\n' +
@@ -1241,7 +1244,7 @@
     if (u[2] < 0) u = [-u[0], -u[1], -u[2]];
     C.f = f; C.r = r; C.u = u;
     // mundo → clip (perspectiva). Columnas para WebGL.
-    var n = 20, fa = C.dist * 4 + 2000, sx = 1 / (C.th * C.aspect), sy = 1 / C.th, A = (fa + n) / (fa - n), B = -2 * fa * n / (fa - n), E = C.eye;
+    var n = 20, fa = C.dist * 4 + 2000; C.near = n; C.far = fa; var sx = 1 / (C.th * C.aspect), sy = 1 / C.th, A = (fa + n) / (fa - n), B = -2 * fa * n / (fa - n), E = C.eye;
     function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
     var m = C.mvp;
     var rows = [[sx * r[0], sx * r[1], sx * r[2], -sx * dot(r, E)], [sy * u[0], sy * u[1], sy * u[2], -sy * dot(u, E)],
@@ -1429,6 +1432,161 @@
     if (sp) return sp;
     if (!pr.fw || pr.fw < 20 || pr.fh < 5 || s.width < 24 || pr.fw < s.width * 0.6) return null;
     return { T: 0 };
+  }
+  /* v6 (ISO3D.md «Realismo (v6)»): VEHÍCULOS LISOS. Los carros, ticos, combis, cústers, mototaxis y tráileres de perfil dejan de ser
+     el sprite extruido en escalones: la carrocería es un cuerpo liso (secciones redondeadas, una por columna del sprite, con la cabina
+     más angosta arriba y la nariz y la cola cerradas en curva) con el sprite como pintura (lunas, logos, óxido: los costados toman las
+     filas del costado; el techo, las de arriba), ruedas de verdad (caucho y aro de metal) y material de pintura de carro (brillo del
+     sol y reflejo del cielo en el sombreador de modelos). Lo raro (volcada, de punta, carretillas, puestos) sigue como sólido. */
+  function vehOk(sp) {
+    if (sp && sp.up && sp.bands && sp.bands.length === 1 && !sp.axles) return true;   // la combi volcada del inicio: panza arriba
+    return !!(sp && sp.wheels && (sp.T || sp.Tx) && !sp.bands && !sp.up && !sp.axles && !sp.D && !sp.Tb);
+  }
+  function vehModel(s, fh, sp, mir) {
+    if (!P.real || !vehOk(sp)) return null;
+    var key = 'v6|' + fh + '|' + JSON.stringify(sp) + '|' + P.solidK, e = s._isoVeh;
+    if (e && e.gen === gen && e.key === key) return e.m;
+    var m = null;
+    try { m = vehBuild(s, fh, sp, mir); } catch (er) { warnOnce('veh', er); m = null; }
+    s._isoVeh = { gen: gen, key: key, m: m };
+    return m;
+  }
+  function vehBuild(s, fh, sp, mir) {
+    var px = alphaOf(s); if (!px) return null;
+    var w = s.width, h = s.height, x, y, i, VK = sp.vk || P.solidK, ax = s.ax | 0;
+    function op(xx, yy) { return px[(yy * w + xx) * 4 + 3] >= 250; }
+    var rTop = h, rBot = -1, cL = w, cR = -1;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (op(x, y)) { if (y < rTop) rTop = y; if (y > rBot) rBot = y; if (x < cL) cL = x; if (x > cR) cR = x; }
+    if (rBot < 0 || cR - cL < 6) return null;
+    if (sp.cutB) rBot = Math.max(rTop + 2, rBot - sp.cutB);
+    var pad = sp.pad || [0, 0], D = Math.max(4, Math.min(64, fh + pad[0] + pad[1])), yF = pad[0], yB = -(D - pad[0]), yc = (yF + yB) / 2, Wd = (yF - yB) / 2;
+    // textura: el sprite hasta rBot con los huecos rellenos (el color opaco más cercano de la columna) + dos filas: caucho y aro
+    var H2 = rBot + 4, c2 = mk(w, H2), g2 = c2.getContext('2d'), im = g2.createImageData(w, H2), d2 = im.data;
+    for (x = 0; x < w; x++) {
+      var last = -1;
+      for (y = 0; y <= rBot; y++) {
+        var q = (y * w + x) * 4;
+        if (op(x, y)) { d2[q] = px[q]; d2[q + 1] = px[q + 1]; d2[q + 2] = px[q + 2]; d2[q + 3] = 255; last = y; }
+      }
+      for (y = 0; y <= rBot; y++) {
+        var q2 = (y * w + x) * 4; if (d2[q2 + 3]) continue;
+        var src = -1; for (var k = 1; k < h && src < 0; k++) { if (y + k <= rBot && op(x, y + k)) src = y + k; else if (y - k >= 0 && op(x, y - k)) src = y - k; }
+        var xs = x;
+        if (src < 0) { for (var k2 = 1; k2 < w && src < 0; k2++) { if (x + k2 < w && op(x + k2, y)) { src = y; xs = x + k2; } else if (x - k2 >= 0 && op(x - k2, y)) { src = y; xs = x - k2; } } }
+        if (src < 0) { d2[q2] = d2[q2 + 1] = d2[q2 + 2] = 60; d2[q2 + 3] = 255; continue; }
+        var qs = (src * w + xs) * 4; d2[q2] = px[qs]; d2[q2 + 1] = px[qs + 1]; d2[q2 + 2] = px[qs + 2]; d2[q2 + 3] = 255;
+      }
+    }
+    for (x = 0; x < w; x++) { var a1 = ((rBot + 1) * w + x) * 4, a2 = ((rBot + 2) * w + x) * 4, a3 = ((rBot + 3) * w + x) * 4;
+      d2[a1] = 34; d2[a1 + 1] = 34; d2[a1 + 2] = 38; d2[a1 + 3] = 255; d2[a2] = 34; d2[a2 + 1] = 34; d2[a2 + 2] = 38; d2[a2 + 3] = 255;
+      d2[a3] = 178; d2[a3 + 1] = 180; d2[a3 + 2] = 186; d2[a3 + 3] = 255; }
+    g2.putImageData(im, 0, 0);
+    var vTire = (rBot + 2) / H2, vRim = (rBot + 3.5) / H2;
+    function zOf(ry) { return Math.max(0, (rBot + 1 - ry) * VK); }
+    function rowOfZ(z) { return rBot + 1 - z / VK; }
+    // perfil: techo (sd) de cada columna; lo de arriba de sd es el techo visto desde arriba
+    var up = !!sp.up, r0b = up ? Math.max(rTop, sp.bands[0][0]) : rTop;   // volcada: las primeras filas son las ruedas al aire
+    var top = new Float32Array(w).fill(-1), sd = new Float32Array(w), zt = new Float32Array(w);
+    for (x = cL; x <= cR; x++) {
+      for (y = r0b; y <= rBot; y++) if (op(x, y)) { top[x] = y; break; }
+      if (top[x] < 0) continue;
+      var T = up ? (sp.bands[0][3] || 0) : (sp.T || 0); if (sp.Tx) for (var t2 = 0; t2 < sp.Tx.length; t2++) { var fx = (x - cL) / Math.max(1, cR - cL); if (fx >= sp.Tx[t2][0] && fx <= sp.Tx[t2][1]) T = sp.Tx[t2][2]; }
+      sd[x] = Math.min(rBot + 1, top[x] + T); zt[x] = zOf(sd[x]);
+    }
+    // ruedas (como solidOf)
+    var wheels = [];
+    if (up) for (x = cL; x <= cR;) {   // ruedas al cielo: corridas opacas en las primeras filas
+      if (!(op(x, rTop) || op(x, rTop + 1))) { x++; continue; }
+      var xu = x; while (xu + 1 <= cR && (op(xu + 1, rTop) || op(xu + 1, rTop + 1))) xu++;
+      if (xu - x + 1 >= 3) wheels.push({ cx: (x + xu + 1) / 2, r: sp.r || 5, up: 1 });
+      x = xu + 1;
+    }
+    else if (sp.wx) sp.wx.forEach(function (c) { wheels.push({ cx: mir ? w - c : c, r: sp.r || 3 }); });
+    else for (x = cL; x <= cR;) {
+      if (!op(x, rBot)) { x++; continue; }
+      var xe = x; while (xe + 1 <= cR && op(xe + 1, rBot)) xe++;
+      var rw = xe - x + 1, rr0 = sp.r || Math.max(2, Math.min(8, rw * 0.9));
+      if (rw >= 2 && rw <= rr0 * 2.4) wheels.push({ cx: (x + xe + 1) / 2, r: rr0 });
+      x = xe + 1;
+    }
+    var rMax = 3; wheels.forEach(function (wh) { rMax = Math.max(rMax, wh.r); });
+    var zb = up ? 0.4 : rMax * VK * 0.62;   // piso de la carrocería: las ruedas entran en sus guardafangos (volcada: el techo en el suelo)
+    // perfil suavizado (los escalones del pixel art salen rampas): promedio de 5 columnas
+    var cols = [], zs = [];
+    for (x = cL; x <= cR; x++) if (top[x] >= 0) cols.push(x);
+    if (cols.length < 4) return null;
+    for (i = 0; i < cols.length; i++) {
+      var sum = 0, n = 0;
+      for (var k3 = -2; k3 <= 2; k3++) { var j3 = i + k3; if (j3 >= 0 && j3 < cols.length) { sum += zt[cols[j3]] * (k3 === 0 ? 2 : 1); n += k3 === 0 ? 2 : 1; } }
+      zs.push(Math.max(zb + 2, sum / n));
+    }
+    var zTopAll = 0; zs.forEach(function (z) { zTopAll = Math.max(zTopAll, z); });
+    var V = [], I = [], NU = 22, E = 4.2, mn = [1e9, 1e9, 1e9], mxp = [-1e9, -1e9, -1e9];
+    function sg(v, e2) { return (v < 0 ? -1 : 1) * Math.pow(Math.abs(v), e2); }
+    // anillos: [x del mundo, alto del techo, escala, columna del arte]
+    var rings = [], step = cols.length > 90 ? 2 : 1;
+    rings.push([cols[0] - ax - 0.9, zs[0], 0.08, cols[0]]);
+    rings.push([cols[0] - ax - 0.35, zs[0], 0.72, cols[0]]);
+    for (i = 0; i < cols.length; i += step) rings.push([cols[i] + 0.5 - ax, zs[i], 1, cols[i]]);
+    var li = cols.length - 1;
+    rings.push([cols[li] + 1 - ax + 0.35, zs[li], 0.72, cols[li]]);
+    rings.push([cols[li] + 1 - ax + 0.9, zs[li], 0.08, cols[li]]);
+    var P3 = [], UV = [];
+    rings.forEach(function (rg) {
+      var X = rg[0], ztR = rg[1], sc = rg[2], col = rg[3], zm = (zb + ztR) / 2, hz = (ztR - zb) / 2, zBelt = zb + (ztR - zb) * 0.5;
+      for (var a = 0; a < NU; a++) {
+        var th = a / NU * Math.PI * 2, cy = sg(Math.cos(th), 2 / E), cz = sg(Math.sin(th), 2 / E);
+        var z = zm + hz * cz * (sc < 1 ? 0.35 + 0.65 * sc : 1);
+        var fr = up ? Math.max(0, Math.min(1, (zBelt - z) / Math.max(0.01, zBelt - zb))) : Math.max(0, Math.min(1, (z - zBelt) / Math.max(0.01, ztR - zBelt)));   // la cabina angosta: arriba (volcada: abajo)
+        var Wz = Wd * (1 - 0.17 * fr * fr) * sc;
+        var Y = yc + Wz * cy, Z = z;
+        P3.push([X, Y, Z]);
+        var u = (col + 0.5) / w, v;
+        if (cz > 0.72) v = top[col] + (sd[col] - top[col]) * Math.max(0, Math.min(1, (Y - yB) / (yF - yB)));   // techo: la fila de atrás arriba en el sprite
+        else v = Math.max(sd[col], Math.min(rBot + 0.5, rowOfZ(Z)));
+        UV.push([u, Math.min(rBot + 0.5, v) / H2]);
+      }
+    });
+    var NR = rings.length;
+    function at(r, a) { r = Math.max(0, Math.min(NR - 1, r)); a = (a + NU) % NU; return P3[r * NU + a]; }
+    for (var r2 = 0; r2 < NR; r2++) for (var a2 = 0; a2 < NU; a2++) {
+      var p = at(r2, a2), du = [at(r2 + 1, a2)[0] - at(r2 - 1, a2)[0], at(r2 + 1, a2)[1] - at(r2 - 1, a2)[1], at(r2 + 1, a2)[2] - at(r2 - 1, a2)[2]];
+      var dv = [at(r2, a2 + 1)[0] - at(r2, a2 - 1)[0], at(r2, a2 + 1)[1] - at(r2, a2 - 1)[1], at(r2, a2 + 1)[2] - at(r2, a2 - 1)[2]];
+      var nn = [du[1] * dv[2] - du[2] * dv[1], du[2] * dv[0] - du[0] * dv[2], du[0] * dv[1] - du[1] * dv[0]], nl = Math.hypot(nn[0], nn[1], nn[2]) || 1;
+      var rg2 = rings[r2], cen = [p[0], yc, (zb + rg2[1]) / 2];
+      if (r2 === 0 || r2 === NR - 1) nn = [r2 === 0 ? -1 : 1, 0, 0], nl = 1;
+      else if ((nn[0] * (p[0] - cen[0]) + nn[1] * (p[1] - cen[1]) + nn[2] * (p[2] - cen[2])) < 0) nn = [-nn[0], -nn[1], -nn[2]];
+      V.push(p[0], p[1], p[2], nn[0] / nl, nn[1] / nl, nn[2] / nl, UV[r2 * NU + a2][0], UV[r2 * NU + a2][1], 1, 1, 1, -1.0, 0);
+      for (var c3 = 0; c3 < 3; c3++) { mn[c3] = Math.min(mn[c3], p[c3]); mxp[c3] = Math.max(mxp[c3], p[c3]); }
+    }
+    for (r2 = 0; r2 < NR - 1; r2++) for (a2 = 0; a2 < NU; a2++) {
+      var b0 = r2 * NU + a2, b1 = r2 * NU + (a2 + 1) % NU, b2 = (r2 + 1) * NU + a2, b3 = (r2 + 1) * NU + (a2 + 1) % NU;
+      I.push(b0, b1, b3, b0, b3, b2);
+    }
+    // ruedas: caucho (cilindro de eje y con canto redondeado) y aro de metal en la cara de afuera, de los dos lados
+    var NS = 18;
+    wheels.forEach(function (wh) {
+      var rr = wh.r, rz = wh.up ? zTopAll + rr * VK * 0.35 : rr * VK, cx = wh.cx - ax;
+      (wh.up ? [[yF - 2.5, yF - 5.1, 1], [yB + 2.5, yB + 5.1, -1]] : [[yF + 0.6, yF - 2.4, 1], [yB - 0.6, yB + 2.4, -1]]).forEach(function (sd2) {
+        var yo = sd2[0], yi = sd2[1], fl = sd2[2], base = V.length / 13, a3, k4;
+        var prof = [[yi, 0.82], [yo - fl * 0.5, 1], [yo, 0.86], [yo, 0.6]];   // del lado de adentro al de afuera: el canto redondeado
+        for (k4 = 0; k4 < prof.length; k4++) for (a3 = 0; a3 < NS; a3++) {
+          var t3 = a3 / NS * Math.PI * 2, rk = prof[k4][1], X3 = cx + Math.cos(t3) * rr * rk, Z3 = rz + Math.sin(t3) * rr * VK * rk, Y3 = prof[k4][0];
+          var ny = k4 >= 2 ? fl : 0, nx2 = Math.cos(t3) * (k4 >= 2 ? 0.4 : 1), nz2 = Math.sin(t3) * (k4 >= 2 ? 0.4 : 1), l3 = Math.hypot(nx2, ny, nz2);
+          V.push(X3, Y3, Z3, nx2 / l3, ny / l3, nz2 / l3, 0.5, k4 === 3 ? vRim : vTire, 1, 1, 1, k4 === 3 ? -0.5 : -0.4, 0);
+        }
+        for (k4 = 0; k4 < prof.length - 1; k4++) for (a3 = 0; a3 < NS; a3++) {
+          var e0 = base + k4 * NS + a3, e1 = base + k4 * NS + (a3 + 1) % NS, e2 = e0 + NS, e3 = e1 + NS; I.push(e0, e1, e3, e0, e3, e2);
+        }
+        var cI = V.length / 13; V.push(cx, yo + fl * 0.25, rz, 0, fl, 0, 0.5, vRim, 1, 1, 1, -0.5, 0);   // tapacubo
+        for (a3 = 0; a3 < NS; a3++) I.push(cI, base + 3 * NS + a3, base + 3 * NS + (a3 + 1) % NS);
+        var cJ = V.length / 13; V.push(cx, yi, rz, 0, -fl, 0, 0.5, vTire, 1, 1, 1, -0.4, 0);   // tapa de adentro (no se ve hueca)
+        for (a3 = 0; a3 < NS; a3++) I.push(cJ, base + (a3 + 1) % NS, base + a3);
+        mn[1] = Math.min(mn[1], yo); mxp[1] = Math.max(mxp[1], yo);
+      });
+    });
+    var n = V.length / 13;
+    return { v: new Float32Array(V), n: n, idx: n < 65536 ? new Uint16Array(I) : new Uint32Array(I), ni: I.length, min: mn, max: mxp, tex: c2, cut: 0.001, lin: 1, veh: 1 };
   }
   function solidOf(s, fh, sp, mir) {
     var pad = sp.pad || [0, 0], D = Math.max(4, Math.min(64, sp.D ? Math.max(sp.D, fh) : fh + pad[0] + pad[1]));
@@ -1916,6 +2074,15 @@
             continue;
           }
         }
+        if (sp && M && progM) {   // v6: vehículo liso (si no es de los raros)
+          var vm = vehModel(s, Math.round(Math.max(4, pr.fh || 0)), sp, /W$/.test(pr.k));
+          if (vm) {
+            var zv = zAt(pr.x, pr.y);
+            addModel({ mesh: vm, mats: wmat(pr.x, pr.y, zv, null) }, pr.x, pr.y, zv, false, { prop: pr, kind: 'veh', tall: true });
+            shadows.push({ x: pr.x + (vm.min[0] + vm.max[0]) / 2, y: pr.y + (vm.min[1] + vm.max[1]) / 2 + 1, z: zv, w: (vm.max[0] - vm.min[0]) * 1.05, a: 0.8 });
+            continue;
+          }
+        }
         if (sp) {
           var so = solidOf(s, Math.round(Math.max(4, pr.fh || 0)), sp, /W$/.test(pr.k));
           if (so) { solids.push({ so: so, x: pr.x, y: pr.y, pr: pr, z: zAt(pr.x, pr.y) }); continue; }
@@ -2049,6 +2216,7 @@
     }
 
     // --- GL
+    var ppL = ppBegin();   // v6: con posproceso, la escena va a un lienzo aparte (ppEnd la pasa a la pantalla)
     gl.viewport(0, 0, cv.width, cv.height);
     gl.clearColor(P.fogCol[0], P.fogCol[1], P.fogCol[2], 1); gl.clearDepth(1); gl.clearStencil(0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
@@ -2176,12 +2344,196 @@
     gl.uniform1f(progC.U.u_cut, 0.01);
     drape(topT, 2, ox, oy);   // la capa de efectos, encima de todo (sin profundidad), sobre el suelo y los tableros
     gl.depthMask(true);
+    if (ppL) ppEnd(ppL);
     // 7. ganchos de pantalla (barra del jefe, avisos) en un lienzo 2D lógico encima; la cámara 2D equivalente pone a Alexander donde se ve
     if (ui.width !== V.w || ui.height !== V.h) { ui.width = V.w; ui.height = V.h; }
     uiG.setTransform(1, 0, 0, 1, 0, 0); uiG.clearRect(0, 0, V.w, V.h); uiG.imageSmoothingEnabled = false;
     try { ISO.screen(uiG, G, Math.round(p.x - pf.x), Math.round(p.y - pf.y)); } catch (eS) { warnOnce('screen', eS); }
     stats.models = models.length;
     stats.cards = cards.length; stats.solids = solids.length; stats.faded = faded; stats.ms = performance.now() - t0; stats.frames++;
+  }
+  /* ---------------- POSPROCESO (v6, ISO3D.md «Realismo (v6)») ----------------
+     La escena se dibuja en un lienzo aparte (color + profundidad con stencil) y de ahí a la pantalla en pasadas de pantalla completa:
+       1. OCLUSIÓN AMBIENTAL (SSAO, a media resolución): de la profundidad salen la posición y la normal de cada punto; 12 muestras en
+          la media esfera de su normal dicen cuánto lo tapan sus vecinos (el pie de las paredes, bajo los carros, las axilas…);
+       2. RESPLANDOR (bloom, a ¼): lo más claro (letreros, faroles, el sol en la pared blanca) se desenfoca y se suma;
+       3. COMPOSICIÓN: color × oclusión (desenfocada) + resplandor, curva de cine (ACES, con exposición), saturación, sombras frías y
+          luces cálidas;
+       4. FXAA (bordes sin serrucho: el lienzo aparte no tiene el antialias del navegador) y viñeta.
+     Gráficos «alto»: todo. «medio»: solo 3 y 4. «clásico» (o sin lo necesario): nada, como antes. */
+  var PP = { w: 0, h: 0, fail: false };
+  var VS_Q = 'attribute vec2 a_pos; varying vec2 v_uv; void main() { v_uv = a_pos * 0.5 + 0.5; gl_Position = vec4(a_pos, 0.0, 1.0); }\n';
+  var FS_AO = HEAD +
+    'uniform sampler2D u_dep; uniform vec2 u_ts; uniform float u_near; uniform float u_far; uniform float u_th; uniform float u_asp; uniform float u_r; uniform vec3 u_K[12];\n' +
+    'varying vec2 v_uv;\n' +
+    'float lin(float d) { float z = d * 2.0 - 1.0; return 2.0 * u_near * u_far / (u_far + u_near - z * (u_far - u_near)); }\n' +
+    'vec3 vpos(vec2 uv) { float z = lin(texture2D(u_dep, uv).r); vec2 nd = uv * 2.0 - 1.0; return vec3(nd.x * z * u_th * u_asp, nd.y * z * u_th, -z); }\n' +
+    'void main() {\n' +
+    '  float d0 = texture2D(u_dep, v_uv).r;\n' +
+    '  if (d0 > 0.99999) { gl_FragColor = vec4(1.0); return; }\n' +
+    '  vec3 P0 = vpos(v_uv), px = vpos(v_uv + vec2(u_ts.x, 0.0)), nx = vpos(v_uv - vec2(u_ts.x, 0.0)), py = vpos(v_uv + vec2(0.0, u_ts.y)), ny = vpos(v_uv - vec2(0.0, u_ts.y));\n' +
+    '  vec3 dx = abs(px.z - P0.z) < abs(nx.z - P0.z) ? px - P0 : P0 - nx;\n' +
+    '  vec3 dy = abs(py.z - P0.z) < abs(ny.z - P0.z) ? py - P0 : P0 - ny;\n' +
+    '  vec3 N = normalize(cross(dx, dy)); if (dot(N, -P0) < 0.0) N = -N;\n' +
+    '  vec2 g = mod(gl_FragCoord.xy, 4.0); float a = (g.x * 4.0 + g.y) * 2.39996;\n' +   // giro por píxel en un patrón de 4×4 (la pasada 3 lo desenfoca)
+    '  vec3 rv = vec3(cos(a), sin(a), 0.37); vec3 T = normalize(rv - N * dot(rv, N)); vec3 B = cross(N, T);\n' +
+    '  float occ = 0.0;\n' +
+    '  for (int i = 0; i < 12; i++) {\n' +
+    '    vec3 sp = P0 + (T * u_K[i].x + B * u_K[i].y + N * u_K[i].z) * u_r;\n' +
+    '    vec2 su = vec2(sp.x / (-sp.z * u_th * u_asp), sp.y / (-sp.z * u_th)) * 0.5 + 0.5;\n' +
+    '    float sz = lin(texture2D(u_dep, su).r);\n' +
+    '    float rc = smoothstep(0.0, 1.0, u_r / max(0.001, abs(-P0.z - sz)));\n' +
+    '    occ += (sz < -sp.z - (0.4 + 0.004 * (-P0.z)) ? 1.0 : 0.0) * rc;\n' +
+    '  }\n' +
+    '  gl_FragColor = vec4(vec3(1.0 - occ / 12.0), 1.0);\n' +
+    '}\n';
+  var FS_BR = HEAD +
+    'uniform sampler2D u_col; uniform vec2 u_ts; uniform float u_th; varying vec2 v_uv;\n' +
+    'void main() {\n' +
+    '  vec3 c = 0.25 * (texture2D(u_col, v_uv + u_ts * vec2(-1.0, -1.0)).rgb + texture2D(u_col, v_uv + u_ts * vec2(1.0, -1.0)).rgb + texture2D(u_col, v_uv + u_ts * vec2(-1.0, 1.0)).rgb + texture2D(u_col, v_uv + u_ts * vec2(1.0, 1.0)).rgb);\n' +
+    '  float l = max(c.r, max(c.g, c.b));\n' +
+    '  gl_FragColor = vec4(c * smoothstep(u_th, u_th + 0.28, l), 1.0);\n' +
+    '}\n';
+  var FS_BL = HEAD +
+    'uniform sampler2D u_src; uniform vec2 u_dir; varying vec2 v_uv;\n' +
+    'void main() {\n' +   // gaussiana de 9 con 5 muestras (filtro lineal)
+    '  vec3 c = texture2D(u_src, v_uv).rgb * 0.2270;\n' +
+    '  c += (texture2D(u_src, v_uv + u_dir * 1.3846).rgb + texture2D(u_src, v_uv - u_dir * 1.3846).rgb) * 0.3162;\n' +
+    '  c += (texture2D(u_src, v_uv + u_dir * 3.2308).rgb + texture2D(u_src, v_uv - u_dir * 3.2308).rgb) * 0.0703;\n' +
+    '  gl_FragColor = vec4(c, 1.0);\n' +
+    '}\n';
+  var FS_CO = HEAD +
+    'uniform sampler2D u_col; uniform sampler2D u_ao; uniform sampler2D u_bloom; uniform vec2 u_ats; uniform float u_aoK; uniform float u_bk; uniform float u_expo; uniform float u_sat; uniform float u_night; uniform float u_dbg;\n' +
+    'varying vec2 v_uv;\n' +
+    'vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\n' +
+    'void main() {\n' +
+    '  vec3 c = texture2D(u_col, v_uv).rgb;\n' +
+    '  if (u_aoK > 0.0) {\n' +
+    '    float ao = 0.0;\n' +
+    '    for (int i = -1; i <= 2; i++) for (int j = -1; j <= 2; j++) ao += texture2D(u_ao, v_uv + (vec2(float(i), float(j)) - 0.5) * u_ats).r;\n' +
+    '    c *= mix(1.0, ao / 16.0, u_aoK);\n' +
+    '  }\n' +
+    '  if (u_bk > 0.0) c += texture2D(u_bloom, v_uv).rgb * u_bk * (1.0 + u_night);\n' +
+    '  if (u_dbg > 0.5) { gl_FragColor = vec4(texture2D(u_ao, v_uv).rgb, 1.0); return; }\n' +
+    '  c = aces(c * u_expo);\n' +   // (la curva sube los medios: con u_expo ≈ 0.78 los medios del arte quedan donde estaban; las luces se comprimen, las sombras bajan un poco)
+    '  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));\n' +
+    '  c = mix(vec3(l), c, u_sat);\n' +
+    '  c *= mix(vec3(0.96, 0.99, 1.05), vec3(1.04, 1.0, 0.95), smoothstep(0.15, 0.75, l));\n' +   // sombras frías, luces cálidas
+    '  gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);\n' +
+    '}\n';
+  var FS_FX = HEAD +
+    'uniform sampler2D u_src; uniform vec2 u_ts; uniform float u_vig; varying vec2 v_uv;\n' +
+    'float lm(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }\n' +
+    'void main() {\n' +   // FXAA (versión corta)
+    '  vec3 rgbNW = texture2D(u_src, v_uv + vec2(-1.0, -1.0) * u_ts).rgb, rgbNE = texture2D(u_src, v_uv + vec2(1.0, -1.0) * u_ts).rgb;\n' +
+    '  vec3 rgbSW = texture2D(u_src, v_uv + vec2(-1.0, 1.0) * u_ts).rgb, rgbSE = texture2D(u_src, v_uv + vec2(1.0, 1.0) * u_ts).rgb, rgbM = texture2D(u_src, v_uv).rgb;\n' +
+    '  float lNW = lm(rgbNW), lNE = lm(rgbNE), lSW = lm(rgbSW), lSE = lm(rgbSE), lM = lm(rgbM);\n' +
+    '  float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE))), lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));\n' +
+    '  vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), ((lNW + lSW) - (lNE + lSE)));\n' +
+    '  float red = max((lNW + lNE + lSW + lSE) * 0.03125, 0.0078125);\n' +
+    '  float rcp = 1.0 / (min(abs(dir.x), abs(dir.y)) + red);\n' +
+    '  dir = clamp(dir * rcp, vec2(-8.0), vec2(8.0)) * u_ts;\n' +
+    '  vec3 A = 0.5 * (texture2D(u_src, v_uv + dir * (1.0 / 3.0 - 0.5)).rgb + texture2D(u_src, v_uv + dir * (2.0 / 3.0 - 0.5)).rgb);\n' +
+    '  vec3 Bc = A * 0.5 + 0.25 * (texture2D(u_src, v_uv + dir * -0.5).rgb + texture2D(u_src, v_uv + dir * 0.5).rgb);\n' +
+    '  float lB = lm(Bc);\n' +
+    '  vec3 c = (lB < lMin || lB > lMax) ? A : Bc;\n' +
+    '  vec2 q = v_uv - 0.5; c *= 1.0 - u_vig * smoothstep(0.25, 0.85, dot(q, q) * 2.2);\n' +
+    '  gl_FragColor = vec4(c, 1.0);\n' +
+    '}\n';
+  var AOK = (function () {   // muestras en la media esfera (+z = la normal), más juntas cerca del centro
+    var o = [];
+    for (var i = 0; i < 12; i++) {
+      var a = i * 2.39996, r = Math.sqrt((i + 0.5) / 12), z = 0.25 + 0.75 * ((i * 7) % 12) / 11, k = 0.25 + 0.75 * Math.pow((i + 1) / 12, 2);
+      var l = Math.hypot(r, z); o.push(Math.cos(a) * r / l * k, Math.sin(a) * r / l * k, z / l * k);
+    }
+    return new Float32Array(o);
+  })();
+  function ppTex(w, h, filter) {
+    var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    return t;
+  }
+  function ppFbo(t) { var f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return f; }
+  function ppFree() {
+    ['col', 'dep', 'ao', 'b1', 'b2', 'out'].forEach(function (k) { if (PP[k]) gl.deleteTexture(PP[k]); PP[k] = null; });
+    ['fbo', 'fao', 'fb1', 'fb2', 'fout'].forEach(function (k) { if (PP[k]) gl.deleteFramebuffer(PP[k]); PP[k] = null; });
+    if (PP.rb) { gl.deleteRenderbuffer(PP.rb); PP.rb = null; }
+    PP.w = PP.h = 0;
+  }
+  function ppEnsure(w, h) {
+    if (PP.fail) return false;
+    if (!PP.progs) {
+      try {
+        PP.progs = { ao: program(VS_Q, FS_AO, ['a_pos']), br: program(VS_Q, FS_BR, ['a_pos']), bl: program(VS_Q, FS_BL, ['a_pos']), co: program(VS_Q, FS_CO, ['a_pos']), fx: program(VS_Q, FS_FX, ['a_pos']) };
+        PP.quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, PP.quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+      } catch (e) { PP.fail = true; console.warn('[ACHORADO] iso3d: sin posproceso (' + (e && e.message) + ')'); return false; }
+    }
+    if (PP.w === w && PP.h === h) return true;
+    ppFree();
+    try {
+      PP.col = ppTex(w, h, gl.LINEAR); PP.fbo = ppFbo(PP.col);
+      if (DEPTHX) {   // profundidad que se puede leer (para la oclusión), con su stencil (las sombras lo usan)
+        PP.dep = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, PP.dep);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_STENCIL, w, h, 0, gl.DEPTH_STENCIL, DEPTHX.UNSIGNED_INT_24_8_WEBGL, null);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.TEXTURE_2D, PP.dep, 0);
+        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.deleteTexture(PP.dep); PP.dep = null; }
+      }
+      if (!PP.dep) { PP.rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, PP.rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_STENCIL, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, PP.rb); }
+      var fst = gl.checkFramebufferStatus(gl.FRAMEBUFFER); if (fst !== gl.FRAMEBUFFER_COMPLETE) throw new Error(String(fst));
+      PP.aw = Math.max(1, w >> 1); PP.ah = Math.max(1, h >> 1); PP.ao = ppTex(PP.aw, PP.ah, gl.LINEAR); PP.fao = ppFbo(PP.ao);
+      PP.bw = Math.max(1, w >> 2); PP.bh = Math.max(1, h >> 2);
+      PP.b1 = ppTex(PP.bw, PP.bh, gl.LINEAR); PP.fb1 = ppFbo(PP.b1); PP.b2 = ppTex(PP.bw, PP.bh, gl.LINEAR); PP.fb2 = ppFbo(PP.b2);
+      PP.out = ppTex(w, h, gl.LINEAR); PP.fout = ppFbo(PP.out);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      PP.w = w; PP.h = h;
+      return true;
+    } catch (e2) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); ppFree(); PP.fail = true; console.warn('[ACHORADO] iso3d: sin posproceso (' + (e2 && e2.message) + ')'); return false; }
+  }
+  function ppLevel() { if (!P.real || !P.post) return 0; var d = detail(); return d >= 1 ? 2 : (d > 0 ? 1 : 0); }
+  function ppBegin() {
+    var L = ppLevel(); if (!L || !ppEnsure(cv.width, cv.height)) return 0;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, PP.fbo);
+    return L;
+  }
+  function ppPass(pr, fbo, w, h, tex) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, w, h);
+    gl.useProgram(pr.p);
+    for (var k = 0; k < tex.length; k++) { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, tex[k]); }
+    gl.bindBuffer(gl.ARRAY_BUFFER, PP.quad);
+    for (var a = 1; a < 6; a++) gl.disableVertexAttribArray(a);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 6); stats.draws++;
+  }
+  function ppEnd(L) {
+    var w = PP.w, h = PP.h, Q = PP.progs, U, nt = ACH.render.iso.nightT();
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); gl.depthMask(false);
+    var ao = L >= 2 && PP.dep && P.aoK > 0, bloom = L >= 2 && P.bloomK > 0;
+    if (ao) {
+      U = Q.ao.U; gl.useProgram(Q.ao.p);
+      gl.uniform1i(U.u_dep, 0); gl.uniform2f(U.u_ts, 1 / w, 1 / h); gl.uniform1f(U.u_near, C.near); gl.uniform1f(U.u_far, C.far);
+      gl.uniform1f(U.u_th, C.th); gl.uniform1f(U.u_asp, w / h); gl.uniform1f(U.u_r, P.aoR); gl.uniform3fv(U.u_K, AOK);
+      ppPass(Q.ao, PP.fao, PP.aw, PP.ah, [PP.dep]);
+    }
+    if (bloom) {
+      U = Q.br.U; gl.useProgram(Q.br.p); gl.uniform1i(U.u_col, 0); gl.uniform2f(U.u_ts, 1 / w, 1 / h); gl.uniform1f(U.u_th, P.bloomTh - 0.25 * nt);
+      ppPass(Q.br, PP.fb1, PP.bw, PP.bh, [PP.col]);
+      U = Q.bl.U; gl.useProgram(Q.bl.p); gl.uniform1i(U.u_src, 0);
+      for (var it = 0; it < 2; it++) {
+        gl.uniform2f(U.u_dir, (1 + it) / PP.bw, 0); ppPass(Q.bl, PP.fb2, PP.bw, PP.bh, [PP.b1]);
+        gl.uniform2f(U.u_dir, 0, (1 + it) / PP.bh); ppPass(Q.bl, PP.fb1, PP.bw, PP.bh, [PP.b2]);
+      }
+    }
+    U = Q.co.U; gl.useProgram(Q.co.p);
+    gl.uniform1i(U.u_col, 0); gl.uniform1i(U.u_ao, 1); gl.uniform1i(U.u_bloom, 2); gl.uniform2f(U.u_ats, 1 / PP.aw, 1 / PP.ah);
+    gl.uniform1f(U.u_aoK, ao ? P.aoK : 0); gl.uniform1f(U.u_bk, bloom ? P.bloomK : 0); gl.uniform1f(U.u_expo, P.expo); gl.uniform1f(U.u_sat, P.satK); gl.uniform1f(U.u_night, nt); gl.uniform1f(U.u_dbg, P.ppDebug || 0);
+    ppPass(Q.co, PP.fout, w, h, [PP.col, ao ? PP.ao : whiteT, bloom ? PP.b1 : whiteT]);
+    U = Q.fx.U; gl.useProgram(Q.fx.p); gl.uniform1i(U.u_src, 0); gl.uniform2f(U.u_ts, 1 / w, 1 / h); gl.uniform1f(U.u_vig, P.vign);
+    ppPass(Q.fx, null, w, h, [PP.out]);
+    gl.activeTexture(gl.TEXTURE0); gl.viewport(0, 0, cv.width, cv.height); gl.depthMask(true);
   }
   // manto: la malla del suelo (y las caras de arriba de los tableros) otra vez, con una capa plana proyectada desde arriba
   function drape(tex, mode, ox, oy) {
@@ -2275,7 +2627,8 @@
     var U = progM.U, b = mesh && mbufOf(mesh); if (!b) return;
     gl.uniformMatrix4fv(U.u_B, false, mats);
     var t = mesh.tex ? texOf(mesh.tex) : null;
-    gl.bindTexture(gl.TEXTURE_2D, t || whiteT); gl.uniform1f(U.u_useTex, t ? 1 : 0); gl.uniform1f(U.u_cut, t ? (mesh.cut || 0.5) : 0);
+    gl.bindTexture(gl.TEXTURE_2D, t || whiteT);
+    if (t && mesh.lin && t._flt !== gl.LINEAR) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); t._flt = gl.LINEAR; } gl.uniform1f(U.u_useTex, t ? 1 : 0); gl.uniform1f(U.u_cut, t ? (mesh.cut || 0.5) : 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, b); bindAttribs(progM, [3, 3, 2, 4, 1]);
     if (b.ib) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.ib); gl.drawElements(gl.TRIANGLES, mesh.ni, b.it, 0); } else gl.drawArrays(gl.TRIANGLES, 0, mesh.n);
     stats.draws++;
