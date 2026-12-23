@@ -18,6 +18,9 @@ const VIEW_LEVELS = [['index.html', 'cerro'], ['miraflores.html'], ['costaverde.
 for (const [f, lvl] of VIEW_LEVELS) for (const v of ['iso=1', 'vista=1p']) pages.push(`${f}?${v}${lvl ? '&nivel=' + lvl : ''}`);
 // LINCE.md: lince.html se agrega mientras se construye; si todavía no está en dist/, se salta (y se dice)
 for (let i = pages.length - 1; i >= 0; i--) if (pages[i].startsWith('lince.html') && !fs.existsSync(path.join(root, 'lince.html'))) { console.log('SKIP ' + pages[i] + ' (lince.html todavía no existe)'); pages.splice(i, 1); }
+// node juego/tools/smoke-test.js 1/3 → only the first of three equal shares (run the three at the same time)
+const part = /^(\d+)\/(\d+)$/.exec(process.argv[2] || '');
+if (part) { const mine = pages.filter((p, i) => i % +part[2] === +part[1] - 1); pages.length = 0; pages.push(...mine); }
 const viewPage = p => /[?&]nivel=|^(?!index\.html).*[?&](iso=1|vista=1p)/.test(p);
 
 const server = http.createServer((req, res) => {
@@ -138,6 +141,20 @@ server.listen(0, async () => {
         const shut = async () => { for (let k = 0; k < 6; k++) { try { if (ACH.dialogo.active()) ACH.dialogo.close(); } catch (e) { /* nada */ } await wait(40); } };
         await shut();
         if (!ACH.primera || !ACH.primera.active()) return 'first-person view did not turn on';
+        // realistic first person (AGRESTE.md): it must draw without errors; then turn it off to test the raycaster behind it
+        const ag = async () => {
+          const A = ACH.agreste; if (!A) return 'agreste.js not loaded';
+          A.P.auto = false; A.Q8.scale = 0.25; A.retry(); A.P.on = true; const f0 = A.stats().frames;
+          for (let k = 0; k < 60 && A.stats().frames < f0 + 3; k++) await wait(100);
+          const st = A.stats(); if (st.failed || st.frames < f0 + 3) return 'realistic first person did not draw (' + JSON.stringify(st) + ')';
+          return '';
+        };
+        const a1 = await ag(); if (a1) return a1;
+        if (!document.documentElement.classList.contains('agr')) return 'survival theme is not on';
+        I.press('KeyW'); ACH.agrUI.crouch(true); ACH.debug.night(true); await wait(500); I.release('KeyW');
+        if (!ACH.G.player.agacha) return 'crouch does not hold';
+        ACH.agrUI.crouch(false); const a2 = await ag(); if (a2) return 'night: ' + a2;
+        ACH.agreste.P.on = false; await wait(300); if (document.documentElement.classList.contains('agr')) return 'survival theme stays on without the view';
         for (const [x, y, yaw] of [[null, null, 0], [null, null, 90], [null, null, 180], [null, null, -90], [680, 230, -90], [1300, 470, 0], [1950, 215, -90]]) {
           if (x !== null) ACH.debug.teleport(x, y);
           ACH.primera.look(yaw, 0); await wait(150); await shut();
@@ -170,6 +187,13 @@ server.listen(0, async () => {
         const on = () => iso ? ACH.iso3d.on() : ACH.primera.active();
         if (!on()) return (iso ? '3D' : 'first-person') + ' view did not turn on';
         const W = ACH.world, T = W.T, p0 = ACH.G.player;
+        if (!iso) {   // realistic first person (AGRESTE.md), then the raycaster behind it
+          const A = ACH.agreste; if (!A) return 'agreste.js not loaded';
+          A.P.auto = false; A.Q8.scale = 0.25; A.retry(); const f0 = A.stats().frames;
+          for (let k = 0; k < 80 && A.stats().frames < f0 + 2; k++) await wait(100);
+          const sa = A.stats(); if (sa.failed || sa.frames < f0 + 2) return 'realistic first person did not draw (' + JSON.stringify(sa) + ')';
+          A.P.on = false; await wait(200);
+        }
         for (const fx of [0.33, 0.66]) {   // a walkable 3×3 spot in that column, as close as possible to the player's row
           let spot = null;
           for (let dr = 0; dr < W.ROWS && !spot; dr++) for (const sg of [1, -1]) {

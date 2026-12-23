@@ -1,5 +1,8 @@
 # ACHORADO — Vista en primera persona (contrato)
 
+> **Desde AGRESTE.md:** con WebGL y GRÁFICOS distinto de CLÁSICO, esta vista se dibuja con `js/engine/agreste.js` (imagen realista, HUD mínimo, sigilo).
+> Lo de aquí sigue mandando en el mouse, el giro y la puntería, y el raycaster queda como respaldo.
+
 Pedido del usuario (2026-12-02): una vista nueva, **solo para el primer nivel** (la Av. Gambetta, Callao), en la que la cámara
 pasa a los ojos de Alexander, **con la misma fidelidad** que la vista de arriba. Es una opción: la vista de arriba sigue siendo la
 de siempre.

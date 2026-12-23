@@ -937,6 +937,7 @@
     openTree: openTree, closeTree: closeTree, toggleTree: function () { return R.tree ? closeTree() : openTree(); }, treeOpen: function () { return R.tree; },
     carry: carry, restore: restore, save: save, info: info, reset: reset, addXP: addXPPub,
     PDEF: PDEF, PIDS: PIDS, TDEF: TDEF, TIDS: TIDS, setTab: setTab, regalar: regalar, applyStats: applyStats, stats: stats, rank: rank,   // v0.13 T2 (P)
+    sabor: function () { return S.despierta ? S.sabor : 0; },   // agreste-ui.js
     busy: function () { return bossBusy(); }, calm: function () { return +(R.calmT || 0).toFixed(2); },   // v0.12
     // Barranco (B1c): onCast(fn(id, rank)) → función para quitarlo · teach('contrapunto', 'Don Celedonio') → 'rango' | 'punto' | 'ya' | 'no'
     // metro() → {on, left, rank, tol, mul, hits, beat} · beat() → el pulso (ACH.br.beat o reloj propio de 100 bpm) · onBeat(tol) · offBeat()

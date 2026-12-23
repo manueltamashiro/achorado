@@ -448,7 +448,7 @@
      escaleras: altura de la esquina k = 0 no, 1 ne, 2 se, 3 so), uvTile(c, r) (otro tile para pintar ese: lo de debajo de un puente),
      rough (granito de las libres), rock (color de las paredes de roca), decks[] }.
      Las alturas son SOLO de la vista: la lógica, las colisiones y la cámara 2D siguen en el plano de siempre. */
-  var RL = null;
+  var RL = null, MATPX = null;
   function clampN(v, a, b) { return v < a ? a : (v > b ? b : v); }
   /* Calles (todos los niveles): las veredas, plazas, lotes y patios van un sardinel (CURB) sobre la pista; el pasto un poco más
      (parques con su borde); los muros bajos (W, U, I) son un murito. tab: altura (× CURB) por carácter; def: lo que no está. */
@@ -795,6 +795,7 @@
     }
     var px = null;
     try { px = gg.getImageData(0, 0, W.W, W.H).data; } catch (e) { px = null; }
+    MATPX = px;   // agreste.js (vegetación): los colores del suelo; se suelta apenas los lee
     if (gTex) gl.deleteTexture(gTex);
     // mapas más grandes que la textura máxima del aparato (la Costa Verde mide 4800 px; muchos celus llegan a 4096): se achica el suelo
     // para que entre (las uv son relativas: nada más cambia)
@@ -1209,6 +1210,8 @@
     sTex = newTex(sc);
     meshG.upload(); meshS.upload(); meshT.upload(); meshX.upload(); meshD.upload();
     built = { W: W, ground: ground };
+    try { if (ACH.agreste && ACH.agreste.world) ACH.agreste.world({ W: W, px: MATPX, hAt: hAt, relief: !!RL, lotH: lotH, lotBase: lotBase, T: T, gen: gen }); } catch (eAg) { warnOnce('agreste.world', eAg); }
+    MATPX = null;
     return true;
   }
 
@@ -1250,6 +1253,44 @@
     var rows = [[sx * r[0], sx * r[1], sx * r[2], -sx * dot(r, E)], [sy * u[0], sy * u[1], sy * u[2], -sy * dot(u, E)],
       [A * f[0], A * f[1], A * f[2], -A * dot(f, E) + B], [f[0], f[1], f[2], -dot(f, E)]];
     for (var c = 0; c < 4; c++) for (var rr = 0; rr < 4; rr++) m[c * 4 + rr] = rows[rr][c];
+  }
+  /* ---------------- Primera persona realista (agreste.js, AGRESTE.md) ----------------
+     El mismo mundo de esta vista, visto desde los ojos: cam = {eye, yaw, pitch, roll (rad), vfov (grados), near, far, scale}. */
+  function camMatrix(m, E, f, r, u, th, asp, n, fa) {
+    var sx = 1 / (th * asp), sy = 1 / th, A = (fa + n) / (fa - n), B = -2 * fa * n / (fa - n);
+    function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+    var rows = [[sx * r[0], sx * r[1], sx * r[2], -sx * dot(r, E)], [sy * u[0], sy * u[1], sy * u[2], -sy * dot(u, E)],
+      [A * f[0], A * f[1], A * f[2], -A * dot(f, E) + B], [f[0], f[1], f[2], -dot(f, E)]];
+    for (var c = 0; c < 4; c++) for (var rr = 0; rr < 4; rr++) m[c * 4 + rr] = rows[rr][c];
+    return m;
+  }
+  function fpCamera(G, cam) {
+    var V = ACH.render.VIEW, cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch), cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+    var f = [cy * cp, sy * cp, sp], r0 = [-sy, cy, 0], u0 = [-cy * sp, -sy * sp, cp], cr = Math.cos(cam.roll || 0), sr = Math.sin(cam.roll || 0);
+    C.f = f; C.r = [r0[0] * cr + u0[0] * sr, r0[1] * cr + u0[1] * sr, r0[2] * cr + u0[2] * sr];
+    C.u = [u0[0] * cr - r0[0] * sr, u0[1] * cr - r0[1] * sr, u0[2] * cr - r0[2] * sr];
+    C.eye = cam.eye.slice(); C.lw = V.w; C.lh = V.h; C.aspect = V.w / V.h; C.th = Math.tan(cam.vfov * Math.PI / 360);
+    C.near = cam.near; C.far = cam.farClip; C.dist = 1; C.init = false; C.shX = C.shY = 0;
+    var ahead = 230; C.tx = cam.eye[0] + cy * ahead; C.ty = cam.eye[1] + sy * ahead + 40; C.tz = 0;   // centro de las capas planas y de las luces: adelante
+    camMatrix(C.mvp, C.eye, C.f, C.r, C.u, C.th, C.aspect, C.near, C.far);
+  }
+  var X3c = null;
+  function X3() {   // lo que agreste.js necesita de aquí (el contexto de GL y las piezas de dibujo)
+    if (!X3c) X3c = { P: P, C: C, HEAD: HEAD, LIGHT_FN: LIGHT_FN, DETAIL_FN: DETAIL_FN, SMOOTH_FN: SMOOTH_FN, VS_W: VS_W, VS_M: VS_M, VS_Q: VS_Q, FS_BL: FS_BL, FS_FX: FS_FX, AOK: AOK,
+      program: program, bindAttribs: bindAttribs, setShared: setShared, drape: drape, drawMesh: drawMesh, drawCards: drawCards, drawCardGroups: drawCardGroups, drawSolids: drawSolids,
+      drawMM: drawMM, flatVerts: flatVerts, ppTex: ppTex, ppFbo: ppFbo, newTex: newTex, mk: mk, zAt: zAt, camMatrix: camMatrix, warnOnce: warnOnce, stats: stats, detail: detail,
+      swap: function (w, c, m) { var o = [progW, progC, progM]; progW = w; progC = c; progM = m; return o; } };
+    X3c.gl = gl; X3c.cv = cv; X3c.DERIV = DERIV; X3c.DEPTHX = DEPTHX; X3c.meshS = meshS; X3c.meshG = meshG; X3c.meshT = meshT; X3c.meshX = meshX; X3c.sTex = sTex; X3c.gTex = gTex;
+    X3c.ovT = ovT; X3c.shadowT = shadowT; X3c.whiteT = whiteT; X3c.CV = CV; X3c.BOXA = BOXA; X3c.AMB = AMB; X3c.progM = progM; X3c.progC = progC; X3c.progW = progW;
+    return X3c;
+  }
+  // un cuadro en primera persona. false = no se puede (sin WebGL, sin sombreadores): el que llama usa otra vista
+  function fpFrame(G, cam) {
+    if (failed || !levelOk() || !ACH.agreste || !ensureGL()) return false;
+    if (!progM || !DERIV) return false;
+    FP = cam;
+    try { frameIn(G); return !failed; }
+    finally { FP = null; }
   }
   // mundo (x, y, z) → píxeles lógicos (VIEW) + profundidad (distancia por la vista)
   function project(x, y, z) {
@@ -1318,6 +1359,7 @@
   // hacia el norte: así lo vertical del sprite (postes, astas, letreros) queda vertical en pantalla con cualquier giro. Antes se
   // inclinaba a −y fijo y, con la cámara girada 35°, los postes salían ladeados ~30° (pedido 2026-12-04).
   function cardBasis(c) {
+    if (FP) { var fpl = Math.hypot(C.f[0], C.f[1]) || 1; return { R: C.r, U: [0, 0, 1], Nh: [C.f[0] / fpl, C.f[1] / fpl] }; }   // primera persona: paradas, de cara a la cámara
     var a = c.align, e = P.elev * Math.PI / 180, Rw = [1, 0, 0];
     var fl = Math.hypot(C.f[0], C.f[1]) || 1, fh = [C.f[0] / fl, C.f[1] / fl];
     var Uw = [fh[0] * Math.sin(e), fh[1] * Math.sin(e), Math.cos(e)];
@@ -1946,6 +1988,7 @@
     var r = cv.getBoundingClientRect(), dpr = Math.min(P.dprMax, window.devicePixelRatio || 1);
     var w = Math.max(2, Math.round(r.width * dpr)), h = Math.max(2, Math.round(r.height * dpr));
     if (w > P.maxW) { h = Math.round(h * P.maxW / w); w = P.maxW; }
+    if (FP && FP.scale) { w = Math.max(2, Math.round(w * FP.scale)); h = Math.max(2, Math.round(h * FP.scale)); }   // resolución automática de agreste.js
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   }
   function dirOnScreen(d) {   // la dirección del mundo → la del sprite según el giro de la cámara (cada 90°)
@@ -1970,6 +2013,7 @@
     for (i = 0; i < SM.loose.length; i++) out.push(SM.loose[i]);   // lo suelto que vino en la escena del cuadro anterior (jefes, NPC, proyectiles…)
     return out;
   }
+  var FP = null;   // primera persona realista (agreste.js): la cámara del cuadro en curso; null = vista isométrica
   function smoothSnap(G) {
     if (!P.smooth || !active()) return;
     var L = smoothEnts(G), n = G.simN || 0;
@@ -2003,10 +2047,9 @@
     ensureLayers(); sizeCanvas();
     // tiempo de verdad entre cuadros (no el reloj del juego, que avanza a saltos de 1/60 s): cámara, giros y fundidos sin tirones
     var now = t0 / 1000, dt = lastT ? Math.max(0, Math.min(0.1, now - lastT)) : 0; lastT = now;
-    camRotate(dt);
-    camUpdate(G, dt);
+    if (FP) fpCamera(G, FP); else { camRotate(dt); camUpdate(G, dt); }
     lightsFor(G);
-    hookFx(); sunFor(ISO.nightT());
+    if (!FP) hookFx(); sunFor(ISO.nightT());
     var p = G.player, pz = zAt(p.x, p.y, p), pf = project(p.x, p.y, pz), pc = project(p.x, p.y, pz + 26);
     deckMask(p); C.pz = pz;
 
@@ -2015,6 +2058,7 @@
     BOXA[0] = 1;
     for (i = 1; i < BOX.length; i++) {
       var b = BOX[i], want = 1;
+      if (FP) { b.a = 1; BOXA[i] = 1; continue; }   // desde los ojos nada se desvanece
       if (b.dk && p.x > b.x0 - 8 && p.x < b.x1 + 8 && p.y > b.y0 - 12 && p.y < b.y1 + 20 && pz < b.dk.zAt(Math.max(b.x0, Math.min(b.x1, p.x))) - 12) want = P.fadeTo;   // Alexander bajo un puente: el tablero se desvanece
       else if (b.y1 > p.y - 4 || (b.side === 'S' && b.y0 > p.y)) {
         var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, dmin = 1e9, bz = b.zb || 0, bt = bz + b.h;
@@ -2032,7 +2076,7 @@
     var list = ISO.scene(G);
     SM.loose.length = 0;
     for (i = 0; i < list.length; i++) { var lo = list[i].loose; if (lo && typeof lo.x === 'number' && typeof lo.y === 'number') SM.loose.push(lo); }
-    var cards = [], RAD = 640 * C.zoom, slotN = 0, SL = P.slot, perRow = Math.floor(P.atlas / SL), maxSlots = perRow * perRow;
+    var cards = [], RAD = FP ? FP.far : 640 * C.zoom, slotN = 0, SL = P.slot, perRow = Math.floor(P.atlas / SL), maxSlots = perRow * perRow;
     atlasG.setTransform(1, 0, 0, 1, 0, 0); atlasG.clearRect(0, 0, P.atlas, P.atlas);
     function near(x, y) { var dx = x - C.tx, dy = y - C.ty; return dx * dx + dy * dy < RAD * RAD; }
     function slotCard(x, y, drawFn, lit, extra) {
@@ -2058,7 +2102,7 @@
       if (extra) for (var k in extra) it[k] = extra[k];
       models.push(it); return it;
     }
-    var saveDir = p.dir; p.dir = playerLook(p, dt);
+    var saveDir = p.dir; if (!FP) p.dir = playerLook(p, dt);
     for (i = 0; i < list.length; i++) {
       var e = list[i], ex = exOf(e), ey = eyOf(e);
       if (e.prop) {
@@ -2094,6 +2138,8 @@
           align: P.propAlign, col: [1, 1, 1, 1], prop: pr, tall: !!(pr.tall || pr.tree || s.height > 40), thick: s.height > 40 ? 2 : 1, vol: 1 });
         continue;
       }
+      if (FP && e.player && !M) continue;
+      if (FP && e.loose && e.loose.a && e.loose.a === p) continue;   // lo pegado a Alexander (mojado, quemándose) no se ve desde sus ojos
       if (e.loose && e.loose.deck3d && RL && RL.decks.length) continue;   // el puente de Barranco: con relieve es geometría (deckSuspiros/deckPeatonal)
       if (typeof ex !== 'number' || (e.loose && e.loose.flat3d)) { flat.push(e); continue; }   // sin x (o un tablero caminable, flat3d: el puente de Barranco sin relieve): pegado al suelo
       if (!near(ex, ey)) continue;
@@ -2117,11 +2163,12 @@
           }
         }
         if (ps) {
-          addModel(ps, ex, ey, zge, true, e.player ? { player: true } : null);
-          if (ps.shadow) shadows.push({ x: ex, y: ey, z: zge, w: e.dog ? 16 : (e.z && e.z.type === 'escolar') ? 11 : 14 });
+          addModel(ps, ex, ey, zge, true, e.player ? { player: true, hide: !!FP } : e.z && !e.z.social ? { zom: true } : null);
+          if (ps.shadow && !(FP && e.player)) shadows.push({ x: ex, y: ey, z: zge, w: e.dog ? 16 : (e.z && e.z.type === 'escolar') ? 11 : 14 });
           continue;
         }
       }
+      if (FP && e.player) continue;
       (function (e) {
         var c = slotCard(ex, ey, function (g, cx, cy) { ISO.draw(g, e, G, cx, cy); }, 0);
         if (!c) return;
@@ -2141,7 +2188,7 @@
         if (zd.state !== 'muerto' || !(zd.deadT < 10) || !near(zd.x, zd.y)) continue;
         var zgd = RL ? zAt(zd.x, zd.y, zd) : 0, pd = M.zombiePose(zd, G, dt, zgd);
         if (!pd) continue;
-        addModel(pd, zd.x, zd.y, zgd, true); zd._m3f = frameId;
+        addModel(pd, zd.x, zd.y, zgd, true, { zom: true }); zd._m3f = frameId;
         if (zd.deadT > 0.25 && !zd.noBlood) pools.push({ x: zd.x - 3, y: zd.y + 1, z: zgd, w: Math.min(22, 6 + zd.deadT * 30), a: 0.62 * pd.alpha });
       }
     }
@@ -2167,9 +2214,15 @@
     for (i = 0; i < flat.length; i++) ISO.draw(ovG, flat[i], G, ox, oy);
     topG.setTransform(1, 0, 0, 1, 0, 0); topG.clearRect(0, 0, OVW, OVH);
     UP.on = true; UP.th = Math.atan2(C.r[1], C.r[0]); UP.sy = 1 / Math.max(0.3, Math.sin(P.elev * Math.PI / 180));
-    try { ISO.top(topG, G, ox, oy); } catch (eT) { warnOnce('top', eT); }
+    if (!FP) { try { ISO.top(topG, G, ox, oy); } catch (eT) { warnOnce('top', eT); } }
     UP.on = false;
-    upload(atlasT, atlasC); upload(ovT, ovG.canvas); upload(topT, topC);
+    upload(atlasT, atlasC); upload(ovT, ovG.canvas); if (!FP) upload(topT, topC);
+    if (FP) {   // primera persona realista: el resto del cuadro (cielo, sombras del sol, vegetación, manos, atmósfera) lo dibuja agreste.js
+      stats.draws = 0;
+      ACH.agreste.draw(X3(), G, FP, { cards: cards, solids: solids, models: models, shadows: shadows, pools: pools, ox: ox, oy: oy, pz: pz, dt: dt, now: now });
+      stats.models = models.length; stats.cards = cards.length; stats.solids = solids.length; stats.faded = 0; stats.ms = performance.now() - t0; stats.frames++;
+      return;
+    }
 
     // --- desvanecer props altos que tapan a Alexander
     for (i = 0; i < cards.length; i++) {
@@ -2734,7 +2787,7 @@
     hookRender(); hookInput(); hookStep();
     var css = document.createElement('style');
     css.textContent = '#world3d,#world3dui{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none}' +
-      '#world3dui{image-rendering:pixelated;image-rendering:crisp-edges}body.iso3d #world3d,body.iso3d #world3dui{display:block}body.iso3d #world,body.iso3d #worldfx{visibility:hidden}';
+      '#world3dui{image-rendering:pixelated;image-rendering:crisp-edges}body.iso3d #world3d,body.iso3d #world3dui,body.agreste #world3d{display:block}body.iso3d #world,body.iso3d #worldfx,body.agreste #world,body.agreste #worldfx{visibility:hidden}';
     document.head.appendChild(css);
     (function tick() { sync(); hookStep(); setTimeout(tick, 250); })();
   }
@@ -2745,7 +2798,8 @@
     // mundo → píxeles lógicos de #stage (para lo que se posiciona en el DOM, como los textos flotantes)
     toView: function (x, y, z) { var q = project(x, y, (z || 0) + (RL ? zAt(x, y) : 0)); return { x: q.x, y: q.y }; },
     // relieve (ISO3D.md «Relieve»): altura del suelo (o del tablero) en (x, y); ¿la 3D arma los puentes? (Barranco no dibuja los suyos)
-    groundAt: function (x, y, ent) { return zAt(x, y, ent); }, decksOn: function () { return active() && !!(RL && RL.decks.length); },
+    groundAt: function (x, y, ent) { return zAt(x, y, ent); }, decksOn: function () { return (active() || !!FP) && !!(RL && RL.decks.length); },
+    fpFrame: fpFrame, fpOk: function () { return !failed && levelOk() && !!ensureGL() && !!progM && !!DERIV; }, project: project, zAt: zAt, canvas: function () { return cv; },
     pick: pick, rebuild: function () { built = null; },
     // render.js, al hornear el suelo: ¿este prop es un sólido en 3D? (su sombra horneada no va al suelo de la 3D)
     solidProp: function (pr, s) { try { return !!solidSpec(pr, s || (ACH.render.iso && ACH.render.iso.propSpr(pr))); } catch (e) { return false; } },

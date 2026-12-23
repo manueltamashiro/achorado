@@ -425,6 +425,7 @@
       sfx('hab.clang', { x: z.x, y: z.y });
       if (G.stats) G.stats.contras = (G.stats.contras || 0) + 1;
     }
+    if (p.agacha && ACH.agrUI && (!opts || !opts.from)) hdmg *= ACH.agrUI.sneak(G, z);   // golpe callado (AGRESTE.md)
     var dz = +difCall(isBossZ(z) ? 'bossDmgMul' : 'zDmgMul'); if (dz > 0 && dz !== 1 && isFinite(dz)) hdmg *= dz;   // v0.16 PAPAYA
     z.hp -= hdmg; z.lungeT = 0; z.lungeTell = 0;
     if (z.tell > 0 && !armored) { z.tell = 0; z.atkCD = Math.max(z.atkCD, CFG.zStun); }   // v0.18: el golpe le corta el amago (al macizo no)
@@ -568,10 +569,11 @@
     if (p.exhausted && !shift && p.stamina >= CFG.exhaustResume) { p.exhausted = false; sfx('player.recovered'); }
     // v0.8: empacho (camina al 70 % y no corre), subidón (aliento ×2,5, correr gasta 40 % menos), empujando la bici o la moto
     var mods = ACH.armas && ACH.armas.playerMods ? ACH.armas.playerMods(p) : null;
-    var wantRun = shift && p.moving && p.stamina > 0 && !p.exhausted && !(mods && !mods.run);
+    var AU = p.agacha && ACH.agrUI ? ACH.agrUI : null;   // agachado (primera persona realista, AGRESTE.md)
+    var wantRun = shift && !AU && p.moving && p.stamina > 0 && !p.exhausted && !(mods && !mods.run);
     p.running = wantRun;
     var analog = !!(I.analog && I.analog());   // v0.17: joystick táctil: poco recorrido = camina más despacio (correr va siempre a fondo)
-    var spd = (wantRun ? CFG.run : CFG.walk * (analog ? Math.min(1, len) : 1)) * (mods ? mods.spd : 1) * (ACH.nivel && ACH.nivel.speedMul ? ACH.nivel.speedMul(G) : 1);   // Miraflores: miel
+    var spd = (wantRun ? CFG.run : CFG.walk * (analog ? Math.min(1, len) : 1)) * (mods ? mods.spd : 1) * (ACH.nivel && ACH.nivel.speedMul ? ACH.nivel.speedMul(G) : 1) * (AU ? AU.spdMul(p) : 1);   // Miraflores: miel
     if (p.atkT >= 0) spd *= 0.5; // se frena un poco al guitarrear
     if (p.habStrumT > 0) spd *= 0.5;   // v0.11: tocando una melodía camina al 50 %
     var slinging = !!(ACH.inter && ACH.inter.slingActive && ACH.inter.slingActive(G));
@@ -797,7 +799,7 @@
   function canSee(G, z) {
     var p = G.player, d = ZT[z.type];
     if (p.invisT > 0) return false;   // v0.8: Cola Inglesa: no lo ven ni lo huelen
-    var range = ((z.state === 'perseguir' || z.state === 'atacar') ? d.sight * 1.8 : d.sight) * sightMul();   // de noche ven 20 % menos
+    var range = ((z.state === 'perseguir' || z.state === 'atacar') ? d.sight * 1.8 : d.sight) * sightMul() * (p.agacha && ACH.agrUI ? ACH.agrUI.seeMul(p) : 1);   // de noche ven 20 % menos; agachado, menos (AGRESTE.md)
     var dd = dist(z.x, z.y, p.x, p.y);
     if (dd > range) return false;
     // el ciego solo detecta por contacto, pero tampoco a través de paredes

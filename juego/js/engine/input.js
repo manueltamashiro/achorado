@@ -87,6 +87,7 @@
     var raw = e.code || e.key, code = translate(raw);
     if (BLOCK[raw] || BLOCK[code]) e.preventDefault();
     if (raw === 'KeyP' && oGet('pausaP') && !e.repeat && !dlgOn()) pressed.Escape = true;   // v0.13: P = ESC para la pausa (Chrome en pantalla completa se come el ESC)
+    if (code !== null && ACH.agrUI) code = ACH.agrUI.key(code, true);   // primera persona realista: ESPACIO salta, C se agacha (AGRESTE.md)
     if (code === null) return;
     if (!down[code]) pressed[code] = true;
     down[code] = true;
@@ -94,6 +95,7 @@
   function onUp(e) {
     var code = translate(e.code || e.key);
     if (code === null) return;
+    if (code === 'Space' && down.KeyC && ACH.agrUI) down.KeyC = false;   // el salto con ESPACIO (agreste-ui.js)
     down[code] = false;
   }
   // v0.11: filtros de teclado en captura (se registran aquí, antes que pausa.js e inventario.js): fn(e) → true = la tecla se traga.

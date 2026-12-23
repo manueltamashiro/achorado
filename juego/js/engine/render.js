@@ -869,7 +869,7 @@
     // (postes, árboles, señales): un vehículo 3D proyecta la suya, y la horneada (del sprite 3/4, que sube al norte) caería a su lado.
     groundIso = null;
     var I3 = ACH.iso3d, gi = null;
-    if (I3 && I3.solidProp && I3.want && I3.want()) { groundIso = mk(W.W, W.H); gi = groundIso.getContext('2d'); gi.imageSmoothingEnabled = false; gi.drawImage(g.canvas, 0, 0); }
+    if (I3 && I3.solidProp && ((I3.want && I3.want()) || (ACH.agreste && ACH.agreste.want && ACH.agreste.want()))) { groundIso = mk(W.W, W.H); gi = groundIso.getContext('2d'); gi.imageSmoothingEnabled = false; gi.drawImage(g.canvas, 0, 0); }
     if (F.castShadow > 0 && ACH.px && typeof ACH.px.shadowSE === 'function') {
       g.globalAlpha = 1;
       for (i = 0; i < W.props.length; i++) {
@@ -1651,6 +1651,7 @@
       var fpOk = false; try { fpOk = ACH.primera.render(ctx, G) !== false; } catch (eFp) { if (!render.fpErr) { render.fpErr = 1; console.warn('[ACHORADO] primera.render', eFp); } }
       if (fpOk) return;
     }
+    if (G.state === 'title' && ACH.agrUI) { var tOk = false; try { tOk = ACH.agrUI.title(G); } catch (eT) { tOk = false; } if (tOk) return; }   // AGRESTE.md: la calle en vivo detrás del título
     var W = ACH.world, cam = G.cam, cx = Math.round(cam.x) + (G.shakeX || 0), cy = Math.round(cam.y) + (G.shakeY || 0);
     var dt = Math.max(0, Math.min(0.1, G.clock - lastClock)); lastClock = G.clock;
     var FX7 = ACH.ent.CFG.fx;

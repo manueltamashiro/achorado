@@ -1,5 +1,7 @@
 # ACHORADO v0.18 — Vista 3D isométrica (EXPERIMENTO, todos los niveles de calles)
 
+> `fpFrame(G, cam)` presta este mismo mundo (mallas, personajes, relieve) a la primera persona realista: ver `AGRESTE.md`.
+
 > **Todos los niveles (pedido 2026-12-03: «implementa la vista isométrica en todos los otros niveles y también la primera persona»).**
 > La 3D empezó solo en la Gambetta; ahora funciona en todo nivel con mundo de calles: la Gambetta y el Cerro (`index.html`), Miraflores,
 > la Costa Verde, Barranco, Jesús María, San Felipe, Pueblo Libre, Loreto y San Isidro. Todos comparten la forma de `ACH.world` (`LOTS`, `grid`,

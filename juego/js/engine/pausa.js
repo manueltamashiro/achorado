@@ -162,6 +162,12 @@
   function optP() { var o = OP(); return !o || o.get('pausaP') !== false; }
   function remapped() { var o = OP(); if (!o) return false; var r = false; o.ACCIONES.forEach(function (a) { if (o.tecla(a.id) !== a.def) r = true; }); return r; }
   function kName(c) { return ACH.tuto && ACH.tuto.keyLabel ? ACH.tuto.keyLabel(c).replace('ESPACIO', 'ESPACIO') : c; }
+  // primera persona realista (AGRESTE.md): el clic golpea, ESPACIO salta y C se agacha
+  function controlList() {
+    if (!(ACH.agrUI && ACH.agrUI.themed())) return CONTROLES;
+    var L = CONTROLES.map(function (c) { return c[0] === 'ESPACIO / CLIC' ? ['CLIC', 'guitarrazo'] : c[0] === 'C' ? ['C', 'agacharse'] : c; });
+    L.splice(3, 0, ['ESPACIO', 'saltar']); return L;
+  }
   function keysTxt(t) {   // 'E' → la tecla física de hoy
     var o = OP(); if (!o || !remapped()) return t;
     var M = { 'SHIFT': 'ShiftLeft', 'C': 'KeyC', 'Q': 'KeyQ', 'E': 'KeyE', 'F': 'KeyF', 'R': 'KeyR' };
@@ -217,7 +223,7 @@
     if (sel === 8 && I18) msgSoft('Idioma · Language · 言語');
     if ((I3 || FP) && sel === vIdx) {
       var vc = vistaCur();
-      msgSoft(vistas.length < 2 ? 'Aquí solo se ve desde arriba.' : vc === '1p' ? 'Desde los ojos de Alexander. Tecla J.'
+      msgSoft(vistas.length < 2 ? 'Aquí solo se ve desde arriba.' : vc === '1p' ? (ACH.agreste && ACH.agreste.want() ? 'Realista, desde los ojos de Alexander. Tecla J.' : 'Desde los ojos de Alexander. Tecla J.')
         : vc === '3d' ? 'Cámara 3D como en los juegos de antes. Coma y punto giran; menos e igual acercan.' : 'Prueba la cámara 3D isométrica (F4) o la primera persona (J).');
     }
     void f;
@@ -257,7 +263,7 @@
       var ul = el('div', 'pz-keys', box);
       var pad = !!(ACH.mando && ACH.mando.active && ACH.mando.active());   // v0.17: con control, la leyenda del control
       if (pad) ACH.mando.legend().forEach(function (c) { var r = el('div', 'pz-key', ul); el('b', null, r, c[0]); el('span', null, r, c[1]); });
-      else CONTROLES.concat(controls).forEach(function (c) { var r = el('div', 'pz-key', ul); el('b', null, r, keysTxt(c[0])); el('span', null, r, c[1]); });
+      else controlList().concat(controls).forEach(function (c) { var r = el('div', 'pz-key', ul); el('b', null, r, keysTxt(c[0])); el('span', null, r, c[1]); });
       if (pad) el('p', 'pz-note', box, 'Control de Xbox, PlayStation, Switch y similares. Toca el teclado para ver sus teclas.');
       if (remapped()) el('p', 'pz-note', box, 'Tienes teclas cambiadas: mira OPCIONES ▸ TECLAS.');
       if (ACH.touch && ACH.touch.on) el('p', 'pz-note', box, 'En el celu: joystick a la izquierda, botones a la derecha, ❚❚ para este menú.');

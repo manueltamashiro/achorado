@@ -49,7 +49,7 @@ server.listen(0, async () => {
       });
     };
   });
-  await page.goto(`http://localhost:${port}/${PAGE}${NO_INTERP ? '?interp=0' : ''}`);
+  await page.goto(`http://localhost:${port}/${PAGE}?vista=0${NO_INTERP ? '&interp=0' : ''}`);
   await page.waitForTimeout(2500);
   await page.evaluate(() => { ACH.debug.start(); if (ACH.dialogo && ACH.dialogo.active()) ACH.dialogo.close(); window.__frozen = true; });
   await page.waitForTimeout(300);

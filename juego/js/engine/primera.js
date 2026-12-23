@@ -74,7 +74,7 @@
   (function initOn() {
     var m = /[?&]vista=([a-z0-9]+)/i.exec(location.search || '');
     if (m) S.on = /^(1p|1|fp|primera)$/i.test(m[1]);
-    else S.on = lsGet(KEY) === '1p';
+    else { var k = lsGet(KEY); S.on = k === '1p'; S.pick = k === null; }   // nunca escogió vista: install() decide (AGRESTE.md)
   })();
 
   function G0() { return ACH.G || null; }
@@ -101,7 +101,7 @@
     b = !!b;
     if (b) { try { if (ACH.iso3d && ACH.iso3d.want && ACH.iso3d.want()) ACH.iso3d.set(false); } catch (e) { /* nada */ } }
     var was = active();
-    S.on = b; lsSet(KEY, b ? '1p' : 'arriba');
+    S.on = b; S.def = false; lsSet(KEY, b ? '1p' : 'arriba'); if (b && ACH.agreste) ACH.agreste.retry();
     var G = G0(), p = G && G.player;
     if (b && p) S.yaw = yawFromDir(p.dir);
     if (!b && p) { delete p.fpYaw; }
@@ -861,12 +861,18 @@
     var dt = lastT ? Math.min(0.1, (t0 - lastT) / 1000) : 1 / 60; lastT = t0;
     var R = ACH.render, V = R.VIEW, W = ACH.world, p = G.player;
     try { if (ACH.noche && ACH.noche.update) ACH.noche.update(G); } catch (e) { warnOnce('noche', e); }
+    // la primera persona realista (agreste.js, AGRESTE.md) dibuja el mismo cuadro con WebGL; si no puede, sigue el raycaster
+    var AG = ACH.agreste, looked = false;
+    if (AG && AG.on()) {
+      look(dt); looked = true;
+      if (AG.render(G, S)) { S.frame++; FX.parts.length = 0; STAT.ms = now() - t0; STAT.msAvg = STAT.msAvg ? STAT.msAvg * 0.93 + STAT.ms * 0.07 : STAT.ms; return; }
+    }
     if (!B || B.world !== W || B.gen !== R.layers().ground) {
       if (!R.layers().ground && R.rebake) R.rebake();
       if (!build()) return false;
       F.ovd = null; F.lmd = null;
     }
-    look(dt);
+    if (!looked) look(dt);
     S.frame++;
     // resolución
     if (!S.qInit) { S.qInit = true; S.q = P.qStart; }
@@ -1519,6 +1525,7 @@
    *  Capa 2D encima: mano con la guitarra, Titina en el hombro, mira, textos de golpe, marcas de Titina, mapita, avisos
    * ===================================================================================================== */
   var FX = { parts: [], texts: [], flash: 0 };
+  function zGround(z) { try { return ACH.iso3d.zAt(z.x, z.y, z) || 0; } catch (e) { return 0; } }
   function wrapFx() {
     var X = ACH.fx; if (!X || X.__fpWrapped) return;
     X.__fpWrapped = true;
@@ -1532,6 +1539,7 @@
         }
         var FXc = X.FX || {}, list = kill ? FXc.killText : FXc.hitText;
         if ((first || kill) && list && list.length) FX.texts.push({ x: z.x, y: z.y, z: 34, s: list[(Math.random() * list.length) | 0], t: 0, c: kill ? '#ff2e88' : '#ffe500' });
+        if (ACH.agreste && ACH.agreste.on()) { ACH.agreste.burst(z.x - nx * 3, z.y - ny * 3, zGround(z) + 15, nx, ny, kill); ACH.agreste.hit(); if (ACH.agrUI) ACH.agrUI.hit(kill); }
         FX.flash = Math.max(FX.flash, kill ? 0.16 : 0.09);
         S.kick = 1;
       }
@@ -1907,7 +1915,20 @@
   }
 
   /* ---------------- Instalar ---------------- */
+  // AGRESTE.md: en una computadora con mouse y tarjeta gráfica, quien nunca escogió vista empieza en la primera persona realista
+  function byDefault() {
+    try {
+      if (!ACH.agreste || !ACH.agreste.able() || touchOn() || (ACH.iso3d && ACH.iso3d.want())) return false;
+      if (!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return false;
+      var g = document.createElement('canvas').getContext('webgl', { failIfMajorPerformanceCaveat: true }); if (!g) return false;   // sin aceleración: la vista de arriba
+      var d = g.getExtension('WEBGL_debug_renderer_info'), r = String(d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER));
+      if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(r)) return false;   // dibuja el procesador
+      var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
+      return true;
+    } catch (e) { return false; }
+  }
   function install() {
+    if (S.pick) { S.pick = false; S.on = S.def = byDefault(); }
     wrapInput(); wrapFx();
     try { if (document.fonts && document.fonts.load) { document.fonts.load(uiFont(600, 12)); document.fonts.load(uiFont(700, 10)); } } catch (e) { /* nada */ }
     if (S.on && /[?&]vista=(1p|1|fp|primera)\b/i.test(location.search || '')) { try { if (ACH.iso3d && ACH.iso3d.want && ACH.iso3d.want() && !/[?&]iso=/.test(location.search || '')) ACH.iso3d.set(false); } catch (e) { /* nada */ } }
@@ -1929,6 +1950,13 @@
   function stats() { return { on: S.on, active: active(), yaw: +(S.yaw / DEG).toFixed(1), pitch: +S.pitch.toFixed(1), q: STAT.q, ms: +STAT.ms.toFixed(2), msAvg: +STAT.msAvg.toFixed(2), bills: STAT.bills, scratch: STAT.scr, locked: isLocked(), buildMs: B ? B.ms : null, walls: B ? B.walls.length : 0, sea: B && B.sea ? B.sea.map(function (y) { return Math.round(y / DEG); }) : [], cranes: SKYCFG.cranes, prof: STAT.prof ? JSON.parse(JSON.stringify(STAT.prof, function (k, v) { return typeof v === 'number' ? +v.toFixed(2) : v; })) : null }; }
   ACH.primera = { on: function () { return S.on; }, active: active, levelOk: levelOk, set: set, toggle: toggle, step: step, render: render, P: P, S: S, stats: stats,
     look: function (yawDeg, pitch) { var G = G0(); if (G && G.player) { S.lpx = G.player.x; S.lpy = G.player.y; } if (typeof yawDeg === 'number') S.yaw = yawDeg * DEG; if (typeof pitch === 'number') S.pitch = pitch; return stats(); } };
+  // para agreste.js: los cables y hacia dónde queda el mar
+  ACH.primera.wires = function (lotH) {
+    var W = ACH.world, T = W.T; if (!W.poles) return [];
+    return buildWires(W, ACH.render.fp, { walls: W.LOTS.map(function (f) { var h = 48; try { h = lotH(f); } catch (e) { h = 48; } return { lot: f.id, h: h }; }) });
+  };
+  ACH.primera.sea = function () { var g = ACH.render.layers().ground; return g ? skyConfig(ACH.world, g).sea : []; };
+  ACH.primera.FX = FX;
   ACH.primera._tex = function (c) { return sprCache ? sprCache.get(c) : null; };   // QA
   ACH.debug = ACH.debug || {};
   ACH.debug.primera = function (on) { if (on !== undefined) set(on); return stats(); };

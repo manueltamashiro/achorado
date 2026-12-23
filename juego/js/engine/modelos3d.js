@@ -1261,7 +1261,8 @@
     catPose: function (c, G, dt, zg) { if (!P.on) return null; try { return catPose(c, G, dt, zg); } catch (e) { warn('cat', e); return null; } },
     birdPose: function (b, G, dt, zg, kind) { if (!P.on) return null; try { return birdPose(b, G, dt, zg, kind); } catch (e) { warn('bird', e); return null; } },
     prop: prop, loose: function (e, G, dt, draw, fr, zg) { try { return loose(e, G, dt, draw, fr, zg); } catch (er) { warn('loose', er); return null; } },
-    corpses: corpses, inflate: inflate,
+    corpses: corpses, inflate: inflate, guitarFor: guitarFor, heldMesh: heldMesh,   // las manos de agreste.js
+    titinaVM: function (E, flap) { var m = birdModel('titina'); return m ? { mesh: m.mesh, mats: birdMats(E, 1, flap || 0, true) } : null; },
     dropMesh: null,   // lo pone iso3d.js (suelta el búfer de GL de una malla)
     refresh: function () { VER++; CH = {}; },   // el aspecto de Alexander cambió: se rearman los muñecos
     stats: function () { var o = {}; for (var k in STATS) o[k] = STATS[k]; o.ver = VER; o.looseCache = LCn.length; return o; }

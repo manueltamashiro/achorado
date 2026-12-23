@@ -43,6 +43,7 @@
     var touch = !!(ACH.touch && ACH.touch.on);
     if (touch && TOUCH[t]) return TOUCH[t];
     var O = ACH.opciones;
+    var AU = !touch && ACH.agrUI ? ACH.agrUI.label(t) : null; if (AU) return AU;   // primera persona realista: el guitarrazo es el clic
     if (/^(Key|Digit|Space|Shift|Arrow)/.test(t)) {
       var phys = O && O.physFor ? O.physFor(t) : t;
       return codeLabel(phys);
