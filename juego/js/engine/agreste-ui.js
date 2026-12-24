@@ -40,7 +40,10 @@
   function key(code, isDown) {
     if (!live() || !free()) return code;
     if (code === 'Space') { if (isDown && pl().agacha) { stand(); return null; } return 'KeyC'; }
-    if (code === 'KeyC') { if (isDown) crouch(); return null; }
+    if (code === 'KeyC') {
+      if (isDown) { var q = pl(); if (q.running && q.moving && !(q.dashT > 0)) call(ACH.equipo, 'barrida'); else crouch(); }   // corriendo: barrida (equipo.js)
+      return null;
+    }
     if (isDown && (code === 'ShiftLeft' || code === 'ShiftRight')) stand();
     return code;
   }
@@ -185,5 +188,5 @@
   function start() { theme(); requestAnimationFrame(loop); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   ACH.agrUI = { P: P, key: key, crouch: crouch, spdMul: spdMul, seeMul: seeMul, sneak: sneak, hit: hit, title: title, live: live, outside: outside, themed: function () { return themed; },
-    label: function (c) { return live() || (themed && ACH.primera.active()) ? ({ Space: 'CLIC', KeyC: 'C' })[c] : null; } };
+    label: function (c) { return live() || (themed && ACH.primera.active()) ? ({ Space: 'CLIC', KeyC: 'C', KeyN: 'CLIC DER.' })[c] : null; } };
 })();

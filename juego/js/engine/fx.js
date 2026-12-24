@@ -47,7 +47,7 @@
   function swing(G, p) {
     var w = p.atkW;
     if (w && w.arc >= 6) { spin(p, w.range || 26, w.dur || 0.4); return; }   // v0.9: la escoba gira 360°: estela circular de polvo
-    trails.push({ x: p.x, y: p.y - FX.trailY, dir: p.dir, ang: typeof p.aimAng === 'number' ? p.aimAng : null, t: 0 });   // v0.18: con puntería suave, la estela sigue al golpe
+    trails.push({ x: p.x, y: p.y - FX.trailY, dir: p.dir, ang: typeof p.aimAng === 'number' ? p.aimAng : null, t: 0, mv: w && w.mv || 'bat', side: w && w.side || 1, reach: (w && w.range) || FX.trailReach });   // v0.18: con puntería suave, la estela sigue al golpe
   }
 
   function burst(x, y, ang, nSpark, nSplint) {
@@ -268,6 +268,16 @@
     var prog = Math.min(1, tr.t / FX.trailSweepT), a0 = f - CFG.atkArc / 2, span = CFG.atkArc * prog;
     var fade = 1 - tr.t / FX.trailT, R = FX.trailReach, cx = tr.x - ox, cy = tr.y - oy;
     ctx.globalAlpha = Math.max(0, fade);
+    if (tr.mv === 'estocada' || tr.mv === 'katana') {   // esgrima.js: la estocada es una línea recta con punta; el katanazo, un tajo angosto que cae de lejos a cerca
+      var ca = Math.cos(f), sa = Math.sin(f), len = tr.reach + 2, kat = tr.mv === 'katana', L0 = kat ? 5 : 5 + 8 * prog, L1 = kat ? len : L0 + (len - L0) * prog;
+      for (var d = L0; d <= L1; d += 0.7) {
+        var v = (d - L0) / Math.max(1, len - L0), tw = kat ? (0.5 + 2.6 * Math.sin(v * Math.PI)) * fade : (v > 0.8 ? 2.4 * (1 - v) / 0.2 : 0.4 + 0.8 * v), lift = kat ? (1 - prog) * 14 * v : 0;
+        ctx.fillStyle = v > 0.6 ? WHITE : PALE;
+        for (var e = -tw; e <= tw; e += 0.8) ctx.fillRect(Math.round(cx + ca * d - sa * e), Math.round(cy + sa * d + ca * e - lift), 1, 1);
+      }
+      ctx.globalAlpha = 1; return;
+    }
+    if (tr.side < 0 || tr.side > 0) { a0 = f + tr.side * CFG.atkArc / 2; span = -tr.side * CFG.atkArc * prog; }   // el batazo barre hacia su lado: derecha → izquierda, y de vuelta
     for (var s = 0; s <= 1.0001; s += 0.02) {            // s: 0 = cola del barrido, 1 = punta
       var a = a0 + span * s, th = Math.max(1, Math.round(FX.trailThick * s * (0.4 + 0.6 * fade) + 0.5));
       if (s > prog + 0.0001) break;

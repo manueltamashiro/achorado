@@ -804,40 +804,65 @@
   function RY(a) { var c = Math.cos(a), s = Math.sin(a); return [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]; }
   function RZ(a) { var c = Math.cos(a), s = Math.sin(a); return [c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; }
   function chain() { var m = arguments[0]; for (var i = 1; i < arguments.length; i++) m = mul(m, arguments[i]); return m; }
-  // poses de la mano derecha: [t, x, y, z, se inclina al frente, gira (+ = a la izquierda), se ladea (+ = a la derecha)]
-  var SWING = [[0, 8.0, 14.0, -8.2, 0.62, 0.20, -0.24], [0.16, 10.4, 11.0, -3.0, -0.05, -0.25, 0.50], [0.28, 11.0, 10.0, -1.4, -0.30, -0.35, 0.78], [0.42, 3.0, 13.5, -3.0, 0.95, 0.30, -0.45], [0.56, -5.0, 12.0, -6.5, 1.25, 0.55, -1.30], [0.72, -4.0, 10.5, -10.0, 0.95, 0.50, -1.20], [1, 8.0, 14.0, -8.2, 0.62, 0.20, -0.24]];
-  var IDLE = SWING[0];
-  function poseAt(K, t) {
-    var i = 0; while (i < K.length - 2 && K[i + 1][0] < t) i++;
-    var a = K[i], b = K[i + 1], p = K[Math.max(0, i - 1)], n = K[Math.min(K.length - 1, i + 2)], u = clamp((t - a[0]) / (b[0] - a[0]), 0, 1), o = [];
-    for (var c = 1; c < 7; c++) { var m0 = (b[c] - p[c]) * 0.5, m1 = (n[c] - a[c]) * 0.5, u2 = u * u, u3 = u2 * u; o.push((2 * u3 - 3 * u2 + 1) * a[c] + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * b[c] + (u3 - u2) * m1); }
-    return o;
+  /* las poses vienen de esgrima.js (posición de la mano, hacia dónde apunta la caja y hacia dónde mira la tapa). Aquí se arma el resto:
+     el codo sale solo del hombro (dos huesos) y la muñeca gira para seguir al antebrazo, como en un brazo de verdad */
+  function v3n(a) { var l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+  function v3x(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function v3o(a, z) { var d = a[0] * z[0] + a[1] * z[1] + a[2] * z[2]; return [a[0] - z[0] * d, a[1] - z[1] * d, a[2] - z[2] * d]; }   // a sin su parte a lo largo de z
+  function basis(P, D, N) { var z = v3n(D), y = v3n(v3o([-N[0], -N[1], -N[2]], z)), x = v3x(y, z); return [x[0], x[1], x[2], 0, y[0], y[1], y[2], 0, z[0], z[1], z[2], 0, P[0], P[1], P[2], 1]; }
+  function elbowOf(P, side) {
+    var S = [side * 7.5, -3.5, -9.5], d = [P[0] - S[0], P[1] - S[1], P[2] - S[2]], l = Math.hypot(d[0], d[1], d[2]) || 1, L = 12.5, u = [d[0] / l, d[1] / l, d[2] / l];
+    var h = Math.sqrt(Math.max(0, L * L - Math.min(l, 2 * L) * Math.min(l, 2 * L) / 4)), q = v3n(v3o([side * 0.75, -0.2, -1], u)), m = Math.min(l, 2 * L) / 2;
+    return [S[0] + u[0] * m + q[0] * h, S[1] + u[1] * m + q[1] * h, S[2] + u[2] * m + q[2] * h];
   }
+  // la mano cerrada sobre un eje D: la muñeca (en la malla: side·(gr + 0,62), −1,75) cae del lado del codo
+  function gripM(P, D, E, side, gr) {
+    var z = v3n(D), e = v3n([E[0] - P[0], E[1] - P[1], E[2] - P[2]]), p = v3o(e, z), b = v3o([side * 0.35, -1, -0.45], z), x, y;
+    p = v3n([p[0] + b[0] * 0.30, p[1] + b[1] * 0.30, p[2] + b[2] * 0.30]); var q = v3x(z, p), wx = side * (gr + 0.62), wy = -1.75, l = Math.hypot(wx, wy); wx /= l; wy /= l;
+    x = [p[0] * wx - q[0] * wy, p[1] * wx - q[1] * wy, p[2] * wx - q[2] * wy]; y = [p[0] * wy + q[0] * wx, p[1] * wy + q[1] * wx, p[2] * wy + q[2] * wx];
+    return [x[0], x[1], x[2], 0, y[0], y[1], y[2], 0, z[0], z[1], z[2], 0, P[0], P[1], P[2], 1];
+  }
+  function hold(X, out, P, D, side) { var E = elbowOf(P, side); fist(X, out, gripM(P, D, E, side, 0.50), side, 0.50, E); }
   function SC(k) { return [k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, 0, 0, 0, 1]; }
   function fist(X, out, m, side, gr, elbow) {
     var h = handMesh(side, gr), a = armMesh(side), w = at(m, side * (gr + 0.62), -1.75, -0.35);
     if (h) out.push({ mesh: h, mats: camM(X, m) }); if (a) out.push({ mesh: a, mats: camM(X, aim(w, elbow)) });
   }
+  var GR = 2.9;   // dónde agarra la derecha, a lo largo de la guitarra (0 = la cejuela, 5,6 = la caja)
   var HV = { sx: 0, sy: 0, run: 0, light: 0, lowT: 0, blk: 0 };
   function handsFor(X, G, cam, dt) {   // → [{mesh, mats}] en el mundo
     var p = G.player, A = ACH.armas, M = ACH.modelos3d, out = [], w = null, now = cam.now;
     if (!p || p.hp <= 0 || !M || cam.cine) return out;
     try { w = A && A.weapon ? A.weapon(p) : null; } catch (e) { w = null; }
-    var CF = (ACH.ent && ACH.ent.CFG) || {}, dur = (p.atkW && p.atkW.dur) || CF.atkDur || 0.27, t = p.atkT >= 0 ? clamp(p.atkT / dur, 0, 1) : -1, kk = 1 - Math.exp(-dt * 9);
+    var ES = ACH.esgrima, EH = ES.hands(), t = p.atkT >= 0 || EH.swing ? 1 : -1, kk = 1 - Math.exp(-dt * 9);
     HV.sx += (clamp(-cam.dyaw * 26, -2.4, 2.4) - HV.sx) * kk; HV.sy += (clamp(cam.dpitch * 22, -1.8, 1.8) - HV.sy) * kk;   // las manos llegan un poco tarde a la mirada
     HV.run += ((p.running && t < 0 ? 1 : 0) - HV.run) * (1 - Math.exp(-dt * 7));
     var bx = Math.sin(cam.bob) * (0.22 + 0.55 * HV.run) * cam.mv, bz = -Math.abs(Math.cos(cam.bob)) * (0.22 + 0.5 * HV.run) * cam.mv + Math.sin(now * 1.5) * 0.09, kick = cam.kick;
-    var held = p.held && A && A.defs ? A.defs[p.held.id] : null, guit = !held && (!w || w.kind !== 'punch') ? M.guitarFor(p) : null, q;
-    if (t >= 0 && !guit && !held) { var pk = Math.sin(Math.min(1, t * 1.5) * Math.PI); q = [4.2 - 3.4 * pk, 9 + 7.5 * pk, -5.4 + 3.2 * pk, 1.35, 0.1, 0.2]; }   // puñete
-    else q = t >= 0 ? poseAt(SWING, t) : IDLE.slice(1);
-    if (!guit && !held && t < 0) q = [6.8, 12.0, -8.2, 1.0, 0.35, 0.1];
-    q = [q[0] + HV.sx + bx + kick * 0.5, q[1] - HV.run * 1.2 - kick * 1.4, q[2] + HV.sy + bz - HV.run * 1.5 - cam.land * 1.6, q[3] - HV.run * 0.42 + kick * 0.1, q[4] + HV.run * 0.45, q[5]];
-    var grip = chain(T3(q[0], q[1], q[2]), RZ(q[4]), RX(-q[3]), RY(q[5]));
-    fist(X, out, grip, 1, 0.50, [11.5, -1.5, -14.5]);
-    if (guit) { var gs = 0; try { gs = A.guitarState ? A.guitarState() : 0; } catch (e) { gs = 0; } out.push({ mesh: guitarVM(clamp(gs, 0, 2)) || guit, mats: camM(X, chain(grip, RZ(-0.42), SC(0.80), T3(0, 0.95, 0))) }); }
-    else if (held && held.mode !== 'push' && held.mode !== 'carry') { var hm = M.heldMesh(held.spr || p.held.id); if (hm) out.push({ mesh: hm, mats: camM(X, chain(grip, RX(-0.2))) }); }
+    var held = p.held && A && A.defs ? A.defs[p.held.id] : null, guit = !held && (!w || w.kind !== 'punch') ? M.guitarFor(p) : null, lz = cam.lamp;
+    var blk = p.blk > 0 ? p.blk * p.blk : 0, off = [HV.sx + bx + kick * 0.3 + Math.sin(now * 70) * blk * 0.5, -HV.run * 1.2 - kick * 0.9 - blk * 2.4, HV.sy + bz - HV.run * 1.5 - cam.land * 1.6 - blk * 0.5];
+    function place(q) {   // pose de esgrima.js + lo que mueve el cuerpo (pasos, mirada, carrera, golpe recibido)
+      var D = q.D; if (HV.run > 0.01) D = v3n([D[0] - HV.run * 0.45, D[1] - HV.run * 0.10, D[2] - HV.run * 0.10]);
+      return { P: [q.P[0] + off[0], q.P[1] + off[1], q.P[2] + off[2]], D: D, N: q.N, l: q.l };
+    }
+    function guitM(q) { return camM(X, chain(basis(q.P, q.D, q.N), SC(0.80), T3(0, 0.95, -GR))); }
+    if (guit || (held && held.mode !== 'push' && held.mode !== 'carry')) {
+      var q = place(EH.q), two = guit && !lz ? q.l : 0;
+      hold(X, out, q.P, q.D, 1);
+      if (guit) {
+        var gs = 0; try { gs = A.guitarState ? A.guitarState() : 0; } catch (e) { gs = 0; } var gmsh = guitarVM(clamp(gs, 0, 2)) || guit;
+        out.push({ mesh: gmsh, mats: guitM(q) }); EH.ghosts.forEach(function (g) { out.push({ mesh: gmsh, mats: guitM(place(g.q)), a: g.a }); });
+      } else { var hm = M.heldMesh(held.spr || p.held.id); if (hm) { var hg = M.heldGrip(hm); out.push({ mesh: hm, mats: camM(X, chain(basis(q.P, q.D, q.N), hg)) }); EH.ghosts.forEach(function (g) { var gq = place(g.q); out.push({ mesh: hm, mats: camM(X, chain(basis(gq.P, gq.D, gq.N), hg)), a: g.a }); }); } }
+      if (!lz) {   // la izquierda agarra más abajo, junto al clavijero; en la estocada se suelta y va atrás, como en la esgrima
+        var LP = [q.P[0] - q.D[0] * 3.05, q.P[1] - q.D[1] * 3.05, q.P[2] - q.D[2] * 3.05], LO = [-9.5 + off[0], 8.5, -12.5];
+        if (two < 0.98) LP = [lerp(LO[0], LP[0], two), lerp(LO[1], LP[1], two), lerp(LO[2], LP[2], two)];
+        if (two > 0.02) hold(X, out, LP, q.D, -1);
+      }
+    } else if (!held && EH.fists) {   // a puño limpio
+      var fr = EH.fists[0], fl = EH.fists[1];
+      hold(X, out, [fr[0] + off[0], fr[1] + off[1], fr[2] + off[2]], [-0.55, 0.12, 0.82], 1); if (!lz) hold(X, out, [fl[0] + off[0], fl[1] + off[1], fl[2] + off[2]], [0.55, 0.12, 0.82], -1);
+    }
     // izquierda: la linterna prendida o, si no hay, el encendedor cuando oscurece
-    var lz = cam.lamp, up = lz && !p.running && t < 0 ? 1 : (lz ? 0.45 : 0); HV.light += (up - HV.light) * (1 - Math.exp(-dt * 6));
+    var up = lz && !p.running && t < 0 ? 1 : (lz ? 0.45 : 0); HV.light += (up - HV.light) * (1 - Math.exp(-dt * 6));
     if (HV.light > 0.02) {
       var cone = lz !== 'encendedor', fl = 1 - HV.light, jig = cone ? 0 : Math.sin(now * 17) * 0.02;
       var lm = chain(T3(-7.0 + HV.sx * 0.8 - bx * 0.7, 13 - fl * 2, -5.4 - fl * 7 + HV.sy + bz), RZ(-0.18 + jig), RX(cone ? -1.42 : -0.10), RY(cone ? 0 : 0.18)), tm = toolMesh(cone ? 'linterna' : 'encendedor');
@@ -957,7 +982,10 @@
         U = use(X, Q.M); gl.uniform1f(U.u_vm, 1 + cam.lit * 0.72); gl.uniform1f(U.u_zom, 0); if (U.u_shadow) gl.uniform1f(U.u_shadow, 0); gl.uniform1f(U.u_alpha, 1); gl.uniform1f(U.u_flash, 0); gl.uniform4f(U.u_tint, 1, 1, 1, 0); gl.uniform1f(U.u_gz, -100);
         gl.uniform4f(U.u_fl, C.eye[0] + C.f[0] * 4 - C.r[0] * 7, C.eye[1] + C.f[1] * 4 - C.r[1] * 7, C.eye[2] + 6, FL.k * 0.35); gl.uniform4f(U.u_flC, FL.c[0], FL.c[1], FL.c[2], 0);
         X.camMatrix(VMM, C.eye, C.f, C.r, C.u, C.th * 0.94, C.aspect, 0.5, 120); gl.uniformMatrix4fv(U.u_mvp, false, VMM);
-        gl.depthRange(0, 0.06); for (i = 0; i < H.length; i++) X.drawMM(H[i].mesh, H[i].mats); gl.depthRange(0, 1);
+        gl.depthRange(0, 0.06); for (i = 0; i < H.length; i++) if (!H[i].a) X.drawMM(H[i].mesh, H[i].mats);
+        gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);   // la estela del barrido
+        for (i = 0; i < H.length; i++) if (H[i].a) { gl.uniform1f(U.u_alpha, H[i].a); X.drawMM(H[i].mesh, H[i].mats); }
+        gl.disable(gl.BLEND); gl.depthMask(true); gl.depthRange(0, 1);
       }
       post(X, cam, now);
     } finally { X.swap(old[0], old[1], old[2]); gl.activeTexture(gl.TEXTURE0); }
@@ -1029,15 +1057,15 @@
     if (S.lastHpA !== undefined && p.hp < S.lastHpA - 0.5) { c.hurt = 1; c.hroll = (Math.random() < 0.5 ? -1 : 1) * 0.05; } S.lastHpA = p.hp;
     c.hurt = Math.max(p.hp > 0 && p.hp < 30 ? 0.28 + 0.12 * Math.sin(c.now * 4.2) : 0, c.hurt - dt * 1.6); c.hroll = (c.hroll || 0) * Math.exp(-dt * 6);
     c.kick = Math.max(0, c.kick - dt * 6); c.dead = dead ? Math.min(1, c.dead + dt * 1.6) : 0;
-    var CF = (ACH.ent && ACH.ent.CFG) || {}, dur = (p.atkW && p.atkW.dur) || CF.atkDur || 0.27, t = p.atkT >= 0 ? clamp(p.atkT / dur, 0, 1) : 0, sw = Math.sin(t * TAU) * (p.atkT >= 0 ? 1 : 0);
+    ACH.esgrima.frame(G, dt); var ec = ACH.esgrima.camera(G, p, dt);   // hombros, cabeza y paso de cada golpe (esgrima.js)
     var amp = c.mv * lerp(1, P.runBob, c.run) * calmK, by = Math.sin(c.bob * 2) * P.bobY * amp, bx = Math.cos(c.bob) * P.bobX * amp;
-    var eh = lerp(lerp(P.eye, P.eyeCrouch, c.cr), 4.5, ss(0, 1, c.dead)) + by + Math.min(9, z * 0.6) - Math.sin(c.land * Math.PI) * 3.2 * calmK + Math.sin(c.now * 1.4) * 0.09;
+    var eh = lerp(lerp(P.eye, P.eyeCrouch, c.cr), 4.5, ss(0, 1, c.dead)) + by + Math.min(9, z * 0.6) - Math.sin(c.land * Math.PI) * 3.2 * calmK + Math.sin(c.now * 1.4) * 0.09 + ec.up * calmK;
     var gz = 0; try { gz = ACH.iso3d.zAt(p.x, p.y, p); } catch (e) { gz = 0; } c.zs = c.zs === null || Math.abs(gz - c.zs) > 60 ? gz : c.zs + (gz - c.zs) * (1 - Math.exp(-dt * 14));   // escalones suaves
-    c.yaw = S.yaw - sw * 0.035 * calmK + (G.shakeX || 0) * 0.0035; c.pitch = clamp(pitch + sw * 0.012 - c.kick * 0.02 * calmK + (G.shakeY || 0) * 0.003 + c.dead * 0.25, -1.35, 1.35);
-    c.roll = (Math.cos(c.bob) * P.bobRoll * amp + sw * 0.035 * calmK + c.hroll * calmK) + c.dead * 1.05;
-    c.vfov = P.vfov + (P.fovRun * c.run - 2.5 * c.cr) * calmK; c.near = P.near; c.farClip = P.farClip; c.far = P.far; c.px = p.x; c.py = p.y;
-    var cy = Math.cos(S.yaw), sy = Math.sin(S.yaw), bk = dead ? 0 : P.back, W = ACH.world;
-    try { if (bk && W.isSolidTile(Math.floor((p.x - cy * (bk + 4)) / W.T), Math.floor((p.y - sy * (bk + 4)) / W.T))) bk = 0; } catch (e) { bk = 0; }
+    c.yaw = S.yaw + ec.yaw * calmK + (G.shakeX || 0) * 0.0035; c.pitch = clamp(pitch + ec.pitch * calmK - c.kick * 0.02 * calmK + (G.shakeY || 0) * 0.003 + c.dead * 0.25, -1.35, 1.35);
+    c.roll = (Math.cos(c.bob) * P.bobRoll * amp + ec.roll * calmK + c.hroll * calmK) + c.dead * 1.05;
+    c.vfov = P.vfov + (P.fovRun * c.run - 2.5 * c.cr + ec.fov) * calmK; c.near = P.near; c.farClip = P.farClip; c.far = P.far; c.px = p.x; c.py = p.y;
+    var cy = Math.cos(S.yaw), sy = Math.sin(S.yaw), bk = dead ? 0 : P.back - ec.fwd * calmK, W = ACH.world;
+    try { if (bk > 0 && W.isSolidTile(Math.floor((p.x - cy * (bk + 4)) / W.T), Math.floor((p.y - sy * (bk + 4)) / W.T))) bk = 0; } catch (e) { bk = 0; }
     c.eye = [p.x - cy * bk - sy * bx, p.y - sy * bk + cy * bx, c.zs + eh];
     return c;
   }

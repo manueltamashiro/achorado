@@ -30,7 +30,7 @@
 
   /* ---- rótulo de la tecla ---- */
   var LBL = { Space: 'ESPACIO', ShiftLeft: 'SHIFT', ShiftRight: 'SHIFT', Escape: 'ESC', Enter: 'ENTER', Tab: 'TAB', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
-  var TOUCH = { Space: 'GUITARRAZO', KeyQ: 'TITINA', KeyC: 'SALTAR', KeyE: 'AGARRAR', KeyF: 'LANZAR', KeyR: 'RESORTERA', KeyK: 'ÁRBOL', KeyI: 'MOCHILA', Tab: 'MOCHILA',
+  var TOUCH = { Space: 'GUITARRAZO', KeyQ: 'TITINA', KeyC: 'SALTAR', KeyN: 'GUARDIA', KeyY: 'QUITE', KeyE: 'AGARRAR', KeyF: 'LANZAR', KeyR: 'RESORTERA', KeyK: 'ÁRBOL', KeyI: 'MOCHILA', Tab: 'MOCHILA',
     ShiftLeft: 'JOYSTICK A FONDO', ShiftRight: 'JOYSTICK A FONDO', Escape: '❚❚', KeyP: '❚❚', WASD: 'JOYSTICK', KeyL: 'RECETARIO', KeyH: 'CUARTO', '1-4': 'BARRA RÁPIDA' };
   function codeLabel(c) {
     if (!c) return '';
@@ -133,6 +133,8 @@
     var shift = In.any && In.any(['ShiftLeft', 'ShiftRight', 'Shift']);
     if (shift && moving) hecho('correr');
     else if (!es('correr') && es('golpe') && nearZ(G, 170, true) >= 2) gv('correr', 'Corre (gasta aliento)', 'ShiftLeft');
+    // guardia: ya sabe pegar y tiene a uno encima (esgrima.js la da por aprendida al sostenerla)
+    if (!es('esg.guardia') && es('golpe') && G.time > 12 && nearZ(G, 60, true)) gv('esg.guardia', 'Cúbrete (mantén). En guardia, el golpe es estocada y los empuja', 'KeyN');
     // Titina: varios encima
     if (In.pressed('KeyQ')) hecho('titina');
     else if (!es('titina') && p.bird && !(G.qCD > 0) && nearZ(G, 200) >= 3) gv('titina', 'Manda a Titina: los marea', 'KeyQ');

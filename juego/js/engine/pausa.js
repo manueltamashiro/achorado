@@ -68,7 +68,7 @@
   function mapOk() { return !!(ACH.cima && ACH.cima.showMap) && fnOk(ACH.game, 'openMapPause') && mapProg() && backPlaying(); }
 
   var CONTROLES = [   // v0.13: en el menú, ←/→ cambian la dificultad
-    ['WASD / FLECHAS', 'moverse'], ['SHIFT', 'correr'], ['ESPACIO / CLIC', 'guitarrazo'], ['C', 'saltar'], ['Q', 'mandar a Titina'],
+    ['WASD / FLECHAS', 'moverse'], ['SHIFT', 'correr'], ['ESPACIO / CLIC', 'guitarrazo'], ['N (mantén)', 'guardia'], ['Y / CLIC DER.', 'quite (esquivar)'], ['N + GOLPE', 'estocada: empuja'], ['SHIFT + GOLPE', 'katanazo'], ['C', 'saltar'], ['Q', 'mandar a Titina'],
     ['E', 'agarrar · usar · hablar'], ['F', 'tirar (mantén F para tirar lejos)'], ['R', 'resortera / molotov'], ['1-4', 'objetos rápidos'],
     ['I / TAB', 'mochila'], ['L', 'recetario'], ['H', 'mi cuarto (y volver)'], ['M', 'silencio'], ['J', 'primera persona'], ['F4', 'vista 3D'], ['ESC / P', 'pausa · este menú'], ['◀ / ▶ (pausa)', 'dificultad']];
 
@@ -165,8 +165,8 @@
   // primera persona realista (AGRESTE.md): el clic golpea, ESPACIO salta y C se agacha
   function controlList() {
     if (!(ACH.agrUI && ACH.agrUI.themed() && ACH.primera && ACH.primera.active())) return CONTROLES;
-    var L = CONTROLES.map(function (c) { return c[0] === 'ESPACIO / CLIC' ? ['CLIC', 'guitarrazo'] : c[0] === 'C' ? ['C', 'agacharse'] : c; });
-    L.splice(3, 0, ['ESPACIO', 'saltar']); return L;
+    var L = CONTROLES.map(function (c) { return c[0] === 'ESPACIO / CLIC' ? ['CLIC', 'guitarrazo'] : c[0] === 'C' ? ['C', 'agacharse'] : c[0] === 'N (mantén)' ? ['CLIC DER. / N', 'guardia'] : c[0] === 'Y / CLIC DER.' ? ['Y / A·A · D·D · S·S', 'quite (esquivar)'] : c[0] === 'R' ? ['R', 'resortera / molotov (mantén y suelta)'] : c; });
+    L.splice(3, 0, ['ESPACIO', 'saltar'], ['SHIFT + C', 'barrida']); return L;
   }
   function keysTxt(t) {   // 'E' → la tecla física de hoy
     var o = OP(); if (!o || !remapped()) return t;

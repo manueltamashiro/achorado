@@ -79,7 +79,8 @@ Cada look (el mismo de `cuerpos3d.js`) da una cara distinta según su semilla.
 
 ## Sigilo y teclas
 
-Solo en esta vista: **clic** guitarrazo, **ESPACIO** salta, **C** se agacha (otra vez C, ESPACIO o SHIFT: se para).
+Solo en esta vista: **clic** guitarrazo, **ESPACIO** salta, **C** se agacha (otra vez C, ESPACIO o SHIFT: se para). **SHIFT + C** barrida, **clic derecho** guardia,
+**clic derecho + clic** estocada, **R** mantenida resortera, doble toque de **A/S/D** quite. Las manos y la guitarra siguen las poses de `ESGRIMA.md`.
 
 | Agachado | Valor (`ACH.agrUI.P`) |
 |---|---|
