@@ -27,6 +27,8 @@
   function invOpen() { try { return !!(ACH.inv && ACH.inv.isOpen && ACH.inv.isOpen()); } catch (e) { return false; } }
   // v0.13 verificación: el prólogo de la combi (estado 'cine', prologo.js lee ACH.input) se juega con joystick, GUITARRAZO, TITINA y ABRIR
   function proOn() { try { return !!(ACH.prologo && ACH.prologo.active && ACH.prologo.active()) && /^(golpe|pelea|puerta)$/.test(ACH.prologo.phase ? ACH.prologo.phase() : 'golpe') && !(ACH.dialogo && ACH.dialogo.active && ACH.dialogo.active()); } catch (e) { return false; } }
+  // AGRESTE.md «Celular»: primera persona realista: el lado derecho mueve la mirada, el joystick camina en todas las direcciones
+  function agr() { try { return !!(ACH.agrUI && ACH.agrUI.live()); } catch (e) { return false; } }
   function canAct(s) { return (s === 'playing' && !invOpen()) || (s === 'cine' && proOn()); }
   function proCtx() { try { return proOn() && ACH.prologo.canOpen && ACH.prologo.canOpen() ? { label: 'ABRIR', code: 'KeyE' } : null; } catch (e) { return null; } }
   function hasSling() {   // v0.9: resortera o molotov (arma a distancia activa, interaccion.js)
@@ -36,7 +38,7 @@
       return !!(ACH.inv && ACH.inv.has && ACH.inv.has('resortera'));
     } catch (e) { return false; }
   }
-  var SL_SWAP_MS = 500, RK_LBL = { resortera: 'RESOR-<br>TERA', molotov: 'MOLO-<br>TOV' };   // v0.9 §7.2: mantener 0.5 s en el botón cambia de arma
+  var SL_TAP_MS = 170, SL_SWAP_MS = 500, RK_LBL = { resortera: 'RESOR-<br>TERA', molotov: 'MOLO-<br>TOV' };   // v0.9 §7.2: mantener 0.5 s en el botón cambia de arma
   var rkShown = '';
   function syncRanged() {   // ícono, rótulo y munición del arma a distancia activa
     var ri = null; try { ri = ACH.inter && ACH.inter.rangedInfo ? ACH.inter.rangedInfo(G()) : null; } catch (e) { ri = null; }
@@ -121,6 +123,7 @@
       '<button type="button" tabindex="-1" id="tcGuit" class="tcb big" data-tc="guit">GUITA-<br>RRAZO</button>' +
       '<button type="button" tabindex="-1" id="tcCtx" class="tcb hide" data-tc="ctx" style="right:calc(env(safe-area-inset-right) + 26px);bottom:calc(env(safe-area-inset-bottom) + 128px);border-color:rgba(255,229,0,.9);color:#ffe500">AGARRAR</button>' +
       '<button type="button" tabindex="-1" id="tcJump" class="tcb" data-tc="jump">SALTAR</button>' +   // v0.9: C
+      '<button type="button" tabindex="-1" id="tcDuck" class="tcb hide" data-tc="duck">AGACHAR</button>' +   // primera persona realista
       '<button type="button" tabindex="-1" id="tcTit" class="tcb" data-tc="tit">TITINA<small id="tcTitN"></small></button>' +
       '<button type="button" tabindex="-1" id="tcSling" class="tcb" data-tc="sling"><canvas id="tcSlingIc" width="24" height="24" style="width:20px;height:20px;image-rendering:pixelated;margin-bottom:2px"></canvas><span id="tcSlingL">RESOR-<br>TERA</span><small id="tcSlingN"></small></button>' +
       '<button type="button" tabindex="-1" id="tcMel" class="tcb hide" data-tc="mel">MELO-<br>DÍA<small id="tcMelN"></small></button>' +   // v0.11: tocar = melodía elegida; mantener 0,4 s = abanico
@@ -141,7 +144,7 @@
       sb.type = 'button'; sb.tabIndex = -1; sb.id = 'tcStk'; sb.className = 'tcvib'; sb.setAttribute('data-tc', 'stk');
       pz.insertBefore(sb, pz.querySelector('.go'));
     }
-    ['tc', 'tcStick', 'tcBag', 'tcRec', 'tcCasa', 'tcPause', 'tcMute', 'tcFull', 'tcGuit', 'tcCtx', 'tcTit', 'tcTitN', 'tcSling', 'tcSlingN', 'tcSlingL', 'tcSlingIc', 'tcAim', 'tcRotate', 'tcVib', 'tcMel', 'tcMelN', 'tcMelFan', 'tcArbol', 'tcStk'].forEach(function (k) { el[k] = $(k); });
+    ['tc', 'tcStick', 'tcBag', 'tcRec', 'tcCasa', 'tcPause', 'tcMute', 'tcFull', 'tcGuit', 'tcCtx', 'tcTit', 'tcTitN', 'tcSling', 'tcSlingN', 'tcSlingL', 'tcSlingIc', 'tcAim', 'tcRotate', 'tcVib', 'tcMel', 'tcMelN', 'tcMelFan', 'tcArbol', 'tcStk', 'tcDuck'].forEach(function (k) { el[k] = $(k); });
     syncVib(); syncStk(); stickSizeCss(); placeGhost();
     // mochila: segundo toque sobre la casilla elegida = usar
     var grid = $('invGrid');
@@ -298,6 +301,7 @@
   function setRun(run) {
     var s = stick; if (!s || run === s.run) return;
     s.run = run;
+    if (run && agr()) ACH.agrUI.stand();   // correr lo pone de pie
     if (run) { I().press('Shift'); vibrate(8); } else I().release('Shift');
     if (el.tcStick) el.tcStick.classList.toggle('run', run);
   }
@@ -348,7 +352,7 @@
   function startSling(e, btn) {
     if (!hasSling() || state() !== 'playing' || invOpen()) return;
     var r = btn.getBoundingClientRect();
-    sling = { t0: performance.now(), swap: 0, id: e.pointerId, bx: r.left + r.width / 2, by: r.top + r.height / 2, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, out: false, ux: 0, uy: 0 };
+    sling = { t0: performance.now(), swap: 0, id: e.pointerId, bx: r.left + r.width / 2, by: r.top + r.height / 2, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, out: false, ux: 0, uy: 0, fp: agr() };
     ptrs[e.pointerId] = { kind: 'sling' };
     btn.classList.add('on');
     aimSling(true);
@@ -357,6 +361,7 @@
   // Pone el mouse simulado en el punto de mundo apuntado. Sin arrastre: hacia donde mira Alexander, el alcance lo da la carga.
   function aimSling(first) {
     var s = sling, g = G(); if (!s || !g || !g.player) return;
+    if (s.fp) { if (s.x !== s.lx || s.y !== s.ly) { ACH.agrUI.lookBy(s.x - s.lx, s.y - s.ly); s.lx = s.x; s.ly = s.y; } return; }   // a los ojos de Alexander: se apunta con la mirada (primera.js pone la mira)
     var p = g.player, dx = s.x - s.bx, dy = s.y - s.by, d = Math.sqrt(dx * dx + dy * dy), ux, uy, R;
     var inside = d < SL_CANCEL;
     if (!inside) s.out = true;
@@ -391,6 +396,11 @@
     delete ptrs[s.id];
     sling = null;
     if (s.swap) fire = false;   // ya cambió de arma: soltar no tira
+    if (s.fp && fire !== undefined) {   // primera persona: soltar tira hacia el centro; un toque corto cambia de arma
+      if (fire && performance.now() - s.t0 > SL_TAP_MS) I().mouseRelease();
+      else { I().mouseCancel(); if (fire) try { if (ACH.inter && ACH.inter.cycleRanged) ACH.inter.cycleRanged(G()); } catch (eC) { /* nada */ } }
+      fire = undefined;
+    }
     if (fire !== undefined) {
       var d = Math.sqrt((s.x - s.bx) * (s.x - s.bx) + (s.y - s.by) * (s.y - s.by));
       if (fire && !(s.out && d < SL_CANCEL)) I().mouseRelease(); else I().mouseCancel();
@@ -418,8 +428,9 @@
   function press(btn, e) {
     var k = btn.getAttribute('data-tc'), s = state(), id = e.pointerId;
     switch (k) {
-      case 'guit': if (canAct(s)) { keyDown(id, 'Space'); btn.classList.add('on'); ptrs[id].btn = btn; } break;
-      case 'jump': if (canAct(s)) { keyDown(id, 'KeyC'); btn.classList.add('on'); ptrs[id].btn = btn; } break;   // v0.9
+      case 'guit': if (canAct(s)) { keyDown(id, 'Space'); btn.classList.add('on'); ptrs[id].btn = btn; if (agr()) { ptrs[id].x = e.clientX; ptrs[id].y = e.clientY; } } break;
+      case 'duck': if (s === 'playing' && !invOpen() && agr()) { ACH.agrUI.crouch(); vibrate(8); } break;
+      case 'jump': if (canAct(s)) { if (agr() && G().player.agacha) { ACH.agrUI.stand(); break; } keyDown(id, 'KeyC'); btn.classList.add('on'); ptrs[id].btn = btn; } break;   // v0.9
       case 'tit': if (canAct(s)) { keyDown(id, 'KeyQ'); btn.classList.add('on'); ptrs[id].btn = btn; } break;
       case 'ctx': if (canAct(s)) { var cx = s === 'cine' ? proCtx() : ctxAct(); if (cx) { keyDown(id, cx.code); btn.classList.add('on'); ptrs[id].btn = btn; } } break;   // v0.8: AGARRAR (E) · LANZAR / PATEAR (F)
       case 'sling': startSling(e, btn); break;
@@ -492,11 +503,13 @@
     if ((s === 'cine' && !proOn()) || (t && t.closest && t.closest('.cm-root'))) return;      // v0.10: la cima y el mapa manejan su propio clic
     e.preventDefault();                                  // sin eventos de mouse de compatibilidad ni menú de toque largo
     if (s === 'title' || s === 'intro' || s === 'won') { keyDown(e.pointerId, 'Enter'); return; }
-    if (canAct(s) && !stick && e.clientX < window.innerWidth * 0.5) startStick(e);
+    if (canAct(s) && !stick && e.clientX < window.innerWidth * (agr() ? 0.42 : 0.5)) startStick(e);
+    else if (canAct(s) && agr()) ptrs[e.pointerId] = { kind: 'look', x: e.clientX, y: e.clientY };
   }
   function onMove(e) {
     var p = ptrs[e.pointerId]; if (!p) return;
     if (p.kind === 'stick' && stick) moveStick(e);
+    else if (p.kind === 'look' || (p.kind === 'key' && p.btn && p.x !== undefined)) { ACH.agrUI.lookBy(e.clientX - p.x, e.clientY - p.y); p.x = e.clientX; p.y = e.clientY; }   // también arrastrando desde GUITARRAZO: pegar y girar con el mismo dedo
     else if (p.kind === 'sling' && sling) { sling.x = e.clientX; sling.y = e.clientY; }   // la mira se pone una vez por cuadro (tick)
     else if (p.kind === 'range') setRange(p.el, e.clientX);
     if (e.cancelable) e.preventDefault();
@@ -590,10 +603,11 @@
       var pro = !dlg && s === 'cine' && proOn();
       document.body.setAttribute('data-tcmode', dlg ? 'off' : play ? 'play' : pro ? 'pro' : (s === 'playing' && invOpen()) ? 'inv' : (s === 'paused' || s === 'dead' || s === 'intro') ? 'menu' : 'off');
       show('tcSling', play && hasSling());
+      var ag = play && agr(); show('tcDuck', ag); if (ag && el.tcDuck) { var dk = !!(g && g.player && g.player.agacha); if (lastShow.duckOn !== dk) { lastShow.duckOn = dk; el.tcDuck.classList.toggle('sel', dk); } }
       var hb = hab(), hl = false; try { hl = hb && ACH.hab.learned().length > 0; } catch (x) { hl = false; } show('tcMel', play && hl); show('tcArbol', hb && (play || ht));   // v0.11
       if (hl && play) syncMel(now); else if (fanOn) fanShow(false);
       if (play) syncRanged();
-      if (sling && !sling.out && !sling.swap && now - sling.t0 >= SL_SWAP_MS) { sling.swap = 1; I().mouseCancel(); }   // mantenido sin arrastrar: se suelta la carga y se cambia de arma
+      if (sling && !sling.fp && !sling.out && !sling.swap && now - sling.t0 >= SL_SWAP_MS) { sling.swap = 1; I().mouseCancel(); }   // mantenido sin arrastrar: se suelta la carga y se cambia de arma
       if (sling && sling.swap === 1 && !(g && g.sling && g.sling.charging)) {
         sling.swap = 2;
         try { if (ACH.inter && ACH.inter.cycleRanged) ACH.inter.cycleRanged(g); } catch (eC) { /* nada */ }

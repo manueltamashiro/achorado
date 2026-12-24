@@ -177,3 +177,63 @@ html.agr .habtab, html.agr .invtabs button { background: none; border: 0; border
 html.agr .invbtns button { background: none !important; } html.agr .invbtns button:hover:not(:disabled) { background: var(--agr-amber) !important; color: #14110a; }
 html.agr #invBig { background: rgba(233, 231, 220, .05); border: 1px solid var(--agr-line); box-shadow: none; border-radius: calc(var(--a) * 3); }
 html.agr .invdetail { padding-left: calc(var(--a) * 22); }
+
+/* =====================================================================================================
+   CELULAR (tactil.js + agreste-ui.js): los mismos signos en letra legible, botones de vidrio oscuro en arco bajo el pulgar derecho.
+   El lado derecho de la pantalla queda libre para mirar. --a tiene un piso: en un teléfono 1/720 del alto sería ilegible.
+   ===================================================================================================== */
+html.agr body.touch { --a: max(calc(var(--u) / 3), .74px); --sl: env(safe-area-inset-left); --sr: env(safe-area-inset-right); --st: env(safe-area-inset-top); --sb: env(safe-area-inset-bottom); }
+html.agr body.touch .ag-vit { left: calc(14px + var(--sl)); right: auto; top: calc(10px + var(--st)); bottom: auto; flex-direction: row-reverse; gap: 5px; }
+html.agr body.touch .ag-g { width: 32px; height: 32px; } html.agr body.touch .ag-g.ag-vida { width: 42px; height: 42px; }
+html.agr body.touch .ag-gps { display: block; left: auto; right: calc(12px + var(--sr)); bottom: auto; top: calc(56px + var(--st)); width: 62px; height: 62px; border-radius: 50%; border-width: 1.5px; opacity: .85; }
+html.agr body.touch .ag-gps i { border-width: 4px; border-bottom-width: 9px; border-top: 0; margin: -5px -4px; }
+html.agr body.touch .ag-use { display: none; }
+html.agr body.touch .ag-eye { bottom: calc(62px + var(--sb)); width: 34px; margin-left: -17px; }
+html.agr body.touch .objline { left: calc(16px + var(--sl)) !important; top: calc(62px + var(--st)) !important; max-width: 250px; bottom: auto !important; height: auto !important; }
+html.agr body.touch .objline b { font-size: 10px; } html.agr body.touch .objline span { font-size: 14px; }
+html.agr body.touch #toasts { right: calc(86px + var(--sr)); top: calc(58px + var(--st)); max-width: 300px; }
+html.agr body.touch .toast { font-size: 14px; padding: 5px 10px 5px 26px; }
+html.agr body.touch .tuto { bottom: auto; top: 60%; font-size: 15px; max-width: 46vw; } html.agr body.touch .tuto kbd { font-size: 12px; padding: 3px 7px; }
+html.agr body.touch #achChips { left: calc(16px + var(--sl)) !important; bottom: auto; top: calc(112px + var(--st)) !important; }
+html.agr body.touch #hud .eqrow, html.agr body.touch #hud .habmels, html.agr body.touch #hud .trackchip { display: none !important; }
+html.agr body.touch #hud #qbar { position: fixed; left: 50%; right: auto; top: auto; bottom: calc(10px + var(--sb)); gap: 5px; z-index: 6; }
+html.agr body.touch #qbar .qs { width: 42px; height: 42px; background: rgba(10, 14, 12, .42); border: 1px solid var(--agr-line); }
+html.agr body.touch #qbar .qs canvas { left: auto; top: auto; width: 30px; height: 30px; } html.agr body.touch #qbar .qs i, html.agr body.touch #qbar .qs b { font-size: 11px; text-shadow: 0 1px 2px #000; }
+/* botones */
+html.agr #tc button { font-family: var(--agr-f); color: var(--agr-paper); text-shadow: 0 1px 3px rgba(0, 0, 0, .8); letter-spacing: .05em; }
+html.agr #tc .tcb { width: 56px; height: 56px; border: 1.5px solid rgba(233, 231, 220, .38) !important; background: radial-gradient(circle at 50% 35%, rgba(30, 36, 32, .34), rgba(8, 11, 9, .5)); box-shadow: 0 1px 8px rgba(0, 0, 0, .35); font: 600 11px/1.05 var(--agr-f); color: var(--agr-paper) !important; animation: none; }
+html.agr #tc .tcb::before, html.agr #tc .tcb:not(.noair)::after { content: none !important; }
+html.agr #tc .tcb.on, html.agr #tc .tcb.sel { transform: scale(.94); background: rgba(233, 231, 220, .26); border-color: #fff !important; box-shadow: none; }
+html.agr #tc .tcb.sel { border-color: var(--agr-amber) !important; color: var(--agr-amber) !important; }
+html.agr #tc .tcb small { font: 600 10px/1 var(--agr-f); color: var(--agr-dim); }
+html.agr #tcGuit.tcb.big { right: calc(18px + var(--sr)); bottom: calc(18px + var(--sb)); width: 88px; height: 88px; font: 600 15px/1.05 var(--agr-f); text-shadow: 0 1px 3px rgba(0, 0, 0, .8); background: radial-gradient(circle at 50% 35%, rgba(60, 66, 60, .34), rgba(8, 11, 9, .46)); box-shadow: 0 1px 8px rgba(0, 0, 0, .35); border-width: 2px !important; border-color: rgba(233, 231, 220, .62) !important; }
+html.agr #tcGuit.tcb.big.on { transform: scale(.95); background: rgba(233, 231, 220, .3); box-shadow: none; }
+html.agr #tcGuit.tcb.big.noair { border-color: var(--agr-red) !important; color: var(--agr-dim) !important; }
+html.agr #tcGuit.tcb.big.noair::after { font: 600 13px var(--agr-f); color: var(--agr-red); text-shadow: 0 1px 3px #000; }
+html.agr #tcJump { right: calc(116px + var(--sr)); bottom: calc(14px + var(--sb)); }
+html.agr #tcDuck { right: calc(180px + var(--sr)); bottom: calc(14px + var(--sb)); }
+html.agr #tcSling { right: calc(112px + var(--sr)); bottom: calc(78px + var(--sb)); }
+html.agr #tcTit { right: calc(46px + var(--sr)); bottom: calc(118px + var(--sb)); }
+html.agr #tcCtx { right: calc(176px + var(--sr)) !important; bottom: calc(78px + var(--sb)) !important; border-color: var(--agr-amber) !important; color: var(--agr-amber) !important; }
+html.agr #tcMel { right: calc(108px + var(--sr)); bottom: calc(142px + var(--sb)); }
+html.agr #tcTit[data-t="cd"], html.agr #tcTit[data-t="volando"], html.agr #tcMel.low { opacity: .5; } html.agr #tcTit[data-t="activa"], html.agr #tcMel.ready { border-color: var(--agr-amber) !important; }
+html.agr #tcMelFan { right: calc(172px + var(--sr)); bottom: calc(146px + var(--sb)); }
+html.agr #tcMelFan button { background: rgba(8, 11, 9, .7); box-shadow: none; border-width: 1.5px; font-size: 11px; }
+html.agr #tcAim { display: none !important; }
+html.agr #tc .tctop { gap: 2px; right: calc(8px + var(--sr)); top: calc(6px + var(--st)); }
+html.agr #tc .tctop button, html.agr #tc .tctop #tcBag { height: 44px; min-width: 40px; padding: 0 8px; background: none; border: 0; box-shadow: none; border-radius: 0; font: 600 13px/1 var(--agr-f) !important; color: var(--agr-paper); opacity: .82; }
+html.agr body.touch[data-tcmode="inv"] #tc .tctop #tcBag { background: none; color: var(--agr-amber); opacity: 1; }
+/* joystick: un aro fino */
+html.agr #tcStick, html.agr #tcStick.run { border: 1.5px solid rgba(233, 231, 220, .34); background: rgba(8, 11, 9, .16); box-shadow: none; }
+html.agr #tcStick i, html.agr #tcStick.run i { background: rgba(233, 231, 220, .34); border: 1.5px solid rgba(233, 231, 220, .6); box-shadow: none; }
+html.agr #tcStick u { border-color: rgba(233, 231, 220, .28); } html.agr #tcStick.run u { border-color: var(--agr-amber); border-width: 2px; }
+html.agr #tcStick em::before, html.agr #tcStick.run em::before { border-left-color: var(--agr-paper); filter: none; } html.agr #tcStick.run b { display: none; }
+/* pausa: seis filas de 44 px caben con el título chico; «toca aquí» sobra (ya está SEGUIR JUGANDO) */
+html.agr body.touch #pause .poster.pz-host { padding: calc(10px + var(--st)) 24px calc(8px + var(--sb)) calc(34px + var(--sl)); }
+html.agr body.touch #pause .poster h2 { font-size: 24px; margin: 0; }
+html.agr body.touch .pz-host[data-pz="menu"] { row-gap: 6px; } html.agr body.touch .pz-host[data-pz="menu"] > .pz { gap: 6px 10px; grid-template-columns: repeat(2, 172px); }
+html.agr body.touch .pz-btn { font-size: 16px; padding: 4px 10px; min-width: 0; white-space: nowrap; }
+html.agr body.touch #pause .go { display: none !important; }
+html.agr body.touch #pause .vol output, html.agr body.touch #pause .mhint { font-size: 12px; }
+html.agr body.touch .tcvib { background: none; border: 1px solid var(--agr-line); border-radius: 3px; box-shadow: none; color: var(--agr-paper); font: 500 13px/1 var(--agr-f); letter-spacing: .05em; min-height: 40px; }
+html.agr body.touch .pz-host[data-pz="menu"] > #tcVib { grid-area: vi; } html.agr body.touch .pz-host[data-pz="menu"] > #tcStk { grid-area: go; }

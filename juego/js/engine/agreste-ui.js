@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   var ACH = window.ACH = window.ACH || {};
-  var P = { crouchSpd: 0.56, crouchSee: 0.62, coverSee: 0.40, sneakMul: 2.5, fadeAfter: 4, gps: 62 };
+  var P = { crouchSpd: 0.56, crouchSee: 0.62, coverSee: 0.40, sneakMul: 2.5, fadeAfter: 4, gps: 62, touchX: 2.3, touchY: 1.5 };
   var AG = function () { return ACH.agreste; };
   function wantUI() { var A = AG(); return !!(A && A.want()); }
   function live() { var A = AG(), G = ACH.G; return !!(A && A.on() && G && G.player); }
@@ -85,6 +85,7 @@
     if (q !== g.v) { g.v = q; g.c.style.strokeDashoffset = (LEN * (1 - q / 200)).toFixed(1); g.at = t; }
     cls(g.el, 'quiet', q >= 200 && t - g.at > P.fadeAfter); cls(g.el, 'low', low); cls(g.el, 'hot', hot);
   }
+  var looked = false;
   var hpWas = null, dirT = 0, dirA = 0, seen = 0, frameN = 0;
   function hud(G, t, dt) {
     var p = G.player, C = (ACH.ent && ACH.ent.CFG) || {}, S = ACH.primera.S, playing = G.state === 'playing' && !invOpen(), h = build(); if (!h) return;
@@ -116,8 +117,9 @@
     if (h.v.eye !== lv) { h.v.eye = lv; h.eye.className = ['ag-eye', lv].join(' '); h.eye._on = h.eye._cov = undefined; }
     cls(h.eye, 'on', playing && (p.agacha || best > 0)); cls(h.eye, 'cov', p.agacha && p.agrCover && best < 2);
     if (p.agacha && (p.z > 0 || p.hp <= 0 || G.state === 'dead')) p.agacha = false;
-    if (playing && best === 0 && Z.length && !p.agacha && frameN % 60 === 0) for (i = 0; i < Z.length; i++) if (Z[i].state === 'deambular' && Math.hypot(Z[i].x - p.x, Z[i].y - p.y) < 190) { call(ACH.tuto, 'vez', 'agr.agacha', 'Agáchate: entre la maleza casi no te ven', 'KeyC'); break; }
-    if (S.def && playing && G.time > 25 && frameN % 60 === 0) call(ACH.tuto, 'vez', 'agr.vista', 'Cambia de vista cuando quieras', 'KeyJ');
+    if (playing && best === 0 && Z.length && !p.agacha && frameN % 60 === 0) for (i = 0; i < Z.length; i++) if (Z[i].state === 'deambular' && Math.hypot(Z[i].x - p.x, Z[i].y - p.y) < 190) { call(ACH.tuto, 'vez', 'agr.agacha', 'Agáchate: entre la maleza casi no te ven', ACH.touch && ACH.touch.on ? 'AGACHAR' : 'KeyC'); break; }
+    if (S.def && playing && G.time > 25 && frameN % 60 === 0) call(ACH.tuto, 'vez', 'agr.vista', 'Cambia de vista cuando quieras', ACH.touch && ACH.touch.on ? '❚❚ OPCIONES' : 'KeyJ');
+    if (ACH.touch && ACH.touch.on && playing && !looked && G.time > 2 && frameN % 60 === 0) call(ACH.tuto, 'vez', 'agr.mira', 'Arrastra el dedo por el lado derecho para mirar', '');
     if (frameN % 2 === 0) gps(G, p, S);
     floats(G, dt);
   }
@@ -181,6 +183,12 @@
   }
   function start() { theme(); requestAnimationFrame(loop); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  ACH.agrUI = { P: P, key: key, crouch: crouch, spdMul: spdMul, seeMul: seeMul, sneak: sneak, hit: hit, title: title, live: live, themed: function () { return themed; },
+  // tactil.js: el dedo de la derecha mueve la mirada (px de pantalla), como el mouse capturado
+  function lookBy(dx, dy) {
+    var S = ACH.primera && ACH.primera.S; if (!S) return; var q = 844 / Math.max(480, window.innerWidth), v = 1 + Math.min(0.6, Math.hypot(dx, dy) / 40);   // de lado a lado, el mismo giro en cualquier pantalla; rápido, un poco más
+    S.mdx += dx * P.touchX * q * v; S.mdy += dy * P.touchY * q;
+    if (!looked && Math.abs(dx) > 1) { looked = true; call(ACH.tuto, 'hecho', 'agr.mira'); }
+  }
+  ACH.agrUI = { P: P, key: key, crouch: crouch, stand: stand, lookBy: lookBy, spdMul: spdMul, seeMul: seeMul, sneak: sneak, hit: hit, title: title, live: live, themed: function () { return themed; },
     label: function (c) { return live() || (themed && ACH.primera.active()) ? ({ Space: 'CLIC', KeyC: 'C' })[c] : null; } };
 })();

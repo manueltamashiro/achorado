@@ -194,7 +194,7 @@
     btn('TECLAS ▸', function () { go('teclas'); }, true, 'kb-only');
     // v0.14 (A): lente WebGL (postfx.js). Va después de TECLAS para no mover los índices de sel que ya usa este menú.
     var PF = ACH.postfx, gfxOk = !!(PF && PF.available && PF.available());
-    optRow('GRÁFICOS', !PF ? 'CLÁSICO' : gfxOk ? PF.name() : 'CLÁSICO (SIN WEBGL)', function () { if (gfxOk) { PF.cycle(1); render(); } },
+    optRow('GRÁFICOS', !PF ? 'CLÁSICO' : gfxOk ? (PF.label ? PF.label() : PF.name()) : 'CLÁSICO (SIN WEBGL)', function () { if (gfxOk) { PF.cycle(1); render(); } },
       function (d) { if (gfxOk) { PF.cycle(d); render(); } });
     // v0.15 (A): personajes HD (motor a K=2, render.js). Sin el arte HD (ACH.hd) queda en CLÁSICO. Va después de GRÁFICOS (índice 7).
     var RH = ACH.render && ACH.render.hd, hdOk = !!(RH && RH.available());
@@ -218,7 +218,7 @@
     btn('◀ VOLVER', function () { go('menu', backSel()); }, true, 'alt');
     var f = rows[sel] && rows[sel].b; el('p', 'pz-note pz-msg', box, '');
     if (sel === 4) msgSoft(difDesc(difCur()));
-    if (sel === 6 && PF) msgSoft({ alto: 'Suave, con profundidad y brillos.', medio: 'Suave y más liviano.', clasico: 'El píxel de siempre.' }[PF.level()] || '');
+    if (sel === 6 && PF) msgSoft(PF.isAuto && PF.isAuto() ? 'Se ajusta sola a tu equipo.' : { ultra: 'Todo el detalle: para una buena tarjeta gráfica.', alto: 'Suave, con profundidad y brillos.', medio: 'Suave y más liviano.', clasico: 'El píxel de siempre.' }[PF.level()] || '');
     if (sel === 7) msgSoft(!hdOk ? 'Sin el arte HD: el píxel de siempre.' : RH.on() ? 'Caras y ropa con el doble de detalle.' : 'El píxel de siempre (más liviano).');
     if (sel === 8 && I18) msgSoft('Idioma · Language · 言語');
     if ((I3 || FP) && sel === vIdx) {

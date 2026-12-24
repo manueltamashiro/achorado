@@ -25,12 +25,16 @@
     bobY: 0.55, bobX: 0.4, bobRoll: 0.006, runBob: 1.9,        // vaivén al caminar
     shadow: 2048, shadowR: 430, shadowSoft: 1.5,               // mapa de sombras: lado, medio ancho en px de mundo, borde
     fogD: 0.00115, fogH: 0.012, fogMax: 0.97,                  // densidad de la niebla, cuánto baja con la altura, tope
-    grass: 1, grassFar: 400, ivy: 1, chunk: 192,               // vegetación: densidad, distancia, enredaderas, lado del pedazo
+    grass: 1, grassFar: 400, denseFar: 230, ivy: 1, chunk: 192,   // vegetación: densidad, distancia (y la de la capa fina), enredaderas, lado del pedazo
     rays: 0.55, bloom: 0.3, bloomTh: 0.82, ao: 0.8, aoR: 7, expo: 0.86, sat: 1.04, grain: 0.035, vign: 0.42, ca: 0.0016,
     wet: 0.6,                                                  // charcos (0 = seco)
     motes: 130,                                                // polen y polvo en el aire
-    scaleMin: 0.5, auto: true                                  // resolución automática según el ritmo real de cuadros
+    maxW: 2880, maxWm: 1700,                                   // ancho máximo del cuadro (computadora, celular)
+    relief: 1,                                                 // relieve que sale del dibujo de las fachadas y letreros
+    auto: true                                                 // calidad automática según el ritmo real de cuadros (pace())
   };
+
+  var COARSE = false; try { COARSE = window.matchMedia('(pointer: coarse)').matches; } catch (e) { /* sin matchMedia */ }
 
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function lerp(a, b, t) { return a + (b - a) * t; }
@@ -79,7 +83,14 @@
     '  o += step(s.z, texture2D(u_sm, s.xy + R * vec2(0.05, 0.62) * r).r); o += step(s.z, texture2D(u_sm, s.xy + R * vec2(-0.71, 0.48) * r).r);\n' +
     '  o += step(s.z, texture2D(u_sm, s.xy + R * vec2(0.18, -0.77) * r).r); o += step(s.z, texture2D(u_sm, s.xy + R * vec2(0.93, -0.32) * r).r);\n' +
     '  o += step(s.z, texture2D(u_sm, s.xy + R * vec2(-0.62, -0.74) * r).r); o += step(s.z, texture2D(u_sm, s.xy + R * vec2(0.58, 0.79) * r).r);\n' +
-    '  return mix(o / 8.0, 1.0, smoothstep(0.86, 1.0, e));\n' +
+    '  o /= 8.0;\n' +
+    '  if (u_smP.w > 0.5 && o > 0.01 && o < 0.99) {\n' +   // en el borde de la sombra (calidad alta): 8 más, para que no tenga grano
+    '    float s2 = 0.0; mat2 Q = R * mat2(0.7071, 0.7071, -0.7071, 0.7071);\n' +
+    '    s2 += step(s.z, texture2D(u_sm, s.xy + Q * vec2(-0.12, 0.36) * r).r) + step(s.z, texture2D(u_sm, s.xy + Q * vec2(0.38, -0.05) * r).r) + step(s.z, texture2D(u_sm, s.xy + Q * vec2(-0.95, 0.12) * r).r) + step(s.z, texture2D(u_sm, s.xy + Q * vec2(0.30, 0.90) * r).r);\n' +
+    '    s2 += step(s.z, texture2D(u_sm, s.xy + Q * vec2(-0.42, -0.45) * r).r) + step(s.z, texture2D(u_sm, s.xy + Q * vec2(0.74, 0.44) * r).r) + step(s.z, texture2D(u_sm, s.xy + Q * vec2(0.55, -0.72) * r).r) + step(s.z, texture2D(u_sm, s.xy + Q * vec2(-0.2, -0.98) * r).r);\n' +
+    '    o = (o + s2 / 8.0) * 0.5;\n' +
+    '  }\n' +
+    '  return mix(o, 1.0, smoothstep(0.86, 1.0, e));\n' +
     '}\n' +
     // la luz de la mano: linterna (cono frío) o encendedor (esfera cálida que tiembla). u_fl = (posición, fuerza), u_flC = (color, 1 = cono)
     'vec3 handLight(vec3 p, vec3 n, float wrap) {\n' +
@@ -96,6 +107,80 @@
     '  return mix(col, skyFog(d), f);\n' +
     '}\n';
 
+  /* Textura «HD» (AGRESTE.md «Calidad»). El arte del mundo es pixel art a 16 px por metro: de cerca, puros cuadraditos. hdTex() lo lee
+     como un dibujo de vectores, por píxel de pantalla y sin texturas más grandes:
+       · de cerca (menos de un texel por píxel): xBR (postfx.js): bordes, letras y rayas con curvas y diagonales nítidas a cualquier
+         distancia; donde hay poco contraste (tierra, revoque) mezcla suave. En el celular (HDQ 1), una versión de 9 muestras;
+       · de lejos o de refilón: 8 muestras a lo largo del estirón del texel (filtro anisótropo), sin hervidero ni manchas.
+     u_tts = 1 / tamaño de la textura; u_hd = 0 la apaga. Un texel transparente nunca mancha a su vecino. */
+  function hdFn() {
+    var H = '#define HDQ ' + (COARSE ? 1 : 2) + '\nuniform vec2 u_tts; uniform float u_hd;\n' +
+      'float hl(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }\n' +
+      'vec4 hx(vec2 q, vec4 E) { vec4 s = texture2D(u_tex, q * u_tts); return s.a < 0.5 ? E : s; }\n' +
+      'vec4 aniso(vec2 uv, vec2 m) { vec2 o = m * u_tts; vec4 s = vec4(0.0); for (int i = 0; i < ' + (COARSE ? 4 : 8) + '; i++) { vec4 q = texture2D(u_tex, uv + o * ((float(i) + 0.5) / ' + (COARSE ? '4.0' : '8.0') + ' - 0.5)); s += vec4(q.rgb * q.a, q.a); } return vec4(s.rgb / max(s.a, 0.001), s.a / ' + (COARSE ? '4.0' : '8.0') + '); }\n';
+    H += COARSE ?
+      // 9 muestras: la esquina se redondea si sus dos vecinos se parecen entre sí y no al centro
+      'vec3 vecTex(vec2 p, float w, vec4 s0) {\n' +
+      '  vec2 c = floor(p) + 0.5, q = p - c; vec4 E = texture2D(u_tex, c * u_tts); if (E.a < 0.5) return s0.rgb / max(s0.a, 0.01);\n' +
+      '  vec2 sg = vec2(q.x < 0.0 ? -1.0 : 1.0, q.y < 0.0 ? -1.0 : 1.0), a = abs(q);\n' +
+      '  vec3 X = hx(c + vec2(sg.x, 0.0), E).rgb, Y = hx(c + vec2(0.0, sg.y), E).rgb, D = hx(c + sg, E).rgb, X2 = hx(c - vec2(sg.x, 0.0), E).rgb, Y2 = hx(c - vec2(0.0, sg.y), E).rgb;\n' +
+      '  float e = hl(E.rgb), x = hl(X), y = hl(Y), d = hl(D), con = min(abs(e - x), abs(e - y));\n' +
+      '  float cut = smoothstep(0.07, 0.15, con) * step(abs(x - y) + 0.02, con) * step(abs(e - d), abs(x - y) + 0.3) * (1.0 - step(abs(e - d) + 0.03, abs(x - y)));\n' +
+      '  cut *= 1.0 - step(abs(hl(X2) - x) + abs(hl(Y2) - y), 0.06);\n' +
+      '  float th = max(step(0.10, min(abs(e - x), abs(e - hl(X2)))), step(0.10, min(abs(e - y), abs(e - hl(Y2))))), k1 = 0.5 + 0.24 * th;\n' +
+      '  vec3 r = mix(E.rgb, abs(e - x) < abs(e - y) ? X : Y, cut * smoothstep(k1 - w, k1 + w, a.x + a.y));\n' +
+      '  float lc = max(max(abs(e - x), abs(e - y)), abs(e - d));\n' +
+      '  vec3 bil = mix(mix(E.rgb, X, a.x), mix(Y, D, a.x), a.y); return mix(r, bil, 1.0 - smoothstep(0.07, 0.16, lc));\n' +
+      '}\n'
+      :
+      '#define HT(x, y) hx(c + vec2(x, y), E4).rgb\n' +
+      'vec4 df(vec4 a, vec4 b) { return abs(a - b); }\n' +
+      'vec4 neq(vec4 a, vec4 b) { return step(0.00002, abs(a - b)); }\n' +
+      'vec4 eqf(vec4 a, vec4 b) { return 1.0 - step(0.30, abs(a - b)); }\n' +
+      'vec4 wdd(vec4 a, vec4 b, vec4 c, vec4 d, vec4 e, vec4 f, vec4 g, vec4 h) { return df(a, b) + df(a, c) + df(d, e) + df(d, f) + 4.0 * df(g, h); }\n' +
+      'float cdf(vec3 a, vec3 b) { vec3 d = abs(a - b); return d.r + d.g + d.b; }\n' +
+      'vec3 vecTex(vec2 p, float dl, vec4 s0) {\n' +
+      '  vec2 c = floor(p) + 0.5, fp = p - floor(p); vec4 E4 = texture2D(u_tex, c * u_tts); if (E4.a < 0.5) return s0.rgb / max(s0.a, 0.01); vec3 E = E4.rgb;\n' +
+      '  vec3 A1 = HT(-1.0, -2.0), B1 = HT(0.0, -2.0), C1 = HT(1.0, -2.0), A0 = HT(-2.0, -1.0), A = HT(-1.0, -1.0), B = HT(0.0, -1.0), C = HT(1.0, -1.0), C4 = HT(2.0, -1.0);\n' +
+      '  vec3 D0 = HT(-2.0, 0.0), D = HT(-1.0, 0.0), F = HT(1.0, 0.0), F4 = HT(2.0, 0.0), G0 = HT(-2.0, 1.0), G = HT(-1.0, 1.0), H = HT(0.0, 1.0), I = HT(1.0, 1.0), I4 = HT(2.0, 1.0), G5 = HT(-1.0, 2.0), H5 = HT(0.0, 2.0), I5 = HT(1.0, 2.0);\n' +
+      '  float lA = hl(A), lB = hl(B), lC = hl(C), lD = hl(D), lE = hl(E), lF = hl(F), lG = hl(G), lH = hl(H), lI = hl(I);\n' +
+      '  vec4 e = vec4(lE), f = vec4(lF, lF, lD, lD), h = vec4(lH, lB, lB, lH), i = vec4(lI, lC, lA, lG), b = vec4(lB, lH, lH, lB), d = vec4(lD, lD, lF, lF), cc = vec4(lC, lI, lG, lA), g = vec4(lG, lA, lC, lI);\n' +
+      '  vec4 f4 = vec4(hl(F4), hl(F4), hl(D0), hl(D0)), h5 = vec4(hl(H5), hl(B1), hl(B1), hl(H5)), i4 = vec4(hl(I4), hl(C4), hl(A0), hl(G0)), i5 = vec4(hl(I5), hl(C1), hl(A1), hl(G5));\n' +
+      '  vec4 r1 = neq(e, f) * neq(e, h) * clamp((1.0 - eqf(f, b)) * (1.0 - eqf(h, d)) + eqf(e, i) * (1.0 - eqf(f, i4)) * (1.0 - eqf(h, i5)) + eqf(e, g) + eqf(e, cc), 0.0, 1.0);\n' +
+      '  vec4 rL = neq(e, g) * neq(d, g), rU = neq(e, cc) * neq(b, cc);\n' +
+      '  vec4 edr = step(wdd(e, cc, g, i, h5, f4, h, f) + 0.00001, wdd(h, d, i5, f, i4, b, e, i)) * r1;\n' +
+      '  vec4 eL = step(2.0 * df(f, g), df(h, cc)) * rL, eU = step(2.0 * df(h, cc), df(f, g)) * rU;\n' +
+      '  vec4 u = vec4(fp.x, fp.x, 1.0 - fp.x, 1.0 - fp.x), v = vec4(fp.y, 1.0 - fp.y, 1.0 - fp.y, fp.y), w = vec4(dl);\n' +
+      // trazo de un texel (letras de los letreros) o hueco de un texel: solo se le redondea la esquina, o la A terminaba en M
+      '  float th = max(step(0.10, min(abs(lE - lD), abs(lE - lF))), step(0.10, min(abs(lE - lB), abs(lE - lH)))); eL *= 1.0 - th; eU *= 1.0 - th; float k1 = 1.5 + 0.24 * th;\n' +
+      '  vec4 m = max(edr * smoothstep(k1 - w * 1.414, k1 + w * 1.414, u + v), max(edr * eL * smoothstep(1.0 - w * 1.118, 1.0 + w * 1.118, v + 0.5 * u), edr * eU * smoothstep(2.0 - w * 2.236, 2.0 + w * 2.236, 2.0 * u + v)));\n' +
+      '  m *= smoothstep(vec4(0.05), vec4(0.12), max(df(e, f), df(e, h)));\n' +
+      '  vec4 px = step(df(e, f), df(e, h));\n' +
+      '  vec3 r1c = mix(mix(E, mix(H, F, px.x), m.x), mix(B, D, px.z), m.z), r2c = mix(mix(E, mix(B, F, px.y), m.y), mix(H, D, px.w), m.w);\n' +
+      '  vec3 o = mix(r1c, r2c, step(cdf(E, r1c), cdf(E, r2c)));\n' +
+      // el borde recto entre dos texeles también va con antialias, del ancho de un píxel de pantalla
+      '  vec2 q = fp - 0.5, a = abs(q); vec3 sx = q.x < 0.0 ? D : F, sy = q.y < 0.0 ? B : H, sd = q.x < 0.0 ? (q.y < 0.0 ? A : G) : (q.y < 0.0 ? C : I);\n' +
+      '  o = mix(o, mix(o, sx, 0.5), smoothstep(0.5 - dl, 0.5, a.x) * (1.0 - step(0.02, cdf(o, E)))); o = mix(o, mix(o, sy, 0.5), smoothstep(0.5 - dl, 0.5, a.y) * (1.0 - step(0.02, cdf(o, E))));\n' +
+      '  float lc = max(max(abs(lE - hl(sx)), abs(lE - hl(sy))), abs(lE - hl(sd)));\n' +
+      '  return mix(o, mix(mix(E, sx, a.x), mix(sy, sd, a.x), a.y), 1.0 - smoothstep(0.07, 0.15, lc));\n' +
+      '}\n';
+    return H +
+      // devuelve el color; k = cuánto de «cerca» (para el relieve)
+      'vec4 hdTex(vec2 uv, out float k) {\n' +
+      '  vec4 s0 = texture2D(u_tex, uv); k = 0.0; if (u_hd < 0.5) return s0;\n' +
+      '  vec2 p = uv / u_tts, dx = dFdx(p), dy = dFdy(p); float lx = length(dx), ly = length(dy), f = max(lx, ly); k = 1.0 - smoothstep(0.35, 0.9, f);\n' +
+      '  float w = smoothstep(0.7, 1.05, f); vec3 c = s0.rgb / max(s0.a, 0.01);\n' +
+      '  if (w < 1.0) c = vecTex(p, clamp(f * 0.6, 0.004, 0.45), s0);\n' +
+      '  if (w > 0.0) { vec4 an = aniso(uv, lx > ly ? dx : dy); c = mix(c, an.rgb, w); s0.a = mix(s0.a, an.a, w); }\n' +
+      '  return vec4(c, s0.a);\n' +
+      '}\n' +
+      // relieve: lo claro del dibujo sale, lo oscuro se hunde (normal desde la pendiente en pantalla, sin importar cómo van las uv)
+      'vec3 reliefN(vec3 n, vec3 p, float h, float k) {\n' +
+      '  vec3 sx = dFdx(p), sy = dFdy(p), r1 = cross(sy, n), r2 = cross(n, sx); float det = dot(sx, r1);\n' +
+      '  vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) / max(abs(det), 1e-6); float gl = length(g); g *= min(1.0, 1.1 / max(gl, 1e-4));\n' +
+      '  return normalize(n - k * g);\n' +
+      '}\n';
+  }
   // mundo estático (suelo, edificios, manto). Mismos atributos que iso3d.js: se cambia solo el sombreador de color
   function fsWorld(X) {
     return X.HEAD + X.LIGHT_FN + COMMON +
@@ -103,7 +188,7 @@
       'uniform vec4 u_dk[4]; uniform float u_dkz[4]; uniform float u_dkm[4];\n' +
       'uniform float u_smp; uniform vec2 u_gts; uniform float u_det; uniform vec3 u_sunW; uniform float u_sunK;\n' +
       'varying vec2 v_uv; varying float v_shade; varying vec3 v_p; varying float v_a; varying float v_h;\n' +
-      X.DETAIL_FN + X.SMOOTH_FN +
+      X.DETAIL_FN + X.SMOOTH_FN + hdFn() + 'uniform float u_rel;\n' +
       'float bumpW(vec2 q) { return vn(q * 0.9) * 0.55 + vn(q * 2.7) * 0.3 + vn(q * 7.0) * 0.15; }\n' +
       'void main() {\n' +
       '  if (u_mode > 0.5) {\n' +
@@ -121,22 +206,29 @@
       '  }\n' +
       '  vec3 n = normalize(cross(dFdx(v_p), dFdy(v_p))); vec3 V = u_eye - v_p; float dist = length(V); V /= dist; if (dot(n, V) < 0.0) n = -n;\n' +
       '  bool wall = abs(n.z) < 0.6;\n' +
-      '  vec4 t = texture2D(u_tex, v_uv); if (t.a < u_cut) discard;\n' +
+      '  float hk; vec4 t = hdTex(v_uv, hk); if (t.a < u_cut) discard; float lum0 = hl(texture2D(u_tex, v_uv).rgb);\n' +
       '  float nearK = 1.0 - smoothstep(120.0, 420.0, dist);\n' +
-      '  if (u_smp > 0.5) t.rgb = mix(t.rgb, smoothGround(v_uv, t.rgb), wall ? 0.85 : 1.0);\n' +
-      '  vec3 alb = t.rgb; float gloss = 0.0;\n' +
+      '  if (u_smp > 0.5 && u_hd < 0.5) t.rgb = mix(t.rgb, smoothGround(v_uv, t.rgb), wall ? 0.85 : 1.0);\n' +
+      '  vec3 alb = t.rgb; float gloss = 0.0, glass = 0.0;\n' +
       '  if (wall) {\n' +
       '    vec2 q = vec2(abs(n.x) > abs(n.y) ? v_p.y : v_p.x, v_p.z);\n' +
       '    float st = vn(vec2(q.x * 0.33, q.y * 0.045)), big = vn(q * 0.06 + 5.0), pl = vn(q * 0.35), fi = vn(q * 3.1), ff = vn(q * 9.0);\n' +
       '    float h = v_h < 900.0 ? v_h : 60.0;\n' +
       '    alb *= 0.80 + 0.16 * pl + (fi - 0.5) * 0.16 * nearK + (ff - 0.5) * 0.14 * nearK;\n' +
       '    alb *= 1.0 - 0.34 * smoothstep(0.52, 0.86, st);\n' +                                                             // chorreras de lluvia y hollín
-      '    alb = mix(alb, vec3(0.30, 0.27, 0.23) * (0.8 + 0.4 * fi), 0.5 * smoothstep(0.62, 0.78, big) * (0.4 + 0.6 * pl));\n' +   // revoque caído
+      '    float fall = smoothstep(0.62, 0.78, big) * (0.4 + 0.6 * pl);\n' +   // revoque caído: de cerca se ven los ladrillos
+      '    vec3 raw = vec3(0.30, 0.27, 0.23) * (0.8 + 0.4 * fi); float bm = 0.0;\n' +
+      '    if (u_hd > 0.5) { vec2 bq = q / vec2(3.9, 1.5); bq.x += 0.5 * mod(floor(bq.y), 2.0); vec2 bf = fract(bq), bi = floor(bq); vec2 bw = vec2(0.045, 0.11); vec2 bs = smoothstep(vec2(0.0), bw, bf) * smoothstep(vec2(0.0), bw, 1.0 - bf); bm = bs.x * bs.y;\n' +
+      '      vec3 brk = mix(vec3(0.33, 0.31, 0.28), vec3(0.40, 0.17, 0.11) * (0.65 + 0.6 * hs(bi)), bm) * (0.75 + 0.5 * fi); raw = mix(raw, brk, 1.0 - smoothstep(90.0, 260.0, dist)); }\n' +
+      '    alb = mix(alb, raw, (u_hd > 0.5 ? 0.85 : 0.5) * fall);\n' +
       '    alb = mix(alb, vec3(0.16, 0.19, 0.10) * (0.7 + 0.6 * fi), 0.62 * smoothstep(20.0, 0.0, h + 13.0 * (pl - 0.5)));\n' +    // humedad y musgo al pie
       '    float cr = abs(vn(q * 0.14 + 9.0) - 0.5); alb *= 1.0 - 0.4 * nearK * smoothstep(0.012, 0.0, cr);\n' +              // rajaduras
       '    float b0 = bumpW(q), e = 0.12; vec2 g = vec2(bumpW(q + vec2(e, 0.0)) - b0, bumpW(q + vec2(0.0, e)) - b0) / e;\n' +
       '    vec3 tx = abs(n.x) > abs(n.y) ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);\n' +
-      '    n = normalize(n - (tx * g.x + vec3(0.0, 0.0, 1.0) * g.y) * 0.32 * nearK);\n' +
+      '    vec3 n0 = n; n = normalize(n - (tx * g.x + vec3(0.0, 0.0, 1.0) * g.y) * 0.32 * nearK);\n' +
+      '    if (hk > 0.0 && u_rel > 0.0) { n = reliefN(n, v_p, lum0 * 1.9 - fall * 0.5 + bm * fall * 0.35, u_rel * hk);\n' +
+      // vidrio: lo azul oscuro y liso de las fachadas refleja el cielo
+      '      glass = smoothstep(0.015, 0.06, t.b - t.r) * (1.0 - smoothstep(0.30, 0.42, hl(t.rgb))) * step(0.0, t.g - t.r) * (1.0 - fall); n = normalize(mix(n, n0, glass * 0.8)); }\n' +
       '  } else if (n.z > 0.0) {\n' +
       '    vec4 m = mats(alb); vec4 gd = groundDetail(alb, v_p.xy); alb = gd.rgb;\n' +
       '    float big = vn(v_p.xy * 0.021), md = vn(v_p.xy * 0.11), fi = vn(v_p.xy * 5.3);\n' +
@@ -161,6 +253,7 @@
       '    vec3 rc = mix(skyFog(R), u_skyA * 1.1, smoothstep(0.05, 0.6, R.z)) + u_sunC * sh * pow(max(dot(R, u_sunD), 0.0), 90.0) * 1.6;\n' +
       '    c = mix(c, rc, clamp(gloss * fr, 0.0, 0.85));\n' +
       '  }\n' +
+      '  if (glass > 0.0) { vec3 R = reflect(-V, n); float fr = 0.06 + 0.7 * pow(1.0 - max(dot(V, n), 0.0), 3.0); c = mix(c, mix(u_gndA, mix(skyFog(R), u_skyA * 1.2, smoothstep(0.1, 0.7, R.z)), smoothstep(-0.12, 0.10, R.z + 0.06 * (vn(v_p.xy * 0.21 + v_p.z * 0.13) - 0.5))), glass * fr); c += u_sunC * sh * pow(max(dot(R, u_sunD), 0.0), 140.0) * glass * 1.4; }\n' +
       '  gl_FragColor = vec4(aired(c, v_p), 1.0);\n' +
       '}\n';
   }
@@ -171,14 +264,18 @@
       'float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);\n' +
       '  return mix(mix(mix(h3(i), h3(i + vec3(1.0, 0.0, 0.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 0.0)), h3(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),\n' +
       '             mix(mix(h3(i + vec3(0.0, 0.0, 1.0)), h3(i + vec3(1.0, 0.0, 1.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 1.0)), h3(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }\n' +
-      'uniform sampler2D u_tex; uniform float u_useTex; uniform float u_cut; uniform float u_alpha; uniform float u_flash; uniform vec4 u_tint; uniform float u_vm; uniform float u_zom; varying vec3 v_o;\n' +
-      'varying vec3 v_p; varying vec3 v_n; varying vec2 v_uv; varying vec4 v_col; varying float v_h;\n' +
+      'uniform sampler2D u_tex; uniform float u_useTex; uniform float u_cut; uniform float u_alpha; uniform float u_flash; uniform vec4 u_tint; uniform float u_vm; uniform float u_zom; uniform float u_leaf; varying vec3 v_o;\n' +
+      'varying vec3 v_p; varying vec3 v_n; varying vec2 v_uv; varying vec4 v_col; varying float v_h;\n' + hdFn() + 'uniform float u_rel;\n' +
       'void main() {\n' +
-      '  vec4 t = u_useTex > 0.5 ? texture2D(u_tex, v_uv) : vec4(1.0); if (t.a < u_cut) discard;\n' +
+      '  float hk = 0.0; vec4 t = vec4(1.0); if (u_useTex > 0.5) t = hdTex(v_uv, hk); if (t.a < u_cut) discard;\n' +
       '  vec3 n = normalize(v_n), V = normalize(u_eye - v_p);\n' +
+      '  if (hk > 0.0 && u_rel > 0.0 && u_vm < 0.5) n = reliefN(n, v_p, hl(texture2D(u_tex, v_uv).rgb) * 0.9, u_rel * hk);\n' +
       '  float em = v_col.a, mat = em < -0.01 ? floor(-em * 10.0 + 0.5) : 0.0, emis = max(em, 0.0);\n' +
       '  vec3 base = t.rgb * v_col.rgb; bool fol = mat > 7.5 && mat < 9.5;\n' +
       '  if (fol && dot(n, V) < 0.0) n = -n;\n' +
+      // copa: el borde se deshace en hojas (se descarta de refilón, donde la masa se ve como una bola)
+      '  if (mat == 8.0 && u_leaf > 0.0) { float ed = abs(dot(n, V)), lf = vn3(v_p * 1.55) * 0.62 + vn3(v_p * 3.7 + 9.0) * 0.38; if (lf > 0.40 + ed * 0.95 / u_leaf) discard; }\n' +
+      '  if (mat == 9.0 && base.g > base.r) { float lb = dot(base, vec3(0.3, 0.6, 0.1)); base = mix(base, lb * vec3(0.78, 1.18, 0.34), 0.55); }\n' +
       '  if (mat == 8.0) {\n' +
       '    vec3 q = v_p * 0.85; float l1 = vn3(q), l2 = vn3(q * 2.3 + 7.0), l3 = vn3(q * 0.4 + 3.0), l4 = vn3(q * 5.0);\n' +
       '    float lb = dot(base, vec3(0.3, 0.6, 0.1)); base = mix(base, lb * vec3(0.74, 1.16, 0.36), 0.62) * 0.92; base *= (0.55 + 0.5 * l2 + 0.25 * l4) * (0.85 + 0.3 * l3) * mix(0.34, 1.0, smoothstep(0.2, 0.46, l1));\n' +
@@ -194,7 +291,8 @@
       '    float grime = smoothstep(0.42, 0.78, big * 0.7 + md * 0.3) * (0.25 + 0.55 * u_zom) + (0.35 + 0.25 * u_zom) * smoothstep(0.34, 0.0, hi) * (0.5 + md);\n' +
       '    base = mix(base, vec3(0.17, 0.13, 0.09) * (0.7 + 0.6 * fi), clamp(grime, 0.0, 0.8));\n' +
       '    float bl = u_zom * smoothstep(0.665, 0.74, vn3(q * 0.62 + 47.0) * 0.72 + md * 0.28 + 0.045 * smoothstep(0.45, 0.85, hi)); base = mix(base, vec3(0.20, 0.018, 0.012) * (0.55 + 0.7 * fi), bl * 0.92); if (bl > 0.5) mat = 7.0;\n' +
-      '  } else if (mat == 2.0 || mat == 0.0) base *= 0.86 + 0.28 * vn3((u_vm > 0.5 ? v_p * 9.0 : v_o * 3.4));\n' +      // trama y polvo de la tela
+      '  } else if (u_useTex > 0.5 && u_vm < 0.5 && u_hd > 0.5) { float a1 = vn3(v_p * 0.55), a2 = vn3(v_p * 2.6), a3 = vn3(v_p * 9.0); base *= 0.84 + 0.16 * a1 + 0.12 * a2 + 0.10 * a3; base = mix(base, vec3(0.24, 0.17, 0.11) * (0.6 + 0.8 * a2), 0.45 * smoothstep(0.60, 0.80, a1 * 0.7 + a2 * 0.3)); }\n' +      // props: polvo, óxido y grano
+      '  else if (mat == 2.0 || mat == 0.0) base *= 0.86 + 0.28 * vn3((u_vm > 0.5 ? v_p * 9.0 : v_o * 3.4));\n' +      // trama y polvo de la tela
       '  float wrap = mat == 1.0 ? 0.4 : (fol ? 0.55 : (mat == 3.0 ? 0.3 : (mat == 2.0 ? 0.2 : 0.05)));\n' +
       '  float ndl = dot(n, u_sunD), sh = u_vm > 0.5 ? u_vm - 1.0 : shadowAt(v_p, n);\n' +
       '  float ao = u_vm > 0.5 ? 1.0 : mix(0.6, 1.0, smoothstep(0.0, 8.0, v_h));\n' +
@@ -221,9 +319,9 @@
     'void main() { gl_Position = u_mvp * vec4(a_pos, 1.0); v_uv = a_uv; v_col = a_col; v_p = a_pos; v_lit = clamp(a_lit, 0.0, 1.0); }\n';
   function fsCard(X) {
     return X.HEAD + X.LIGHT_FN + COMMON +
-      'uniform sampler2D u_tex; uniform float u_cut; uniform float u_flat; varying vec2 v_uv; varying vec4 v_col; varying vec3 v_p; varying float v_lit;\n' +
+      'uniform sampler2D u_tex; uniform float u_cut; uniform float u_flat; varying vec2 v_uv; varying vec4 v_col; varying vec3 v_p; varying float v_lit;\n' + hdFn() +
       'void main() {\n' +
-      '  vec4 t = texture2D(u_tex, v_uv); if (t.a < u_cut) discard;\n' +
+      '  float hk; vec4 t = hdTex(v_uv, hk); if (t.a < u_cut) discard;\n' +
       '  vec3 up = vec3(0.0, 0.0, 1.0); vec3 lt = u_skyA * 0.85 + u_sunC * 0.62 * shadowAt(v_p, up) + lightAt(v_p) + handLight(v_p, normalize(vec3(u_eye.xy - v_p.xy, 0.0)), 0.3);\n' +
       '  vec3 c = t.rgb * v_col.rgb * mix(lt, vec3(1.0), v_lit);\n' +
       '  gl_FragColor = vec4(u_flat > 0.5 ? c : aired(c, v_p), t.a * v_col.a);\n' +
@@ -355,8 +453,8 @@
     var D = '#extension GL_OES_standard_derivatives : enable\n';
     Q = {
       W: X.program(X.VS_W, D + fsWorld(X), ['a_pos', 'a_uv', 'a_shade', 'a_box', 'a_zb']),
-      M: X.program(X.VS_M.replace('varying float v_h;', 'varying float v_h; varying vec3 v_o;').replace('void main() {', 'void main() { v_o = a_pos;'), fsModel(X), ['a_pos', 'a_nrm', 'a_uv', 'a_col', 'a_bone']),
-      C: X.program(VS_CARD, fsCard(X), ['a_pos', 'a_feet', 'a_uv', 'a_col', 'a_lit']),
+      M: X.program(X.VS_M.replace('varying float v_h;', 'varying float v_h; varying vec3 v_o;').replace('void main() {', 'void main() { v_o = a_pos;'), D + fsModel(X), ['a_pos', 'a_nrm', 'a_uv', 'a_col', 'a_bone']),
+      C: X.program(VS_CARD, D + fsCard(X), ['a_pos', 'a_feet', 'a_uv', 'a_col', 'a_lit']),
       sky: X.program(X.VS_Q, fsSky(X), ['a_pos']), veg: X.program(VS_VEG, fsVeg(X), ['a_pos', 'a_k', 'a_col', 'a_ph', 'a_root']),
       pt: X.program(VS_PT, FS_PT, ['a_pos', 'a_col']), ln: X.program(VS_LN, fsLine(X), ['a_pos']),
       sw: X.program(VS_SW, FS_SW, ['a_pos', 'a_uv']), sm: X.program(X.VS_M, FS_SM, ['a_pos', 'a_nrm', 'a_uv', 'a_col', 'a_bone']),
@@ -425,8 +523,9 @@
   // ¿hay maleza que tape? (agachado, agreste-ui.js): pasto o tierra bajo los pies
   function cover(x, y) { if (!VEG) return false; var i = Math.floor(x / CELL), j = Math.floor(y / CELL), n = 0; for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) { var k = i + a < 0 || j + b < 0 || i + a >= VEG.cw || j + b >= VEG.ch ? 1 : VEG.m[(j + b) * VEG.cw + i + a]; if (k === 2 || k === 3) n++; } return n >= 5; }
   var GREENS = [[0.17, 0.27, 0.07], [0.22, 0.32, 0.08], [0.30, 0.36, 0.11], [0.13, 0.24, 0.08]], DRY = [[0.46, 0.39, 0.21], [0.38, 0.32, 0.17], [0.52, 0.45, 0.27]];
-  function buildChunk(cx, cy) {
-    var V = VEG, W = V.W, S = P.chunk, x0 = cx * S, y0 = cy * S, a = [], sd = cx * 73 + cy * 911, nR = 0;
+  // dense: la capa fina (calidad alta, solo cerca): hojitas delgadas entre las matas de siempre
+  function buildChunk(cx, cy, dense) {
+    var V = VEG, W = V.W, S = P.chunk, x0 = cx * S, y0 = cy * S, a = [], sd = cx * 73 + cy * 911 + (dense ? 50021 : 0), nR = 0;
     function R() { return hash(sd, nR++); }
     function push(x, y, z, k, c, sh, ph, rx, ry) { a.push(x, y, z, k, c[0] * sh, c[1] * sh, c[2] * sh, ph, rx, ry); }
     // una hoja: dos tramos que se doblan hacia (dx, dy); w = medio ancho en la base
@@ -448,6 +547,12 @@
       var ci = i0 + i, cj = j0 + j, k = mat(ci, cj); if (k > 3) continue;
       var x = (ci + R()) * CELL, y = (cj + R()) * CELL, q = R(), wild = hash(ci >> 3, (cj >> 3) + 57);
       if (solidAt(x, y)) continue;
+      if (dense) {
+        if (k === 2) { if (q < 0.92 * G) tuft(x, y, 7, 2.2 + 3.0 * wild, 2.9, 0.12, 0.55, q < 0.12 ? DRY : GREENS); }
+        else if (k === 3) { if (q < 0.62 * G) tuft(x, y, 5, 1.8 + 3.4 * wild, 2.6, 0.11, 0.6, q < 0.3 ? DRY : GREENS); }
+        else if (q < 0.34 * G && (solidAt(x, y - 5) || solidAt(x, y + 5) || solidAt(x - 5, y) || solidAt(x + 5, y) || mat(ci, cj + 1) !== k || mat(ci, cj - 1) !== k)) tuft(x, y, 5, 1.8 + 3.2 * wild, 1.7, 0.11, 0.65, q < 0.08 ? DRY : GREENS);
+        continue;
+      }
       if (k === 2) {   // jardín, parque: pasto crecido; a ratos matas altas y helechos
         if (q < 0.80 * G) tuft(x, y, 4, 3.2 + 3.4 * wild, 2.4, 0.28, 0.45, GREENS);
         if (q > 0.965) tuft(x, y, 9, 8 + 6 * wild, 1.8, 0.75, 0.95, GREENS);
@@ -465,7 +570,7 @@
         else if (wild > 0.74 && q < 0.10 * G) tuft(x, y, 4, 2.2 + 3 * wild, 1.3, 0.24, 0.55, GREENS);
       }
     }
-    if (P.ivy) ivy(x0, y0, S, push);
+    if (P.ivy && !dense) ivy(x0, y0, S, push);
     return a;
   }
   // enredaderas: bajan de la cornisa y suben por las esquinas de las fachadas; las puertas y los letreros del medio quedan libres
@@ -498,7 +603,7 @@
     if (!VEG || !P.grass || Q8.veg <= 0) return;
     var gl = X.gl, V = VEG, S = P.chunk, E = cam.eye, far = P.grassFar * Q8.veg, c0 = Math.floor((E[0] - far) / S), c1 = Math.floor((E[0] + far) / S), r0 = Math.floor((E[1] - far) / S), r1 = Math.floor((E[1] + far) / S);
     var U = use(X, Q.veg); gl.uniform1f(U.u_time, now); gl.uniform3f(U.u_pl, cam.px, cam.py, 0); gl.uniform3f(U.u_eyeV, E[0], E[1], E[2]); gl.uniform2f(U.u_fade, far * 0.6, far * 0.94);
-    var fx = Math.cos(cam.yaw), fy = Math.sin(cam.yaw), list = [], made = 0; V.use++; V.tris = 0;
+    var fx = Math.cos(cam.yaw), fy = Math.sin(cam.yaw), list = [], made = 0, madeD = 0; V.use++; V.tris = 0;
     for (var cy = r0; cy <= r1; cy++) for (var cx = c0; cx <= c1; cx++) {
       if (cx < 0 || cy < 0 || cx * S >= V.W.W || cy * S >= V.W.H) continue;
       var mx = (cx + 0.5) * S - E[0], my = (cy + 0.5) * S - E[1], d = Math.hypot(mx, my), rad = S * 0.72;
@@ -518,8 +623,24 @@
       ch.u = V.use; if (!ch.n) continue;
       gl.bindBuffer(gl.ARRAY_BUFFER, ch.b); X.bindAttribs(Q.veg, [3, 1, 3, 1, 2]); gl.drawArrays(gl.TRIANGLES, 0, ch.n); X.stats.draws++; V.tris += ch.n / 3;
     }
+    if (Q8.dense) {   // capa fina: se afina y se hunde sola a P.denseFar (sin saltos)
+      gl.uniform2f(U.u_fade, P.denseFar * 0.55, P.denseFar * 0.98);
+      for (i = 0; i < list.length; i++) {
+        if (list[i][0] - S * 0.72 > P.denseFar) break;
+        ch = V.chunks[list[i][1] + ',' + list[i][2]]; if (!ch) continue;
+        if (ch.x === undefined) {
+          if (madeD >= (V.warmD ? (made ? 0 : 1) : 12)) continue;
+          madeD++; var ax = new Float32Array(buildChunk(list[i][1], list[i][2], true)); ch.xn = ax.length / VF; ch.x = null;
+          if (ch.xn) { ch.x = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ch.x); gl.bufferData(gl.ARRAY_BUFFER, ax, gl.STATIC_DRAW); }
+        }
+        ch.ux = V.use; if (!ch.x) continue;
+        gl.bindBuffer(gl.ARRAY_BUFFER, ch.x); X.bindAttribs(Q.veg, [3, 1, 3, 1, 2]); gl.drawArrays(gl.TRIANGLES, 0, ch.xn); X.stats.draws++; V.tris += ch.xn / 3;
+      }
+      V.warmD = true;
+    }
     V.warm = true;
-    if (V.n > 60) for (var k in V.chunks) if (V.chunks[k].u < V.use - 240) { if (V.chunks[k].b) gl.deleteBuffer(V.chunks[k].b); delete V.chunks[k]; V.n--; }
+    if (V.use % 60 === 0) for (var kx in V.chunks) { var cq = V.chunks[kx]; if (cq.x !== undefined && cq.ux < V.use - 600) { if (cq.x) gl.deleteBuffer(cq.x); cq.x = undefined; } }
+    if (V.n > 60) for (var k in V.chunks) if (V.chunks[k].u < V.use - 240) { if (V.chunks[k].b) gl.deleteBuffer(V.chunks[k].b); if (V.chunks[k].x) gl.deleteBuffer(V.chunks[k].x); delete V.chunks[k]; V.n--; }
   }
 
   /* ---------------- cables de poste a poste (los mismos de primera.js) ---------------- */
@@ -794,7 +915,31 @@
   /* =====================================================================================================
    *  EL CUADRO
    * ===================================================================================================== */
-  var Q8 = { scale: 1, veg: 1, sh: 1, ao: 1, avg: 16, n: 0, last: 0, lv: 0 };   // calidad automática
+  /* Escalones de calidad (AGRESTE.md «Calidad»), de más a menos. scale: resolución (> 1 = supermuestreo); sh: sombras (2 = 4096², 1 = 2048²,
+     0.5 = 1024², 0 = sin); ao: oclusión; veg: hasta dónde hay pasto; dense: capa de pasto fino; hd: dibujo «HD» (hdTex) */
+  var TIERS = COARSE ? [
+    { scale: 1.00, sh: 1, ao: 1, veg: 1.00, dense: 0, hd: 1 },
+    { scale: 0.85, sh: 1, ao: 0, veg: 0.90, dense: 0, hd: 1 },
+    { scale: 0.72, sh: 0.5, ao: 0, veg: 0.75, dense: 0, hd: 1 },   // aquí empieza un celular
+    { scale: 0.62, sh: 0.5, ao: 0, veg: 0.65, dense: 0, hd: 1 },
+    { scale: 0.52, sh: 0.5, ao: 0, veg: 0.50, dense: 0, hd: 1 },
+    { scale: 0.45, sh: 0, ao: 0, veg: 0.40, dense: 0, hd: 0 },
+    { scale: 0.36, sh: 0, ao: 0, veg: 0.30, dense: 0, hd: 0 }
+  ] : [
+    { scale: 1.50, sh: 2, ao: 1, veg: 1.35, dense: 1, hd: 1 },
+    { scale: 1.25, sh: 2, ao: 1, veg: 1.20, dense: 1, hd: 1 },
+    { scale: 1.00, sh: 1, ao: 1, veg: 1.00, dense: 1, hd: 1 },     // aquí empieza una computadora
+    { scale: 0.85, sh: 1, ao: 1, veg: 1.00, dense: 0, hd: 1 },
+    { scale: 0.72, sh: 1, ao: 1, veg: 1.00, dense: 0, hd: 1 },
+    { scale: 0.72, sh: 0.5, ao: 0, veg: 0.80, dense: 0, hd: 1 },
+    { scale: 0.60, sh: 0.5, ao: 0, veg: 0.70, dense: 0, hd: 1 },
+    { scale: 0.50, sh: 0.5, ao: 0, veg: 0.55, dense: 0, hd: 0 },
+    { scale: 0.42, sh: 0, ao: 0, veg: 0.40, dense: 0, hd: 0 }
+  ];
+  var LV0 = 2, LAST = TIERS.length - 1;
+  var Q8 = { scale: 1, veg: 1, sh: 1, ao: 1, dense: 0, hd: 1, avg: 16, n: 0, acc: 0, lv: LV0, ceil: 0, tries: 0, slow: 25, good: 0, stall: 0, trial: false, log: [] };   // calidad automática
+  function tier(l) { var t = TIERS[l]; Q8.lv = l; Q8.scale = t.scale; Q8.sh = t.sh; Q8.ao = t.ao; Q8.veg = t.veg; Q8.dense = t.dense; Q8.hd = t.hd; Q8.n = 0; Q8.acc = 0; Q8.good = 0; }
+  tier(LV0);
   var FL = { p: [0, 0, 0], k: 0, d: [1, 0, 0], c: [1, 1, 1], cone: 1 };
   function use(X, pr) {   // programa + los uniformes de luz comunes
     var gl = X.gl, U = pr.U; gl.useProgram(pr.p); X.setShared(pr);
@@ -804,7 +949,9 @@
     if (U.u_fogP) gl.uniform4f(U.u_fogP, P.fogD * (1 + 0.5 * ENV.nt), P.fogH, 0, P.fogMax);
     if (U.u_fl) gl.uniform4f(U.u_fl, FL.p[0], FL.p[1], FL.p[2], FL.k);
     if (U.u_flC) gl.uniform4f(U.u_flC, FL.c[0], FL.c[1], FL.c[2], FL.cone);
-    if (U.u_smP) gl.uniform4f(U.u_smP, SMAP ? 1 / SMAP.n : 0, SMAP && SMAP.ok && Q8.sh ? 1 : 0, P.shadowSoft, 0);
+    if (U.u_smP) gl.uniform4f(U.u_smP, SMAP ? 1 / SMAP.n : 0, SMAP && SMAP.ok && Q8.sh ? 1 : 0, P.shadowSoft * (SMAP && SMAP.n > 2048 ? 1.7 : 1), Q8.sh > 1 ? 1 : 0);
+    if (U.u_rel) gl.uniform1f(U.u_rel, P.relief);
+    if (U.u_leaf) gl.uniform1f(U.u_leaf, 1);
     if (U.u_smM && SMAP) gl.uniformMatrix4fv(U.u_smM, false, SMAP.m);
     if (U.u_sm) gl.uniform1i(U.u_sm, 5);
     if (U.u_tex) gl.uniform1i(U.u_tex, 0);
@@ -835,7 +982,7 @@
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 32, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 32, 12); gl.drawArrays(gl.TRIANGLES, 0, m.n); X.stats.draws++;
   }
   function shadowPass(X, cam, L) {
-    var gl = X.gl, S = shadowMap(X, Q8.sh >= 1 ? P.shadow : 1024); if (!S.ok) return;
+    var gl = X.gl, S = shadowMap(X, Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), Q8.sh > 1 ? P.shadow * 2 : Q8.sh >= 1 ? P.shadow : 1024)); if (!S.ok) return;
     var d = ENV.dir, R = P.shadowR, f = [-d[0], -d[1], -d[2]], rl = Math.hypot(d[0], d[1]) || 1, r = [f[1] / rl * -1, f[0] / rl, 0], u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
     var c = [cam.eye[0] + Math.cos(cam.yaw) * R * 0.62, cam.eye[1] + Math.sin(cam.yaw) * R * 0.62, X.C.eye[2] * 0.5], tx = 2 * R / S.n;
     function dt3(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
@@ -968,42 +1115,76 @@
 
   /* ---------------- ¿va esta vista? ---------------- */
   var lvT = -1e9, lvV = 'alto';
-  // el nivel de GRÁFICOS que escogió el jugador. La bajada automática de postfx.js mide su propio dibujo: aquí manda pace() (salvo en el celular)
-  var coarse = false; try { coarse = window.matchMedia('(pointer: coarse)').matches; } catch (e) { /* sin matchMedia */ }
+  // el nivel de GRÁFICOS que escogió el jugador. La bajada automática de postfx.js mide su propio dibujo: aquí manda pace()
   function level() {
     var n = performance.now(); if (n - lvT <= 500) return lvV;
-    lvT = n; try { var s = ACH.postfx && ACH.postfx.stats ? ACH.postfx.stats() : null; lvV = s && s.chosen && (!s.auto || coarse) ? s.chosen : 'alto'; } catch (e) { lvV = 'alto'; }
+    lvT = n; try { var s = ACH.postfx && ACH.postfx.stats ? ACH.postfx.stats() : null; lvV = s && s.chosen && !s.auto ? s.chosen : 'alto'; } catch (e) { lvV = 'alto'; }
     return lvV;
   }
-  // «muy lento» se recuerda (cada distrito es otra página) hasta que el jugador vuelva a escoger la primera persona
-  var LK = 'achorado.agreste.lento';
-  try { if (window.localStorage.getItem(LK)) failed = 'lento'; } catch (e) { /* memoria */ }
+  // «muy lento» se recuerda una semana (cada distrito es otra página) o hasta que el jugador vuelva a escoger la primera persona: un mal rato
+  // (batería baja, otro programa pesado) no le quita la vista para siempre
+  var LK = 'achorado.agreste.lento', LDAYS = 7;
+  try { var lk = +window.localStorage.getItem(LK) || 0; if (lk > 1e12 && Date.now() - lk < LDAYS * 864e5) failed = 'lento'; else if (lk) window.localStorage.removeItem(LK); } catch (e) { /* memoria */ }
   function able() { return !!(P.on && !failed && level() !== 'clasico' && ACH.iso3d && ACH.iso3d.fpFrame); }
   function tooSlow() {
-    failed = 'lento'; show(false); try { window.localStorage.setItem(LK, '1'); } catch (e) { /* memoria */ }
+    failed = 'lento'; show(false); try { window.localStorage.setItem(LK, String(Date.now())); } catch (e) { /* memoria */ }
     console.info('[ACHORADO] agreste:', failed);
     if (ACH.primera && ACH.primera.S.def) { ACH.primera.S.def = false; ACH.primera.set(false); }   // nadie la pidió: la vista de arriba
   }
   function want() { return !!(P.on && !failed && level() !== 'clasico' && ACH.primera && ACH.primera.on() && ACH.iso3d && ACH.iso3d.fpFrame); }
   function on() { return want() && ACH.primera.active() && ACH.iso3d.fpOk(); }
-  // resolución y efectos según el ritmo real (el costo de la GPU no se ve desde JS: se mira el tiempo entre cuadros)
+  /* ---------------- Calidad automática: resolución y efectos según el ritmo real (el costo de la GPU no se ve desde JS: se mira el
+     tiempo entre cuadros). Baja si va lento y SUBE si va sobrado; si subir sale mal, vuelve y no insiste. Si bajar no arregla nada, el
+     ritmo lo limita otra cosa (pantalla a 30 Hz, ahorro de batería, el procesador): devuelve la calidad y se acostumbra a ese ritmo.
+     El escalón se recuerda en la pestaña: el distrito siguiente (otra página) empieza donde quedó este. */
+  var QK = 'ach.agreste.q', drops = [];
+  try { var qs = JSON.parse(window.sessionStorage.getItem(QK) || 'null'); if (qs && qs.t === TIERS.length && TIERS[qs.lv]) { Q8.ceil = qs.ceil || 0; Q8.tries = qs.tries || 0; Q8.slow = qs.slow || 25; tier(qs.lv); } } catch (e) { /* memoria */ }
+  Q8.n = -45;   // los primeros cuadros de la página (atlas, sombreadores, mallas) no cuentan
+  function step(l, why) {
+    Q8.log.push([Q8.lv, l, +Q8.avg.toFixed(1), why]); if (Q8.log.length > 24) Q8.log.shift(); tier(l);
+    try { window.sessionStorage.setItem(QK, JSON.stringify({ t: TIERS.length, lv: l, ceil: Q8.ceil, tries: Q8.tries, slow: Q8.slow })); } catch (e) { /* memoria */ }
+  }
+  // GRÁFICOS: ULTRA empieza arriba y solo baja si va muy mal; MEDIO no pasa del escalón de entrada
+  function top() { return Math.max(Q8.ceil, level() === 'medio' ? LV0 + 1 : 0); }
+  var lvWas = null;
   function pace(ms) {
-    if (!P.auto || ms > 400) return;
-    Q8.avg += (Math.min(ms, 120) - Q8.avg) * 0.06; Q8.n++;
-    if (Q8.n < 70) return;
+    if (!P.auto) return;
+    if (ms > 400) { if (++Q8.stall < 4) return; } else Q8.stall = 0;   // un tirón largo (carga, pestaña) no cuenta; varios seguidos, sí: es el aparato
+    var lvl = level(); if (lvl !== lvWas) { if (lvWas !== null || lvl === 'ultra') { Q8.ceil = 0; Q8.tries = 0; drops = []; step(lvl === 'ultra' ? 0 : lvl === 'medio' ? LV0 + 1 : LV0, 'gráficos ' + lvl); } else if (Q8.lv < top()) step(top(), 'gráficos ' + lvl); lvWas = lvl; return; }
+    if (Q8.n < 0) { Q8.n = Math.min(0, Q8.n + (ms > 150 ? 5 : 1)); Q8.avg = 16; return; }
+    var hi = lvl === 'ultra' ? Math.max(40, Q8.slow) : Q8.slow;
+    Q8.avg += (Math.min(ms, Math.max(40, Q8.avg * 2.2), 120) - Q8.avg) * clamp(Q8.avg / 280, 0.03, 0.3); Q8.n++; Q8.acc += Math.min(ms, 500);   // un tirón suelto no cuenta como lentitud
     var a = Q8.avg;
-    if (a > 25 && Q8.lv < 6) { Q8.lv++; Q8.n = 0; }
-    else if (a > 62 && Q8.lv >= 6 && Q8.n > 200) { tooSlow(); return; }
-    else return;
-    Q8.scale = [1, 0.85, 0.72, 0.72, 0.6, 0.5, 0.42][Q8.lv]; Q8.ao = Q8.lv < 3 ? 1 : 0; Q8.veg = [1, 1, 1, 0.8, 0.7, 0.55, 0.4][Q8.lv]; Q8.sh = Q8.lv < 3 ? 1 : (Q8.lv < 6 ? 0.5 : 0);
+    if (a > hi) {
+      Q8.good = 0;
+      if (Q8.n < 8 || Q8.acc < (a > 45 || Q8.trial ? 1300 : 1900)) return;
+      if (Q8.trial) { Q8.trial = false; Q8.tries++; Q8.ceil = Q8.lv + 1; step(Q8.lv + 1, 'volver'); return; }   // la prueba salió mal
+      var d0 = drops[drops.length - 4];
+      if (d0 && a < 45 && a > d0.a * 0.92) {   // cuatro bajadas y nada: no es la tarjeta gráfica
+        Q8.slow = a * 1.25; Q8.ceil = d0.lv; drops = []; step(d0.lv, 'limitado'); return;
+      }
+      if (Q8.lv >= LAST) { if (a > 62 && Q8.acc > 7000) tooSlow(); return; }
+      drops.push({ lv: Q8.lv, a: a });
+      if (Q8.up) { Q8.up = 0; Q8.tries++; }   // había subido: que no suba y baje sin fin
+      step(Math.min(LAST, Q8.lv + (a > 70 ? 2 : 1)), 'lento'); return;
+    }
+    if (a < (Q8.slow > 25 ? Q8.slow * 0.85 : 18.6)) Q8.good += ms; else Q8.good = Math.max(0, Q8.good - ms);
+    if (Q8.good < (Q8.trial ? 4000 : 6000 + 6000 * Q8.tries)) return;
+    if (Q8.trial) { Q8.trial = false; Q8.up = 1; drops = []; Q8.good = 3000; return; }   // aguanta: se queda
+    if (Q8.lv > top() && Q8.tries < 3) { step(Q8.lv - 1, 'sobra'); Q8.trial = true; }
   }
   var lastT = 0, STAT = { ms: 0, frames: 0 };
+  // resolución del cuadro: el supermuestreo (scale > 1) se gana sobre pantallas de densidad normal; en una retina, 1 ya es el doble
+  function sizeFor() {
+    var d = window.devicePixelRatio || 1, k = Q8.scale; if (k > 1) k = Math.max(1, Math.min(k, 2.2 / Math.min(2, d)));
+    CAM.scale = k; CAM.hd = Q8.hd; CAM.maxW = COARSE ? P.maxWm : P.maxW;
+  }
   // un cuadro de juego (lo llama primera.js después de girar la mirada). false = no se pudo: que siga el raycaster
   function render(G, S) {
     if (!on()) return false;
     var t0 = performance.now(), gap = lastT ? t0 - lastT : 16, dt = Math.min(0.1, gap / 1000); lastT = t0;
     CAM.now = t0 / 1000; if (document.visibilityState !== 'hidden') pace(gap);
-    camera(G, S, dt); CAM.scale = Q8.scale * (level() === 'medio' ? 0.8 : 1); CAM.cine = false; CAM.ntForce = undefined;
+    camera(G, S, dt); sizeFor(); CAM.cine = false; CAM.ntForce = undefined;
     return shoot(G, t0);
   }
   var shown = false, seen = 0;
@@ -1021,10 +1202,10 @@
   function cine(G, o) {
     if (!P.on || failed || level() === 'clasico' || !ACH.iso3d || !ACH.iso3d.fpOk || !ACH.iso3d.fpOk()) return false;
     var t0 = performance.now(), gap = lastT ? t0 - lastT : 16; lastT = t0; CAM.now = t0 / 1000; if (document.visibilityState !== 'hidden') pace(gap);
-    CAM.eye = o.eye; CAM.yaw = o.yaw; CAM.pitch = o.pitch; CAM.roll = o.roll || 0; CAM.vfov = o.vfov || 46; CAM.near = P.near; CAM.farClip = P.farClip; CAM.far = P.far; CAM.px = -999; CAM.py = -999; CAM.hurt = 0; CAM.kick = 0; CAM.cine = true; CAM.ntForce = o.nt; CAM.scale = Q8.scale;
+    CAM.eye = o.eye; CAM.yaw = o.yaw; CAM.pitch = o.pitch; CAM.roll = o.roll || 0; CAM.vfov = o.vfov || 46; CAM.near = P.near; CAM.farClip = P.farClip; CAM.far = P.far; CAM.px = -999; CAM.py = -999; CAM.hurt = 0; CAM.kick = 0; CAM.cine = true; CAM.ntForce = o.nt; sizeFor();
     return shoot(G, t0);
   }
 
-  ACH.agreste = { P: P, CAM: CAM, ENV: ENV, Q8: Q8, KEYS: KEYS, want: want, on: on, render: render, cine: cine, draw: draw, world: world, cover: cover, burst: burst, hit: function () { CAM.kick = 1; }, able: able, retry: function () { if (failed === 'lento') failed = ''; Q8.n = 0; Q8.avg = 16; try { window.localStorage.removeItem(LK); } catch (e) { /* memoria */ } },
-    stats: function () { return { on: on(), failed: failed, frames: STAT.frames, ms: +STAT.ms.toFixed(1), pace: +Q8.avg.toFixed(1), lv: Q8.lv, scale: Q8.scale, size: [PP.w, PP.h], chunks: VEG ? VEG.n : 0, vegTris: VEG ? Math.round(VEG.tris) : 0, shadow: SMAP ? SMAP.n : 0, nt: ENV.nt }; } };
+  ACH.agreste = { P: P, CAM: CAM, ENV: ENV, Q8: Q8, tier: tier, pace: pace, KEYS: KEYS, want: want, on: on, render: render, cine: cine, draw: draw, world: world, cover: cover, burst: burst, hit: function () { CAM.kick = 1; }, able: able, retry: function () { if (failed === 'lento') failed = ''; Q8.n = -20; Q8.avg = 16; Q8.tries = 0; try { window.localStorage.removeItem(LK); } catch (e) { /* memoria */ } },
+    stats: function () { return { on: on(), failed: failed, frames: STAT.frames, ms: +STAT.ms.toFixed(1), pace: +Q8.avg.toFixed(1), lv: Q8.lv, tiers: TIERS.length, hd: Q8.hd, sh: Q8.sh, slow: +Q8.slow.toFixed(1), log: Q8.log, scale: Q8.scale, size: [PP.w, PP.h], chunks: VEG ? VEG.n : 0, vegTris: VEG ? Math.round(VEG.tris) : 0, shadow: SMAP ? SMAP.n : 0, nt: ENV.nt }; } };
 })();

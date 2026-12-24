@@ -25,8 +25,10 @@
     walkLeg: 0.62, walkArm: 0.5, runLeg: 0.95, runArm: 1.05, runLean: 0.22, bob: 0.7,
     zReach: 1.32,      // brazos de zombie hacia adelante (rad)
     inflMax: 9,        // grosor máximo (a cada lado) de un sprite inflado
+    smooth: 1, smoothMax: 7000,   // props inflados con piel lisa (inflateSmooth) y desde cuántas celdas se arman a menos resolución (celular: menos)
     looseMax: 140      // cuadros sueltos en caché (GPU)
   };
+  try { if (window.matchMedia('(pointer: coarse)').matches) P.smoothMax = 2600; } catch (e) { /* sin matchMedia */ }
   var STATS = { chars: 0, props: 0, loose: 0, looseHit: 0, looseMiss: 0, verts: 0, fails: 0 };
 
   /* ======================== utilidades ======================== */
@@ -216,6 +218,7 @@
   function inflate(c, opt) {
     opt = opt || {};
     var I = pixels(c); if (!I) return null;
+    if (P.smooth && !opt.hard && ACH.iso3d && ACH.iso3d.P && ACH.iso3d.P.real) { var sm = inflateSmooth(c, opt, I); if (sm) return sm; }
     var w = I.w, h = I.h, d = I.d, x, y, i;
     var thr = opt.thr || 200, bot = -1, top = h, cL = w, cR = -1;
     var op = new Uint8Array(w * h);
@@ -313,6 +316,93 @@
     });
     var o = mb.done({ tex: c, cut: 0.5, top: Z(top), zb: zb });
     return o;
+  }
+
+  /* ======================== sprite inflado LISO (AGRESTE.md «Calidad») ========================
+     El mismo grosor que inflate(), pero como una sola piel: los vértices van en las esquinas de las celdas, con el grosor promediado y
+     suavizado; en el borde se corren hacia el contorno («surface nets» en 2D) y las escaleras de píxeles quedan como curvas y diagonales.
+     Las normales salen de la malla: un poste se alumbra como un cilindro, un letrero como una plancha con canto. La textura es el sprite
+     con el borde estirado 2 px (así el contorno corrido nunca cae en un texel transparente). */
+  function dilated(c, I, op) {
+    var w = I.w, h = I.h, o = document.createElement('canvas'); o.width = w; o.height = h;
+    var g = o.getContext('2d'), im = g.createImageData(w, h), d = im.data, on = new Uint8Array(op), i, x, y, k;
+    for (i = 0; i < w * h; i++) if (op[i]) { for (k = 0; k < 3; k++) d[i * 4 + k] = I.d[i * 4 + k]; d[i * 4 + 3] = 255; }
+    for (var it = 0; it < 3; it++) {
+      var nw = new Uint8Array(on);
+      for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+        i = y * w + x; if (on[i]) continue;
+        var r = 0, gg = 0, b = 0, n = 0;
+        for (var a = -1; a <= 1; a++) for (var e = -1; e <= 1; e++) { var X = x + e, Y = y + a; if (X < 0 || Y < 0 || X >= w || Y >= h || !on[Y * w + X]) continue; var j = (Y * w + X) * 4; r += d[j]; gg += d[j + 1]; b += d[j + 2]; n++; }
+        if (n) { d[i * 4] = r / n; d[i * 4 + 1] = gg / n; d[i * 4 + 2] = b / n; d[i * 4 + 3] = 255; nw[i] = 1; }
+      }
+      on = nw;
+    }
+    g.putImageData(im, 0, 0); return o;
+  }
+  function inflateSmooth(c, opt, I) {
+    var w = I.w, h = I.h, d = I.d, thr = opt.thr || 200, op = new Uint8Array(w * h), x, y, i, j, k, bot = -1, top = h, cnt = 0;
+    for (i = 0; i < w * h; i++) if (d[i * 4 + 3] >= thr) { op[i] = 1; cnt++; y = (i / w) | 0; if (y > bot) bot = y; if (y < top) top = y; }
+    if (bot < 0) return null;
+    if (opt.bot !== undefined) bot = opt.bot;
+    var cs = opt.cs || 1; if (!opt.cs) while (cnt / (cs * cs) > P.smoothMax && cs < 4) cs++;
+    var gw = Math.ceil(w / cs), gh = Math.ceil(h / cs), g = new Uint8Array(gw * gh);
+    for (y = 0; y < gh; y++) for (x = 0; x < gw; x++) { var n = 0; for (j = y * cs; j < Math.min(h, y * cs + cs); j++) for (i = x * cs; i < Math.min(w, x * cs + cs); i++) n += op[j * w + i]; g[y * gw + x] = n * 2 >= cs * cs ? 1 : 0; }
+    // grosor: perfil redondo por fila y por columna, el menor de los dos; después se suaviza (solo entre celdas llenas)
+    var T = new Float32Array(gw * gh), Tv = new Float32Array(gw * gh), maxT = opt.maxT === undefined ? P.inflMax : opt.maxT, kT = opt.k || 1, minT = opt.minT === undefined ? 0.7 : opt.minT;
+    function runs(N, M, at, out) { for (var a = 0; a < M; a++) for (var b = 0; b < N;) { if (!g[at(b, a)]) { b++; continue; } var e = b; while (e + 1 < N && g[at(e + 1, a)]) e++; var R = (e - b + 1) * cs / 2, cc = (b + e + 1) * cs / 2; for (var q = b; q <= e; q++) { var dx = (q + 0.5) * cs - cc; out[at(q, a)] = Math.sqrt(Math.max(0, R * R - dx * dx)) + 0.5; } b = e + 1; } }
+    runs(gw, gh, function (b, a) { return a * gw + b; }, T); runs(gh, gw, function (b, a) { return b * gw + a; }, Tv);
+    for (i = 0; i < T.length; i++) T[i] = g[i] ? Math.max(minT, Math.min(T[i], Tv[i], maxT) * kT) : 0;
+    function blurT(times) { for (var t = 0; t < times; t++) { var o = new Float32Array(T); for (y = 0; y < gh; y++) for (x = 0; x < gw; x++) { i = y * gw + x; if (!g[i]) continue; var s = o[i] * 2, m = 2; if (x && g[i - 1]) { s += o[i - 1]; m++; } if (x + 1 < gw && g[i + 1]) { s += o[i + 1]; m++; } if (y && g[i - gw]) { s += o[i - gw]; m++; } if (y + 1 < gh && g[i + gw]) { s += o[i + gw]; m++; } T[i] = s / m; } } }
+    blurT(maxT > 2 ? 2 : 1);
+    // vértices en las esquinas
+    var VW = gw + 1, VH = gh + 1, px_ = new Float32Array(VW * VH), py_ = new Float32Array(VW * VH), pt = new Float32Array(VW * VH), bd = new Uint8Array(VW * VH);
+    function G_(a, b) { return a >= 0 && b >= 0 && a < gw && b < gh ? g[b * gw + a] : 0; }
+    for (y = 0; y < VH; y++) for (x = 0; x < VW; x++) {
+      i = y * VW + x; var a0 = G_(x - 1, y - 1), a1 = G_(x, y - 1), a2 = G_(x - 1, y), a3 = G_(x, y), s4 = a0 + a1 + a2 + a3; px_[i] = x; py_[i] = y; if (!s4) continue;
+      pt[i] = ((a0 ? T[(y - 1) * gw + x - 1] : 0) + (a1 ? T[(y - 1) * gw + x] : 0) + (a2 ? T[y * gw + x - 1] : 0) + (a3 ? T[y * gw + x] : 0)) / s4;
+      if (s4 === 4) continue;
+      bd[i] = 1; var ex = 0, ey = 0, ne = 0;
+      if (a0 !== a1) { ey -= 0.5; ne++; } if (a2 !== a3) { ey += 0.5; ne++; } if (a0 !== a2) { ex -= 0.5; ne++; } if (a1 !== a3) { ex += 0.5; ne++; }
+      if (ne) { px_[i] += ex / ne; py_[i] += ey / ne; }
+      pt[i] *= maxT > 2 ? 0.72 : 0.92;
+    }
+    // una pasada a lo largo del contorno: los dientes de 1 px desaparecen
+    var nx_ = new Float32Array(px_), ny_ = new Float32Array(py_);
+    for (y = 0; y < VH; y++) for (x = 0; x < VW; x++) {
+      i = y * VW + x; if (!bd[i]) continue; var sx = 0, sy = 0, m2 = 0;
+      if (x && bd[i - 1] && G_(x - 1, y - 1) !== G_(x - 1, y)) { sx += px_[i - 1]; sy += py_[i - 1]; m2++; } if (x + 1 < VW && bd[i + 1] && G_(x, y - 1) !== G_(x, y)) { sx += px_[i + 1]; sy += py_[i + 1]; m2++; }
+      if (y && bd[i - VW] && G_(x - 1, y - 1) !== G_(x, y - 1)) { sx += px_[i - VW]; sy += py_[i - VW]; m2++; } if (y + 1 < VH && bd[i + VW] && G_(x - 1, y) !== G_(x, y)) { sx += px_[i + VW]; sy += py_[i + VW]; m2++; }
+      if (m2 === 2) { nx_[i] = clamp(px_[i] * 0.5 + sx * 0.25, x - 0.5, x + 0.5); ny_[i] = clamp(py_[i] * 0.5 + sy * 0.25, y - 0.5, y + 0.5); }
+    }
+    px_ = nx_; py_ = ny_;
+    var ax = opt.ax !== undefined ? opt.ax : I.ax, zb = bot + 1, kz = opt.kz || 1, mb = new MB(), col = [255, 255, 255, 255, opt.emissive || 0];
+    function pos(i, sg) { return [px_[i] * cs - ax, sg * pt[i], (zb - py_[i] * cs) * kz]; }
+    function uvo(i) { return [clamp(px_[i] * cs / w, 0, 1), clamp(py_[i] * cs / h, 0, 1)]; }
+    // normales de la cara de adelante, por vértice (la de atrás es su espejo)
+    var N = new Float32Array(VW * VH * 3);
+    function addN(a, b, c_) { var A = pos(a, 1), B = pos(b, 1), C = pos(c_, 1), u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], q = cross(u, v); if (q[1] < 0) q = [-q[0], -q[1], -q[2]]; [a, b, c_].forEach(function (e) { N[e * 3] += q[0]; N[e * 3 + 1] += q[1]; N[e * 3 + 2] += q[2]; }); }
+    for (y = 0; y < gh; y++) for (x = 0; x < gw; x++) if (g[y * gw + x]) { i = y * VW + x; addN(i, i + 1, i + VW + 1); addN(i, i + VW + 1, i + VW); }
+    function nr(i, sg) { return norm([N[i * 3], sg * N[i * 3 + 1], N[i * 3 + 2]]); }
+    function emit(a, b, c_, sg) { mb.v(pos(a, sg), nr(a, sg), uvo(a), col, 0); mb.v(pos(b, sg), nr(b, sg), uvo(b), col, 0); mb.v(pos(c_, sg), nr(c_, sg), uvo(c_), col, 0); }
+    // interior plano: las celdas parejas de una fila van en un solo cuadro
+    for (y = 0; y < gh; y++) for (x = 0; x < gw;) {
+      if (!g[y * gw + x]) { x++; continue; }
+      i = y * VW + x; var e5 = x, fl = function (q) { var z = y * VW + q; return !bd[z] && !bd[z + VW] && Math.abs(pt[z] - pt[z + 1]) < 0.01 && Math.abs(pt[z + VW] - pt[z + VW + 1]) < 0.01 && !bd[z + 1] && !bd[z + VW + 1]; };
+      if (fl(x)) while (e5 + 1 < gw && g[y * gw + e5 + 1] && fl(e5 + 1)) e5++;
+      var r1 = y * VW + e5 + 1;
+      emit(i, r1, r1 + VW, 1); emit(i, r1 + VW, i + VW, 1); emit(r1, i, i + VW, -1); emit(r1, i + VW, r1 + VW, -1);
+      x = e5 + 1;
+    }
+    // canto: donde la celda vecina está vacía
+    function rim(a, b, nx, nz) {
+      var A = pos(a, 1), B = pos(b, 1), A2 = pos(a, -1), B2 = pos(b, -1), n0 = [B[2] - A[2], 0, A[0] - B[0]]; if (n0[0] * nx + n0[2] * nz < 0) n0 = [-n0[0], 0, -n0[2]]; n0 = norm(n0);
+      mb.quad(A, B, B2, A2, n0, col, [uvo(a), uvo(b), uvo(b), uvo(a)], 0);
+    }
+    for (y = 0; y < gh; y++) for (x = 0; x < gw; x++) if (g[y * gw + x]) {
+      i = y * VW + x;
+      if (!G_(x, y - 1)) rim(i, i + 1, 0, 1); if (!G_(x, y + 1)) rim(i + VW, i + VW + 1, 0, -1); if (!G_(x - 1, y)) rim(i, i + VW, -1, 0); if (!G_(x + 1, y)) rim(i + 1, i + VW + 1, 1, 0);
+    }
+    return mb.done({ tex: dilated(c, I, op), cut: 0, smooth: 1, top: (zb - top) * kz, zb: zb });
   }
 
   /* ======================== PERSONAJES: muñeco de vóxeles con esqueleto ========================

@@ -91,6 +91,8 @@
   }
 
   /* ---------------- árbol de hoja ancha ---------------- */
+  // cuántas hojas sueltas por copa (la malla se comparte entre todos los árboles del mismo dibujo)
+  var LEAVES = 5600; try { if (window.matchMedia('(pointer: coarse)').matches) LEAVES = 1500; } catch (e) { /* sin matchMedia */ }
   function broadleaf(A, seed) {
     var L = H(), G = new L.Geo(), R = A.maxW / 2, crownH = Math.max(10, A.crownH), trunkH = Math.max(4, A.trunkH);
     var Rz = crownH * 0.5, czc = trunkH + crownH * 0.5, cxc = A.cx * 0.6, Ry = R * 0.88;
@@ -149,7 +151,35 @@
         return [c, FOL, 0, 0, 0];
       });
     });
+    if (LEAVES) leaves();
     return G.done({ flora: 'tree' });
+    // hojas de verdad sobre las masas: rombitos doblados, en ramilletes, que rompen la silueta (AGRESTE.md «Calidad»)
+    function leaves() {
+      var N = LEAVES, tot = 0, i, k3 = 0; blobs.forEach(function (bl) { tot += bl[3] * bl[3]; });
+      function rr1() { return rnd(seed + 3.7, 500 + k3++ * 1.37); }
+      blobs.forEach(function (bl, bi) {
+        var n = Math.round(N * bl[3] * bl[3] / tot), rr = bl[3] * R, rz = bl[3] * R * Math.max(0.55, Math.min(1.1, sKy)) * 0.95;
+        for (i = 0; i < n; i++) {
+          var z = 1 - 1.75 * rr1(), a = rr1() * Math.PI * 2, h = Math.sqrt(Math.max(0, 1 - z * z)), dx = Math.cos(a) * h, dy = Math.sin(a) * h;
+          var nz = L.vnoise(dx * 2.3 + bi * 7.1, dy * 2.3 + seed, z * 2.3) * 0.5 + L.vnoise(dx * 5.1, dy * 5.1 + bi, z * 5.1 + seed) * 0.3 + L.vnoise(dx * 11, dy * 11 + bi, z * 11) * 0.2, k = (0.76 + 0.46 * nz) * (0.97 + 0.13 * rr1());
+          var p = [bl[0] + dx * rr * k, bl[1] + dy * rr * k * (Ry / R), bl[2] + z * rz * k], hid = false;
+          for (var j = 0; j < blobs.length && !hid; j++) if (j !== bi) { var o = blobs[j], ro = o[3] * R, qx = (p[0] - o[0]) / ro, qy = (p[1] - o[1]) / (ro * Ry / R), qz = (p[2] - o[2]) / (o[3] * R * Math.max(0.55, Math.min(1.1, sKy)) * 0.95); if (qx * qx + qy * qy + qz * qz < 0.62) hid = true; }
+          if (hid) continue;
+          // eje de la hoja: hacia afuera y algo caída
+          var t = [dx + (rr1() - 0.5) * 1.5, dy + (rr1() - 0.5) * 1.5, z * 0.5 + (rr1() - 0.75) * 1.3], tl = Math.hypot(t[0], t[1], t[2]) || 1, len = 1.1 + 1.3 * rr1(), w = len * (0.24 + 0.12 * rr1()); t = [t[0] / tl, t[1] / tl, t[2] / tl];
+          var s = [t[1] * z - t[2] * dy, t[2] * dx - t[0] * z, t[0] * dy - t[1] * dx], sl = Math.hypot(s[0], s[1], s[2]) || 1; s = [s[0] / sl, s[1] / sl, s[2] / sl];
+          var hz = (p[2] - (czc - Rz)) / (2 * Rz), tn = L.clamp(0.12 + 0.5 * hz + 0.25 * z, 0, 1), c = tn < 0.5 ? L.mixc(A.deep, A.base, tn * 2) : L.mixc(A.base, A.light, (tn - 0.5) * 2); c = L.shc(c, 0.62 + 0.75 * rr1());
+          if (fl && L.vnoise(p[0] * 0.45 + 3, p[1] * 0.45, p[2] * 0.45) > 0.50) c = L.mixc(c, L.shc(fl, 0.8 + 0.4 * rr1()), 0.85);
+          var nn = [dx * 0.8 + (rr1() - 0.5) * 0.9, dy * 0.8 + (rr1() - 0.5) * 0.9, z * 0.8 + 0.25 + (rr1() - 0.5) * 0.5], nl = Math.hypot(nn[0], nn[1], nn[2]) || 1; nn = [nn[0] / nl, nn[1] / nl, nn[2] / nl];
+          var b0 = G.n, tip = L.shc(c, 1.15), dn = -len * 0.12;
+          G.vert(p, nn, L.shc(c, 0.7), FROND, 0, 0, 0);
+          G.vert([p[0] + t[0] * len * 0.45 + s[0] * w, p[1] + t[1] * len * 0.45 + s[1] * w, p[2] + t[2] * len * 0.45 + s[2] * w], nn, c, FROND, 0, 0, 0);
+          G.vert([p[0] + t[0] * len, p[1] + t[1] * len, p[2] + t[2] * len + dn], nn, tip, FROND, 0, 0, 0);
+          G.vert([p[0] + t[0] * len * 0.45 - s[0] * w, p[1] + t[1] * len * 0.45 - s[1] * w, p[2] + t[2] * len * 0.45 - s[2] * w], nn, c, FROND, 0, 0, 0);
+          G.tri(b0, b0 + 1, b0 + 2); G.tri(b0, b0 + 2, b0 + 3);
+        }
+      });
+    }
   }
 
   /* ---------------- palmera ---------------- */

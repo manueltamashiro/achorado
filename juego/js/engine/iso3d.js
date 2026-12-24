@@ -113,7 +113,7 @@
     if (gl) return gl;
     if (failed) return null;
     var c = ensureCanvas(); if (!c) return null;
-    try { gl = c.getContext('webgl', { antialias: true, alpha: false, depth: true, stencil: true, premultipliedAlpha: false, preserveDrawingBuffer: true }) || c.getContext('experimental-webgl'); }
+    try { gl = c.getContext('webgl', { antialias: true, alpha: false, depth: true, stencil: true, premultipliedAlpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }) || c.getContext('experimental-webgl'); }   // laptops con dos tarjetas: la buena
     catch (e) { gl = null; }
     if (!gl) { failed = 'sin WebGL'; console.warn('[ACHORADO] iso3d: sin WebGL → 2D'); return null; }
     U32 = gl.getExtension('OES_element_index_uint'); DERIV = gl.getExtension('OES_standard_derivatives'); DEPTHX = gl.getExtension('WEBGL_depth_texture');
@@ -1938,14 +1938,20 @@
   }
   // v6: el detalle del suelo y las paredes (y el filtro lineal del suelo): con «Realismo» y gráficos que no sean «clásico»
   // (el nivel ELEGIDO de postfx.js, no el activo: con la vista 3D la lente 2D no corre y level() dice «clasico»). Se mira cada ½ s.
-  var detT = -1e9, detV = 1;
+  var detT = -1e9, detV = 1, COARSE = false;
+  try { COARSE = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (eCo) { /* sin matchMedia */ }
+  function slowGL() { try { return window.sessionStorage.getItem('ach.gfx.lento') === '1'; } catch (e) { return false; } }
   function detail() {
     if (!P.real || !P.detail) return 0;
+    if (FP) return 1;   // primera persona realista: el detalle lo decide agreste.js
     var now = performance.now();
     if (now - detT > 500) {
       detT = now; var lv = 'alto';
       try { var st = ACH.postfx && ACH.postfx.stats ? ACH.postfx.stats() : null; if (st && st.chosen) lv = st.chosen; } catch (e) { lv = 'alto'; }
       detV = lv === 'clasico' ? 0 : (lv === 'medio' ? 0.75 : 1);
+      // la bajada automática de postfx.js mide su lente 2D, que aquí no corre: no puede dejar esta vista sin detalle (AGRESTE.md «Calidad»).
+      // La primera persona se regula sola (pace() de agreste.js); la isométrica baja como mucho a «medio».
+      if (st && st.auto && detV < 0.75 && !COARSE && !slowGL()) detV = 0.75;
     }
     return detV;
   }
@@ -1987,8 +1993,8 @@
   function sizeCanvas() {
     var r = cv.getBoundingClientRect(), dpr = Math.min(P.dprMax, window.devicePixelRatio || 1);
     var w = Math.max(2, Math.round(r.width * dpr)), h = Math.max(2, Math.round(r.height * dpr));
-    if (w > P.maxW) { h = Math.round(h * P.maxW / w); w = P.maxW; }
-    if (FP && FP.scale) { w = Math.max(2, Math.round(w * FP.scale)); h = Math.max(2, Math.round(h * FP.scale)); }   // resolución automática de agreste.js
+    if (FP && FP.scale) { w = Math.max(2, Math.round(w * FP.scale)); h = Math.max(2, Math.round(h * FP.scale)); }   // resolución automática de agreste.js (> 1 = supermuestreo)
+    var mxW = FP && FP.maxW ? FP.maxW : P.maxW; if (w > mxW) { h = Math.round(h * mxW / w); w = mxW; }
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   }
   function dirOnScreen(d) {   // la dirección del mundo → la del sprite según el giro de la cámara (cada 90°)
@@ -2598,11 +2604,18 @@
     gl.uniform1f(U.u_mode, 0);
     gl.useProgram(progC.p);
   }
+  // primera persona realista: textura «HD» (hdTex de agreste.js: bordes de vector en vez de cuadraditos). Pide filtro lineal y el tamaño del texel
+  function texHD(U, tex, can) {
+    var hd = FP && FP.hd && can !== false ? FP.hd : 0;
+    if (U.u_tts) { gl.uniform1f(U.u_hd, hd); if (hd) gl.uniform2f(U.u_tts, 1 / (tex._w || 1), 1 / (tex._h || 1)); }
+    return hd;
+  }
+  function texFilter(tex, lf) { if (tex && (tex._flt || gl.NEAREST) !== lf) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, lf); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, lf); tex._flt = lf; } }
   function drawMesh(m, tex) {
     if (!m || !m.n) return;
-    var U = progW.U;
+    var U = progW.U, hdW = texHD(U, tex);
     if (U.u_smp) {   // v6: el suelo horneado con filtro lineal (y su tramado fundido); lo demás, como siempre
-      var sm = tex === gTex && detail() ? 1 : 0, lf = sm ? gl.LINEAR : gl.NEAREST;
+      var sm = tex === gTex && detail() ? 1 : 0, lf = sm || hdW ? gl.LINEAR : gl.NEAREST;
       gl.uniform1f(U.u_smp, sm); if (sm) gl.uniform2f(U.u_gts, 1 / (tex._w || 1), 1 / (tex._h || 1));
       if (tex && tex._flt !== lf) { gl.bindTexture(gl.TEXTURE_2D, tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, lf); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, lf); tex._flt = lf; }
     }
@@ -2616,7 +2629,8 @@
     if (U.u_body) { if (body) gl.uniform3f(U.u_body, P.body[0], P.body[1], P.body[2]); else gl.uniform3f(U.u_body, 0, 0, 0); }
     if (body && !vol && U.u_ts) gl.uniform2f(U.u_ts, 1 / (tex._w || P.atlas), 1 / (tex._h || P.atlas));
     if (vol && U.u_ts) gl.uniform2f(U.u_ts, 1 / (tex._w || P.atlas), 1 / (tex._h || P.atlas));
-    gl.bindTexture(gl.TEXTURE_2D, tex); gl.bindBuffer(gl.ARRAY_BUFFER, cardBuf);
+    gl.bindTexture(gl.TEXTURE_2D, tex); if (tex !== shadowT) texFilter(tex, texHD(U, tex) ? gl.LINEAR : gl.NEAREST); else texHD(U, tex, false);
+    gl.bindBuffer(gl.ARRAY_BUFFER, cardBuf);
     gl.bufferData(gl.ARRAY_BUFFER, CV.subarray(0, nFloats), gl.STREAM_DRAW);
     bindAttribs(progC, [3, 3, 2, 4, 1]); gl.drawArrays(gl.TRIANGLES, 0, nFloats / 13); stats.draws++;
   }
@@ -2681,7 +2695,8 @@
     gl.uniformMatrix4fv(U.u_B, false, mats);
     var t = mesh.tex ? texOf(mesh.tex) : null;
     gl.bindTexture(gl.TEXTURE_2D, t || whiteT);
-    if (t && mesh.lin && t._flt !== gl.LINEAR) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); t._flt = gl.LINEAR; } gl.uniform1f(U.u_useTex, t ? 1 : 0); gl.uniform1f(U.u_cut, t ? (mesh.cut || 0.5) : 0);
+    if (t) texFilter(t, texHD(U, t, !mesh.lin) || mesh.lin ? gl.LINEAR : gl.NEAREST);
+    gl.uniform1f(U.u_useTex, t ? 1 : 0); gl.uniform1f(U.u_cut, t ? (mesh.cut === undefined ? 0.5 : mesh.cut) : 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, b); bindAttribs(progM, [3, 3, 2, 4, 1]);
     if (b.ib) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.ib); gl.drawElements(gl.TRIANGLES, mesh.ni, b.it, 0); } else gl.drawArrays(gl.TRIANGLES, 0, mesh.n);
     stats.draws++;

@@ -9,7 +9,7 @@
  *      aberración ≤0.5 px en los bordes, tilt‑shift arriba (~17 %) y abajo (~9 %), bruma de distancia hacia arriba, bloom,
  *      gradación filmica sutil (curva S suave + split‑tone frío/cálido), viñeta suave y grano muy leve.
  * Niveles: ALTO (todo) · MEDIO (sin tilt‑shift ni aberración, bloom 1 nivel, dpr ≤1.5) · CLÁSICO (apagado: #world pixelado como antes).
- * localStorage['ach.gfx'] = 'alto'|'medio'|'clasico'; ?fx=0 fuerza CLÁSICO (?fx=medio / ?fx=alto también). Sin WebGL o con el contexto
+ * localStorage['ach.gfx'] = 'ultra'|'alto'|'medio'|'clasico'; ?fx=0 fuerza CLÁSICO (?fx=medio / ?fx=alto también). Sin WebGL o con el contexto
  * perdido → CLÁSICO solo, sin romper nada. Auto (v0.15 E): por COSTO del cuadro (render + presentación): > P.costHi de media en
  * P.slowWin s jugando → baja un paso; < P.costLo sostenido → sube (no se guarda); en táctil la ventana la lleva tactil.js (judge()).
  * Otros lienzos pixelados (.cm-cv de la cinemática, .bz-cv del cuarto) se adjuntan solos (MutationObserver) con
@@ -63,10 +63,11 @@
     settle: 1.5          // s sin medir tras cada cambio de calidad
   };
   var CFG = {
+    ultra: { warp: 1, dof: 1, ca: 1, bloomLv: 3, dpr: 2 },   // en la lente 2D, igual que ALTO; en la primera persona realista empieza en el escalón más alto
     alto:  { warp: 1, dof: 1, ca: 1, bloomLv: 3, dpr: 2 },
     medio: { warp: 1, dof: 0, ca: 0, bloomLv: 1, dpr: 1.5 }
   };
-  var NAMES = { alto: 'ALTO', medio: 'MEDIO', clasico: 'CLÁSICO' }, ORDER = ['alto', 'medio', 'clasico'], KEY = 'ach.gfx';
+  var NAMES = { ultra: 'ULTRA', alto: 'ALTO', medio: 'MEDIO', clasico: 'CLÁSICO' }, ORDER = ['ultra', 'alto', 'medio', 'clasico'], KEY = 'ach.gfx';
 
   /* ---------------- Shaders ---------------- */
   var VS = 'attribute vec2 aP; varying vec2 vUv; void main(){ vUv = aP * 0.5 + 0.5; gl_Position = vec4(aP, 0.0, 1.0); }';
@@ -399,7 +400,7 @@
   /* ---------------- Estado global ---------------- */
   var qs = location.search || '', forced = null;
   var mq = /[?&]fx=([a-z0-9]+)/i.exec(qs);
-  if (mq) { var fv = mq[1].toLowerCase(); forced = fv === '0' || fv === 'clasico' || fv === 'off' ? 'clasico' : fv === 'medio' ? 'medio' : fv === 'alto' || fv === '1' ? 'alto' : null; }
+  if (mq) { var fv = mq[1].toLowerCase(); forced = fv === '0' || fv === 'clasico' || fv === 'off' ? 'clasico' : fv === 'medio' ? 'medio' : fv === 'ultra' ? 'ultra' : fv === 'alto' || fv === '1' ? 'alto' : null; }
   function saved() { try { var v = window.localStorage.getItem(KEY); return ORDER.indexOf(v) >= 0 ? v : null; } catch (e) { return null; } }
   function coarse() { try { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } }
   // v0.16: en teléfono la lente arranca APAGADA (CLÁSICO). Su costo es de GPU (xBR + bloom a la resolución de pantalla) y el monitor de
@@ -602,6 +603,11 @@
     if (main && cur === 'clasico') main.hide();
     return lvl();
   }
+  function setAuto() {   // vuelve a la calidad automática y olvida lo elegido
+    try { window.localStorage.removeItem(KEY); } catch (e) { /* nada */ }
+    forced = null; auto = true; cur = coarse() || slowSession() ? 'clasico' : 'alto'; if (main && cur === 'clasico') main.hide();
+    return lvl();
+  }
   function stats() {
     return {
       level: lvl(), chosen: cur, on: active(), auto: auto, forced: forced, webgl: glOk(), reason: failReason || (main && main.lost ? 'contexto perdido' : ''),
@@ -634,8 +640,14 @@
     frameCost: function () { return { ms: mon.cost, n: mon.frame, settling: now() < mon.settle }; },
     P: P, CFG: CFG, NAMES: NAMES, ORDER: ORDER,
     name: function () { return NAMES[lvl()]; },
+    // rótulo de la fila GRÁFICOS: AUTO mientras el jugador no elige (cada vista se regula sola)
+    label: function () { return auto && !forced ? 'AUTO' : NAMES[cur]; }, isAuto: function () { return auto && !forced; },
     available: function () { return !failReason && !(main && main.lost); },
-    cycle: function (d) { var i = ORDER.indexOf(cur); i = (i + (d || 1) + ORDER.length) % ORDER.length; return setLevel(ORDER[i], 'user'); },
+    // AUTO → ULTRA → ALTO → MEDIO → CLÁSICO → AUTO
+    cycle: function (d) {
+      var L = ['auto'].concat(ORDER), i = (L.indexOf(auto && !forced ? 'auto' : cur) + (d || 1) + L.length) % L.length;
+      return L[i] === 'auto' ? setAuto() : setLevel(L[i], 'user');
+    },
     debug: function (on) { finishMode = !!on; return finishMode; },
     // QA: vuelve a presentar el cuadro y devuelve la salida como PNG (dataURL), para capturas antes/después a 1:1
     // snap(fn): fn(canvasWebGL) en el mismo instante (para drawImage) y devuelve lo que fn devuelva

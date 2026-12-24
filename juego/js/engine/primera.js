@@ -110,7 +110,7 @@
     document.body && document.body.classList.toggle('vista-1p', active());
     if (quiet) { syncHint(); return S.on; }
     if (active() !== was) {
-      if (active()) hud(touchOn() ? 'VISTA EN PRIMERA PERSONA · joystick: avanzar y girar' : 'VISTA EN PRIMERA PERSONA · clic: capturar el mouse · J: volver');
+      if (active()) hud(touchOn() && ACH.agreste && ACH.agreste.want() ? 'VISTA EN PRIMERA PERSONA · arrastra a la derecha para mirar' : touchOn() ? 'VISTA EN PRIMERA PERSONA · joystick: avanzar y girar' : 'VISTA EN PRIMERA PERSONA · clic: capturar el mouse · J: volver');
       else if (b && !levelOk()) hud('Aquí no hay primera persona, causa.');
       else hud('VISTA DE ARRIBA');
     } else if (b && !levelOk()) hud('Aquí no hay primera persona, causa.');
@@ -119,6 +119,7 @@
   }
   function toggle() { return set(!active()); }   // si la 3D isométrica manda, J igual pasa a primera persona
   function yawFromDir(d) { return d === 'left' ? Math.PI : d === 'up' ? -Math.PI / 2 : d === 'down' ? Math.PI / 2 : 0; }
+  function lookDrag() { return touchOn() && !!(ACH.agreste && ACH.agreste.on()); }
   function touchOn() { return !!(ACH.touch && ACH.touch.on); }
 
   /* ---------------- Lente WebGL: sin inclinación, tilt-shift ni bruma de arriba (no tienen sentido aquí) ---------------- */
@@ -233,6 +234,7 @@
       if (I.down('KeyA')) s -= 1;
       var va = I.vaxis ? I.vaxis() : { x: 0, y: 0 };
       if (va.y) f = Math.max(-1, Math.min(1, f - va.y));
+      if (va.x && lookDrag()) s = Math.max(-1, Math.min(1, s + va.x));   // en el celular con la vista realista se mira arrastrando: el joystick camina de costado
       if (!f && !s) return { x: 0, y: 0 };
       var c = Math.cos(S.yaw), sn = Math.sin(S.yaw);
       return { x: f * c - s * sn, y: f * sn + s * c };
@@ -240,7 +242,7 @@
     I.analog = function () {
       if (!active()) return baseAnalog ? baseAnalog.call(I) : false;
       var va = I.vaxis ? I.vaxis() : { x: 0, y: 0 };
-      return !!va.y && !I.any(['KeyA', 'KeyD', 'KeyW', 'ArrowUp', 'KeyS', 'ArrowDown']);
+      return !!(va.y || (va.x && lookDrag())) && !I.any(['KeyA', 'KeyD', 'KeyW', 'ArrowUp', 'KeyS', 'ArrowDown']);
     };
   }
 
@@ -274,7 +276,7 @@
       if (I && (I.down('ArrowRight'))) t += 1;
       S.yaw += t * P.turn * dt;
       var va = I && I.vaxis ? I.vaxis() : null;
-      if (va && va.x) S.yaw += va.x * Math.abs(va.x) * P.turnTouch * dt;
+      if (va && va.x && !lookDrag()) S.yaw += va.x * Math.abs(va.x) * P.turnTouch * dt;
       S.yaw += S.mdx * P.sens;
       S.pitch = Math.max(-P.pitchMax, Math.min(P.pitchMax, S.pitch - S.mdy * P.sensY));
     }
@@ -1915,14 +1917,18 @@
   }
 
   /* ---------------- Instalar ---------------- */
-  // AGRESTE.md: en una computadora con mouse y tarjeta gráfica, quien nunca escogió vista empieza en la primera persona realista
+  // AGRESTE.md: en una computadora con mouse o un celular con tarjeta gráfica, quien nunca escogió vista empieza en la primera persona realista
   function byDefault() {
     try {
-      if (!ACH.agreste || !ACH.agreste.able() || touchOn() || (ACH.iso3d && ACH.iso3d.want())) return false;
-      if (!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return false;
+      if (!ACH.agreste || !ACH.agreste.able() || (ACH.iso3d && ACH.iso3d.want())) return false;
+      // con mouse, o un teléfono/tableta (con sus controles: tactil.js); un celular con muy poca memoria sigue en la vista de arriba
+      var mouse = !!window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches, finger = !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+      if (!mouse && !finger) return false;
+      if (finger && navigator.deviceMemory && navigator.deviceMemory < 3) return false;
       var g = document.createElement('canvas').getContext('webgl', { failIfMajorPerformanceCaveat: true }); if (!g) return false;   // sin aceleración: la vista de arriba
       var d = g.getExtension('WEBGL_debug_renderer_info'), r = String(d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER));
       if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(r)) return false;   // dibuja el procesador
+      if (g.getParameter(g.MAX_TEXTURE_SIZE) < 4096 || !g.getExtension('OES_standard_derivatives') || !g.getExtension('WEBGL_depth_texture')) return false;
       var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
       return true;
     } catch (e) { return false; }

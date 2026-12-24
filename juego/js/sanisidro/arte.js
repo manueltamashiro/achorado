@@ -325,7 +325,7 @@
     [[11, 22], [39, 22]].forEach(function (q) { circ(g, q[0], q[1], 5, K); circ(g, q[0], q[1], 3, '#2a2a30'); });
     return anchor(c, 25, 27, 44, 8);
   }
-  function cartelVerde() { var w = 74, c = mk(w, 44), g = c.getContext('2d'); R(g, 6, 18, 3, 25, '#5a5e66'); R(g, w - 9, 18, 3, 25, '#5a5e66'); O(g, 1, 1, w - 2, 20, '#1e7a4a'); R(g, 3, 3, w - 6, 16, '#1e7a4a'); R(g, 2, 2, w - 4, 1, '#f3efe2'); sign(g, 'AV. JAVIER PRADO', w / 2, 3, '#ffffff'); sign(g, 'VÍA EXPRESA ↓', w / 2, 11, '#ffffff'); var o = anchor(c, 8, 43, 0, 0); o.tall = true; return o; }
+  function cartelVerde() { var w = 74, c = mk(w, 44), g = c.getContext('2d'); R(g, 6, 18, 3, 25, '#5a5e66'); R(g, w - 9, 18, 3, 25, '#5a5e66'); O(g, 1, 1, w - 2, 20, '#1e7a4a'); R(g, 3, 3, w - 6, 16, '#1e7a4a'); R(g, 2, 2, w - 4, 1, '#f3efe2'); sign(g, 'AV. JAVIER PRADO', w / 2, 4, '#ffffff'); sign(g, 'VÍA EXPRESA ↓', w / 2, 11, '#ffffff'); var o = anchor(c, 8, 43, 0, 0); o.tall = true; return o; }
   function ticker() {   // la pizarra de la bolsa: pantalla LED con flechas verdes y rojas
     var c = mk(44, 46), g = c.getContext('2d'); O(g, 20, 22, 4, 22, '#4a4e56'); O(g, 2, 2, 40, 22, '#14161c'); R(g, 4, 4, 36, 18, '#0a0c10');
     var L = [['BVL', '▲2.3', '#4ae07a'], ['USD', '3.71', '#f3efe2'], ['CU', '▼0.8', '#e8402a'], ['AU', '▲1.1', '#4ae07a']];
