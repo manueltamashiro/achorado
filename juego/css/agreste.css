@@ -244,3 +244,17 @@ html.agr body.touch .tcvib { background: none; border: 1px solid var(--agr-line)
 html.agr body.touch .pz-host[data-pz="menu"] > #tcVib { grid-area: vi; } html.agr body.touch .pz-host[data-pz="menu"] > #tcStk { grid-area: go; }
 html.agr #tc #tcDash, html.agr #tc #tcGuardia, html.agr #tc #tcSling, html.agr #tc #tcMel, html.agr #tc #tcCtx, html.agr #tc #tcTit { width: 56px; height: 56px; font-size: 11px; }
 @media (max-width: 820px) { html.agr body.touch #hud #qbar { left: calc(178px + var(--sl)); transform: none; } }
+/* vistas de afuera (2D y 3D): sin mira; el aviso, debajo de Alexander */
+#agHud.out .ag-dot, #agHud.out .ag-charge, #agHud.out .ag-mark { display: none; } #agHud.out .ag-use { top: 64%; }
+html.agr body.iso3d #world3dui { image-rendering: auto; }
+/* la barra de los jefes y los globos de voz, con el mismo tema (sus estilos de siempre van con cada jefe y en voces.js) */
+html.agr [id$="BossBar"] { transform: translateX(-50%) !important; background: linear-gradient(rgba(8,9,8,.55), rgba(8,9,8,.15)) !important; border: 0 !important; box-shadow: none !important; padding: 6px 14px 8px !important; }
+html.agr [id$="BossBar"] .jn { font-family: var(--agr-f) !important; font-size: 15px !important; font-weight: 600; letter-spacing: .16em; color: #ece7da !important; text-shadow: 0 1px 4px rgba(0,0,0,.8) !important; margin-bottom: 6px !important; }
+html.agr [id$="BossBar"] .jb { height: 4px !important; background: rgba(255,255,255,.16) !important; border: 0 !important; }
+html.agr [id$="BossBar"] .jb i { background: #b8412f !important; }
+html.agr [id$="BossBar"].hit .jb i { background: #f2e6c8 !important; } html.agr [id$="BossBar"].stun .jn { color: #a9c7cf !important; }
+html.agr .vbub { font-family: var(--agr-f) !important; font-size: 15px !important; letter-spacing: 0 !important; color: #f1ecdf !important; background: rgba(10,11,10,.62) !important; border: 0 !important; border-radius: 3px; box-shadow: none !important; padding: 4px 10px !important; }
+html.agr .vbub::before, html.agr .vbub::after { display: none !important; }
+html.agr .death-tip { border: 0 !important; box-shadow: none !important; background: none !important; color: #cfc9bb !important; }
+html.agr .death-tip::before { color: #c9a35a !important; font-family: inherit !important; }
+html.agr #siBossBar.dizzy .jn { color: #a9c7cf !important; } html.agr #siBossBar.junta .jb i { background: #8fb0bd !important; }

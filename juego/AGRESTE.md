@@ -1,4 +1,4 @@
-# AGRESTE — la primera persona realista
+# AGRESTE — el dibujo realista (primera persona, 3D y 2D)
 
 La vista en primera persona (tecla J, `PRIMERA-PERSONA.md`) se dibuja con el motor WebGL de la vista 3D (`ISO3D.md`) y tiene la imagen, la
 interfaz y el ritmo de un juego de supervivencia moderno. La referencia es *Sons of the Forest*: naturaleza que se come todo, luz baja, niebla,
@@ -8,6 +8,7 @@ casi nada en pantalla, sigilo. No usa nada de ese juego: las mallas, texturas, �
 |---|---|
 | `js/engine/agreste.js` → `ACH.agreste` | el dibujo: cielo, sol y sombras, niebla, maleza, manos, posproceso, cámara |
 | `js/engine/agreste-ui.js` → `ACH.agrUI` | tema, HUD, sigilo, teclas de esta vista, la calle en vivo detrás del título |
+| `js/engine/gente3d.js` → `ACH.gente3d` | las personas esculpidas (sección «Las personas») |
 | `css/agreste.css` | el tema (solo con `<html class="agr">`) |
 | `js/idiomas/agreste.js` | textos en inglés y japonés |
 | `js/engine/iso3d.js` | `fpFrame(G, cam)`: arma el cuadro (mundo, personajes, objetos) y le pasa la lista a `ACH.agreste.draw` |
@@ -15,13 +16,16 @@ casi nada en pantalla, sigilo. No usa nada de ese juego: las mallas, texturas, �
 
 ## Cuándo se ve
 
-- Todos los niveles de calles. El reemplazo es solo de la primera persona: la 2D y la 3D isométrica quedan igual.
+- Todos los niveles de calles, en las tres vistas: primera persona, 3D y 2D (sección «Las otras vistas»).
+  En celular, la 2D y la 3D siguen como siempre: ahí el dibujo realista es solo el de primera persona.
 - **Vista por defecto:** quien nunca escogió vista empieza aquí si tiene tarjeta gráfica (`byDefault()` en `primera.js`), en computadora con mouse
   y también en celular o tableta. Sin aceleración, en un celular con menos de 3 GB o con una vista ya guardada (`achorado.vista.v1`), no cambia nada.
   Se cambia con J o con VISTA (título y Pausa ▸ OPCIONES).
-- Con GRÁFICOS: CLÁSICO **escogido por el jugador** (la bajada automática de `postfx.js` nunca cuenta), sin WebGL o sin `OES_standard_derivatives`, sigue el raycaster.
+- Con GRÁFICOS: CLÁSICO **escogido por el jugador** (la bajada automática de `postfx.js` no cuenta, salvo en el celular), sin WebGL o sin `OES_standard_derivatives`, sigue el raycaster.
 
 ## Calidad
+
+Vale para las tres vistas: la 2D y la 3D usan los mismos escalones, el mismo dibujo «HD» y las mismas mallas (sin la capa de pasto fino, que de lejos no se ve).
 
 **Dibujo «HD»** (`hdTex()`, en el sombreador). El arte del mundo es pixel art a 16 px por metro; de cerca eran cuadraditos. Se lee como un dibujo de
 vectores, por píxel de pantalla y sin texturas más grandes: de cerca, xBR (bordes, letras y rayas con curvas nítidas a cualquier distancia; en el
@@ -42,7 +46,7 @@ sueltas (`LEAVES` en `paisaje3d.js`).
 - **Baja** con más de 25 ms de promedio y **sube** tras 6 s sobrados. Si la subida no aguanta, vuelve y ese escalón queda vedado; máximo tres intentos.
 - Si cuatro bajadas seguidas no mejoran el ritmo (pantalla a 30 Hz, ahorro de batería, procesador), devuelve la calidad y se acostumbra a ese ritmo.
 - El escalón pasa al distrito siguiente (`sessionStorage['ach.agreste.q']`).
-- Si en el último escalón siguen pasando de 62 ms, se apaga y lo recuerda **una semana** (`achorado.agreste.lento` = fecha) o hasta que el jugador vuelva
+- Si en el último escalón siguen pasando de 62 ms (7 s; 25 s mientras se esculpe gente; nunca con `?realista=1`), se apaga y lo recuerda **una semana** (`achorado.agreste.lento` = fecha) o hasta que el jugador vuelva
   a escoger la primera persona: queda el raycaster, o la vista de arriba si nadie la había pedido.
 - **GRÁFICOS**: AUTO (lo de arriba) → ULTRA (empieza en el más alto; solo baja si pasa de 40 ms) → ALTO (como AUTO) → MEDIO (no pasa del 3) → CLÁSICO.
 - `ACH.agreste.P.auto = false` congela la calidad; `ACH.agreste.tier(n)` pone un escalón; `stats().log` cuenta los cambios y por qué.
@@ -53,6 +57,7 @@ sueltas (`LEAVES` en `paisaje3d.js`).
 - **Joystick**: camina en todas las direcciones, también de costado (en el raycaster y en la vista de arriba, como siempre).
 - **AGACHAR** solo existe en esta vista. SALTAR lo pone de pie; correr también. Corriendo, el mismo botón es la barrida (`ESGRIMA.md`). GUARDIA se mantiene; con GUITARRAZO, estocada.
 - **Resortera**: mantener el botón carga, arrastrar apunta con la mirada, soltar tira. Un toque corto cambia de arma.
+- **Personas**: las de `gente3d.js` salen con celdas más grandes (una cuarta parte menos de vértices) y dos Workers.
 - El tema `agr` tiene su sección «CELULAR» en `css/agreste.css`: botones en arco bajo el pulgar, signos vitales arriba a la izquierda, GPS chico a la derecha.
 
 ## El cuadro
@@ -60,14 +65,45 @@ sueltas (`LEAVES` en `paisaje3d.js`).
 1. **Sombras**: mapa de profundidad de 2048² (4096² en los escalones altos) desde el sol (o la luna), alrededor de Alexander y pegado a los texeles. Alexander también da sombra.
 2. **Cielo**: sol, nubes, cerros en capas, luna, estrellas, casitas prendidas. `ACH.noche.t` lleva de la tarde al ocaso y a la noche (`KEYS`).
 3. **Mundo**: las mallas y texturas de iso3d con otro sombreador: relieve de cerca, chorreras, revoque caído, musgo al pie, grietas, tierra, charcos.
-4. **Personajes y objetos**: los modelos lisos, con pliegues y mugre pegados al cuerpo. `zom: true` en la lista = piel cadavérica, venas y sangre.
+4. **Personajes y objetos**: las personas de `gente3d.js` («Las personas»); animales, autos y objetos, los modelos lisos. `zom: true` en la lista = piel cadavérica, venas y mugre.
 5. **Maleza**: sale del color del suelo horneado (`world(info)`: 0 asfalto, 1 vereda, 2 pasto, 3 tierra, 4 agua), en pedazos de 192 px que se arman al
    acercarse. Se mueve con el viento y se abre al pasar. Enredaderas en las fachadas.
-6. **Manos**: la guitarra (con sus rajaduras según el estado), lo que lleve en la mano, la linterna o un encendedor al oscurecer, Titina en el hombro.
+6. **Manos** (esculpidas con `ACH.gente3d.sculpt`): la guitarra (con sus rajaduras según el estado), lo que lleve en la mano, la linterna o un encendedor al oscurecer, Titina en el hombro.
    Van en la franja de profundidad 0..0,06: nunca se meten en una pared.
 7. **Posproceso**: oclusión, resplandor, rayos de sol, curva de cine, grano, viñeta. «Calma» quita el grano y suaviza los movimientos de cámara.
 
 Los programas de GL son propios: `X.swap()` los pone durante el cuadro y devuelve los de iso3d al final.
+
+## Las otras vistas (2D y 3D)
+
+`iso3d.js` arma la misma lista de siempre y, si `ACH.iso3d.real()`, se la pasa a `ACH.agreste.draw` con una cámara de afuera (`ACH.agreste.orbit`).
+
+| | 3D | 2D |
+|---|---|---|
+| cámara (`ACH.iso3d.P`) | `real3`: 43°, gira con `,` `.` | `real2`: 61°, fija mirando al norte, no se sale del mapa por los lados |
+| teclas, zoom, puntería | las de siempre | las de siempre |
+
+- **Cuándo**: hay tarjeta gráfica de verdad (`ACH.agreste.gpu()`), no es celular y GRÁFICOS no está en CLÁSICO (`orbitOk()`). Si no, el píxel de siempre (2D) y el
+  realismo v6 de `ISO3D.md` (3D). `?realista=1` lo fuerza y `?realista=0` lo apaga; `ACH.agreste.P.orbit = false` también.
+- La vista «2D» usa WebGL sin que `iso3d.want()` sea verdad: para saber si el jugador **escogió** la 3D, `want()`; para saber si iso3d está dibujando, `on()`.
+- Lo que tapa a Alexander se desvanece: edificios (`v_a`, segunda pasada con su propia profundidad), objetos y enredaderas.
+- Un nivel dice en qué tiles no nace maleza con `ACH.world.sinMaleza` (letras de su mapa: la cubierta del galeón, la playa de Barranco).
+- Sombras, maleza, faroles y motas se centran en Alexander (`cam.at`, `cam.reach`), no en el ojo. La linterna o el encendedor alumbran desde su mano.
+- Las palabras del mundo («E agarrar», golpes) las escribe la interfaz con su letra: `upright()` las junta en `ACH.iso3d.words()`.
+- Mismo HUD, sin mira ni sigilo (eso es de la primera persona).
+
+## Las personas
+
+Zombies, vecinos, jefes y Alexander se **esculpen**: un campo de distancias (cráneo, cejas, pómulos, nariz, labios, párpados, orejas, músculos, dedos con
+falanges) del que se saca la malla. La ropa es otra capa, con holgura, pliegues, cuello, bastas y roturas; pelo, cejas y barba son mechones; hay dientes y uñas.
+Cada look (el mismo de `cuerpos3d.js`) da una cara distinta según su semilla.
+
+- Se arma en Workers (`ACH.gente3d.get`): primero quien está a la vista. Mientras tanto se ve la persona de `humanos3d.js`, que también queda si no hay Worker.
+- Tres niveles (`mesh.lods`): cerca (menos de 7 m; se pide recién al acercarse), medio y lejos (también para las sombras).
+- La malla tiene los brazos abiertos (`rig.abd`); `humanMats2` de `modelos3d.js` los cierra. `mesh.gen = 1`: `u v` = sangre y sombra de contacto; material 11 = ojo.
+- Poros, venas, tejido, salpicaduras e iris salen en el sombreador (`fsModel`, rama `u_gen`).
+- Cada zombie camina distinto: un brazo busca y el otro cuelga, cabeza ladeada, una pierna que arrastra (`zombiePose`).
+- `humanos3d.js` y `gente3d.js` se copian enteros al Worker: no pueden usar nada de la página al armar una persona.
 
 ## Interfaz
 
@@ -95,4 +131,4 @@ El ojo sobre la barra rápida: cerrado = nadie te ve, tachado = tapado por la ma
 - `?vista=1p` la enciende. `ACH.agreste.stats()`: cuadros, resolución, pedazos de maleza, motivo si se apagó (`failed`).
 - `ACH.agreste.P` se cambia en vivo (niebla, sombras, maleza, exposición).
 - `?fx=ultra` fuerza el escalón más alto; `?touch=1` prende los controles táctiles en la computadora.
-- `tools/smoke-test.js` prueba `?vista=1p` en todos los niveles y falla si la vista realista se apaga por un error.
+- `tools/smoke-test.js` prueba `?realista=1` (2D, 3D y las personas) y `?vista=1p` en todos los niveles y falla si la vista realista se apaga por un error.

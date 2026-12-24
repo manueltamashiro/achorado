@@ -1012,7 +1012,7 @@
       g.fillStyle = q.col; g.fillRect(Math.round(q.x) - cx, Math.round(q.y - q.z) - cy, q.sz, q.sz);
     }
     g.globalAlpha = 1;
-    var showPrompt = ctx.prompt && G.state === 'playing' && !(ACH.touch && ACH.touch.on && ctx.act) && !eBlocked(G);
+    var showPrompt = ctx.prompt && !(ACH.agrUI && ACH.agrUI.outside()) && G.state === 'playing' && !(ACH.touch && ACH.touch.on && ctx.act) && !eBlocked(G);
     if (!texts.length && !showPrompt) return;
     g.font = '8px Silkscreen, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
     for (i = 0; i < texts.length; i++) {
