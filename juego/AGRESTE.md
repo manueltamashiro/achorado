@@ -51,7 +51,7 @@ sueltas (`LEAVES` en `paisaje3d.js`).
 
 - **Mirar**: arrastrar por el lado derecho (también desde GUITARRAZO: pega y gira con el mismo dedo). `ACH.agrUI.P.touchX/touchY` = sensibilidad.
 - **Joystick**: camina en todas las direcciones, también de costado (en el raycaster y en la vista de arriba, como siempre).
-- **AGACHAR** solo existe en esta vista. SALTAR lo pone de pie; correr también.
+- **AGACHAR** solo existe en esta vista. SALTAR lo pone de pie; correr también. Corriendo, el mismo botón es la barrida (`ESGRIMA.md`). GUARDIA se mantiene; con GUITARRAZO, estocada.
 - **Resortera**: mantener el botón carga, arrastrar apunta con la mirada, soltar tira. Un toque corto cambia de arma.
 - El tema `agr` tiene su sección «CELULAR» en `css/agreste.css`: botones en arco bajo el pulgar, signos vitales arriba a la izquierda, GPS chico a la derecha.
 
@@ -79,7 +79,8 @@ Los programas de GL son propios: `X.swap()` los pone durante el cuadro y devuelv
 
 ## Sigilo y teclas
 
-Solo en esta vista: **clic** guitarrazo, **ESPACIO** salta, **C** se agacha (otra vez C, ESPACIO o SHIFT: se para).
+Solo en esta vista: **clic** guitarrazo, **ESPACIO** salta, **C** se agacha (otra vez C, ESPACIO o SHIFT: se para). **SHIFT + C** barrida, **clic derecho** guardia,
+**clic derecho + clic** estocada, **R** mantenida resortera, doble toque de **A/S/D** quite. Las manos y la guitarra siguen las poses de `ESGRIMA.md`.
 
 | Agachado | Valor (`ACH.agrUI.P`) |
 |---|---|

@@ -1844,13 +1844,17 @@
     var f = screenDir(ang), Bv = [-f[1], f[0]];
     if (Bv[1] < -0.05 || (Math.abs(Bv[1]) <= 0.05 && slashAlt < 0)) Bv = [-Bv[0], -Bv[1]];   // la panza del tajo, hacia arriba (o a un lado, alternando)
     var reach = (w && w.range) ? Math.max(18, Math.min(34, w.range)) : 24;
-    slashes.push({ f: f, b: Bv, dir: slashAlt, t0: now, reach: reach, vert: Math.abs(f[1]) > Math.abs(f[0]) });
+    var mv = w && w.mv, k = 0.42, dir = slashAlt;
+    if (mv === 'bat') { var rt = screenDir(ang + Math.PI / 2 * (w.side || 1)); dir = Bv[0] * rt[0] + Bv[1] * rt[1] > 0 ? 1 : -1; }   // esgrima.js: sale de su lado
+    else if (mv === 'katana') { Bv = [0, 1]; if (Math.abs(f[0]) < 0.35) Bv = [f[1] > 0 ? -0.5 : 0.5, 0.87]; k = 0.95; dir = 1; reach += 3; }   // de arriba abajo, alto
+    else if (mv === 'estocada') { k = 0.05; dir = 1; reach += 6; }   // casi una línea
+    slashes.push({ f: f, b: Bv, dir: dir, t0: now, reach: reach, k: k, vert: Math.abs(f[1]) > Math.abs(f[0]) });
     if (slashes.length > 4) slashes.shift();
   }
   function slashVerts(out, o, s, now, px, py, pz) {
     var age = (now - s.t0) / 1000; if (age >= P.slashT) return o;
     var prog = Math.min(1, age / P.slashSweep), fade = age < P.slashSweep ? 1 : 1 - (age - P.slashSweep) / (P.slashT - P.slashSweep);
-    var Rx = s.reach, Ry = s.reach * 0.42, cz = P.slashZ, N = 20;
+    var Rx = s.reach, Ry = s.reach * (s.k || 0.42), cz = P.slashZ, N = 20;
     // centro: el pecho (sobre los pies, en el plano de la pantalla), un poco hacia adelante
     var cx = px + C.u[0] * cz + (C.r[0] * s.f[0] + C.u[0] * s.f[1]) * Rx * 0.18, cy = py + C.u[1] * cz + (C.r[1] * s.f[0] + C.u[1] * s.f[1]) * Rx * 0.18, czz = C.u[2] * cz + C.u[2] * s.f[1] * Rx * 0.18;
     function at(th, k) {   // punto del arco (th: π = atrás, π/2 = la panza, 0 = adelante), k = radio relativo

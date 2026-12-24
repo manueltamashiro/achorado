@@ -429,7 +429,7 @@
     var k = btn.getAttribute('data-tc'), s = state(), id = e.pointerId;
     switch (k) {
       case 'guit': if (canAct(s)) { keyDown(id, 'Space'); btn.classList.add('on'); ptrs[id].btn = btn; if (agr()) { ptrs[id].x = e.clientX; ptrs[id].y = e.clientY; } } break;
-      case 'duck': if (s === 'playing' && !invOpen() && agr()) { ACH.agrUI.crouch(); vibrate(8); } break;
+      case 'duck': if (s === 'playing' && !invOpen() && agr()) { ACH.agrUI.key('KeyC', true); vibrate(8); } break;
       case 'jump': if (canAct(s)) { if (agr() && G().player.agacha) { ACH.agrUI.stand(); break; } keyDown(id, 'KeyC'); btn.classList.add('on'); ptrs[id].btn = btn; } break;   // v0.9
       case 'tit': if (canAct(s)) { keyDown(id, 'KeyQ'); btn.classList.add('on'); ptrs[id].btn = btn; } break;
       case 'ctx': if (canAct(s)) { var cx = s === 'cine' ? proCtx() : ctxAct(); if (cx) { keyDown(id, cx.code); btn.classList.add('on'); ptrs[id].btn = btn; } } break;   // v0.8: AGARRAR (E) · LANZAR / PATEAR (F)

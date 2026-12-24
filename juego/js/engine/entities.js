@@ -229,7 +229,7 @@
 
   /* ---------------- Alexander ---------------- */
   function makePlayer() {
-    var s = ACH.world.start;
+    var s = ACH.world.start; if (ACH.esgrima) ACH.esgrima.reset();
     return {
       x: s.x, y: s.y, dir: 'right', hp: CFG.hpMax, stamina: CFG.staminaMax,
       bird: true, mx: 0, my: 0, moving: false, running: false, exhausted: false, animT: 0,
@@ -238,6 +238,7 @@
       guitar: { dur: 60, max: 60 }, held: null, atkW: null, invisT: 0, sickT: 0, boostT: 0, kickT: 0, throwT: 0,
       // v0.9: salto (z en px sobre el suelo), empuje y aturdimiento de golpes (ollazo, carretilla)
       z: 0, jumpT: -1, jumpCD: 0, jumpBuf: 0, kbx: 0, kby: 0, stunT: 0, airborne: airborne,
+      guard: 0, parryT: 0, blk: 0, gvx: 0, gvy: 0, atkN: 0,   // guardia y peso al caminar (esgrima.js)
       dashT: 0, dashI: 0, dashCD: 0, mercyT: 0   // v0.18: el quite (equipo.js) y la gracia tras un golpe
     };
   }
@@ -278,9 +279,10 @@
   function startSwing(G, faceX, faceY) {
     var p = G.player, w = curWeapon(p);
     if (!w || p.atkT >= 0 || p.atkCD > 0 || p.stamina < w.cost) return false;
+    if (ACH.esgrima) w = ACH.esgrima.pick(G, p, w);   // batazo, katanazo o estocada (ESGRIMA.md)
     if (faceX !== undefined) { p.dir = dirFromVec(faceX - p.x, faceY - p.y); p.faceAng = Math.atan2(faceY - p.y, faceX - p.x); }
     p.atkW = w;
-    p.atkT = 0; p.atkHit = false; p.atkCD = w.cd;
+    p.atkT = 0; p.atkHit = false; p.atkCD = w.cd; p.atkN = (p.atkN || 0) + 1;
     p.stamina -= w.cost; p.restT = 0;
     sfx(w.swingSfx || SWING_SFX[w.kind] || 'swing', { x: p.x, y: p.y, dir: p.dir });
     emitNoise(G, p.x, p.y, w.noise);
@@ -324,8 +326,10 @@
           if (Math.abs(a) > arcW / 2) continue;
         }
         var nx = d > 0.01 ? dx / d : v[0], ny = d > 0.01 ? dy / d : v[1];
-        var killed = hitZombie(G, z, nx, ny, { dmg: w.dmg, knock: w.knock, src: kind === 'punch' ? 'fist' : kind, guard: !!w.guard });
+        var pd2 = ACH.esgrima ? ACH.esgrima.pushDir(w, nx, ny) : null; if (pd2) { nx = pd2[0]; ny = pd2[1]; }   // el batazo empuja hacia donde barre
+        var killed = hitZombie(G, z, nx, ny, { dmg: w.dmg, knock: w.knock, src: kind === 'punch' ? 'fist' : kind, guard: !!w.guard, stun: w.stun, push: w.push });
         if (killed === undefined) { blocked++; continue; }   // la carretilla protegió (zvar): rebote sin daño
+        if (ACH.esgrima) ACH.esgrima.onHit(G, z, w, nx, ny);
         if (kind === 'guitar') habCall('onHit', G, z);   // v0.11: sabor por guitarrazo que conecta
         titCall('onHit', G, z, killed, kind);   // v0.19: ¡desprevenido! (estaba mirando a Titina) y ALA CON ALA
         ACH.fx.hit(G, z, nx, ny, killed, hits === 0);
@@ -354,7 +358,7 @@
       } catch (eA) { hookWarn('aves.hitCircle', eA); }
       if (nb > 0) { hits += nb; sfx(w.hitSfx || HIT_SFX[kind] || 'hit', { x: p.x, y: p.y, combo: hits }); }
     }
-    var NV = ACH.nivel, nh = NV && NV.onSwing ? NV.onSwing(G, { x: p.x, y: p.y, ang: facing, range: range, arc: arcW, dmg: w.dmg !== undefined ? w.dmg : CFG.atkDmg, knock: w.knock, kind: kind === 'guitar' || kind === 'punch' ? kind : 'held:' + kind, bees: w.bees !== undefined ? w.bees : (kind === 'punch' ? 0.5 : undefined) }) : 0;   // Miraflores: jefa y abejas
+    var NV = ACH.nivel, nh = NV && NV.onSwing ? NV.onSwing(G, { x: p.x, y: p.y, ang: facing, range: range, arc: arcW, dmg: w.dmg !== undefined ? w.dmg : CFG.atkDmg, knock: w.push ? Math.min(w.knock, 80) : w.knock, kind: kind === 'guitar' || kind === 'punch' ? kind : 'held:' + kind, bees: w.bees !== undefined ? w.bees : (kind === 'punch' ? 0.5 : undefined) }) : 0;   // Miraflores: jefa y abejas
     if (nh > 0) { hits += nh; G.hitstop = Math.max(G.hitstop || 0, CFG.fx.hitstopHit); sfx(w.hitSfx || HIT_SFX[kind] || 'hit', { x: p.x, y: p.y, combo: hits }); } else if (nh < 0) { blocked++; hard++; }
     if (ACH.armas && ACH.armas.afterSwing) ACH.armas.afterSwing(G, { kind: kind, hits: hits, blocked: blocked, props: propsN, hard: hard });
     if (hits) say(anyKill ? 'kill' : 'hit', p.x, p.y);
@@ -434,7 +438,7 @@
     var dead = z.hp <= 0, k = CFG.knockDecay, wk = (opts && opts.knock !== undefined) ? opts.knock : CFG.atkKnock;
     // REVISION-JUEGO-2.md, it. 4: el cadáver vuela según el arma (antes 8 px con todo): guitarra 8, palo 9, fierro 12, comba 24, remate más.
     var dd = dead ? CFG.killKnock * Math.max(1, Math.min(3, wk / CFG.atkKnock)) : wk;
-    if (!dead && z.macizo) dd *= CFG.macizoKnock;   // v0.19: el macizo casi no se mueve con el golpe
+    if (!dead && z.macizo) dd *= opts && opts.push ? 0.6 : CFG.macizoKnock;   // v0.19: el macizo casi no se mueve con el golpe
     var v0 = dd * (1 - Math.exp(-k / 60)) * 60; // suma geométrica a 60 Hz = dd px
     z.kbx = nx * v0; z.kby = ny * v0;
     if (dead) {
@@ -444,7 +448,7 @@
       if (ACH.inv && ACH.inv.dropFor) { try { ACH.inv.dropFor(z); } catch (e) { console.warn('[ACHORADO] inv.dropFor', e); } }
       habCall('onKill', G, z, (opts && opts.src) || (opts && opts.from ? 'stone' : 'guitar'));   // v0.11: XP y sabor
     } else {
-      if (!armored) { z.state = 'golpeado'; z.stunT = (counter ? CFG.counterStun : CFG.zStun) * (z.macizo && !counter && !guardBreak ? CFG.macizoStun : 1); }   // v0.19: al macizo solo el ¡CONTRA! lo aturde bien; amagando ni se inmuta
+      if (!armored) { z.state = 'golpeado'; z.stunT = (counter ? CFG.counterStun : CFG.zStun) * (z.macizo && !counter && !guardBreak ? CFG.macizoStun : 1); if (opts && opts.stun > z.stunT) z.stunT = opts.stun; }   // v0.19: al macizo solo el ¡CONTRA! lo aturde bien; amagando ni se inmuta
     }
     return dead;
   }
@@ -466,6 +470,10 @@
     if (p.hp <= 0) return false;
     if (opts && !opts.ignoreAir && (p.z || 0) > JUMP.safeZ) return false;
     if (opts && MERCY_SRC[opts.src] && p.mercyT > 0) return false;   // v0.18: gracia tras un golpe (una mancha no te borra en un cuadro)
+    if (ACH.esgrima) {   // la guardia: tapa o para lo que viene de frente (ESGRIMA.md)
+      var gb = ACH.esgrima.block(G, dmg, opts, curZ || (inZvar ? zvarSrc(G) : null));
+      if (gb !== null) { if (gb <= 0) return false; dmg = gb; if (opts) opts = { src: opts.src, from: opts.from, ignoreAir: opts.ignoreAir, push: opts.push ? { x: opts.push.x, y: opts.push.y, f: opts.push.f * 0.4 } : undefined }; }
+    }
     if (ACH.hab) { var fd = habCall('filterHurt', G, dmg, opts, curZ || (inZvar ? zvarSrc(G) : null)); if (typeof fd === 'number' && isFinite(fd)) { if (fd <= 0) return false; dmg = fd; } }   // v0.11: escudo frontal y zombies debilitados
     var dm = difMul(); if (dm !== 1) dmg = Math.round(dmg * dm * 10) / 10;   // v0.13 (A2): dificultad (ACH.dif.dmgMul: 1 / 1.3 / 1.6)
     if (ACH.equipo && ACH.equipo.filterHurt) { var eqd = dmg; try { eqd = ACH.equipo.filterHurt(G, dmg, opts); } catch (eF) { hookWarn('equipo.filterHurt', eF); } if (typeof eqd === 'number' && isFinite(eqd)) { if (eqd <= 0) return false; dmg = eqd; } }   // v0.17: quite (invulnerable) y armadura
@@ -562,6 +570,7 @@
     if (p.z === undefined) { p.z = 0; p.jumpT = -1; p.jumpCD = 0; p.jumpBuf = 0; p.kbx = 0; p.kby = 0; p.stunT = 0; p.airborne = airborne; }
     if (p.kbx || p.kby) applyPlayerKnock(p, dt);
     if (p.stunT > 0) { p.stunT -= dt; len = 0; ax = { x: 0, y: 0 }; }   // aturdido (ollazo): no camina ni golpea
+    var ES = ACH.esgrima; if (ES) ES.step(G, p, dt, I);   // guardia, parada y bolos
     if (ACH.equipo && ACH.equipo.playerStep) { var eqs = false; try { eqs = ACH.equipo.playerStep(G, p, dt, I, ax, len); } catch (eE) { hookWarn('equipo.playerStep', eE); } if (eqs) return; }   // v0.17: el quite (V017.md)
     p.moving = len > 0;
     var shift = I.any(['ShiftLeft', 'ShiftRight', 'Shift']);
@@ -570,10 +579,11 @@
     // v0.8: empacho (camina al 70 % y no corre), subidón (aliento ×2,5, correr gasta 40 % menos), empujando la bici o la moto
     var mods = ACH.armas && ACH.armas.playerMods ? ACH.armas.playerMods(p) : null;
     var AU = p.agacha && ACH.agrUI ? ACH.agrUI : null;   // agachado (primera persona realista, AGRESTE.md)
-    var wantRun = shift && !AU && p.moving && p.stamina > 0 && !p.exhausted && !(mods && !mods.run);
+    var wantRun = shift && !AU && p.moving && p.stamina > 0 && !p.exhausted && !(mods && !mods.run) && !(ES && !ES.runOk(p, ax, len));
     p.running = wantRun;
     var analog = !!(I.analog && I.analog());   // v0.17: joystick táctil: poco recorrido = camina más despacio (correr va siempre a fondo)
     var spd = (wantRun ? CFG.run : CFG.walk * (analog ? Math.min(1, len) : 1)) * (mods ? mods.spd : 1) * (ACH.nivel && ACH.nivel.speedMul ? ACH.nivel.speedMul(G) : 1) * (AU ? AU.spdMul(p) : 1);   // Miraflores: miel
+    if (ES) spd *= ES.speedMul(p, ax, len);
     if (p.atkT >= 0) spd *= 0.5; // se frena un poco al guitarrear
     if (p.habStrumT > 0) spd *= 0.5;   // v0.11: tocando una melodía camina al 50 %
     var slinging = !!(ACH.inter && ACH.inter.slingActive && ACH.inter.slingActive(G));
@@ -582,7 +592,8 @@
     if (p.moving) {
       var sm = slopeMul(p.x, p.y, ax.y / len);   // v0.9: cuesta arriba más lento, cuesta abajo un poco más rápido
       spd *= sm; upRun = wantRun && ax.y < 0 && sm < 1;
-      var vx = ax.x / len * spd * dt, vy = ax.y / len * spd * dt;
+      var vx = ax.x / len * spd * dt, vy = ax.y / len * spd * dt, gl = ES ? ES.glide(p, vx / dt, vy / dt, dt) : null;
+      if (gl) { vx = gl[0] * dt; vy = gl[1] * dt; }
       slideMove(p, vx, vy);   // REVISION-JUEGO-2 it. 1: se pega a la pared y resbala por las esquinas
       if (p.atkT < 0 && !slinging) {
         faceTo(p, Math.atan2(ax.y, ax.x), dt);
@@ -606,6 +617,7 @@
     } else {
       if (p.wasRunning && p.wasMoving && ACH.fx && ACH.fx.dust && !(p.z > 0)) ACH.fx.dust(p.x + p.mx * 3, p.y, 3);
       p.animT = 0; p.mx = 0; p.my = 0;
+      var gs = ES ? ES.glide(p, 0, 0, dt) : null; if (gs) slideMove(p, gs[0] * dt, gs[1] * dt);   // frena con peso (primera persona)
     }
     p.wasMoving = p.moving; p.wasRunning = wantRun;
 
@@ -643,6 +655,7 @@
     if (p.atkT >= 0) {
       var aw = p.atkW || wNow || {}, aFrame = aw.frame || CFG.atkFrame, aDur = aw.dur || CFG.atkDur;
       p.atkT += dt; p.restT = 0;
+      if (ES) ES.stepIn(G, p, aw, dt);
       if (!p.atkHit && p.atkT >= aFrame) { p.atkHit = true; p.aimAng = null; swingHit(G); if (aw.kind !== 'punch') ACH.fx.swing(G, p); }   // v0.18: el golpe primero, así la estela sigue a la puntería
       // paso al frente durante el cuadro activo
       if (p.atkT >= aFrame && p.atkT < aFrame * 2) {
@@ -654,7 +667,7 @@
 
     if (!wantRun && p.atkT < 0) {
       p.restT += dt;
-      if (p.restT >= CFG.regenDelay) p.stamina = Math.min(CFG.staminaMax, p.stamina + CFG.staminaRegen * (mods ? mods.regen : 1) * dt);
+      if (p.restT >= CFG.regenDelay) p.stamina = Math.min(CFG.staminaMax, p.stamina + CFG.staminaRegen * (mods ? mods.regen : 1) * (ES && p.guard > 0 ? ES.P.guard.regen : 1) * dt);
     }
     if (p.hurtT > 0) p.hurtT -= dt;
     if (p.mercyT > 0) p.mercyT -= dt;
