@@ -1196,8 +1196,12 @@
       try { var st = ACH.dialogo.state(); if (st) { ln = st.i; if (st.quien === 'jaranon' || (!st.quien && /^DON JARAN/.test(st.texto))) mo = st.mouth || 0; } } catch (e) { /* nada */ }
     } else if (L.mode === 'dialogo' && L.ending) ln = 5;
     if (L.frozen && L.fln != null) { ln = L.fln; }
-    drawScene(t, ln, mo);
-    g.globalAlpha = .55; dr(ART.vig, 0, 0); g.globalAlpha = 1;
+    if (ACH.film && ACH.film.isOpen && ACH.film.isOpen() && ACH.film.rueda('jarana', { t: t, mode: L.mode, quieto: L.frozen }, t)) g.clearRect(0, 0, GW, GH);   // en 3D (PELICULAS.md)
+    else {
+      if (!ART) ART = bakeAll();
+      drawScene(t, ln, mo);
+      g.globalAlpha = .55; dr(ART.vig, 0, 0); g.globalAlpha = 1;
+    }
     // corte con un parpadeo oscuro
     var cuts = [T.s2, T.s3, T.s4], f = 0, i;
     for (i = 0; i < 3; i++) { var d = t - cuts[i]; if (d >= 0 && d < T.flash) f = Math.max(f, 1 - d / T.flash); }
@@ -1490,6 +1494,7 @@
     if (I.root && I.root.parentNode) I.root.parentNode.removeChild(I.root);
     if (!I.opts.keepFrozen && !I.preFrozen) freezeGame(false);
     G = null;
+    try { if (ACH.film) ACH.film.close(); } catch (e) { /* nada */ }
     if (!I.opts.keepArt) ART = null;   // libera los lienzos horneados (se rehornean en ~0,3 s si se vuelve a ver)
   }
 
@@ -1503,13 +1508,15 @@
     if (L) { teardown(true); }
     injectCss();
     try { installPortrait(); } catch (e0) { /* nada */ }
-    if (!ART) { try { ART = bakeAll(); } catch (e) { ART = null; warn('no pude hornear el arte', e); return false; } }
+    var F3 = ACH.film, on3 = !!(F3 && F3.ok && F3.ok());
+    if (!ART && !on3) { try { ART = bakeAll(); } catch (e) { ART = null; warn('no pude hornear el arte', e); return false; } }
     var stage = document.getElementById('stage'), parent = stage || document.body;
     var root = el('div', 'brf-root' + (stage ? '' : ' full'), null);
     root.setAttribute('data-ui', '');
     root.innerHTML = '<canvas class="brf-cv" width="960" height="540"></canvas><div class="brf-lab"><b>BARRANCO, DE NOCHE</b><i>Peña La Última Jarana</i></div><div class="brf-skip">ENTER: SALTAR · ESC / P: PAUSA</div><div class="brf-pausa"><b>PAUSA</b><i>ESC / P PARA SEGUIR</i></div>';
     parent.appendChild(root);
     var cv = root.querySelector('canvas');
+    if (on3 && F3.open(root, cv)) F3.prepara('jarana');
     L = { opts: opts, root: root, cv: cv, g: ctx2(cv), lab: root.querySelector('.brf-lab'), skip: root.querySelector('.brf-skip'), pz: root.querySelector('.brf-pausa'), paused: false, pAt: 0, ls: [], mode: 'montage', full: !stage,
       t0: performance.now(), toff: +opts.t || 0, frozen: !!opts.freeze, ft: +opts.t || 0, fade: 0, ending: false, raf: 0, stopped: false, preFrozen: wasFrozen(), fln: opts.line != null ? +opts.line : null };
     L.skippable = opts.skippable != null ? !!opts.skippable : seen();

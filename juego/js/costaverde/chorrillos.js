@@ -1354,11 +1354,15 @@
   function renderAll(t) {
     var g = L.g; G = g;
     g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = false;
+    if (ACH.film && ACH.film.isOpen && ACH.film.isOpen() && ACH.film.rueda('aterrizaje', { t: t, quieto: L.frozen }, t)) g.clearRect(0, 0, GW, GH);   // en 3D (PELICULAS.md)
+    else {
+    if (!ART) ART = bakeAll();
     if (t < T.s2) shot1(t); else if (t < T.s3) shot2(t - T.s2); else if (t < T.s4) shot3(t - T.s3); else shot4(t - T.s4);
     // luz de atardecer sobre toda la escena (un solo relleno «multiplicar», sin tocar píxeles)
     g.globalCompositeOperation = 'multiply'; g.globalAlpha = .36; rc('#ffd2a8', 0, 0, GW, GH); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
     // viñeta
     g.globalAlpha = .5; dr(ART.vig, 0, 0); g.globalAlpha = 1;
+    }
     // «dip» a blanco en cada corte
     var cuts = [T.s2, T.s3, T.s4], f = 0, i;
     for (i = 0; i < 3; i++) { var d = t - cuts[i]; if (d >= 0 && d < T.flash) f = Math.max(f, 1 - d / T.flash); }
@@ -1449,6 +1453,7 @@
     if (I.root && I.root.parentNode) I.root.parentNode.removeChild(I.root);
     if (!I.opts.keepFrozen) freezeGame(false);
     G = null;
+    try { if (ACH.film) ACH.film.close(); } catch (e) { /* nada */ }
     if (!I.opts.keepArt) ART = null;   // libera los lienzos horneados (se rehornean en ~80 ms si se vuelve a ver)
   }
 
@@ -1461,13 +1466,15 @@
     opts = opts || {};
     if (L) { var o = L.opts; teardown(true); }
     injectCss();
-    if (!ART) { try { ART = bakeAll(); } catch (e) { ART = null; warn('no pude hornear el arte', e); return false; } }
+    var F3 = ACH.film, on3 = !!(F3 && F3.ok && F3.ok());
+    if (!ART && !on3) { try { ART = bakeAll(); } catch (e) { ART = null; warn('no pude hornear el arte', e); return false; } }
     var stage = document.getElementById('stage'), parent = stage || document.body;
     var root = el('div', 'chz-root' + (stage ? '' : ' full'), null);
     root.setAttribute('data-ui', '');
     root.innerHTML = '<canvas class="chz-cv" width="960" height="540"></canvas><div class="chz-lab"><b>PLAYA BARRANCO</b><i>Bajada de Baños · el Puente · La Ermita · el Morro Solar</i></div><div class="chz-skip">ENTER: SALTAR · ESC / P: PAUSA</div><div class="chz-pausa"><b>PAUSA</b><i>ESC / P PARA SEGUIR</i></div>';
     parent.appendChild(root);
     var cv = root.querySelector('canvas');
+    if (on3 && F3.open(root, cv)) F3.prepara('aterrizaje');
     L = { opts: opts, root: root, cv: cv, g: ctx2(cv), lab: root.querySelector('.chz-lab'), skip: root.querySelector('.chz-skip'), pz: root.querySelector('.chz-pausa'), paused: false, pAt: 0, ls: [], mode: 'montage', full: !stage,
       t0: performance.now(), toff: +opts.t || 0, frozen: !!opts.freeze, ft: +opts.t || 0, fade: 0, ending: false, raf: 0, stopped: false };
     L.skippable = opts.skippable != null ? !!opts.skippable : seen();

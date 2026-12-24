@@ -238,3 +238,18 @@ HTTP {x}
 sin ranking en línea
 fama on fama-{x}
  podio p{x}
+# Películas en 3D (js/cine/pelicula*.js): letreros pintados en el decorado y mensajes internos
+sin extensiones
+película: {x}
+bold {x}px {x}
+Impact, "Arial Black", sans-serif
+KARAOKE
+大龍 GRAN DRAGÓN
+CLÍNICA
+MERCADO LORETO
+GAME OVER
+LA PEÑA DEL JARANÓN
+DIOS ES MI COPILOTO
+AL FONDO HAY SITIO
+PIZZERÍA
+EMERGENCIA

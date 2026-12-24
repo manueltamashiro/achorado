@@ -132,3 +132,7 @@ El ojo sobre la barra rápida: cerrado = nadie te ve, tachado = tapado por la ma
 - `ACH.agreste.P` se cambia en vivo (niebla, sombras, maleza, exposición).
 - `?fx=ultra` fuerza el escalón más alto; `?touch=1` prende los controles táctiles en la computadora.
 - `tools/smoke-test.js` prueba `?realista=1` (2D, 3D y las personas) y `?vista=1p` en todos los niveles y falla si la vista realista se apaga por un error.
+
+## Películas
+
+Las escenas cortas usan el mismo estilo con un motor propio: ver `PELICULAS.md`.

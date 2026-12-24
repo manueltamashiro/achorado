@@ -216,6 +216,7 @@
     if (G) { G.state = 'cine'; try { ACH.hud.setState('cine'); } catch (e) { /* nada */ } }
     P = newScene(); P.onDone = onDone;
     cvs.style.display = 'block';
+    try { if (ACH.film && ACH.film.ok && ACH.film.ok() && ACH.film.open(document.getElementById('stage'), cvs)) ACH.film.prepara('prologo', P); } catch (e) { console.warn('[ACHORADO] prologo 3D', e); }
     skipBtn.style.display = P.skippable ? 'block' : 'none';
     prevDown = {}; lastT = 0;
     if (!raf) raf = requestAnimationFrame(loop);
@@ -397,6 +398,7 @@
   function skip() { if (!P || !P.skippable) return; try { if (dlgOn()) ACH.dialogo.close(); } catch (e) { /* nada */ } finish(); }
   function close() {
     P = null;
+    try { if (ACH.film) ACH.film.close(); } catch (e) { /* nada */ }
     if (cvs) cvs.style.display = 'none';
     if (skipBtn) skipBtn.style.display = 'none';
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
@@ -416,9 +418,10 @@
     var V = P.V, g = ctx, A = ACH.sprites.gb, sh = P.shake > 0 ? Math.round((Math.random() * 2 - 1) * 3 * Math.min(1, P.shake * 2)) : 0;
     g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = false;
     g.save(); g.translate(sh, (P.shake > 0 ? Math.round((Math.random() * 2 - 1) * 2) : 0) + (Math.sin(P.t * 9) > 0.92 ? 1 : 0));   // + el traqueteo de la pista
-    street(g, P.t);
-    g.drawImage(P.bg, 0, 0);
-    if (P.doorOpen) sideDoor(g);
+    var D3 = !!(ACH.film && ACH.film.isOpen && ACH.film.isOpen() && ACH.film.rueda('prologo', { P: P }, P.t));   // en 3D (PELICULAS.md): aquí solo quedan las notas y las pistas
+    if (D3) { g.save(); g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, V.w, V.h); g.restore(); }
+    else { street(g, P.t); if (!P.bg) P.bg = interior(); g.drawImage(P.bg, 0, 0); }
+    if (P.doorOpen && !D3) sideDoor(g);
     var list = [];
     BUS.rows.forEach(function (zr) {
       list.push({ z: zr + 0.22, f: function () { seatBacks(g, zr); } });
@@ -457,8 +460,8 @@
       blit(c, q[0], q[1], sc(p.z), false); g.globalAlpha = 1;
       if (out) g.restore();
     } });
-    list.sort(function (a, b) { return b.z - a.z; }).forEach(function (o) { o.f(); });
-    if (P.tit.state !== 'hombro') { var tf = fr(dig('titina.fly'), Math.floor(P.t * 10)); if (tf) blit(tf, P.tit.x, P.tit.y, 2.5, false); }
+    if (!D3) list.sort(function (a, b) { return b.z - a.z; }).forEach(function (o) { o.f(); });
+    if (!D3 && P.tit.state !== 'hombro') { var tf = fr(dig('titina.fly'), Math.floor(P.t * 10)); if (tf) blit(tf, P.tit.x, P.tit.y, 2.5, false); }
     P.notes.forEach(function (n) { if (n.t < 0) return; g.globalAlpha = Math.max(0, 1 - n.t / 1.2); g.fillStyle = n.c; var x = Math.round(n.x), y = Math.round(n.y); g.fillRect(x, y, 4, 3); g.fillRect(x + 3, y - 8, 1, 9); g.fillRect(x + 3, y - 8, 4, 2); g.globalAlpha = 1; });
     g.restore();
     if (P.flash > 0) { g.fillStyle = 'rgba(255,255,255,' + Math.min(0.8, P.flash * 2) + ')'; g.fillRect(0, 0, V.w, V.h); }

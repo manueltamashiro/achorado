@@ -143,7 +143,7 @@
   function dims(L) {
     var H = L.H || 28, kid = clamp((24 - H) / 7, 0, 1), fat = L.fat ? 1 : 0, thin = L.thin ? 1 : 0, fem = L.fem ? 1 : 0;
     var d = { H: H, kid: kid, s: H / 1.75 };
-    d.hk = (L.hk || P.headK) * (1 + kid * 0.32);                                      // los chicos: cabeza más grande en proporción
+    d.hk = (L.hk || (L.hd ? 1.07 : P.headK)) * (1 + kid * 0.32);                     // los chicos: cabeza más grande en proporción
     d.headH = 0.232 * d.hk;
     var legK = 1 - kid * 0.1;
     d.ankle = 0.08; d.knee = 0.08 + 0.42 * legK; d.hip = d.knee + 0.42 * legK;   // muslo y canilla (0,42 m cada uno)
@@ -211,7 +211,7 @@
     var n = fbm(p[0] * 9 + 3.1, p[1] * 9, p[2] * 9);
     if (!isSkin) c = shc(c, 0.9 + n * 0.16);
     else c = shc(c, 0.95 + n * 0.08);
-    if (L.blood) {
+    if (L.blood && !L.hd) {   // con hd la sangre la pone el sombreador de pelicula.js
       var b = fbm(p[0] * 14 + 11, p[1] * 14 + 7, p[2] * 6);
       var thr = 0.66 - Math.min(2, L.blood) * 0.05;
       if (b > thr) { var t = smooth(thr, thr + 0.05, b); c = mixc(c, mixc(pal.blood, [52, 12, 14], smooth(thr + 0.06, thr + 0.16, b)), t * 0.95); if (t > 0.5) m = M.WET; }
@@ -242,8 +242,10 @@
       [Z(1.50) + 0.03, 0.057, 0.052, 0.058, 2],
       [Z(1.50) + 0.075, 0.05, 0.046, 0.05, 2]
     ];
+    if (L.hd) rows.splice(10, 4, [Z(1.455), d.shW * 0.90, 0.088, 0.092, 2.4], [Z(1.485), 0.118 * d.wK, 0.070, 0.080, 2.1], [Z(1.50) + 0.012, 0.076, 0.058, 0.070, 2], [Z(1.50) + 0.040, 0.062, 0.056, 0.064, 2], [Z(1.50) + 0.095, 0.058, 0.054, 0.060, 2]);   // de cerca: trapecios y cuello más ancho
     var pr = profile(rows), z0 = rows[0][0] - 0.02, z1 = rows[rows.length - 1][0] + 0.012, nz = Math.round(40 * P.seg), nu = Math.round(28 * P.seg);
     var waistZ = Z(1.05) - (tuck ? 0.0 : 0.04), neckZ = Z(1.50);
+    if (L.hd) { nu = 64; nz = 96; }
     surf(G, nu, nz, function (u, v, o) {
       var th = u * Math.PI * 2, z;
       if (v < 0.05) { var a = v / 0.05; z = mix(z0, rows[0][0], Math.sin(a * Math.PI / 2)); var r0 = pr(rows[0][0]), ks = Math.sin(a * Math.PI / 2); var q0 = sect(th, r0[0] * ks, r0[1] * ks, r0[2] * ks, 2); o.p = [q0[0], q0[1], z]; o.c = [0, 0, z + 0.05]; return; }
@@ -288,10 +290,10 @@
       if (sk.flowers && fbm(p[0] * 40, p[1] * 40, p[2] * 40) > 0.64) cc = [236, 200, 70];
       if (ap && Math.cos(th) > 0.3) cc = ap;
       if (hem && v < 0.1) cc = hem;
-      return [weather(L, pal, cc, M.CLOTH, p, false)[0], M.CLOTH, 0, 0, 0];
+      return [weather(L, pal, cc, M.CLOTH, p, false)[0], M.CLOTH, 0, L.hd ? (p[1] > 0 ? 5 : 6) : 0, L.hd ? smooth(d.hip + 0.02, d.hip - 0.16, p[2]) : 0];   // de cerca, la falda sigue a los muslos (se sientan)
     }, false);
     // tapa de adentro (no se ve el hueco)
-    surf(G, 32, 2, function (u, v, o) { var th = u * Math.PI * 2, k = 1.55 * (1 - v); var q = sect(th, d.hipW * 1.06 * k, 0.11 * k, 0.12 * k, 2.2); o.p = [q[0], q[1], z0 + 0.002]; o.n = [0, 0, -1]; }, function () { return [shc(c, 0.4), M.CLOTH, 0, 0, 0]; });
+    if (!L.hd) { surf(G, 32, 2, function (u, v, o) { var th = u * Math.PI * 2, k = 1.55 * (1 - v); var q = sect(th, d.hipW * 1.06 * k, 0.11 * k, 0.12 * k, 2.2); o.p = [q[0], q[1], z0 + 0.002]; o.n = [0, 0, -1]; }, function () { return [shc(c, 0.4), M.CLOTH, 0, 0, 0]; }); }
   }
   // pierna entera (muslo y canilla), hueso del muslo → canilla en la rodilla; arriba se pega a la cadera
   function leg(G, L, d, pal, side) {
@@ -311,7 +313,7 @@
       [kz - Sh * 0.88, 0.032, 0.032, 0.032, -0.012],
       [az, 0.03, 0.032, 0.034, -0.012]
     ];
-    var pr = profile(rows), ztop = rows[0][0] + 0.02, zbot = az - 0.01, nu = Math.round(18 * P.seg), nz = Math.round(30 * P.seg);
+    var pr = profile(rows), ztop = rows[0][0] + 0.02, zbot = az - 0.01, nu = Math.round(18 * P.seg * (L.hd ? 2 : 1)), nz = Math.round(30 * P.seg * (L.hd ? 2 : 1));
     var pants = L.legs === 'short' ? kz + 0.06 : (L.legs === 'capri' ? kz - Sh * 0.45 : az + 0.02);
     if (L.skirt) pants = hz + 0.05;   // con falda: piernas al aire
     var socks = L.socks ? colOf(L.socks, [235, 232, 225]) : null;
@@ -373,8 +375,8 @@
     var ba = side > 0 ? 3 : 4, bf = side > 0 ? 7 : 8, lk = d.limbK, sz = d.shZ, y0 = side * d.shY, ua = d.ua, fa = d.fa;
     var ez = sz - ua, wz = ez - fa;
     var rows = [
-      [sz + 0.025, 0.05 * lk, 0.052 * lk, 0.052 * lk],
-      [sz + 0.0, 0.056 * lk, 0.056 * lk, 0.054 * lk],
+      L.hd ? [sz + 0.006, 0.050 * lk, 0.054 * lk, 0.052 * lk] : [sz + 0.025, 0.05 * lk, 0.052 * lk, 0.052 * lk],
+      [sz - (L.hd ? 0.025 : 0.0), 0.056 * lk, 0.056 * lk, 0.054 * lk],
       [sz - ua * 0.18, 0.052 * lk, 0.052 * lk, 0.05 * lk],
       [sz - ua * 0.5, 0.045 * lk, 0.047 * lk, 0.045 * lk],
       [ez + 0.03, 0.04 * lk, 0.04 * lk, 0.042 * lk],
@@ -384,16 +386,16 @@
       [wz + 0.01, 0.031, 0.024, 0.024],
       [wz - 0.005, 0.03, 0.023, 0.023]
     ];
-    var pr = profile(rows), ztop = rows[0][0] + 0.012, zbot = rows[rows.length - 1][0], nu = Math.round(16 * P.seg), nz = Math.round(28 * P.seg);
+    var pr = profile(rows), ztop = rows[0][0] + 0.012, zbot = rows[rows.length - 1][0], nu = Math.round(16 * P.seg * (L.hd ? 2 : 1)), nz = Math.round(28 * P.seg * (L.hd ? 2 : 1));
     var slv = L.slv === 'none' ? sz + 0.2 : L.slv === 'short' ? sz - ua * 0.42 : (L.slv === 'mid' ? ez - 0.04 : wz + 0.025);
     function slvLoose(z) { return L.slv === 'short' || L.slv === 'mid' ? 1 + 0.2 * smooth(slv - 0.004, slv + 0.01, z) * (1 - smooth(sz - 0.02, sz + 0.05, z) * 0.7) : (L.slv === 'none' ? 1 : 1.06 * (1 - 0.0) ); }
     surf(G, nu, nz, function (u, v, o) {
       var th = u * Math.PI * 2, z;
       var loose = 1;
-      if (v > 0.88) { var b = (1 - v) / 0.12, kb = Math.sin(b * Math.PI / 2); z = rows[0][0] + rows[0][1] * 0.45 * Math.cos(b * Math.PI / 2); var rt = pr(rows[0][0]); loose = slvLoose(rows[0][0]); var qt = sect(th, rt[0] * kb * loose, rt[1] * kb * loose, rt[2] * kb * loose, 2); o.p = [qt[0], y0 + qt[1], z]; o.c = [0, y0, z - 0.03]; return; }
+      if (v > 0.88) { var b = (1 - v) / 0.12, kb = Math.sin(b * Math.PI / 2); z = rows[0][0] + rows[0][1] * (L.hd ? 0.72 : 0.45) * Math.cos(b * Math.PI / 2); var rt = pr(rows[0][0]); loose = slvLoose(rows[0][0]); var qt = sect(th, rt[0] * kb * loose, rt[1] * kb * loose, rt[2] * kb * loose, 2); o.p = [qt[0], y0 + qt[1], z]; o.c = [0, y0, z - 0.03]; return; }
       z = mix(zbot, rows[0][0], v / 0.88);
       var r = pr(z); loose = slvLoose(z);   // r[0] lado, r[1] adelante, r[2] atrás
-      o.p = [(Math.cos(th) >= 0 ? r[1] : r[2]) * Math.cos(th) * loose, y0 + Math.sin(th) * r[0] * loose, z];
+      o.p = [(Math.cos(th) >= 0 ? r[1] : r[2]) * Math.cos(th) * loose, y0 + Math.sin(th) * r[0] * loose - (L.hd ? side * 0.014 * smooth(sz - 0.09, sz, z) : 0), z];
       o.c = [0, y0, z];
     }, function (u, v, p) {
       var th = u * Math.PI * 2, z = p[2], c, m, isSkin = false;
@@ -409,6 +411,7 @@
     hand(G, L, d, pal, side, bf, wz);
   }
   function hand(G, L, d, pal, side, bone, wz) {
+    if (L.hd && API.hd && API.hd.hand) { API.hd.hand(G, L, d, pal, side, bone, wz); return; }   // js/cine/pelicula-cuerpos.js: mano con dedos
     var y0 = side * d.shY, hl = d.hand, c = L.gloves ? colOf(L.gloves, [40, 40, 44]) : pal.skin, m = L.gloves ? M.LEATHER : M.SKIN;
     var at = function (u, v, p) { var cc = c; if (v > 0.55 && !L.gloves) cc = shc(c, 0.97 + 0.05 * Math.cos(v * 40)); return [cc, m, bone, 0, 0]; };
     // la mano: muñeca → palma → nudillos → dedos juntos, curvados hacia adentro (relajada), la palma mirando al muslo
@@ -445,6 +448,7 @@
     ];
   }
   function head(G, L, d, pal) {
+    if (L.hd && API.hd && API.hd.head) { API.hd.head(G, L, d, pal, { hair: hair, hat: hat, headRows: headRows, sect: sect, weather: weather }); return; }   // js/cine/pelicula-cuerpos.js: cara de cine
     var hk = d.hk, ch = d.chin, cx = 0.008, rows = headRows(d), pr = profile(rows), top = 0.232;
     var hp = function (th, rz, out) {   // punto de la superficie de la cabeza (sin escalar), rz en m desde la barbilla
       var r = pr(clamp(rz, 0, top)), q = sect(th, r[0], r[1], r[2], 2.15);
@@ -522,7 +526,7 @@
     var long = hs === 'largo' || hs === 'trenzas' || hs === 'grena' && false;
     function cut(th) {   // altura del borde del pelo (m desde la barbilla)
       var f = Math.cos(th), base = 0.128 + 0.062 * f;
-      if (hs === 'alex' || hs === 'grena') base = 0.128 + 0.06 * f - 0.02 * smooth(0.4, 1, f) + 0.007 * Math.sin(th * 11) - 0.016 * smooth(-0.1, -0.9, f);   // flequillo desordenado, cubre la nuca
+      if (hs === 'alex' || hs === 'grena') base = 0.128 + 0.06 * f - (L.hd ? -0.004 : 0.02) * smooth(0.4, 1, f) + (L.hd ? 0.002 : 0.007) * Math.sin(th * 11) - 0.016 * smooth(-0.1, -0.9, f);   // flequillo desordenado, cubre la nuca
       if (long && f < 0.2) base = mix(base, -0.13, smooth(0.2, -0.6, f));
       return base;
     }
@@ -718,7 +722,7 @@
   function build(L, key) {
     if (!L) return null;
     key = key || L.key || JSON.stringify(L).slice(0, 200);
-    var GT = ACH.gente3d, gn = GT && ACH.iso3d && ACH.iso3d.rich && ACH.iso3d.rich() ? GT.get(L, key) : null; if (gn) return gn;   // dibujo realista: la persona esculpida, cuando ya está
+    var GT = ACH.gente3d, gn = GT && !L.hd && ACH.iso3d && ACH.iso3d.rich && ACH.iso3d.rich() ? GT.get(L, key) : null; if (gn) return gn;   // dibujo realista: la persona esculpida, cuando ya está (las películas, hd, usan la suya: 14 huesos y quijada)
     if (CACHE[key] !== undefined) return CACHE[key];
     var t0 = performance.now(), out = null;
     try {
@@ -728,6 +732,7 @@
       leg(G, L, d, pal, 1); leg(G, L, d, pal, -1);
       arm(G, L, d, pal, 1); arm(G, L, d, pal, -1);
       head(G, L, d, pal);
+      if (L.hd && L.extra) L.extra(G, L, d, pal, API.lib);   // lo propio de cada personaje (medallas, banda, audífonos…)
       if (L.backpack) backpack(G, L, d, pal, colOf(L.backpack, [60, 60, 120]));
       if (L.bag) ellipsoid(G, 10, 8, [0.02, d.shY * 0.95, d.hip + 0.02], [0.06, 0.03, 0.07], function (u, v, p) { return [colOf(L.bag, [90, 60, 40]), M.LEATHER, 0, 0, 0]; });
       if (L.fanny) ellipsoid(G, 10, 6, [0.1, 0, d.hip + (1.03 - 0.92) * d.tK], [0.04, 0.09, 0.035], function () { return [colOf(L.fanny, [60, 40, 26]), M.LEATHER, 0, 0, 0]; });
@@ -770,7 +775,8 @@
     return o;
   }
 
-  ACH.humanos3d = {
+  var API = ACH.humanos3d = {
+    hd: null,   // cabeza y manos de cine (js/cine/pelicula-cuerpos.js), solo para los looks con hd: true
     src: String(HUMANOS),   // gente3d.js lo lleva a su Worker
     P: P, M: M, STATS: STATS, build: build, guitar: guitar, quad: quadSmooth, bird: birdSmooth, alexLook: alexLook, fromC3: fromC3, dims: dims,
     lib: { Geo: Geo, surf: surf, ellipsoid: ellipsoid, profile: profile, vnoise: vnoise, fbm: fbm, shc: shc, mixc: mixc, lumc: lumc, clamp: clamp, mix: mix, smooth: smooth, hash3: hash3, palette: palette, topAt: topAt, colOf: colOf, skirt: skirt, hat: hat, backpack: backpack },   // para paisaje3d.js

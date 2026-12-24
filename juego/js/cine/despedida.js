@@ -618,6 +618,8 @@
     return A;
   }
 
+  function ensureArt() { if (ART) return true; try { ART = bake(L.id); } catch (e) { ART = null; if (!L.bad) { L.bad = 1; warn('no pude hornear el arte', e); } } return !!ART; }   // con la película en 3D el arte 2D solo se hornea si hace falta
+
   /* ================================================================ RENDER (solo depende de t) ================================================================ */
   var G = null;
   function dr(img, x, y) { if (img) G.drawImage(img, Math.round(x), Math.round(y)); }
@@ -761,8 +763,14 @@
   function renderAll(t) {
     var F = L.F, g = L.g; G = g;
     g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = false;
-    var tAbs = t;
-    if (L.mode === 'out') { var u = clamp((performance.now() - L.outT0) / 1000 / T.out, 0, 1); drawWide(F, 99, 'out', u, L.holdT + (performance.now() - L.outT0) / 1000); }
+    var tAbs = t, F3 = ACH.film, D3 = false;   // en 3D (js/cine/pelicula.js, PELICULAS.md): el lienzo 2D solo pone cortes, bandas y fundidos
+    if (F3 && F3.isOpen && F3.isOpen()) {
+      var h3 = L.mode === 'out' ? (performance.now() - L.outT0) / 1000 : L.mode === 'dialogo' ? (performance.now() - L.holdT0) / 1000 : 0;
+      D3 = F3.rueda('despedida', { id: L.id, mode: L.mode, t: L.mode === 'montage' ? t : 99, u: clamp(h3 / T.out, 0, 1), quieto: L.frozen }, L.mode === 'montage' ? t : L.holdT + h3);
+    }
+    if (D3) g.clearRect(0, 0, GW, GH);
+    else if (!ensureArt()) { rc(g, '#000', 0, 0, GW, GH); }
+    else if (L.mode === 'out') { var u = clamp((performance.now() - L.outT0) / 1000 / T.out, 0, 1); drawWide(F, 99, 'out', u, L.holdT + (performance.now() - L.outT0) / 1000); }
     else if (L.mode === 'dialogo') drawWide(F, 99, 'hold', 0, L.holdT + (performance.now() - L.holdT0) / 1000);
     else if (t < T.s2) drawWide(F, t, 'in', 0, tAbs);
     else if (t < T.s3) drawPanels(F, t - T.s2, tAbs);
@@ -974,6 +982,7 @@
     if (I.root && I.root.parentNode) I.root.parentNode.removeChild(I.root);
     if (!I.preFrozen) freezeGame(false);
     G = null; ART = null; SIL = {};
+    try { if (ACH.film) ACH.film.close(); } catch (e) { /* nada */ }
   }
 
   function play(id, opts) {
@@ -982,7 +991,8 @@
     if (!F) { warn('ficha desconocida: ' + id); return false; }
     if (L) teardown(true);
     injectCss(); installPortraits();
-    try { ART = bake(id); } catch (e) { ART = null; warn('no pude hornear el arte', e); return false; }
+    var F3 = ACH.film, on3 = false; ART = null;
+    if (!(F3 && F3.ok && F3.ok())) { try { ART = bake(id); } catch (e) { ART = null; warn('no pude hornear el arte', e); return false; } }
     var stage = document.getElementById('stage'), parent = stage || document.body;
     var root = document.createElement('div'); root.className = 'dsp-root' + (stage ? '' : ' full'); root.setAttribute('data-ui', '');
     root.innerHTML = '<canvas class="dsp-cv" width="960" height="540"></canvas>' +
@@ -991,7 +1001,8 @@
       '<div class="dsp-skip">ENTER: SALTAR · ESC / P: PAUSA</div><div class="dsp-pausa"><b>PAUSA</b><i>ESC / P PARA SEGUIR</i></div>';
     parent.appendChild(root);
     var cv = root.querySelector('canvas'), labs = root.querySelectorAll('.dsp-lab');
-    L = { F: F, opts: opts, root: root, cv: cv, g: ctx2(cv), lab: labs[0], lab2: labs[1], skip: root.querySelector('.dsp-skip'), pz: root.querySelector('.dsp-pausa'),
+    if (F3 && F3.ok && F3.ok()) { on3 = F3.open(root, cv); if (on3) F3.prepara('despedida', id); }
+    L = { F: F, id: id, opts: opts, root: root, cv: cv, g: ctx2(cv), lab: labs[0], lab2: labs[1], skip: root.querySelector('.dsp-skip'), pz: root.querySelector('.dsp-pausa'),
       paused: false, pAt: 0, ls: [], mode: 'montage', full: !stage, t0: performance.now(), toff: +opts.t || 0, frozen: !!opts.freeze, ft: +opts.t || 0,
       fade: 0, raf: 0, stopped: false, preFrozen: wasFrozen(), holdT: 0, holdT0: 0, outT0: 0 };
     L.skippable = opts.skippable != null ? !!opts.skippable : seen(F);
