@@ -45,3 +45,7 @@ Una ficha nueva se registra con `ACH.despedida.register(id, ficha)` y usa `ACH.d
 easing). Campos de la ficha: `key, dlgId, quien, alias, nombre, label, vistaLabel, caras, panel, bossX/Y, alexX/Y, sitDrop, frontOver,
 cropY, bakeAll(), live(t, calm, g), vistaAnim(camX, t, g), extra(...), exitTo, boss(pose, t), lines, music`.
 Traducciones: `js/idiomas/despedidas.js`. El smoke test (`tools/smoke-test.js`) reproduce cada despedida en su página.
+
+## En 3D
+
+Las despedidas se ven ahora en 3D realista; el dibujo 2D de este documento queda como respaldo (sin GPU, gráficos CLÁSICO). Ver `PELICULAS.md`.

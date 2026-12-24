@@ -62,3 +62,7 @@ El ojo sobre la barra rápida: cerrado = nadie te ve, tachado = tapado por la ma
 - `?vista=1p` la enciende. `ACH.agreste.stats()`: cuadros, resolución, pedazos de maleza, motivo si se apagó (`failed`).
 - `ACH.agreste.P` se cambia en vivo (niebla, sombras, maleza, exposición).
 - `tools/smoke-test.js` prueba `?vista=1p` en todos los niveles y falla si la vista realista se apaga por un error.
+
+## Películas
+
+Las escenas cortas usan el mismo estilo con un motor propio: ver `PELICULAS.md`.

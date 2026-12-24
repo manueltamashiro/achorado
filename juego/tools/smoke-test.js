@@ -244,6 +244,33 @@ server.listen(0, async () => {
       for (const t of [2, 4.5, 7, 11, 13]) { await page.evaluate(t => ACH.despedida.debug.render(t), t); await page.waitForTimeout(120); }
       await page.evaluate(() => ACH.despedida.stop());
     }
+    // The same films in 3D (js/cine/pelicula*.js, PELICULAS.md): forced on, because this browser has no GPU and would keep the 2D art
+    if (!p.includes('?')) {
+      await page.setViewportSize({ width: 480, height: 270 });
+      const films = { 'lince.html': ['caseritamayor', 'invicto'], 'barranco.html': ['@jarana'], 'costaverde.html': ['wantan', '@aterrizaje'], 'index.html': ['chofer', 'presidenta', '@prologo'], 'lancha.html': ['@lancha'] }[p] || cines;
+      for (const id of films) {
+        const r = await page.evaluate(async id => {
+          const F = ACH.film, nap = ms => new Promise(r => setTimeout(r, ms));
+          if (!F) return 'ACH.film is missing';
+          F.force(true);
+          const who = id === '@jarana' ? ACH.br.final : id === '@aterrizaje' ? ACH.cv.chorrillos : ACH.despedida;
+          if (id === '@prologo') ACH.debug.prologo();
+          else if (id === '@lancha') { ACH.debug.lx.boss(); ACH.debug.lx.win(); for (let i = 0; i < 60 && !F.isOpen(); i++) { await nap(200); ACH.debug.lx.skip(); } }
+          else if (id[0] === '@') who.play({ freeze: true, t: 2 });
+          else who.play(id, { freeze: true, t: 2 });
+          if (!F.isOpen()) return 'the 3D film did not open';
+          for (const t of id === '@prologo' || id === '@lancha' ? [0] : [2, 4.5, 7, 11]) { if (t) (who.debug.render)(t); await nap(500); }
+          const st = F.stats(), on = document.documentElement.classList.contains('film3d');
+          if (id === '@prologo') ACH.debug.prologo.skip(); else if (id !== '@lancha') who.stop();
+          await nap(300);
+          if (id !== '@lancha' && F.isOpen()) return 'the 3D film stayed open after its end';
+          F.force(null);
+          return on && !st.failed && st.tris > 1000 ? true : 'no 3D picture ' + JSON.stringify(st);
+        }, id).catch(e => String(e));
+        if (r !== true) errors.push(`${p}: 3D film '${id}': ${r}`);
+      }
+      await page.setViewportSize({ width: 1280, height: 720 });
+    }
     console.log(`ok  ${p}  (${await page.title()})`);
   }
   await browser.close();

@@ -964,6 +964,7 @@
   }
   function cine() {
     G.scene = 'sanisidro'; G.cineT = 0;
+    try { var F3 = ACH.film; if (F3 && F3.ok && F3.ok() && F3.open(cv.parentNode, cv)) F3.prepara('lancha'); } catch (e) { console.warn('[ACHORADO] lancha 3D', e); }   // PELICULAS.md
     music('explore', 0.25);
     dialog(TX.cine, function () { diario(TX.cura20); win(); });
   }
@@ -997,7 +998,7 @@
     G.t += dt;
     pollPad();
     if (G.state === 'dead') { G.deadT += dt; updFx(dt); if (G.deadT > 2.4) respawn(); return; }
-    if (G.state === 'won') { G.wonT += dt; return; }
+    if (G.state === 'won') { G.wonT += dt; if (G.scene === 'sanisidro') G.cineT += dt; return; }
     if (G.state === 'intro') { if (G.scene === 'sanisidro') G.cineT += dt; updFx(dt); if (G.p) updCam(0); return; }
     if (G.state !== 'playing') return;
     if (G.salida > 0) { G.salida -= dt; if (G.salida <= 0 && !G.goShown) { G.goShown = true; toast(TX.aviso.dale); sfx('vx.bocina'); } }
@@ -1285,7 +1286,9 @@
   function draw() {
     if (!cx) return;
     cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false;
-    if (G.scene === 'sanisidro') { drawScene(); return; }
+    var F3 = ACH.film, on3 = !!(F3 && F3.isOpen && F3.isOpen());
+    if (G.scene === 'sanisidro') { if (on3 && F3.rueda('lancha', { t: G.cineT || 0 }, G.cineT || 0)) { cx.clearRect(0, 0, W, H); return; } drawScene(); return; }
+    if (on3) F3.close();
     var p = G.p;
     if (!p) { titleCam(); }
     var sh = G.shake > 0 ? G.shake : 0;

@@ -425,7 +425,10 @@
 
   function renderCine(t) {
     var ctx = L.ctx, sc = t < T.t2 ? 1 : t < T.t3 ? 2 : t < T.flashPeak ? 3 : 4;
-    if (sc === 1) {
+    if (sc === 2) L.camX = L.camEnd * eio(ramp(t, T.t2, T.t3));
+    if (sc < 4 && ACH.film && ACH.film.isOpen && ACH.film.isOpen() && ACH.film.rueda('cima', { t: t, camX: L.camX || 0, quieto: L.frozen }, t)) {   // en 3D (PELICULAS.md); el mapa sigue en 2D
+      ctx.clearRect(0, 0, W, H);
+    } else if (sc === 1) {
       artCall('drawBack', ctx, t, eio(ramp(t, .2, 2.4)));
     } else if (sc === 2) {
       L.camX = L.camEnd * eio(ramp(t, T.t2, T.t3));
@@ -550,6 +553,7 @@
     var t0 = wasCine ? T.end : (o.t || 0);
     L.mode = 'map'; L.mb = t0; L.mp = now; L.ft = L.frozen ? (o.t != null ? o.t : t0) : L.ft;
     if (wasCine) { if (L.frozen && o.t == null) L.ft = Math.max(L.ft, T.end); }
+    try { if (ACH.film) ACH.film.close(); } catch (e) { /* nada */ }
     hideCineUI();
     setupMap();
     cls(L.root, 'mapon', true);
@@ -745,6 +749,7 @@
     if (!L) return;
     var I = L; L = null;
     I.alive = false; cancelAnimationFrame(I.raf);
+    try { if (ACH.film && ACH.film.isOpen && ACH.film.isOpen()) ACH.film.close(); } catch (e) { /* nada */ }
     I.ls.forEach(function (x) { x[0].removeEventListener(x[1], x[2], x[3]); });
     if (I.root.parentNode) I.root.parentNode.removeChild(I.root);
     hm('stop', .5);
@@ -774,7 +779,8 @@
     opts = opts || {};
     if (opts.skipIntro) { showMap(opts); return; }
     init(opts);
-    var t0 = +opts.t > 0 ? +opts.t : 0;
+    var t0 = +opts.t > 0 ? +opts.t : 0, F3 = ACH.film;
+    if (t0 < T.flashPeak && F3 && F3.ok && F3.ok() && F3.open(L.stage, L.cv)) F3.prepara('cima');
     rebase(t0);
     if (opts.freeze) { L.frozen = true; L.ft = t0; }
     if (t0 > 0 || opts.freeze) L.useAudio = false; else { ensureAudio(); hm('start'); L.audioStarted = true; L.useAudio = true; L.src = 'wait'; }
