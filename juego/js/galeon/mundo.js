@@ -453,7 +453,7 @@
     MAP: MAP, grid: grid, lotAt: lotAt, LOTS: LOTS, FOOT: {}, spawns: [], props: props,
     start: START, lights: [],
     over: {}, decals: decals, decor: decor, poles: poles, dogSpawns: [], birdSpawns: function () { return []; },
-    tileAt: tileAt, isSolidTile: isSolidTile, buildProps: buildProps, groundTile: groundTile,
+    tileAt: tileAt, isSolidTile: isSolidTile, buildProps: buildProps, groundTile: groundTile, sinMaleza: '#SzwPGhdoQeqlIBDuJCA',   // AGRESTE.md: tiles donde no nace maleza
     collideCircle: collideCircle, moveCircle: moveCircle, los: los, inExit: inExit,
     routeCheck: routeCheck, spawnCheck: spawnCheck, SOCIAL: null, lotsBaked: [], cables: [], effFace: effFace,
     bloodPerScreen: bloodPerScreen, propAt: propAt, catSpawns: [{ x: 40 * T, y: 18.6 * T, mode: 'sleep' }, { x: 64 * T, y: 67.6 * T, mode: 'lick' }],

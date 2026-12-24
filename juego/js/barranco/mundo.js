@@ -894,6 +894,7 @@
   // (columnas 0–9 de todo el alto, más el mar del sur, filas 97–99 hasta la pista). Sin el arte: tiles de mar horneados + olas que corren.
   function drawSea(ctx, G, cx, cy) {
     var Vw = (ACH.render && ACH.render.VIEW) || { w: 480, h: 270 }, any = false, k;
+    if (ACH.iso3d && ACH.iso3d.on() && ctx.canvas && ctx.canvas.width > Vw.w) Vw = { w: ctx.canvas.width, h: ctx.canvas.height };   // la capa del suelo de iso3d.js es más grande que la pantalla
     for (k = 0; k < SEA.length; k++) { var s = SEA[k]; if (s.x1 - cx > 0 && s.x0 - cx < Vw.w && s.y1 - cy > 0 && s.y0 - cy < Vw.h) any = true; }
     if (!any) return;
     var L = SBR().lugar || {}, t = G.clock || 0;
@@ -901,7 +902,7 @@
     for (k = 0; k < SEA.length; k++) ctx.rect(SEA[k].x0 - cx, SEA[k].y0 - cy, SEA[k].x1 - SEA[k].x0, SEA[k].y1 - SEA[k].y0);
     ctx.clip();
     var ok = false;
-    if (L.mar && typeof L.mar.draw === 'function' && !drawSea.bad) { try { L.mar.draw(ctx, cx, cy, t, Vw.w); ok = true; } catch (e) { drawSea.bad = true; console.warn('[ACHORADO br] mar.draw', e); } }
+    if (L.mar && typeof L.mar.draw === 'function' && !drawSea.bad) { try { for (k = 0; k < Vw.h; k += 270) { ctx.save(); ctx.beginPath(); ctx.rect(0, k, Vw.w, 270); ctx.clip(); ctx.translate(0, k); L.mar.draw(ctx, cx, cy + k, t, Vw.w); ctx.restore(); } ok = true; } catch (e) { drawSea.bad = true; console.warn('[ACHORADO br] mar.draw', e); } }
     if (L.morro && typeof L.morro.draw === 'function' && !drawSea.mbad) { try { L.morro.draw(ctx, cx, cy, t, Vw.w); } catch (e2) { drawSea.mbad = true; console.warn('[ACHORADO br] morro.draw', e2); } }
     if (!ok) {   // olas provisorias: rayas de espuma que corren hacia la orilla
       ctx.fillStyle = 'rgba(233,228,216,.55)';
@@ -997,7 +998,7 @@
     MAP: MAP, grid: grid, lotAt: lotAt, LOTS: LOTS, FOOT: {}, spawns: spawns, props: props,
     start: START, lights: [],
     over: {}, decals: decals, decor: decor, poles: poles, dogSpawns: DOGS, birdSpawns: birdSpawns,
-    tileAt: tileAt, isSolidTile: isSolidTile, buildProps: buildProps, groundTile: groundTile,
+    tileAt: tileAt, isSolidTile: isSolidTile, buildProps: buildProps, groundTile: groundTile, sinMaleza: 'VokKPTDWq',   // AGRESTE.md: tiles donde no nace maleza
     collideCircle: collideCircle, moveCircle: moveCircle, los: los, inExit: inExit,
     routeCheck: routeCheck, spawnCheck: spawnCheck, SOCIAL: null, lotsBaked: [], cables: [], effFace: effFace,
     bloodPerScreen: bloodPerScreen, propAt: propAt, catSpawns: CATS, FOOD_CARTS: {}, foodCarts: [], hiddenLoot: HIDDEN_LOOT, looseDecor: looseDecor,

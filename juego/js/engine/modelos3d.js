@@ -786,14 +786,18 @@
     var Mb = chain(Mt, mT(0, -rig.shY, rig.shZ), mRy(-q.aL[0]), mRx(-q.aL[1]));
     var eR = q.eR === null || q.eR === undefined ? elbowOf(q, q.aR) : q.eR, eL = q.eL === null || q.eL === undefined ? elbowOf(q, q.aL) : q.eL;
     var kR = q.kR === null || q.kR === undefined ? kneeOf(q.lR) : q.kR, kL = q.kL === null || q.kL === undefined ? kneeOf(q.lL) : q.kL;
-    var Mfa = chain(Ma, mT(0, 0, -rig.ua), mRy(-eR)), Mfb = chain(Mb, mT(0, 0, -rig.ua), mRy(-eL));
+    var Mfa = chain(Ma, mT(0, 0, -rig.ua), mRy(-eR)), Mfb = chain(Mb, mT(0, 0, -rig.ua), mRy(-eL)), Ma0 = Mfa, Mb0 = Mfb;
     var Ml = chain(Mp, mT(0, rig.legY, 0), mRy(-q.lR)), Mm = chain(Mp, mT(0, -rig.legY, 0), mRy(-q.lL));
     var Msl = chain(Ml, mT(0, 0, -rig.thigh), mRy(kR)), Msm = chain(Mm, mT(0, 0, -rig.thigh), mRy(kL));
     var piv = [[0, 0, H0], [0, 0, H0], [0, 0, H0 + rig.torsoH], [0, rig.shY, H0 + rig.shZ], [0, -rig.shY, H0 + rig.shZ], [0, rig.legY, H0], [0, -rig.legY, H0],
       [0, rig.shY, H0 + rig.shZ - rig.ua], [0, -rig.shY, H0 + rig.shZ - rig.ua], [0, rig.legY, H0 - rig.thigh], [0, -rig.legY, H0 - rig.thigh]];
+    if (rig.abd) {   // gente3d.js: la malla se esculpe con los brazos abiertos; aquí se cierran
+      var ab = rig.abd, ey = rig.shY + rig.ua * Math.sin(ab), eh = H0 + rig.shZ - rig.ua * Math.cos(ab); piv[7] = [0, ey, eh]; piv[8] = [0, -ey, eh];
+      Ma = mMul(Ma, mRx(-ab)); Mfa = mMul(Mfa, mRx(-ab)); Mb = mMul(Mb, mRx(ab)); Mfb = mMul(Mfb, mRx(ab));
+    }
     [Mp, Mt, Mh, Ma, Mb, Ml, Mm, Mfa, Mfb, Msl, Msm].forEach(function (m, i) { out.set(mMul(m, mT(-piv[i][0], -piv[i][1], -piv[i][2])), i * 16); });
     return { Mp: Mp, Mt: Mt, Mh: Mh, Ma: Ma, Mb: Mb, v2: true,
-      hand: function (side) { return chain(side < 0 ? Mfb : Mfa, mT(0, 0, -rig.fa - rig.hand * 0.45)); } };
+      hand: function (side) { return chain(side < 0 ? Mb0 : Ma0, mT(0, 0, -rig.fa - rig.hand * 0.45)); } };
   }
   function matsOf(rig) { return new Float32Array(16 * (rig.v2 ? 11 : 7)); }
   function ent(x, y, z, ang, s) { var E = mMul(mT(x, y, z), mRz(ang)); return s && s !== 1 ? mMul(E, mS(s, s, s)) : E; }
@@ -904,8 +908,18 @@
     var atts = [], scale = 1, hip = null, seed = (z.id || 0) * 0.37 + (z.x0 || z.homeY || 0) * 0.01;
     // la base: caminar arrastrando los pies, brazos hacia adelante
     if (mv) walkQ(q, ph, [0.45, 0.12], false);
+    if (mdl.gen) {   // gente3d.js: cada uno a su manera — un brazo busca, el otro cuelga; encorvado, la cabeza ladeada, una pierna que arrastra
+      var r1 = hsh(Math.round(seed * 97) + 3, 7), r2 = hsh(Math.round(seed * 89) + 5, 13), r3 = hsh(Math.round(seed * 83) + 9, 19), sR = r1 > 0.5, nr = p ? clamp(1 - (Math.hypot(p.x - z.x, p.y - z.y) - 26) / 60, 0, 1) : 0, hi = 0.80 + 0.55 * r2 + 0.3 * nr, lo = 0.12 + 0.45 * r3 + (0.75 - 0.3 * r3) * nr;
+      if (dead) hi = lo = 0.3;
+      var A1 = sR ? q.aR : q.aL, A2 = sR ? q.aL : q.aR; A1[0] += hi + Math.sin(ph + 1 + seed) * 0.10; A2[0] += lo + Math.sin(ph + seed) * 0.12; A1[1] = 0.02 + 0.16 * r3; A2[1] = 0.12 + 0.12 * r1;
+      var e1 = 0.35 + 0.55 * r1 + Math.sin(now * 2.3 + seed) * 0.08, e2 = 0.55 + 0.8 * r2; q.eR = sR ? e1 : e2; q.eL = sR ? e2 : e1;
+      if (mv) { if (sR) q.lR *= 0.55; else q.lL *= 0.55; q.bob += Math.sin(ph) * 0.25; }
+      q.kR = Math.max(q.kR || 0, 0.14 + 0.12 * r2); q.kL = Math.max(q.kL || 0, 0.14 + 0.12 * r3); q.bob -= 0.12;
+      q.lean += 0.15 + 0.14 * r3; q.hp = -0.10 - 0.10 * r3; q.hr = (r2 - 0.5) * 0.65 + Math.sin(now * 1.1 + seed) * 0.08; q.hy += (r1 - 0.5) * 0.3 + Math.sin(now * 0.7 + seed) * 0.08; q.roll = Math.sin(ph * 0.5) * 0.06 + (r1 - 0.5) * 0.14; q.twist += (sR ? 1 : -1) * -0.16;
+    } else {
     q.aR[0] += P.zReach + Math.sin(ph + 1) * 0.12; q.aL[0] += P.zReach + Math.sin(ph) * 0.12;
     q.lean += 0.1; q.hr = Math.sin(now * 1.3 + seed) * 0.16; q.roll = Math.sin(ph * 0.5) * 0.06; q.hp = 0.12;
+    }
     if (!mv) { q.bob = Math.sin(now * 2 + seed) * 0.2; q.aR[0] += Math.sin(now * 1.7 + seed) * 0.08; }
     var type = z.type;
     if (type === 'ciego') { q.aR = [0.5, 1.1 + Math.sin(ph) * 0.15]; q.aL = [0.5, 1.1 - Math.sin(ph) * 0.15]; }
@@ -1261,6 +1275,7 @@
     catPose: function (c, G, dt, zg) { if (!P.on) return null; try { return catPose(c, G, dt, zg); } catch (e) { warn('cat', e); return null; } },
     birdPose: function (b, G, dt, zg, kind) { if (!P.on) return null; try { return birdPose(b, G, dt, zg, kind); } catch (e) { warn('bird', e); return null; } },
     prop: prop, loose: function (e, G, dt, draw, fr, zg) { try { return loose(e, G, dt, draw, fr, zg); } catch (er) { warn('loose', er); return null; } },
+    prewarm: function (G) { var a = (G && G.zombies) || [], i; if (ACH.gente3d) ACH.gente3d.warm(function () { for (i = 0; i < a.length; i++) if (!a[i].soc && a[i].state !== 'muerto') { try { zombieModel(a[i]); } catch (e) { /* nada */ } } }); },   // pide de una vez a todos los del nivel
     corpses: corpses, inflate: inflate, guitarFor: guitarFor, heldMesh: heldMesh,   // las manos de agreste.js
     titinaVM: function (E, flap) { var m = birdModel('titina'); return m ? { mesh: m.mesh, mats: birdMats(E, 1, flap || 0, true) } : null; },
     dropMesh: null,   // lo pone iso3d.js (suelta el búfer de GL de una malla)

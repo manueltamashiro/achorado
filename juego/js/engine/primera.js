@@ -1526,12 +1526,15 @@
    * ===================================================================================================== */
   var FX = { parts: [], texts: [], flash: 0 };
   function zGround(z) { try { return ACH.iso3d.zAt(z.x, z.y, z) || 0; } catch (e) { return 0; } }
+  // las vistas de afuera realistas (AGRESTE.md) usan las mismas palabras y salpicaduras
+  function outside() { try { return !!(ACH.iso3d && ACH.iso3d.real && ACH.iso3d.real()); } catch (e) { return false; } }
   function wrapFx() {
     var X = ACH.fx; if (!X || X.__fpWrapped) return;
     X.__fpWrapped = true;
     var bh = X.hit, bt = X.text;
     X.hit = function (G, z, nx, ny, kill, first) {
       var r = bh.apply(X, arguments);
+      if (!active() && z && outside()) ACH.agreste.burst(z.x - nx * 3, z.y - ny * 3, zGround(z) + 15, nx, ny, kill);
       if (active() && z) {
         for (var i = 0; i < (kill ? 16 : 9); i++) {
           var a = Math.random() * TAU, sp = 30 + Math.random() * 70;
@@ -1547,7 +1550,7 @@
     };
     X.text = function (x, y, str, color) {
       var r = bt.apply(X, arguments);
-      if (active() && str !== undefined && str !== null) FX.texts.push({ x: x, y: y + 30, z: 30, s: String(str), t: 0, c: color || '#ffe500' });
+      if ((active() || outside()) && str !== undefined && str !== null) FX.texts.push({ x: x, y: y + 30, z: 30, s: String(str), t: 0, c: color || '#ffe500' });
       return r;
     };
   }
@@ -1920,10 +1923,7 @@
     try {
       if (!ACH.agreste || !ACH.agreste.able() || touchOn() || (ACH.iso3d && ACH.iso3d.want())) return false;
       if (!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return false;
-      var g = document.createElement('canvas').getContext('webgl', { failIfMajorPerformanceCaveat: true }); if (!g) return false;   // sin aceleración: la vista de arriba
-      var d = g.getExtension('WEBGL_debug_renderer_info'), r = String(d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER));
-      if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(r)) return false;   // dibuja el procesador
-      var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
+      if (!ACH.agreste.gpu()) return false;   // dibuja el procesador: la vista de arriba
       return true;
     } catch (e) { return false; }
   }

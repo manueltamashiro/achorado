@@ -869,7 +869,7 @@
     // (postes, árboles, señales): un vehículo 3D proyecta la suya, y la horneada (del sprite 3/4, que sube al norte) caería a su lado.
     groundIso = null;
     var I3 = ACH.iso3d, gi = null;
-    if (I3 && I3.solidProp && ((I3.want && I3.want()) || (ACH.agreste && ACH.agreste.want && ACH.agreste.want()))) { groundIso = mk(W.W, W.H); gi = groundIso.getContext('2d'); gi.imageSmoothingEnabled = false; gi.drawImage(g.canvas, 0, 0); }
+    if (I3 && I3.solidProp && ((I3.needs && I3.needs()) || (ACH.agreste && ACH.agreste.want && ACH.agreste.want()))) { groundIso = mk(W.W, W.H); gi = groundIso.getContext('2d'); gi.imageSmoothingEnabled = false; gi.drawImage(g.canvas, 0, 0); }
     if (F.castShadow > 0 && ACH.px && typeof ACH.px.shadowSE === 'function') {
       g.globalAlpha = 1;
       for (i = 0; i < W.props.length; i++) {

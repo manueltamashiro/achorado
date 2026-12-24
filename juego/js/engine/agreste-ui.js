@@ -6,13 +6,15 @@
  *  3. SIGILO: C se agacha. Agachado: más lento, los ojos más abajo, no corre, te ven a menos distancia (menos todavía entre la maleza)
  *     y el primer golpe a uno que no te ha visto pega más fuerte. ESPACIO salta (con el mouse capturado, el guitarrazo es el clic).
  *  4. TÍTULO: la calle de fondo, en vivo, con una cámara lenta.
- *  Fuera de la vista realista nada de esto existe: las otras vistas quedan igual. */
+ *  Las vistas 2D y 3D realistas (iso3d.js, AGRESTE.md «Las otras vistas») usan el mismo tema, HUD y título; el sigilo y sus teclas son solo de la
+ *  primera persona. Con el píxel de siempre (CLÁSICO, sin tarjeta gráfica) nada de esto existe. */
 (function () {
   'use strict';
   var ACH = window.ACH = window.ACH || {};
   var P = { crouchSpd: 0.56, crouchSee: 0.62, coverSee: 0.40, sneakMul: 2.5, fadeAfter: 4, gps: 62 };
   var AG = function () { return ACH.agreste; };
-  function wantUI() { var A = AG(); return !!(A && A.want()); }
+  function outside() { var I = ACH.iso3d; return !!(I && I.real && I.real()); }   // 2D o 3D realistas
+  function wantUI() { var A = AG(); return !!(A && (A.want() || outside())); }
   function live() { var A = AG(), G = ACH.G; return !!(A && A.on() && G && G.player); }
   function call(o, f) { try { return o && typeof o[f] === 'function' ? o[f].apply(o, Array.prototype.slice.call(arguments, 2)) : undefined; } catch (e) { return undefined; } }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -87,8 +89,8 @@
   }
   var hpWas = null, dirT = 0, dirA = 0, seen = 0, frameN = 0;
   function hud(G, t, dt) {
-    var p = G.player, C = (ACH.ent && ACH.ent.CFG) || {}, S = ACH.primera.S, playing = G.state === 'playing' && !invOpen(), h = build(); if (!h) return;
-    cls(h.root, 'on', G.state === 'playing' || G.state === 'intro'); cls(h.root, 'dlg', dlgOn() || G.state === 'intro'); cls(h.root, 'inv', invOpen());
+    var p = G.player, C = (ACH.ent && ACH.ent.CFG) || {}, S = ACH.primera.S, out = !live(), vy = out ? ACH.iso3d.C.yaw * Math.PI / 180 - Math.PI / 2 : S.yaw, playing = G.state === 'playing' && !invOpen(), h = build(); if (!h) return;
+    cls(h.root, 'on', G.state === 'playing' || G.state === 'intro'); cls(h.root, 'dlg', dlgOn() || G.state === 'intro'); cls(h.root, 'inv', invOpen()); cls(h.root, 'out', out);
     // signos vitales
     setG('vida', p.hp / (C.hpMax || 100), t, p.hp < 35); setG('aire', p.stamina / (C.staminaMax || 100), t, p.exhausted || p.stamina < (C.atkCost || 10));
     var gu = p.guitar, gs = +call(ACH.armas, 'guitarState', p) || 0; setG('guit', gu ? gu.dur / gu.max : 0, t, gs >= 2);
@@ -103,29 +105,29 @@
     }
     cls(h.dot, 'hot', hot); cls(h.dot, 'off', !playing || dlgOn());
     var sl = G.sling, ch = !!(sl && sl.charging); cls(h.chg, 'on', ch); if (ch) { h.chgC.style.strokeDashoffset = (LEN * (1 - clamp(sl.c || 0, 0, 1))).toFixed(1); cls(h.chg, 'full', sl.c >= 1); }
-    var s = playing && !dlgOn() && !(ACH.touch && ACH.touch.on) ? call(ACH.armas, 'prompt') : null; s = s || (playing && !dlgOn() && !S.locked && !S.lockFailed && !(ACH.touch && ACH.touch.on) ? 'CLIC para mirar con el mouse' : '');
+    var s = playing && !dlgOn() && !(ACH.touch && ACH.touch.on) ? call(ACH.armas, 'prompt') : null; s = s || (!out && playing && !dlgOn() && !S.locked && !S.lockFailed && !(ACH.touch && ACH.touch.on) ? 'CLIC para mirar con el mouse' : '');
     if (h.v.use !== s) { h.v.use = s; if (s) { var tr = call(ACH.i18n, 'tr', s) || s, m = /^(\S{1,3}|CLIC|CLICK|クリック)\s+(.+)$/.exec(tr); h.use.firstChild.textContent = m ? m[1] : ''; h.use.lastChild.textContent = m ? m[2] : tr; cls(h.use, 'nokey', !m); } cls(h.use, 'on', !!s); }
     // de dónde vino el golpe
     if (hpWas !== null && p.hp < hpWas - 0.5) {
       var nd = 1e9; dirT = 0; for (i = 0; i < Z.length; i++) { z = Z[i]; if (z.state !== 'atacar' && z.state !== 'perseguir') continue; var q = (z.x - p.x) * (z.x - p.x) + (z.y - p.y) * (z.y - p.y); if (q < nd && q < 70 * 70) { nd = q; dirA = Math.atan2(z.y - p.y, z.x - p.x); dirT = 1.1; } }
     }
-    hpWas = p.hp; dirT = Math.max(0, dirT - dt); if (dirT > 0 || h.v.dir) { h.v.dir = dirT > 0; h.dir.style.opacity = Math.min(1, dirT * 1.6).toFixed(2); h.dir.style.transform = 'rotate(' + ((dirA - S.yaw) * 180 / Math.PI).toFixed(1) + 'deg)'; }
+    hpWas = p.hp; dirT = Math.max(0, dirT - dt); if (dirT > 0 || h.v.dir) { h.v.dir = dirT > 0; h.dir.style.opacity = Math.min(1, dirT * 1.6).toFixed(2); h.dir.style.transform = 'rotate(' + ((dirA - vy) * 180 / Math.PI).toFixed(1) + 'deg)'; }
     // el ojo: agachado, siempre; de pie, solo si alguien sospecha o ya lo vio
     if (frameN % 6 === 0) { p.agrCover = p.agacha && cover(p); }
     seen += (best - seen) * Math.min(1, dt * 6); var lv = best === 2 ? 'v2' : best === 1 ? 'v1' : 'v0';
     if (h.v.eye !== lv) { h.v.eye = lv; h.eye.className = ['ag-eye', lv].join(' '); h.eye._on = h.eye._cov = undefined; }
     cls(h.eye, 'on', playing && (p.agacha || best > 0)); cls(h.eye, 'cov', p.agacha && p.agrCover && best < 2);
     if (p.agacha && (p.z > 0 || p.hp <= 0 || G.state === 'dead')) p.agacha = false;
-    if (playing && best === 0 && Z.length && !p.agacha && frameN % 60 === 0) for (i = 0; i < Z.length; i++) if (Z[i].state === 'deambular' && Math.hypot(Z[i].x - p.x, Z[i].y - p.y) < 190) { call(ACH.tuto, 'vez', 'agr.agacha', 'Agáchate: entre la maleza casi no te ven', 'KeyC'); break; }
+    if (!out && playing && best === 0 && Z.length && !p.agacha && frameN % 60 === 0) for (i = 0; i < Z.length; i++) if (Z[i].state === 'deambular' && Math.hypot(Z[i].x - p.x, Z[i].y - p.y) < 190) { call(ACH.tuto, 'vez', 'agr.agacha', 'Agáchate: entre la maleza casi no te ven', 'KeyC'); break; }
     if (S.def && playing && G.time > 25 && frameN % 60 === 0) call(ACH.tuto, 'vez', 'agr.vista', 'Cambia de vista cuando quieras', 'KeyJ');
-    if (frameN % 2 === 0) gps(G, p, S);
+    if (frameN % 2 === 0) gps(G, p, vy);
     floats(G, dt);
   }
   // GPS: el suelo horneado, girado con la mirada; los que te siguen, la bolsa, la escalera
-  function gps(G, p, S) {
+  function gps(G, p, yaw) {
     var g = H.gps.getContext('2d'), ground = ACH.render.layers().ground, W = ACH.world, r = 124, k = 0.72, i; if (!ground) return;
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = '#0b0f0c'; g.fillRect(0, 0, 248, 248);
-    g.translate(r, r); g.rotate(-S.yaw - Math.PI / 2); g.scale(k, k);
+    g.translate(r, r); g.rotate(-yaw - Math.PI / 2); g.scale(k, k);
     g.imageSmoothingEnabled = true; g.globalAlpha = 0.8; try { g.drawImage(ground, -p.x, -p.y); } catch (e) { /* nada */ }
     g.globalCompositeOperation = 'color'; g.globalAlpha = 0.85; g.fillStyle = '#6f8f68'; g.fillRect(-190, -190, 380, 380); g.globalCompositeOperation = 'source-over';
     g.globalAlpha = 0.4; g.strokeStyle = '#a9d39a'; g.lineWidth = 1; g.beginPath(); for (i = -4; i <= 4; i++) { var o = i * 64 - (p.x % 64), q = i * 64 - (p.y % 64); g.moveTo(o, -200); g.lineTo(o, 200); g.moveTo(-200, q); g.lineTo(200, q); } g.stroke();
@@ -138,13 +140,14 @@
   }
   // palabras que salen del golpe o del botín, y lo que Titina les hace a los zombis: pegadas a su sitio en el mundo
   function floats(G, dt) {
-    var F = ACH.primera.FX, cv = H.cv, w = cv.clientWidth | 0, h = cv.clientHeight | 0, V = ACH.render.VIEW, I = ACH.iso3d, i, any = F.texts.length || (G.zombies || []).some(function (z) { return z.titDistT > 0 || z.titConfT > 0; });
+    var F = ACH.primera.FX, cv = H.cv, w = cv.clientWidth | 0, h = cv.clientHeight | 0, V = ACH.render.VIEW, I = ACH.iso3d, out = !live(), W = out ? I.words() : [], i, any = F.texts.length || W.length || (G.zombies || []).some(function (z) { return z.titDistT > 0 || z.titConfT > 0; });
     if (!any && !H.v.fl) return; H.v.fl = !!any;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     var g = cv.getContext('2d'), k = w / V.w; g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle';
-    function word(s, x, y, zz, a, c, size) { var q = I.project(x, y, zz + (I.zAt(x, y) || 0)); if (q.d < 5 || q.d > 700) return; g.globalAlpha = a; if (!FONT) FONT = getComputedStyle(root).getPropertyValue('--agr-f').trim() || 'sans-serif'; g.font = [600, Math.round(size * clamp(90 / q.d, 0.6, 1.5) * k) + 'px', FONT].join(' '); g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = 6; g.fillStyle = c; g.fillText(s, q.x * k, q.y * k); }
+    function word(s, x, y, zz, a, c, size) { var q = I.project(x, y, zz + (I.zAt(x, y) || 0)); if (q.d < 5 || (!out && q.d > 700)) return; g.globalAlpha = a; if (!FONT) FONT = getComputedStyle(root).getPropertyValue('--agr-f').trim() || 'sans-serif'; g.font = [600, Math.round(size * (out ? 1 : clamp(90 / q.d, 0.6, 1.5)) * k) + 'px', FONT].join(' '); g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = 6; g.fillStyle = c; g.fillText(s, q.x * k, q.y * k); }
     for (i = F.texts.length - 1; i >= 0; i--) { var t = F.texts[i]; t.t += dt; if (t.t > 0.9) { F.texts.splice(i, 1); continue; } word(t.s, t.x, t.y, t.z + t.t * 14, t.t > 0.5 ? 1 - (t.t - 0.5) / 0.4 : 1, soft(t.c), 9); }
     (G.zombies || []).forEach(function (z) { if (z.state === 'muerto' || z.social) return; if (z.titDistT > 0) word('!', z.x, z.y, 38, 0.9, '#e8c15a', 13); else if (z.titConfT > 0) word('?', z.x, z.y, 38, 0.9, '#d9b8e8', 13); });
+    for (i = 0; i < W.length; i++) word(call(ACH.i18n, 'tr', W[i].s) || W[i].s, W[i].x, W[i].y, 0, W[i].a, soft(W[i].c), 8);
     g.globalAlpha = 1; g.shadowBlur = 0;
   }
   function soft(c) { return ({ '#ffe500': '#f0e6c4', '#ff2e88': '#ff7a5a', '#3ad6ff': '#bfe6ea', '#ffffff': '#ffffff' })[c] || c || '#f0e6c4'; }
@@ -164,7 +167,7 @@
   function solid(W, x, y) { try { return !!W.isSolidTile(Math.floor(x / W.T), Math.floor(y / W.T)); } catch (e) { return true; } }
   // game.js/render.js: en el título, la calle en vez del cielo de siempre. false = no se pudo
   function title(G) {
-    var A = AG(), q = wantUI() && !call(ACH.iso3d, 'on') ? plan() : null; if (!q) return false;
+    var A = AG(), q = wantUI() ? plan() : null; if (!q) return false;
     var t = performance.now() / 1000; if (!shotT) shotT = t; t -= shotT;
     var u = 0.5 - 0.5 * Math.cos(t * 0.045), sg = q.yaw === 0 ? 1 : -1, x = q.x + sg * Math.min(q.n * 0.45, 110) * u, y = q.y + Math.sin(t * 0.06) * 6, z = (ACH.iso3d.zAt(x, y) || 0) + 13 + 3 * Math.sin(t * 0.08);
     return A.cine(G, { eye: [x, y, z], yaw: q.yaw + 0.10 * Math.sin(t * 0.05) - sg * 0.16, pitch: 0.075 + 0.02 * Math.sin(t * 0.07), roll: 0.006 * Math.sin(t * 0.11), vfov: 44, nt: 0.27 });
@@ -177,10 +180,10 @@
     theme();
     if (!themed) return;
     var dt = clamp((ts - last) / 1000, 0, 0.1); last = ts;
-    if (live()) { try { hud(ACH.G, ts / 1000, dt); } catch (e) { if (!loop.err) { loop.err = 1; console.warn('[ACHORADO] agrUI', e); } } } else if (H) cls(H.root, 'on', false);
+    if (live() || (outside() && ACH.G && ACH.G.player)) { try { hud(ACH.G, ts / 1000, dt); } catch (e) { if (!loop.err) { loop.err = 1; console.warn('[ACHORADO] agrUI', e); } } } else if (H) cls(H.root, 'on', false);
   }
   function start() { theme(); requestAnimationFrame(loop); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  ACH.agrUI = { P: P, key: key, crouch: crouch, spdMul: spdMul, seeMul: seeMul, sneak: sneak, hit: hit, title: title, live: live, themed: function () { return themed; },
+  ACH.agrUI = { P: P, key: key, crouch: crouch, spdMul: spdMul, seeMul: seeMul, sneak: sneak, hit: hit, title: title, live: live, outside: outside, themed: function () { return themed; },
     label: function (c) { return live() || (themed && ACH.primera.active()) ? ({ Space: 'CLIC', KeyC: 'C' })[c] : null; } };
 })();

@@ -164,7 +164,7 @@
   function kName(c) { return ACH.tuto && ACH.tuto.keyLabel ? ACH.tuto.keyLabel(c).replace('ESPACIO', 'ESPACIO') : c; }
   // primera persona realista (AGRESTE.md): el clic golpea, ESPACIO salta y C se agacha
   function controlList() {
-    if (!(ACH.agrUI && ACH.agrUI.themed())) return CONTROLES;
+    if (!(ACH.agrUI && ACH.agrUI.themed() && ACH.primera && ACH.primera.active())) return CONTROLES;
     var L = CONTROLES.map(function (c) { return c[0] === 'ESPACIO / CLIC' ? ['CLIC', 'guitarrazo'] : c[0] === 'C' ? ['C', 'agacharse'] : c; });
     L.splice(3, 0, ['ESPACIO', 'saltar']); return L;
   }
@@ -207,7 +207,7 @@
     // 2D (la de siempre) → 3D (EXPERIMENTO) (iso3d.js, ISO3D.md) → PRIMERA PERSONA (primera.js, PRIMERA-PERSONA.md). Donde no hay mundo de calles: 2D.
     var I3 = ACH.iso3d, FP = ACH.primera, isoOk = !!(I3 && I3.available()), fpOk = !!(FP && FP.levelOk && FP.levelOk()), vIdx = rows.length;
     var vistas = ['2d'].concat(isoOk ? ['3d'] : [], fpOk ? ['1p'] : []), VNAME = { '2d': '2D', '3d': '3D (EXPERIMENTO)', '1p': 'PRIMERA PERSONA' };
-    function vistaCur() { return FP && FP.active() ? '1p' : I3 && I3.on() ? '3d' : '2d'; }
+    function vistaCur() { return FP && FP.active() ? '1p' : I3 && I3.want() && I3.on() ? '3d' : '2d'; }
     function vistaSet(v) {
       if (v === '1p') { if (FP) FP.set(true); return; }
       if (FP && FP.on()) FP.set(false, true);
