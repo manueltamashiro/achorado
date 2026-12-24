@@ -15,7 +15,8 @@
   var D2R = Math.PI / 180;
 
   var CFG = {
-    dash: { dist: 74, dur: 0.16, iframe: 0.24, cost: 18, cd: 0.45, noise: 40, atkWin: 0.22, buf: 0.15 },
+    dash: { dist: 74, dur: 0.20, iframe: 0.24, cost: 18, cd: 0.45, noise: 40, atkWin: 0.22, buf: 0.15 },
+    barrida: { dist: 104, dur: 0.46, iframe: 0.16, cost: 14, cd: 0.6, dmg: 0.34, knock: 34, stun: 1.0, r: 13 },   // C corriendo (primera persona realista): se tira al piso y los hace caer
     volador: { mul: 1.5, range: 6, knock: 95, cd: 0.42 },
     combo: { win: 1.3, mul: 1.75, knock: 2.2, need: 2 },
     slam: { r: 38, dmg: 1.5, knock: 85, cost: 6, guitar: 2, noise: 130 },
@@ -86,7 +87,7 @@
   /* ---------------- estado ---------------- */
   function fresh() { return { belt: [null, null], cur: 0, armor: { cabeza: null, cuerpo: null, piernas: null }, spare: {}, luz: { on: false, bat: 100 } }; }
   var S = fresh();
-  var R = { dashBuf: 0, rmb: false, slam: false, combo: 0, comboT: -9, remate: false, prevAtk: -1, ghosts: [], dust: [], sig: '', lastWheel: 0,
+  var R = { dashBuf: 0, rmb: false, slam: false, combo: 0, comboT: -9, remate: false, slide: false, trip: [], prevAtk: -1, ghosts: [], dust: [], sig: '', lastWheel: 0,
     luzAng: 0, luzAngSet: false, hint: {}, noAirAt: -9 };
   function reset() {
     S = fresh(); R.combo = 0; R.slam = false; R.ghosts.length = 0; R.sig = '';
@@ -204,19 +205,21 @@
     if (ACH.inter && ACH.inter.slingActive && ACH.inter.slingActive(G)) return false;
     return true;
   }
-  function startDash(G, p, ax, len) {
-    var vx, vy;
-    if (len > 0.1) { vx = ax.x / len; vy = ax.y / len; } else { var v = dirv(p); vx = v[0]; vy = v[1]; }
-    var cost = dashCost();
+  function startDash(G, p, ax, len, kind) {
+    var vx, vy, D = kind ? CFG.barrida : CFG.dash, fp = typeof p.fpYaw === 'number';
+    if (len > 0.1) { vx = ax.x / len; vy = ax.y / len; }
+    else if (fp || p.guard > 0) { var fa = ent().facingAng(p); vx = -Math.cos(fa); vy = -Math.sin(fa); }   // mirando al zombie y sin dirección: un paso atrás
+    else { var v = dirv(p); vx = v[0]; vy = v[1]; }
+    var cost = kind ? D.cost : dashCost();
     if (p.stamina < cost) {
       if ((G.clock || 0) - R.noAirAt > 0.6) { R.noAirAt = G.clock || 0; G.noAirAt = G.clock; sfx('ui.back'); }
       return false;
     }
     p.stamina -= cost; p.restT = 0;
-    p.dashT = CFG.dash.dur; p.dashI = CFG.dash.iframe; p.dashCD = CFG.dash.cd + CFG.dash.dur;
+    p.dashT = p.dashDur = D.dur; p.dashDist = D.dist; p.dashI = D.iframe; p.dashCD = D.cd + D.dur; p.dashKind = kind || null; p.guard = 0; p.gvx = p.gvy = 0; if (kind) { p.agacha = true; R.trip = []; }
     p.dashVX = vx; p.dashVY = vy; p.dashAtk = false; p.dashEnd = -9;
     p.atkT = -1; p.atkBuf = 0;
-    if (ent().dirFromVec) p.dir = ent().dirFromVec(vx, vy);
+    if (ent().dirFromVec && !fp) p.dir = ent().dirFromVec(vx, vy);
     sfx('whiff', { x: p.x, y: p.y }); sfx('jump', { x: p.x, y: p.y, surface: call(ent(), 'surfaceAt', p.x, p.y) });
     call(ent(), 'emitNoise', G, p.x, p.y, CFG.dash.noise);
     puff(p.x, p.y, 5, -vx, -vy);
@@ -231,6 +234,7 @@
     if (R.dashBuf > 0) R.dashBuf -= dt;
     if (I && I.pressed && I.pressed(KEYS.dash)) R.dashBuf = CFG.dash.buf;
     if (R.rmb) { R.rmb = false; R.dashBuf = CFG.dash.buf; }
+    if (R.slide) { R.slide = false; if (!(p.dashT > 0) && !(p.dashCD > 0) && canDash(G, p) && p.atkT < 0) startDash(G, p, ax || { x: 0, y: 0 }, len || 0, 'barrida'); }
     if (!(p.dashT > 0) && R.dashBuf > 0 && !(p.dashCD > 0) && canDash(G, p)) {   // v0.18: !(>0): un Alexander recién hecho trae dashCD sin definir y el quite no salía
       R.dashBuf = 0;
       if (!startDash(G, p, ax || { x: 0, y: 0 }, len || 0)) return false;
@@ -242,9 +246,11 @@
     }
     // en pleno quite
     if (I && I.pressed && I.pressed('Space')) p.dashAtk = true;
-    var step = Math.min(dt, p.dashT), sp = CFG.dash.dist / CFG.dash.dur, d = sp * step, n = Math.max(1, Math.ceil(d / 3));
+    var du = p.dashDur || CFG.dash.dur, step = Math.min(dt, p.dashT), u = 1 - (p.dashT - step / 2) / du, sp = (p.dashDist || CFG.dash.dist) / du * (1.6 - 1.2 * u), d = sp * step,   // sale rápido y frena (el área de la curva es 1: la distancia no cambia)
+      n = Math.max(1, Math.ceil(d / 3));
     var W = ACH.world, r = (ent().CFG && ent().CFG.radius) || 5;
     for (var i = 0; i < n; i++) W.moveCircle(p, p.dashVX * d / n, p.dashVY * d / n, r);
+    if (p.dashKind === 'barrida') trip(G, p);
     p.dashT -= dt; p.moving = true; p.running = false; p.mx = p.dashVX; p.my = p.dashVY;
     p.animT = (p.animT || 0) + dt * 14;
     ghost(G, p);
@@ -254,6 +260,21 @@
       if (p.dashAtk) volador(G, p);
     }
     return true;
+  }
+  // BARRIDA: los pies por delante; a cada uno que toca lo hace caer una vez
+  function trip(G, p) {
+    var B = CFG.barrida, Z = G.zombies || [];
+    for (var i = 0; i < Z.length; i++) {
+      var z = Z[i]; if (!z || z.state === 'muerto' || z.social || R.trip.indexOf(z) >= 0) continue;
+      var dx = z.x - p.x, dy = z.y - p.y, dl = Math.sqrt(dx * dx + dy * dy) || 1; if (dl > B.r) continue;
+      R.trip.push(z);
+      var k; try { k = ent().hitZombie(G, z, p.dashVX * 0.8 + dx / dl * 0.6, p.dashVY * 0.8 + dy / dl * 0.6, { dmg: B.dmg * ((ent().CFG || {}).atkDmg || 1), knock: B.knock, stun: B.stun, src: 'fist', noCounter: true }); } catch (e) { warn('barrida', e); continue; }
+      if (k === undefined) continue;
+      z.rk = { mv: 'barrida', side: 1, ang: Math.atan2(p.dashVY, p.dashVX), t: G.clock || 0 };
+      try { ACH.fx.hit(G, z, dx / dl, dy / dl, k, false); } catch (e2) { /* nada */ }
+      call(ACH.fx, 'text', z.x, z.y - 30, '¡BARRIDA!', '#3ad6ff'); sfx('punch.hit', { x: z.x, y: z.y });
+      if (G.stats) G.stats.barridas = (G.stats.barridas || 0) + 1;
+    }
   }
   function ghost(G, p) {
     var spr = null; try { spr = ACH.render && ACH.render.vol && ACH.render.vol.playerSprite ? ACH.render.vol.playerSprite(p) : null; } catch (e) { spr = null; }
@@ -274,6 +295,7 @@
     v.dmg = (w.dmg || 1) * CFG.volador.mul; v.range = (w.range || 24) + CFG.volador.range; v.arc = spin ? 2 * Math.PI : Math.max(w.arc || 1.5, Math.PI);
     v.knock = Math.max(w.knock || 40, CFG.volador.knock); v.cd = CFG.volador.cd; v.cost = 0; v.dur = Math.max(0.28, w.dur || 0.27); v.frame = 0.08;
     v.hitText = [['¡VOLADOR!'], ['¡VOLADOR!', '¡ZUM!', '¡TOMA!']];
+    v.base = w; v.mv = 'bat'; v.side = 1; p.atkN = (p.atkN || 0) + 1;
     p.atkW = v; p.atkT = 0; p.atkHit = false; p.atkCD = v.cd; p.restT = 0; p.dashAtk = false;
     sfx(w.swingSfx || (w.kind === 'guitar' ? 'swing' : 'swing'), { x: p.x, y: p.y, dir: p.dir });
     call(ent(), 'emitNoise', G, p.x, p.y, w.noise || 90);
@@ -288,10 +310,12 @@
     var started = p.atkT >= 0 && (R.prevAtk < 0 || p.atkT < R.prevAtk) && !p.atkHit;
     R.prevAtk = p.atkT;
     if ((G.clock || 0) - R.comboT > CFG.combo.win + 0.35) R.combo = 0;
-    if (started && p.atkW && p.atkW.kind === 'guitar' && p.atkW.cost !== 0 && R.combo >= CFG.combo.need && (G.clock || 0) - R.comboT <= CFG.combo.win) {
+    if (started && p.atkW && p.atkW.kind === 'guitar' && p.atkW.cost !== 0 && p.atkW.mv !== 'estocada' && R.combo >= CFG.combo.need && (G.clock || 0) - R.comboT <= CFG.combo.win) {
       var w = p.atkW, v = {}; for (var k in w) v[k] = w[k];
       v.dmg = (w.dmg || 1) * CFG.combo.mul; v.knock = (w.knock || 40) * CFG.combo.knock; v.arc = (w.arc || Math.PI / 2) * 1.3;
       v.hitText = [['¡Y TOMA!'], ['¡Y TOMA!', '¡REMATE!']];
+      if (ACH.esgrima && w.base) { ACH.esgrima.finisher(p, v); }   // el remate cae de arriba, como katana
+      v.dmg = ((w.base || w).dmg || 1) * CFG.combo.mul; v.knock = ((w.base || w).knock || 40) * CFG.combo.knock; v.range = (w.base || w).range + 4;
       p.atkW = v; R.remate = true;
       G.hitstop = Math.max(G.hitstop || 0, 0.04);
       call(ACH.fx, 'shake', 2, 0.12);
@@ -671,6 +695,7 @@
       '#eqBench .eb-sum{font-size:calc(var(--u)*5);color:#c9c5cf;line-height:1.6}' +
       // botones táctiles
       '#tcDash{right:calc(env(safe-area-inset-right) + 236px);bottom:calc(env(safe-area-inset-bottom) + 40px);width:58px;height:58px;font-size:10px;border-color:rgba(58,214,255,.9);color:#bff2ff}' +
+      '#tcGuardia{right:calc(env(safe-area-inset-right) + 302px);bottom:calc(env(safe-area-inset-bottom) + 34px);width:58px;height:58px;font-size:9px;border-color:rgba(58,214,255,.9);color:#bff2ff}' +
       '#tcLuz,#tcArma{width:46px;height:40px;font-size:9px;border-color:rgba(255,229,0,.8);color:#ffe500}' +
       '#tcLuz{right:calc(env(safe-area-inset-right) + 236px);bottom:calc(env(safe-area-inset-bottom) + 108px)}' +
       '#tcArma{right:calc(env(safe-area-inset-right) + 290px);bottom:calc(env(safe-area-inset-bottom) + 108px)}' +
@@ -908,7 +933,7 @@
     R.lastWheel = now; swapWeapon(e.deltaY > 0 ? 1 : -1);
   }, { passive: true });
 
-  /* ---------------- táctil: QUITE, LUZ y ARMA ---------------- */
+  /* ---------------- táctil: QUITE, GUARDIA (mantener), LUZ y ARMA ---------------- */
   var tcBtns = null;
   function buildTouch() {
     if (tcBtns || !(ACH.touch && ACH.touch.on)) return;
@@ -916,9 +941,10 @@
     if (!host) return;
     injectCss();
     tcBtns = {};
-    [['tcDash', 'QUITE', function () { R.rmb = true; }], ['tcLuz', 'LUZ', function () { toggleLuz(false); }], ['tcArma', 'ARMA', function () { swapWeapon(1); }]].forEach(function (d) {
-      var b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.id = d[0]; b.className = 'tcb' + (d[0] === 'tcDash' ? '' : ' hide'); b.textContent = d[1];
-      b.addEventListener('touchstart', function (e) { e.preventDefault(); e.stopPropagation(); if (playing()) d[2](); }, { passive: false });
+    [['tcDash', 'QUITE', function () { R.rmb = true; }], ['tcLuz', 'LUZ', function () { toggleLuz(false); }], ['tcArma', 'ARMA', function () { swapWeapon(1); }], ['tcGuardia', 'GUARDIA', function () { ACH.input.press('KeyN'); }, function () { ACH.input.release('KeyN'); }]].forEach(function (d) {
+      var b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.id = d[0]; b.className = 'tcb' + (d[0] === 'tcDash' || d[3] ? '' : ' hide'); b.textContent = d[1];
+      b.addEventListener('touchstart', function (e) { e.preventDefault(); e.stopPropagation(); if (playing()) { d[2](); if (d[3]) b.classList.add('on'); } }, { passive: false });
+      if (d[3]) ['touchend', 'touchcancel'].forEach(function (n) { b.addEventListener(n, function (e) { e.preventDefault(); e.stopPropagation(); d[3](); b.classList.remove('on'); }, { passive: false }); });
       b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); });
       host.appendChild(b); tcBtns[d[0]] = b;
     });
@@ -1017,7 +1043,7 @@
     playerStep: playerStep, filterHurt: filterHurt, update: update, carry: carry, restore: restore, reset: reset,
     swapWeapon: swapWeapon, giveWeapon: giveWeapon, equipArmor: equipArmor, unequipArmor: unequipArmor, armorDef: armorDef,
     toggleLuz: function () { return toggleLuz(false); }, luzOn: function () { return !!S.luz.on; },
-    dash: function () { R.rmb = true; }, openBench: openBench, closeBench: closeBench, benchOpen: benchOpen,
+    dash: function () { R.rmb = true; }, barrida: function () { R.slide = true; }, openBench: openBench, closeBench: closeBench, benchOpen: benchOpen,
     state: function () { return carry(); }
   };
   ACH.debug = ACH.debug || {};
