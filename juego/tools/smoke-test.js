@@ -16,12 +16,14 @@ const pages = ['index.html', 'miraflores.html', 'costaverde.html', 'barranco.htm
 // The 3D and first-person views on every other street level (ISO3D.md, PRIMERA-PERSONA.md): the Cerro (index.html, level 'cerro') and each level page
 const VIEW_LEVELS = [['index.html', 'cerro'], ['miraflores.html'], ['costaverde.html'], ['barranco.html'], ['jesusmaria.html'], ['sanfelipe.html'], ['pueblolibre.html'], ['loreto.html'], ['galeon.html'], ['lince.html'], ['sanisidro.html']];
 for (const [f, lvl] of VIEW_LEVELS) for (const v of ['iso=1', 'vista=1p']) pages.push(`${f}?${v}${lvl ? '&nivel=' + lvl : ''}`);
+// AGRESTE.md «Las otras vistas», «Las personas»: the realistic 2D and 3D views and the sculpted people, forced on (the test machine has no GPU)
+for (const [f, lvl] of [['index.html']].concat(VIEW_LEVELS)) pages.push(`${f}?realista=1&vista=0${lvl ? '&nivel=' + lvl : ''}`);
 // LINCE.md: lince.html se agrega mientras se construye; si todavía no está en dist/, se salta (y se dice)
 for (let i = pages.length - 1; i >= 0; i--) if (pages[i].startsWith('lince.html') && !fs.existsSync(path.join(root, 'lince.html'))) { console.log('SKIP ' + pages[i] + ' (lince.html todavía no existe)'); pages.splice(i, 1); }
-// node juego/tools/smoke-test.js 1/3 → only the first of three equal shares (run the three at the same time)
+// node juego/tools/smoke-test.js 1/3 → only the first of three equal shares (run them at the same time; any number of shares works)
 const part = /^(\d+)\/(\d+)$/.exec(process.argv[2] || '');
 if (part) { const mine = pages.filter((p, i) => i % +part[2] === +part[1] - 1); pages.length = 0; pages.push(...mine); }
-const viewPage = p => /[?&]nivel=|^(?!index\.html).*[?&](iso=1|vista=1p)/.test(p);
+const viewPage = p => !/realista=1/.test(p) && /[?&]nivel=|^(?!index\.html).*[?&](iso=1|vista=1p)/.test(p);
 
 const server = http.createServer((req, res) => {
   const f = path.join(root, decodeURIComponent(req.url.split('?')[0].split('#')[0]));
@@ -40,6 +42,7 @@ server.listen(0, async () => {
   for (const p of pages) {
     await page.goto(`http://localhost:${port}/${p}`);
     await page.waitForTimeout(1500);
+    if (!/realista=1/.test(p)) await page.evaluate(() => { if (window.ACH && ACH.gente3d) ACH.gente3d.P.on = 0; });   // sculpting people keeps every core busy: only the realista=1 pages test it
     // 3D view (ISO3D.md): play the Gambetta in 3D for a moment, walk past the buildings of both sidewalks, then switch back to 2D
     if (p === 'index.html?iso=1') {
       const iso = await page.evaluate(() => { try { ACH.debug.start(); return ACH.iso3d.on(); } catch (e) { return String(e); } });
@@ -174,6 +177,30 @@ server.listen(0, async () => {
         return c3.models >= 5 ? true : 'no 3D bodies drawn (' + JSON.stringify(c3) + ')';
       });
       if (r !== true) errors.push(`${p}: ${r}`);
+    }
+    if (/realista=1/.test(p)) {
+      const r = await page.evaluate(async lvl => {
+        const wait = ms => new Promise(res => setTimeout(res, ms)), A = ACH.agreste, I = ACH.iso3d, N = ACH.gente3d;
+        if (!A || !I || !N) return 'agreste.js, iso3d.js or gente3d.js not loaded';
+        A.P.auto = false; A.Q8.scale = 0.25; ACH.modelos3d.prewarm = () => {};
+        try { if (lvl) ACH.debug.level(lvl); else ACH.debug.start(); } catch (e) { return 'start: ' + e.message; }
+        await wait(300);
+        for (const v of ['2D', '3D']) {
+          I.set(v === '3D'); await wait(150); try { if (ACH.dialogo.active()) ACH.dialogo.close(); } catch (e) { /* nada */ }
+          if (!I.real()) return 'the realistic ' + v + ' view is not on (' + JSON.stringify([I.stats(), A.stats()]) + ')';
+          const f0 = I.stats().frames; for (let k = 0; k < 100 && I.stats().frames < f0 + 3; k++) await wait(100);
+          if (I.stats().frames < f0 + 3 || A.stats().failed) return 'the realistic ' + v + ' view did not draw (' + JSON.stringify([I.stats(), A.stats()]) + ')';
+          if (!document.documentElement.classList.contains('agr')) return 'no survival theme in ' + v;
+          if (Math.abs(I.C.yaw - (v === '3D' ? I.C.yawU : 0)) > 25) return v + ' camera at ' + I.C.yaw;
+        }
+        for (let k = 0; k < 200 && !(N.stats().built > 0); k++) await wait(100);
+        const n = N.stats(); if (!n.built || n.fails) return 'people not sculpted (' + JSON.stringify(n) + ')';
+        if (ACH.modelos3d.stats().fails) return 'some 3D models failed (' + JSON.stringify(ACH.modelos3d.stats()) + ')';
+        I.set(false); return true;
+      }, (/[?&]nivel=(\w+)/.exec(p) || [])[1] || null);
+      if (r !== true) errors.push(`${p}: ${r}`);
+      console.log(`ok  ${p}  (${await page.title()})`);
+      continue;
     }
     // 3D / first-person view on the other levels: turn it on, walk to a third and two thirds of the map, look around
     if (viewPage(p)) {

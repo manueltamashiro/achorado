@@ -17,7 +17,7 @@
  * Huesos: 0 cadera · 1 torso · 2 cabeza · 3 brazo der. · 4 brazo izq. · 5 muslo der. · 6 muslo izq. · 7 antebrazo der. ·
  * 8 antebrazo izq. · 9 canilla der. · 10 canilla izq.
  * API: ACH.humanos3d = { P, build(look, key) → {mesh, rig}, alexLook(sprite), lookOf(z) , tagLook(m), stats() } */
-(function () {
+(function HUMANOS() {
   'use strict';
   var ACH = window.ACH = window.ACH || {};
   var FL = 13;
@@ -143,7 +143,7 @@
   function dims(L) {
     var H = L.H || 28, kid = clamp((24 - H) / 7, 0, 1), fat = L.fat ? 1 : 0, thin = L.thin ? 1 : 0, fem = L.fem ? 1 : 0;
     var d = { H: H, kid: kid, s: H / 1.75 };
-    d.hk = (L.hd ? 1.07 : P.headK) * (1 + kid * 0.32);                                      // los chicos: cabeza más grande en proporción
+    d.hk = (L.hk || (L.hd ? 1.07 : P.headK)) * (1 + kid * 0.32);                     // los chicos: cabeza más grande en proporción
     d.headH = 0.232 * d.hk;
     var legK = 1 - kid * 0.1;
     d.ankle = 0.08; d.knee = 0.08 + 0.42 * legK; d.hip = d.knee + 0.42 * legK;   // muslo y canilla (0,42 m cada uno)
@@ -722,6 +722,7 @@
   function build(L, key) {
     if (!L) return null;
     key = key || L.key || JSON.stringify(L).slice(0, 200);
+    var GT = ACH.gente3d, gn = GT && !L.hd && ACH.iso3d && ACH.iso3d.rich && ACH.iso3d.rich() ? GT.get(L, key) : null; if (gn) return gn;   // dibujo realista: la persona esculpida, cuando ya está (las películas, hd, usan la suya: 14 huesos y quijada)
     if (CACHE[key] !== undefined) return CACHE[key];
     var t0 = performance.now(), out = null;
     try {
@@ -769,15 +770,16 @@
     if (!L) return null;
     var o = {}; for (var k in L) o[k] = L[k];
     o.key = 'h|' + (key || L.key || '');
-    if (/senora|presidenta|vecina|señora|mujer/i.test(o.key) || L.skirt) o.fem = true;
+    if (/senora|presidenta|vecina|señora|mujer|novia|charo|doña|tia_|abuela/i.test(o.key) || L.skirt || (L.hair && /^(largo|moño|trenzas)$/.test(L.hair.s) && L.mouth !== 'beard' && !L.beard && !L.mustache)) o.fem = true;
     if (L.legs === 'short' && L.skirt) o.legs = 'long';
     return o;
   }
 
   var API = ACH.humanos3d = {
     hd: null,   // cabeza y manos de cine (js/cine/pelicula-cuerpos.js), solo para los looks con hd: true
+    src: String(HUMANOS),   // gente3d.js lo lleva a su Worker
     P: P, M: M, STATS: STATS, build: build, guitar: guitar, quad: quadSmooth, bird: birdSmooth, alexLook: alexLook, fromC3: fromC3, dims: dims,
-    lib: { Geo: Geo, surf: surf, ellipsoid: ellipsoid, profile: profile, vnoise: vnoise, fbm: fbm, shc: shc, mixc: mixc, lumc: lumc, clamp: clamp, mix: mix, smooth: smooth, hash3: hash3 },   // para paisaje3d.js
+    lib: { Geo: Geo, surf: surf, ellipsoid: ellipsoid, profile: profile, vnoise: vnoise, fbm: fbm, shc: shc, mixc: mixc, lumc: lumc, clamp: clamp, mix: mix, smooth: smooth, hash3: hash3, palette: palette, topAt: topAt, colOf: colOf, skirt: skirt, hat: hat, backpack: backpack },   // para paisaje3d.js
     clear: function () { CACHE = {}; },
     stats: function () { var o = {}; for (var k in STATS) o[k] = STATS[k]; o.cached = Object.keys(CACHE).length; return o; }
   };

@@ -68,7 +68,7 @@
   function mapOk() { return !!(ACH.cima && ACH.cima.showMap) && fnOk(ACH.game, 'openMapPause') && mapProg() && backPlaying(); }
 
   var CONTROLES = [   // v0.13: en el menú, ←/→ cambian la dificultad
-    ['WASD / FLECHAS', 'moverse'], ['SHIFT', 'correr'], ['ESPACIO / CLIC', 'guitarrazo'], ['C', 'saltar'], ['Q', 'mandar a Titina'],
+    ['WASD / FLECHAS', 'moverse'], ['SHIFT', 'correr'], ['ESPACIO / CLIC', 'guitarrazo'], ['N (mantén)', 'guardia'], ['Y / CLIC DER.', 'quite (esquivar)'], ['N + GOLPE', 'estocada: empuja'], ['SHIFT + GOLPE', 'katanazo'], ['C', 'saltar'], ['Q', 'mandar a Titina'],
     ['E', 'agarrar · usar · hablar'], ['F', 'tirar (mantén F para tirar lejos)'], ['R', 'resortera / molotov'], ['1-4', 'objetos rápidos'],
     ['I / TAB', 'mochila'], ['L', 'recetario'], ['H', 'mi cuarto (y volver)'], ['M', 'silencio'], ['J', 'primera persona'], ['F4', 'vista 3D'], ['ESC / P', 'pausa · este menú'], ['◀ / ▶ (pausa)', 'dificultad']];
 
@@ -164,9 +164,9 @@
   function kName(c) { return ACH.tuto && ACH.tuto.keyLabel ? ACH.tuto.keyLabel(c).replace('ESPACIO', 'ESPACIO') : c; }
   // primera persona realista (AGRESTE.md): el clic golpea, ESPACIO salta y C se agacha
   function controlList() {
-    if (!(ACH.agrUI && ACH.agrUI.themed())) return CONTROLES;
-    var L = CONTROLES.map(function (c) { return c[0] === 'ESPACIO / CLIC' ? ['CLIC', 'guitarrazo'] : c[0] === 'C' ? ['C', 'agacharse'] : c; });
-    L.splice(3, 0, ['ESPACIO', 'saltar']); return L;
+    if (!(ACH.agrUI && ACH.agrUI.themed() && ACH.primera && ACH.primera.active())) return CONTROLES;
+    var L = CONTROLES.map(function (c) { return c[0] === 'ESPACIO / CLIC' ? ['CLIC', 'guitarrazo'] : c[0] === 'C' ? ['C', 'agacharse'] : c[0] === 'N (mantén)' ? ['CLIC DER. / N', 'guardia'] : c[0] === 'Y / CLIC DER.' ? ['Y / A·A · D·D · S·S', 'quite (esquivar)'] : c[0] === 'R' ? ['R', 'resortera / molotov (mantén y suelta)'] : c; });
+    L.splice(3, 0, ['ESPACIO', 'saltar'], ['SHIFT + C', 'barrida']); return L;
   }
   function keysTxt(t) {   // 'E' → la tecla física de hoy
     var o = OP(); if (!o || !remapped()) return t;
@@ -207,7 +207,7 @@
     // 2D (la de siempre) → 3D (EXPERIMENTO) (iso3d.js, ISO3D.md) → PRIMERA PERSONA (primera.js, PRIMERA-PERSONA.md). Donde no hay mundo de calles: 2D.
     var I3 = ACH.iso3d, FP = ACH.primera, isoOk = !!(I3 && I3.available()), fpOk = !!(FP && FP.levelOk && FP.levelOk()), vIdx = rows.length;
     var vistas = ['2d'].concat(isoOk ? ['3d'] : [], fpOk ? ['1p'] : []), VNAME = { '2d': '2D', '3d': '3D (EXPERIMENTO)', '1p': 'PRIMERA PERSONA' };
-    function vistaCur() { return FP && FP.active() ? '1p' : I3 && I3.on() ? '3d' : '2d'; }
+    function vistaCur() { return FP && FP.active() ? '1p' : I3 && I3.want() && I3.on() ? '3d' : '2d'; }
     function vistaSet(v) {
       if (v === '1p') { if (FP) FP.set(true); return; }
       if (FP && FP.on()) FP.set(false, true);

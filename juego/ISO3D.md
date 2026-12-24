@@ -1,6 +1,8 @@
 # ACHORADO v0.18 — Vista 3D isométrica (EXPERIMENTO, todos los niveles de calles)
 
 > `fpFrame(G, cam)` presta este mismo mundo (mallas, personajes, relieve) a la primera persona realista: ver `AGRESTE.md`.
+> **Con tarjeta gráfica y GRÁFICOS distinto de CLÁSICO, esta vista y la 2D las pinta `agreste.js`** (`ACH.iso3d.real()`; `AGRESTE.md`, «Las otras vistas»). Lo que sigue
+> describe el armado de la escena, que es el mismo, y el dibujo de respaldo.
 
 > **Todos los niveles (pedido 2026-12-03: «implementa la vista isométrica en todos los otros niveles y también la primera persona»).**
 > La 3D empezó solo en la Gambetta; ahora funciona en todo nivel con mundo de calles: la Gambetta y el Cerro (`index.html`), Miraflores,

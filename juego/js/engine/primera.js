@@ -12,7 +12,7 @@
  *   · luz = el mismo mapa de luz de render.js (ambiente del día y de la noche, postes de sodio, alarmas, fuego, linterna)
  *     horneado en coordenadas de mundo; niebla de distancia «panza de burro»; cielo con el cerro al este y el puerto al oeste.
  * Control: W/S adelante-atrás, A/D de costado, ←/→ (o el mouse, con el puntero capturado) para girar, ↑/↓ también avanzan.
- *   Clic izquierdo = guitarrazo (además de ESPACIO), clic derecho = resortera / molotov (mantener para tensar, soltar para tirar),
+ *   Clic izquierdo = guitarrazo (además de ESPACIO), clic derecho = guardia (mantener; esgrima.js), R = resortera / molotov (mantener para tensar, soltar para tirar),
  *   clic del medio (o Y) = quite
  *   apuntando a la mira. J alterna la vista. En el celu: el joystick avanza con el eje vertical y gira con el horizontal.
  * Se activa con J, con Pausa ▸ Opciones ▸ VISTA, o con ?vista=1p en la URL (?vista=0 la apaga). Se guarda en
@@ -132,7 +132,7 @@
 
   /* ---------------- Franja de controles (#hint) ---------------- */
   var hintOrig = null;
-  var HINT_1P = 'WASD moverse · MOUSE / ← → girar · CLIC guitarrazo · CLIC DER. resortera (mantén y suelta) · Y / CLIC MEDIO quite · SHIFT correr · C saltar · Q Titina · E agarrar · J vista de arriba';
+  var HINT_1P = 'WASD moverse · MOUSE / ← → girar · CLIC guitarrazo · CLIC DER. guardia (con CLIC: estocada) · Y / CLIC MEDIO quite · R resortera (mantén y suelta) · SHIFT correr · C saltar · Q Titina · E agarrar · J vista de arriba';
   function syncHint() {
     var h = document.getElementById('hint'); if (!h) return;
     if (active()) {
@@ -185,7 +185,7 @@
     }
     var I = ACH.input; if (!I) return;
     if (e.button === 0) { I.press('Space'); e.stopImmediatePropagation(); e.preventDefault(); }
-    else if (e.button === 2) { aimNow(); I.mousePress(); e.stopImmediatePropagation(); e.preventDefault(); }   // resortera: mantener y soltar
+    else if (e.button === 2) { I.press('KeyN'); e.stopImmediatePropagation(); e.preventDefault(); }   // guardia: mantener (la resortera va con R: esgrima.js)
     else if (e.button === 1) {                                 // quite (en la vista de arriba es el clic derecho)
       try { if (ACH.equipo && ACH.equipo.dash) ACH.equipo.dash(); } catch (x) { /* nada */ }
       e.stopImmediatePropagation(); e.preventDefault();
@@ -196,7 +196,7 @@
     if (!active()) return;
     var I = ACH.input; if (!I) return;
     if (e.button === 0 && I.down('Space') && !spaceKey) { I.release('Space'); }
-    else if (e.button === 2) { aimNow(); I.mouseRelease(); e.stopImmediatePropagation(); }
+    else if (e.button === 2) { I.release('KeyN'); e.stopImmediatePropagation(); }
   }, true);
   window.addEventListener('mousemove', function (e) {
     if (!active()) return;
@@ -1526,12 +1526,15 @@
    * ===================================================================================================== */
   var FX = { parts: [], texts: [], flash: 0 };
   function zGround(z) { try { return ACH.iso3d.zAt(z.x, z.y, z) || 0; } catch (e) { return 0; } }
+  // las vistas de afuera realistas (AGRESTE.md) usan las mismas palabras y salpicaduras
+  function outside() { try { return !!(ACH.iso3d && ACH.iso3d.real && ACH.iso3d.real()); } catch (e) { return false; } }
   function wrapFx() {
     var X = ACH.fx; if (!X || X.__fpWrapped) return;
     X.__fpWrapped = true;
     var bh = X.hit, bt = X.text;
     X.hit = function (G, z, nx, ny, kill, first) {
       var r = bh.apply(X, arguments);
+      if (!active() && z && outside()) ACH.agreste.burst(z.x - nx * 3, z.y - ny * 3, zGround(z) + 15, nx, ny, kill);
       if (active() && z) {
         for (var i = 0; i < (kill ? 16 : 9); i++) {
           var a = Math.random() * TAU, sp = 30 + Math.random() * 70;
@@ -1547,7 +1550,7 @@
     };
     X.text = function (x, y, str, color) {
       var r = bt.apply(X, arguments);
-      if (active() && str !== undefined && str !== null) FX.texts.push({ x: x, y: y + 30, z: 30, s: String(str), t: 0, c: color || '#ffe500' });
+      if ((active() || outside()) && str !== undefined && str !== null) FX.texts.push({ x: x, y: y + 30, z: 30, s: String(str), t: 0, c: color || '#ffe500' });
       return r;
     };
   }
@@ -1920,10 +1923,7 @@
     try {
       if (!ACH.agreste || !ACH.agreste.able() || touchOn() || (ACH.iso3d && ACH.iso3d.want())) return false;
       if (!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return false;
-      var g = document.createElement('canvas').getContext('webgl', { failIfMajorPerformanceCaveat: true }); if (!g) return false;   // sin aceleración: la vista de arriba
-      var d = g.getExtension('WEBGL_debug_renderer_info'), r = String(d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER));
-      if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(r)) return false;   // dibuja el procesador
-      var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
+      if (!ACH.agreste.gpu()) return false;   // dibuja el procesador: la vista de arriba
       return true;
     } catch (e) { return false; }
   }
@@ -1948,7 +1948,7 @@
   window.addEventListener('load', function () { wrapInput(); wrapFx(); syncPostfx(); });
 
   function stats() { return { on: S.on, active: active(), yaw: +(S.yaw / DEG).toFixed(1), pitch: +S.pitch.toFixed(1), q: STAT.q, ms: +STAT.ms.toFixed(2), msAvg: +STAT.msAvg.toFixed(2), bills: STAT.bills, scratch: STAT.scr, locked: isLocked(), buildMs: B ? B.ms : null, walls: B ? B.walls.length : 0, sea: B && B.sea ? B.sea.map(function (y) { return Math.round(y / DEG); }) : [], cranes: SKYCFG.cranes, prof: STAT.prof ? JSON.parse(JSON.stringify(STAT.prof, function (k, v) { return typeof v === 'number' ? +v.toFixed(2) : v; })) : null }; }
-  ACH.primera = { on: function () { return S.on; }, active: active, levelOk: levelOk, set: set, toggle: toggle, step: step, render: render, P: P, S: S, stats: stats,
+  ACH.primera = { aimNow: aimNow, on: function () { return S.on; }, active: active, levelOk: levelOk, set: set, toggle: toggle, step: step, render: render, P: P, S: S, stats: stats,
     look: function (yawDeg, pitch) { var G = G0(); if (G && G.player) { S.lpx = G.player.x; S.lpy = G.player.y; } if (typeof yawDeg === 'number') S.yaw = yawDeg * DEG; if (typeof pitch === 'number') S.pitch = pitch; return stats(); } };
   // para agreste.js: los cables y hacia dónde queda el mar
   ACH.primera.wires = function (lotH) {

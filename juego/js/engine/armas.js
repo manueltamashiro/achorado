@@ -380,6 +380,10 @@
     if (L.inProps) { var P = W().props, i = P.indexOf(L.pr); if (i >= 0) P.splice(i, 1); L.inProps = false; }
     var k = loose.indexOf(L); if (k >= 0) loose.splice(k, 1);
   }
+  function inHand3d(d) {
+    var M = ACH.modelos3d, A = ACH.agreste, V = ACH.iso3d; if (!M || !M.P || !M.P.on) return false;
+    try { return A && A.on() ? d.mode !== 'carry' : !!(V && V.on()); } catch (e) { return false; }
+  }
   function heldPlaceholderVisible(L) {   // lo que va en la mano se dibuja suelto mientras sprites.js no traiga su pose (skateHold…)
     if (L.state !== 'held') return true;
     var d = L.def, ph = (d.poses && d.poses.hold) || (d.mode === 'carry' ? 'carry' : null); if (!ph) return true;
@@ -842,6 +846,7 @@
     var mp = ACH.inter && ACH.inter.molotovPose && ACH.G ? ACH.inter.molotovPose(ACH.G) : -1;
     if (mp >= 0 && p.atkT < 0) return 'throwMolotov';
     if (p.atkT >= 0 && w) {
+      w = w.base || w;   // esgrima.js: el golpe es una copia del arma con su estilo
       if (w.pose) return w.pose; if (hd && hd.hold === w && hd.poses) return hd.poses.swing || null;
       if (hd && hd.hold === w && hd.swingArt) return 'punch';   // v0.19 it. 7: armas de la correa: el brazo del puñete (sin guitarra) y el arma barre (drawSwingArt)
       return null;
@@ -935,11 +940,13 @@
     else if (t < 0.62) { u = (t - 0.3) / 0.32; k = -0.2 + 1.2 * u * u * (3 - 2 * u); }
     else k = 1;
     var arc = Math.min(w.arc || 1.6, 2.4), side = p.dir === 'left' || p.dir === 'up' ? -1 : 1;   // de espaldas: por encima de la cabeza, de derecha a izquierda
+    if (w.mv === 'estocada') return (FACE[p.dir] || 0) + side * 0.12;   // la estocada va derecha
+    if (w.mv === 'bat' && w.side < 0) side = -side;
     return (FACE[p.dir] || 0) + side * (-arc / 2 + arc * k);
   }
   function swingArtOn(L) {
     var G = ACH.G, p = G && G.player;
-    return !!(L.state === 'held' && L.def.swingArt && p && p.held && p.held.L === L && p.atkT >= 0 && p.atkW && p.atkW === L.def.hold) && p;
+    return !!(L.state === 'held' && L.def.swingArt && p && p.held && p.held.L === L && p.atkT >= 0 && p.atkW && (p.atkW === L.def.hold || p.atkW.base === L.def.hold)) && p;
   }
   // el puño en cada cuadro del puñete (medido en alex.<v>.punch[dir][f], respecto del ancla): el mango va donde está la mano
   var FIST = { right: [[0, -14], [12, -13], [7, -14]], left: [[0, -14], [-12, -13], [-7, -14]], down: [[-6, -9], [-1, -5], [1, -8]], up: [[9, -10], [6, -26], [5, -20]] };
@@ -986,6 +993,7 @@
     if (!wired) setWired();
     var out = [];
     for (var i = 0; i < loose.length; i++) {
+      if (loose[i].state === 'held' && loose[i].def.mode !== 'push' && inHand3d(loose[i].def)) continue;   // las vistas 3D ya la ponen en la mano (modelos3d.js, agreste.js): suelta salía dos veces
       (function (L) { out.push({ y: L.y, x: L.x, loose: L, draw: function (g, cx, cy) { drawOne(g, L, cx, cy); } }); })(loose[i]);
     }
     return out;
@@ -1004,7 +1012,7 @@
       g.fillStyle = q.col; g.fillRect(Math.round(q.x) - cx, Math.round(q.y - q.z) - cy, q.sz, q.sz);
     }
     g.globalAlpha = 1;
-    var showPrompt = ctx.prompt && G.state === 'playing' && !(ACH.touch && ACH.touch.on && ctx.act) && !eBlocked(G);
+    var showPrompt = ctx.prompt && !(ACH.agrUI && ACH.agrUI.outside()) && G.state === 'playing' && !(ACH.touch && ACH.touch.on && ctx.act) && !eBlocked(G);
     if (!texts.length && !showPrompt) return;
     g.font = '8px Silkscreen, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
     for (i = 0; i < texts.length; i++) {
@@ -1118,7 +1126,7 @@
     K: K, defs: defs, define: define, loose: loose, spawnLoose: spawnLoose, removeLoose: removeLoose, grab: function (L) { if (ACH.G && L) grab(ACH.G, L); }, drop: function () { if (ACH.G) drop(ACH.G); },
     guitarState: guitarState, repairGuitar: repairGuitar, setGuitar: setGuitarApi, guitarIcon: guitarIcon,
     handlesBoost: true, handlesSick: true,   // inventario.js no repite el subidón ni el empacho: los aplica entities.js con playerMods
-    weapon: weapon, afterSwing: afterSwing, playerMods: playerMods, breakInvis: breakInvis, context: context,
+    weapon: weapon, afterSwing: afterSwing, wearGuitar: wearGuitar, playerMods: playerMods, breakInvis: breakInvis, context: context,
     fanning: fanning, throwHeavy: function () { return ACH.G ? throwHeavy(ACH.G) : false; }, grabProps: GRAB_PROPS,   // v0.9 (H3)
     pose: pose, poseFrame: poseFrame, alexSet: alexSet,
     update: update, reset: reset, onDeath: onDeath, onRespawn: onRespawn, ensure: ensure,

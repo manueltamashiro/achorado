@@ -256,7 +256,7 @@
     var I3 = ACH.iso3d, FP = ACH.primera;
     return ['2d'].concat(I3 && fnOk(I3, 'available') && I3.available() ? ['3d'] : [], FP && fnOk(FP, 'levelOk') && FP.levelOk() ? ['1p'] : []);
   }
-  function vistaCur() { var I3 = ACH.iso3d, FP = ACH.primera; return FP && fnOk(FP, 'active') && FP.active() ? '1p' : I3 && fnOk(I3, 'on') && I3.on() ? '3d' : '2d'; }
+  function vistaCur() { var I3 = ACH.iso3d, FP = ACH.primera; return FP && fnOk(FP, 'active') && FP.active() ? '1p' : I3 && fnOk(I3, 'on') && I3.want() && I3.on() ? '3d' : '2d'; }
   function vistaSet(v) {
     var I3 = ACH.iso3d, FP = ACH.primera;
     if (v === '1p') { if (FP) FP.set(true, true); return; }

@@ -209,13 +209,13 @@
     var box = el.winFans && el.winFans.parentNode && el.winFans.parentNode.parentNode; if (!box) return;
     if (!SKILL_ROWS) {
       SKILL_ROWS = {};
-      [['contras', 'Contragolpes'], ['quites', 'Quites a tiempo'], ['estilo', 'Estilo']].forEach(function (r) {
+      [['contras', 'Contragolpes'], ['quites', 'Quites a tiempo'], ['paradas', 'Paradas'], ['estilo', 'Estilo']].forEach(function (r) {
         var d = document.createElement('div'), sp = document.createElement('span'), b = document.createElement('b');
         sp.textContent = r[1]; d.appendChild(sp); d.appendChild(b); d.className = 'win-skill'; d.classList.add('win-' + r[0]); box.appendChild(d); SKILL_ROWS[r[0]] = b;
       });
     }
-    var st = (G && G.stats) || {}, c = st.contras | 0, q = st.quitesATiempo | 0, pts = c * 2 + q * 3 + Math.min(20, (G.fans | 0) / 5) - (G.deaths | 0) * 5;
-    SKILL_ROWS.contras.textContent = c; SKILL_ROWS.quites.textContent = q;
+    var st = (G && G.stats) || {}, c = st.contras | 0, q = st.quitesATiempo | 0, pr = st.paradas | 0, pts = c * 2 + q * 3 + pr * 3 + Math.min(20, (G.fans | 0) / 5) - (G.deaths | 0) * 5;
+    SKILL_ROWS.contras.textContent = c; SKILL_ROWS.quites.textContent = q; SKILL_ROWS.paradas.textContent = pr;
     SKILL_ROWS.estilo.textContent = pts >= 40 ? 'ACHORADO' : pts >= 20 ? 'BRAVO' : pts >= 8 ? 'CAUSA' : 'NOVATO';
   }
 

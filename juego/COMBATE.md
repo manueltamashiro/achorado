@@ -1,5 +1,7 @@
 # ACHORADO v0.18 — Revisión de combate: personaje, pelea y enemigos
 
+> Los golpes (batazo, katanazo, estocada), la guardia, la ¡PARADA! y la barrida que se agregaron después están en `ESGRIMA.md`.
+
 Revisión completa de las mecánicas de Alexander, el combate cuerpo a cuerpo y los zombies (todo pasa por
 `js/engine/entities.js`, `zombies.js`, `armas.js`, `equipo.js` y `habilidades.js`, que usan todos los niveles),
 con nota sobre 10 en 5 criterios y 3 iteraciones de mejora medidas con `tools/combat-lab.js`.

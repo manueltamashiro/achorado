@@ -55,7 +55,7 @@
     if (runOn) I().release('Shift');
     runOn = false; runLatch = false; navStop();
   }
-  var runOn = false, lbUsed = false;
+  var runOn = false, lbUsed = false, lbT = 0;
   function releasePrefix(pre) { for (var b in held) if (b.charAt(0) === pre) keyUp(b); }
 
   /* ---------------- Sticks ---------------- */
@@ -111,7 +111,7 @@
   /* ---------------- Textos de ayuda con el control ---------------- */
   var TEXTS = [
     ['#hint', 'Ⓛ moverse · LT correr · Ⓐ guitarrazo · Ⓑ saltar · Ⓧ agarrar · Ⓨ Titina · RB lanzar · RT resortera · ⧉ mochila · ☰ pausa'],
-    ['#title .row', '<span>Ⓛ moverse</span><span>LT / L3 correr</span><span>Ⓐ guitarrazo</span><span>Ⓑ saltar</span><span>Ⓧ agarrar · hablar</span><span>Ⓨ Titina</span><span>RB lanzar</span><span>RT + Ⓡ resortera</span><span>LB melodía</span><span>✚ objetos 1-4</span><span>⧉ mochila</span><span>☰ pausa</span>']
+    ['#title .row', '<span>Ⓛ moverse</span><span>LT / L3 correr</span><span>Ⓐ guitarrazo</span><span>Ⓑ saltar</span><span>Ⓧ agarrar · hablar</span><span>Ⓨ Titina</span><span>RB lanzar</span><span>RT + Ⓡ resortera</span><span>LB guardia · melodía</span><span>✚ objetos 1-4</span><span>⧉ mochila</span><span>☰ pausa</span>']
   ];
   var orig = {};
   function swapTexts(on) {
@@ -199,7 +199,9 @@
       if (edge(s, 'MENU')) keyDown('MENU', 'Escape'); else if (up(s, 'MENU')) keyUp('MENU');
       if (edge(s, 'VIEW')) keyDown('VIEW', 'KeyI'); else if (up(s, 'VIEW')) keyUp('VIEW');
       // LB: tocar la melodía al soltar, si no se usó como modificador con la cruceta
-      if (edge(s, 'LB')) lbUsed = false;
+      // LB apretado también es la guardia (Ⓐ = estocada, Ⓑ = quite); un toque corto sigue tocando la melodía
+      if (edge(s, 'LB')) { lbUsed = false; lbT = now; keyDown('gLB', phys('KeyN')); } else if (up(s, 'LB')) keyUp('gLB');
+      if (s.LB && (now - lbT > 240 || edge(s, 'A') || edge(s, 'B'))) lbUsed = true;
       if (s.LB && habOk() && (edge(s, 'LEFT') || edge(s, 'RIGHT'))) { melCycle(edge(s, 'LEFT') ? -1 : 1); lbUsed = true; }
       else {
         var DP = { UP: 'Digit1', RIGHT: 'Digit2', DOWN: 'Digit3', LEFT: 'Digit4' };   // cruceta: barra rápida 1-4
@@ -238,7 +240,7 @@
   function legend() {
     return [['Ⓛ stick', 'moverse (poco = despacio)'], ['LT · L3', 'correr'], ['Ⓐ', 'guitarrazo · aceptar'], ['Ⓑ', 'saltar · volver'],
       ['Ⓧ', 'agarrar · usar · hablar'], ['Ⓨ', 'mandar a Titina'], ['RB', 'lanzar · patear'], ['RT + Ⓡ', 'resortera: mantener, apuntar, soltar'],
-      ['R3', 'cambiar resortera ↔ molotov'], ['LB', 'tocar melodía (LB + ✚ ←/→ elige)'], ['✚ cruceta', 'objetos 1-4 · moverse en los menús'], ['⧉ VIEW', 'mochila'], ['☰ MENU', 'pausa']];
+      ['R3', 'cambiar resortera ↔ molotov'], ['LB (mantener)', 'guardia · Ⓐ estocada · Ⓑ quite'], ['LB (toque)', 'tocar melodía (LB + ✚ ←/→ elige)'], ['✚ cruceta', 'objetos 1-4 · moverse en los menús'], ['⧉ VIEW', 'mochila'], ['☰ MENU', 'pausa']];
   }
   ACH.mando = { active: function () { return active; }, pads: function () { try { return Array.prototype.filter.call(navigator.getGamepads(), Boolean).map(function (g) { return g.id; }); } catch (e) { return []; } },
     legend: legend, cfg: CFG, curve: curve };

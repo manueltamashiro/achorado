@@ -64,6 +64,8 @@
     detail: 1,         // v6: grano de los materiales del suelo y mugre de las paredes, suelo con filtro lineal (con gráficos «alto» y «medio»)
     real: 1,           // v6 (ISO3D.md «Realismo (v6)»): personas lisas (humanos3d.js), luz por material, posproceso (0 = como v5)
     models: 1,         // v5 (modelos3d.js): personajes, animales, props y objetos sueltos como mallas 3D (0 = las tarjetas de v4)
+    // --- las dos vistas desde afuera, realistas (agreste.js, AGRESTE.md «Las otras vistas»): 3D (gira) y 2D (cámara fija, casi vertical) ---
+    real3: { elev: 43, fov: 32, w: 440 }, real2: { elev: 61, fov: 22, w: 480 }, realFade: 0.2,
     dprMax: 2, maxW: 2400,
     atlas: 1024, slot: 128, slotAx: 64, slotAy: 104
   };
@@ -92,7 +94,11 @@
   }
   var failed = '';
   function available() { return !failed && levelOk(); }
-  function active() { return want() && available() && !!ensureGL(); }
+  // la «2D» con el motor realista: nadie pidió la 3D ni la primera persona y agreste.js puede (tarjeta gráfica, gráficos no CLÁSICO). Si no, el píxel de siempre
+  function orbitOk() { var A = ACH.agreste; return !!(A && A.orbitOk && A.orbitOk()); }
+  function topWant() { return !want() && !(ACH.primera && ACH.primera.on && ACH.primera.on()) && orbitOk(); }
+  function active() { return want() ? available() && !!ensureGL() : topWant() && available() && !!ensureGL() && !!progM && !!DERIV; }
+  function real() { return orbitOk() && active() && !!progM && !!DERIV; }
 
   // ---------------- Lienzo y WebGL ----------------
   var U32 = null, DERIV = null, DEPTHX = null;
@@ -1216,7 +1222,7 @@
   }
 
   // ---------------- Cámara ----------------
-  var C = { tx: 0, ty: 0, tz: 0, yaw: P.yaw, zoom: P.zoom, eye: [0, 0, 0], f: [0, 0, 0], r: [1, 0, 0], u: [0, 0, 1], mvp: new Float32Array(16),
+  var C = { tx: 0, ty: 0, tz: 0, yaw: P.yaw, yawU: P.yaw, elev: P.elev, fov: P.fov, vw: P.viewW, zoom: P.zoom, eye: [0, 0, 0], f: [0, 0, 0], r: [1, 0, 0], u: [0, 0, 1], mvp: new Float32Array(16),
     aspect: 16 / 9, th: 0.25, dist: 500, lw: 480, lh: 270, init: false, lookX: 0, lookY: 0, shX: 0, shY: 0 };
   function camUpdate(G, dt) {
     var V = ACH.render.VIEW, p = G.player, DIRV = ACH.ent && ACH.ent.DIRV;
@@ -1228,15 +1234,22 @@
       C.lookX += (fv[0] * P.lookAhead - C.lookX) * kl; C.lookY += (fv[1] * P.lookAhead * 0.7 - C.lookY) * kl;
       tx = p.x + C.lookX; ty = p.y - 8 + C.lookY;
     }
+    if (!want() && !G.lookAt && ACH.world && ACH.world.W) {   // 2D: como siempre, la cámara no se sale del mapa por los lados
+      var hw2 = Math.min(ACH.world.W / 2, C.vw * C.zoom / 2); tx = Math.max(hw2, Math.min(ACH.world.W - hw2, tx));
+    }
     // relieve: la cámara mira a la altura de Alexander (o de lo que mira la escena), suavizado
     var tz = RL ? (G.lookAt ? zAt(G.lookAt.x, G.lookAt.y) : zAt(p.x, p.y, p)) : 0;
     if (!C.init || Math.abs(tx - C.tx) + Math.abs(ty - C.ty) > 360) { C.tx = tx; C.ty = ty; C.tz = tz; C.init = true; }   // (un cuadro sin paso de juego ya no la clava: eso daba los tirones)
     else { var k = 1 - Math.exp(-P.camSmooth * dt); C.tx += (tx - C.tx) * k; C.ty += (ty - C.ty) * k; C.tz += (tz - C.tz) * (1 - Math.exp(-P.camZSmooth * dt)); }
     C.shX = G.shakeX || 0; C.shY = G.shakeY || 0;
+    // qué cámara toca; de 2D a 3D pasa girando, no de golpe
+    var top = !want(), rq = RO ? (top ? P.real2 : P.real3) : null, tgt = [top ? 0 : C.yawU, rq ? rq.elev : P.elev, rq ? rq.fov : P.fov, rq ? rq.w : P.viewW], kv = C.snap || dt <= 0 ? 1 : 1 - Math.exp(-(top || C.swing > 0 ? 6 : 30) * dt);
+    if (C.top !== top) { C.top = top; C.swing = 0.9; } C.swing = Math.max(0, (C.swing || 0) - dt); C.snap = false;
+    C.yaw += (tgt[0] - C.yaw) * kv; C.elev += (tgt[1] - C.elev) * kv; C.fov += (tgt[2] - C.fov) * kv; C.vw += (tgt[3] - C.vw) * kv;
     C.lw = V.w; C.lh = V.h; C.aspect = V.w / V.h;
-    var e = P.elev * Math.PI / 180, yw = C.yaw * Math.PI / 180, fov = P.fov * Math.PI / 180;
+    var e = C.elev * Math.PI / 180, yw = C.yaw * Math.PI / 180, fov = C.fov * Math.PI / 180;
     C.th = Math.tan(fov / 2);
-    var visH = P.viewW * C.zoom / C.aspect;
+    var visH = C.vw * C.zoom / C.aspect;
     C.dist = visH / (2 * C.th);
     var bx = -Math.sin(yw), by = Math.cos(yw);   // hacia la cámara, en el suelo
     var cx = C.tx + C.shX, cy = C.ty + C.shY;
@@ -1330,11 +1343,20 @@
      carteles («E agarrar…», números) se lean derechos, cada texto, rectángulo e imagen chica gira (UP.th = giro de la cámara) y se
      estira (UP.sy, lo que el suelo se acorta) alrededor de su propio centro: queda en su sitio, de frente. Los trazos (puntería,
      arcos) no se tocan: su dirección en el suelo es la de verdad. all = false: solo los textos. */
-  var UP = { on: false, th: 0, sy: 1 };
+  var UP = { on: false, th: 0, sy: 1, ox: 0, oy: 0 }, WORDS = [];
   function upright(g, all) {
     function wrapAt(name, center) {
       var o = g[name]; if (typeof o !== 'function') return;
       g[name] = function () {
+        // un velo de pantalla completa (la luz de un nivel, un destello): en esta capa caería solo sobre un pedazo del suelo
+        if (all && arguments[name === 'drawImage' ? 1 : 0] === 0 && (name === 'fillRect' ? arguments[2] >= ACH.render.VIEW.w && arguments[3] >= ACH.render.VIEW.h : name === 'drawImage' && arguments[2] === 0 && arguments[0].width >= ACH.render.VIEW.w && arguments[0].height >= ACH.render.VIEW.h)) {
+          if (!RO && name === 'fillRect') return o.call(this, 0, 0, OVW, OVH);
+          return;   // el dibujo realista tiene su propia atmósfera
+        }
+        if (UP.on && RO && name.slice(-4) === 'Text' && this.getTransform) {   // vistas realistas: las palabras del mundo las escribe la interfaz (agreste-ui.js), nítidas
+          if (name === 'fillText' && this.globalAlpha > 0.05 && !/^#(131015|000|000000|0b0a0d)$/i.test(this.fillStyle)) { var mt = this.getTransform(), al = this.textAlign, w0 = al === 'center' ? 0 : this.measureText(arguments[0]).width / 2 * (al === 'right' || al === 'end' ? -1 : 1); WORDS.push({ s: String(arguments[0]), x: UP.ox + mt.a * (arguments[1] + w0) + mt.c * arguments[2] + mt.e, y: UP.oy + mt.b * (arguments[1] + w0) + mt.d * arguments[2] + mt.f, c: this.fillStyle, a: this.globalAlpha }); }
+          return;
+        }
         if (!UP.on || !this.getTransform) return o.apply(this, arguments);
         var c = center(arguments); if (!c) return o.apply(this, arguments);
         var m = this.getTransform(), th = m.a * m.d - m.b * m.c < 0 ? -UP.th : UP.th;
@@ -1360,7 +1382,7 @@
   // inclinaba a −y fijo y, con la cámara girada 35°, los postes salían ladeados ~30° (pedido 2026-12-04).
   function cardBasis(c) {
     if (FP) { var fpl = Math.hypot(C.f[0], C.f[1]) || 1; return { R: C.r, U: [0, 0, 1], Nh: [C.f[0] / fpl, C.f[1] / fpl] }; }   // primera persona: paradas, de cara a la cámara
-    var a = c.align, e = P.elev * Math.PI / 180, Rw = [1, 0, 0];
+    var a = c.align, e = C.elev * Math.PI / 180, Rw = [1, 0, 0];
     var fl = Math.hypot(C.f[0], C.f[1]) || 1, fh = [C.f[0] / fl, C.f[1] / fl];
     var Uw = [fh[0] * Math.sin(e), fh[1] * Math.sin(e), Math.cos(e)];
     var R = [Rw[0] + (C.r[0] - Rw[0]) * a, Rw[1] + (C.r[1] - Rw[1]) * a, Rw[2] + (C.r[2] - Rw[2]) * a];
@@ -1834,7 +1856,7 @@
     fn._iso3d = true; F.swing = fn;
   }
   function screenDir(ang) {   // ángulo de mundo → dirección en pantalla (x derecha, y arriba), normalizada
-    var vx = Math.cos(ang), vy = Math.sin(ang), e = P.elev * Math.PI / 180;
+    var vx = Math.cos(ang), vy = Math.sin(ang), e = C.elev * Math.PI / 180;
     var sx = vx * C.r[0] + vy * C.r[1], su = (vx * C.r[1] - vy * C.r[0]) * Math.sin(e), l = Math.hypot(sx, su) || 1;
     return [sx / l, su / l];
   }
@@ -1844,13 +1866,17 @@
     var f = screenDir(ang), Bv = [-f[1], f[0]];
     if (Bv[1] < -0.05 || (Math.abs(Bv[1]) <= 0.05 && slashAlt < 0)) Bv = [-Bv[0], -Bv[1]];   // la panza del tajo, hacia arriba (o a un lado, alternando)
     var reach = (w && w.range) ? Math.max(18, Math.min(34, w.range)) : 24;
-    slashes.push({ f: f, b: Bv, dir: slashAlt, t0: now, reach: reach, vert: Math.abs(f[1]) > Math.abs(f[0]) });
+    var mv = w && w.mv, k = 0.42, dir = slashAlt;
+    if (mv === 'bat') { var rt = screenDir(ang + Math.PI / 2 * (w.side || 1)); dir = Bv[0] * rt[0] + Bv[1] * rt[1] > 0 ? 1 : -1; }   // esgrima.js: sale de su lado
+    else if (mv === 'katana') { Bv = [0, 1]; if (Math.abs(f[0]) < 0.35) Bv = [f[1] > 0 ? -0.5 : 0.5, 0.87]; k = 0.95; dir = 1; reach += 3; }   // de arriba abajo, alto
+    else if (mv === 'estocada') { k = 0.05; dir = 1; reach += 6; }   // casi una línea
+    slashes.push({ f: f, b: Bv, dir: dir, t0: now, reach: reach, k: k, vert: Math.abs(f[1]) > Math.abs(f[0]) });
     if (slashes.length > 4) slashes.shift();
   }
   function slashVerts(out, o, s, now, px, py, pz) {
     var age = (now - s.t0) / 1000; if (age >= P.slashT) return o;
     var prog = Math.min(1, age / P.slashSweep), fade = age < P.slashSweep ? 1 : 1 - (age - P.slashSweep) / (P.slashT - P.slashSweep);
-    var Rx = s.reach, Ry = s.reach * 0.42, cz = P.slashZ, N = 20;
+    var Rx = s.reach, Ry = s.reach * (s.k || 0.42), cz = P.slashZ, N = 20;
     // centro: el pecho (sobre los pies, en el plano de la pantalla), un poco hacia adelante
     var cx = px + C.u[0] * cz + (C.r[0] * s.f[0] + C.u[0] * s.f[1]) * Rx * 0.18, cy = py + C.u[1] * cz + (C.r[1] * s.f[0] + C.u[1] * s.f[1]) * Rx * 0.18, czz = C.u[2] * cz + C.u[2] * s.f[1] * Rx * 0.18;
     function at(th, k) {   // punto del arco (th: π = atrás, π/2 = la panza, 0 = adelante), k = radio relativo
@@ -1988,6 +2014,7 @@
     var r = cv.getBoundingClientRect(), dpr = Math.min(P.dprMax, window.devicePixelRatio || 1);
     var w = Math.max(2, Math.round(r.width * dpr)), h = Math.max(2, Math.round(r.height * dpr));
     if (w > P.maxW) { h = Math.round(h * P.maxW / w); w = P.maxW; }
+    if (RO) { var qs = ACH.agreste.orbitScale(); w = Math.max(2, Math.round(w * qs)); h = Math.max(2, Math.round(h * qs)); }
     if (FP && FP.scale) { w = Math.max(2, Math.round(w * FP.scale)); h = Math.max(2, Math.round(h * FP.scale)); }   // resolución automática de agreste.js
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   }
@@ -2013,6 +2040,7 @@
     for (i = 0; i < SM.loose.length; i++) out.push(SM.loose[i]);   // lo suelto que vino en la escena del cuadro anterior (jefes, NPC, proyectiles…)
     return out;
   }
+  var RO = false;   // este cuadro (de afuera) lo pinta agreste.js
   var FP = null;   // primera persona realista (agreste.js): la cámara del cuadro en curso; null = vista isométrica
   function smoothSnap(G) {
     if (!P.smooth || !active()) return;
@@ -2042,7 +2070,7 @@
   }
   function frameIn(G) {
     var t0 = performance.now(), R = ACH.render, ISO = R.iso, W = ACH.world, V = R.VIEW;
-    ISO.tick(G);
+    ISO.tick(G); RO = !FP && real(); if (RO) ACH.agreste.orbitTick();
     if (!built || built.W !== W || built.ground !== R.layers().ground) { if (!buildWorld()) return; }
     ensureLayers(); sizeCanvas();
     // tiempo de verdad entre cuadros (no el reloj del juego, que avanza a saltos de 1/60 s): cámara, giros y fundidos sin tirones
@@ -2059,13 +2087,13 @@
     for (i = 1; i < BOX.length; i++) {
       var b = BOX[i], want = 1;
       if (FP) { b.a = 1; BOXA[i] = 1; continue; }   // desde los ojos nada se desvanece
-      if (b.dk && p.x > b.x0 - 8 && p.x < b.x1 + 8 && p.y > b.y0 - 12 && p.y < b.y1 + 20 && pz < b.dk.zAt(Math.max(b.x0, Math.min(b.x1, p.x))) - 12) want = P.fadeTo;   // Alexander bajo un puente: el tablero se desvanece
+      if (b.dk && p.x > b.x0 - 8 && p.x < b.x1 + 8 && p.y > b.y0 - 12 && p.y < b.y1 + 20 && pz < b.dk.zAt(Math.max(b.x0, Math.min(b.x1, p.x))) - 12) want = RO ? P.realFade : P.fadeTo;   // Alexander bajo un puente: el tablero se desvanece
       else if (b.y1 > p.y - 4 || (b.side === 'S' && b.y0 > p.y)) {
         var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, dmin = 1e9, bz = b.zb || 0, bt = bz + b.h;
         var cs = [[b.x0, b.y0, bz], [b.x1, b.y0, bz], [b.x0, b.y1, bz], [b.x1, b.y1, bz], [b.x0, b.y0, bt], [b.x1, b.y0, bt], [b.x0, b.y1, bt], [b.x1, b.y1, bt]];
         for (j = 0; j < 8; j++) { var q = project(cs[j][0], cs[j][1], cs[j][2]); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); dmin = Math.min(dmin, q.d); }
         var inside = (pc.x > x0 - 6 && pc.x < x1 + 6 && pc.y > y0 - 4 && pc.y < y1 + 4) || (pf.x > x0 && pf.x < x1 && pf.y > y0 && pf.y < y1);
-        if (inside && dmin < pf.d - 2 && !(p.x >= b.x0 && p.x <= b.x1 && p.y >= b.y0 && p.y <= b.y1)) want = P.fadeTo;
+        if (inside && dmin < pf.d - 2 && !(p.x >= b.x0 && p.x <= b.x1 && p.y >= b.y0 && p.y <= b.y1)) want = RO ? P.realFade : P.fadeTo;
       }
       b.a += (want - b.a) * Math.min(1, dt * 8 + (dt <= 0 ? 1 : 0));
       if (Math.abs(b.a - want) < 0.01) b.a = want;
@@ -2076,7 +2104,7 @@
     var list = ISO.scene(G);
     SM.loose.length = 0;
     for (i = 0; i < list.length; i++) { var lo = list[i].loose; if (lo && typeof lo.x === 'number' && typeof lo.y === 'number') SM.loose.push(lo); }
-    var cards = [], RAD = FP ? FP.far : 640 * C.zoom, slotN = 0, SL = P.slot, perRow = Math.floor(P.atlas / SL), maxSlots = perRow * perRow;
+    var cards = [], RAD = FP ? FP.far : (RO ? 760 : 640) * C.zoom, slotN = 0, SL = P.slot, perRow = Math.floor(P.atlas / SL), maxSlots = perRow * perRow;
     atlasG.setTransform(1, 0, 0, 1, 0, 0); atlasG.clearRect(0, 0, P.atlas, P.atlas);
     function near(x, y) { var dx = x - C.tx, dy = y - C.ty; return dx * dx + dy * dy < RAD * RAD; }
     function slotCard(x, y, drawFn, lit, extra) {
@@ -2207,13 +2235,13 @@
     stats.slots = slotN;
 
     // --- capas planas (en px de mundo, centradas un poco hacia adelante de la cámara)
-    var ox = Math.round(C.tx - OVW / 2), oy = Math.round(C.ty - OVH / 2 - 40);
+    var ox = Math.round(C.tx - OVW / 2), oy = Math.round(C.ty - OVH / 2 - 40); UP.ox = ox; UP.oy = oy; WORDS.length = 0;
     ovG.setTransform(1, 0, 0, 1, 0, 0); ovG.clearRect(0, 0, OVW, OVH);
-    UP.on = true; UP.th = Math.atan2(C.r[1], C.r[0]); UP.sy = 1 / Math.max(0.3, Math.sin(P.elev * Math.PI / 180));
+    UP.on = true; UP.th = Math.atan2(C.r[1], C.r[0]); UP.sy = 1 / Math.max(0.3, Math.sin(C.elev * Math.PI / 180));
     try { ISO.ground(ovG, G, ox, oy); } catch (eG) { warnOnce('ground', eG); }
     for (i = 0; i < flat.length; i++) ISO.draw(ovG, flat[i], G, ox, oy);
     topG.setTransform(1, 0, 0, 1, 0, 0); topG.clearRect(0, 0, OVW, OVH);
-    UP.on = true; UP.th = Math.atan2(C.r[1], C.r[0]); UP.sy = 1 / Math.max(0.3, Math.sin(P.elev * Math.PI / 180));
+    UP.on = true; UP.th = Math.atan2(C.r[1], C.r[0]); UP.sy = 1 / Math.max(0.3, Math.sin(C.elev * Math.PI / 180));
     if (!FP) { try { ISO.top(topG, G, ox, oy); } catch (eT) { warnOnce('top', eT); } }
     UP.on = false;
     upload(atlasT, atlasC); upload(ovT, ovG.canvas); if (!FP) upload(topT, topC);
@@ -2266,6 +2294,30 @@
       pr3._isoA += (wantS - pr3._isoA) * Math.min(1, dt * 8);
       if (Math.abs(pr3._isoA - wantS) < 0.01) pr3._isoA = wantS;
       sd.a = pr3._isoA;
+    }
+
+    // lo que va encima de todo: la estela del guitarrazo (aditiva) y la capa de efectos
+    function fxPass() {
+      gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.uniform1f(progC.U.u_cut, 0.0);
+      var nowR = performance.now(), oF = 0;
+      slashes = slashes.filter(function (s) { return (nowR - s.t0) / 1000 < P.slashT; });
+      for (var iF = 0; iF < slashes.length; iF++) oF = slashVerts(CV, oF, slashes[iF], nowR, p.x, p.y, pz);
+      if (oF) { gl.blendFunc(gl.SRC_ALPHA, gl.ONE); drawCards(oF, whiteT); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
+      gl.uniform1f(progC.U.u_cut, 0.01);
+      drape(topT, 2, ox, oy);   // la capa de efectos, sin profundidad, sobre el suelo y los tableros
+      gl.depthMask(true);
+    }
+    function uiPass() {   // ganchos de pantalla (barra del jefe, avisos) en un lienzo 2D lógico encima; la cámara 2D equivalente pone a Alexander donde se ve
+      if (ui.width !== V.w || ui.height !== V.h) { ui.width = V.w; ui.height = V.h; }
+      uiG.setTransform(1, 0, 0, 1, 0, 0); uiG.clearRect(0, 0, V.w, V.h); uiG.imageSmoothingEnabled = false;
+      try { ISO.screen(uiG, G, Math.round(p.x - pf.x), Math.round(p.y - pf.y)); } catch (eS) { warnOnce('screen', eS); }
+      stats.models = models.length;
+      stats.cards = cards.length; stats.solids = solids.length; stats.faded = faded; stats.ms = performance.now() - t0; stats.frames++;
+    }
+    if (RO) {   // vistas de afuera realistas (AGRESTE.md): el mismo dibujo que la primera persona, con esta cámara
+      stats.draws = 0;
+      ACH.agreste.draw(X3(), G, ACH.agreste.orbit(C, G, dt), { cards: cards, solids: solids, models: models, shadows: shadows, pools: pools, ox: ox, oy: oy, pz: pz, dt: dt, now: now, faded: faded, fx: fxPass });
+      uiPass(); return;
     }
 
     // --- GL
@@ -2387,23 +2439,10 @@
       soft.sort(function (a, b) { return b._d - a._d; });
       for (i = 0; i < soft.length; i++) drawCardGroups([soft[i]]);
     }
-    // 6. efectos encima de todo: la estela del guitarrazo (aditiva) y la capa de efectos
-    gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.uniform1f(progC.U.u_cut, 0.0);
-    var nowR = performance.now();
-    slashes = slashes.filter(function (s) { return (nowR - s.t0) / 1000 < P.slashT; });
-    o = 0;
-    for (i = 0; i < slashes.length; i++) o = slashVerts(CV, o, slashes[i], nowR, p.x, p.y, pz);
-    if (o) { gl.blendFunc(gl.SRC_ALPHA, gl.ONE); drawCards(o, whiteT); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
-    gl.uniform1f(progC.U.u_cut, 0.01);
-    drape(topT, 2, ox, oy);   // la capa de efectos, encima de todo (sin profundidad), sobre el suelo y los tableros
-    gl.depthMask(true);
+    // 6. efectos encima de todo
+    fxPass();
     if (ppL) ppEnd(ppL);
-    // 7. ganchos de pantalla (barra del jefe, avisos) en un lienzo 2D lógico encima; la cámara 2D equivalente pone a Alexander donde se ve
-    if (ui.width !== V.w || ui.height !== V.h) { ui.width = V.w; ui.height = V.h; }
-    uiG.setTransform(1, 0, 0, 1, 0, 0); uiG.clearRect(0, 0, V.w, V.h); uiG.imageSmoothingEnabled = false;
-    try { ISO.screen(uiG, G, Math.round(p.x - pf.x), Math.round(p.y - pf.y)); } catch (eS) { warnOnce('screen', eS); }
-    stats.models = models.length;
-    stats.cards = cards.length; stats.solids = solids.length; stats.faded = faded; stats.ms = performance.now() - t0; stats.frames++;
+    uiPass();   // 7
   }
   /* ---------------- POSPROCESO (v6, ISO3D.md «Realismo (v6)») ----------------
      La escena se dibuja en un lienzo aparte (color + profundidad con stencil) y de ahí a la pantalla en pasadas de pantalla completa:
@@ -2677,7 +2716,7 @@
     if (U.u_real) gl.uniform1f(U.u_real, P.real);
   }
   function drawMM(mesh, mats) {
-    var U = progM.U, b = mesh && mbufOf(mesh); if (!b) return;
+    var U = progM.U; if (U.u_gen) gl.uniform1f(U.u_gen, mesh && mesh.gen ? 1 : 0); var b = mesh && mbufOf(mesh); if (!b) return;
     gl.uniformMatrix4fv(U.u_B, false, mats);
     var t = mesh.tex ? texOf(mesh.tex) : null;
     gl.bindTexture(gl.TEXTURE_2D, t || whiteT);
@@ -2716,11 +2755,11 @@
   function camRotate(dt) {
     if (!playing()) return;
     var d = (keys.Period ? 1 : 0) - (keys.Comma ? 1 : 0);
-    if (d) C.yaw = Math.max(-P.yawMax, Math.min(P.yawMax, C.yaw + d * P.rotSpeed * dt));
+    if (d && want()) C.yawU = Math.max(-P.yawMax, Math.min(P.yawMax, C.yawU + d * P.rotSpeed * dt));
   }
   function toast() {
     var H = ACH.hud; if (!H || !H.toast) return;
-    try { H.toast(active() ? 'VISTA 3D (EXPERIMENTO) · , . girar · - = zoom' : 'VISTA 2D'); } catch (e) { /* nada */ }
+    try { H.toast(want() && active() ? 'VISTA 3D (EXPERIMENTO) · , . girar · - = zoom' : 'VISTA 2D'); } catch (e) { /* nada */ }
   }
 
   // ---------------- Entrada: WASD siguen a la pantalla; el mouse apunta al suelo ----------------
@@ -2760,7 +2799,10 @@
     var orig = R.render;
     var fn = function (ctx, G) {
       if (active() && R.iso) {
-        try { frame(G); return; }
+        try {
+          if (G.state === 'title' && real() && ACH.agrUI && ACH.agrUI.title(G)) { if (uiG && ui.width) uiG.clearRect(0, 0, ui.width, ui.height); return; }   // el título: la calle en vivo
+          frame(G); return;
+        }
         catch (e) { failed = String(e && e.message || e); console.warn('[ACHORADO] iso3d: ' + failed + ' → 2D'); sync(); }
       }
       return orig.apply(this, arguments);
@@ -2776,7 +2818,7 @@
     if (on === shown) return on;
     shown = on;
     if (document.body) document.body.classList.toggle('iso3d', on);
-    if (on) C.init = false;
+    if (on) { C.init = false; C.snap = true; if (ACH.agreste && ACH.agreste.retry) ACH.agreste.retry(); }
     return on;
   }
   function hookStep() {
@@ -2794,13 +2836,13 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
   ACH.iso3d = {
-    on: function () { return active(); }, want: want, set: set, toggle: function () { return toggle(); }, available: available, P: P, C: C,
+    on: function () { return active(); }, real: real, rich: function () { return RO || !!(FP && ACH.agreste && ACH.agreste.want()); }, needs: function () { return want() || topWant(); }, want: want, set: set, toggle: function () { return toggle(); }, available: available, P: P, C: C,
     // mundo → píxeles lógicos de #stage (para lo que se posiciona en el DOM, como los textos flotantes)
     toView: function (x, y, z) { var q = project(x, y, (z || 0) + (RL ? zAt(x, y) : 0)); return { x: q.x, y: q.y }; },
     // relieve (ISO3D.md «Relieve»): altura del suelo (o del tablero) en (x, y); ¿la 3D arma los puentes? (Barranco no dibuja los suyos)
     groundAt: function (x, y, ent) { return zAt(x, y, ent); }, decksOn: function () { return (active() || !!FP) && !!(RL && RL.decks.length); },
     fpFrame: fpFrame, fpOk: function () { return !failed && levelOk() && !!ensureGL() && !!progM && !!DERIV; }, project: project, zAt: zAt, canvas: function () { return cv; },
-    pick: pick, rebuild: function () { built = null; },
+    words: function () { return WORDS; }, pick: pick, rebuild: function () { built = null; },
     // render.js, al hornear el suelo: ¿este prop es un sólido en 3D? (su sombra horneada no va al suelo de la 3D)
     solidProp: function (pr, s) { try { return !!solidSpec(pr, s || (ACH.render.iso && ACH.render.iso.propSpr(pr))); } catch (e) { return false; } },
     stats: function () { return { on: active(), want: want(), failed: failed, yaw: +C.yaw.toFixed(1), zoom: +C.zoom.toFixed(2), boxes: BOX.length, cards: stats.cards, solids: stats.solids, models: stats.models || 0, pdir: C.pdir, pturn: +(C.pturn || 0).toFixed(2), slashes: slashes.length, slots: stats.slots, faded: stats.faded, draws: stats.draws, frames: stats.frames, stripMiss: stats.stripMiss, relief: RL ? [Math.round(RL.min), Math.round(RL.max), RL.decks.length] : null, pz: +(C.pz || 0).toFixed(1), ms: +stats.ms.toFixed(2), canvas: cv ? [cv.width, cv.height] : null }; }

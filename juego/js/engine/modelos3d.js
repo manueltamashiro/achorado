@@ -786,14 +786,18 @@
     var Mb = chain(Mt, mT(0, -rig.shY, rig.shZ), mRy(-q.aL[0]), mRx(-q.aL[1]));
     var eR = q.eR === null || q.eR === undefined ? elbowOf(q, q.aR) : q.eR, eL = q.eL === null || q.eL === undefined ? elbowOf(q, q.aL) : q.eL;
     var kR = q.kR === null || q.kR === undefined ? kneeOf(q.lR) : q.kR, kL = q.kL === null || q.kL === undefined ? kneeOf(q.lL) : q.kL;
-    var Mfa = chain(Ma, mT(0, 0, -rig.ua), mRy(-eR)), Mfb = chain(Mb, mT(0, 0, -rig.ua), mRy(-eL));
+    var Mfa = chain(Ma, mT(0, 0, -rig.ua), mRy(-eR)), Mfb = chain(Mb, mT(0, 0, -rig.ua), mRy(-eL)), Ma0 = Mfa, Mb0 = Mfb;
     var Ml = chain(Mp, mT(0, rig.legY, 0), mRy(-q.lR)), Mm = chain(Mp, mT(0, -rig.legY, 0), mRy(-q.lL));
     var Msl = chain(Ml, mT(0, 0, -rig.thigh), mRy(kR)), Msm = chain(Mm, mT(0, 0, -rig.thigh), mRy(kL));
     var piv = [[0, 0, H0], [0, 0, H0], [0, 0, H0 + rig.torsoH], [0, rig.shY, H0 + rig.shZ], [0, -rig.shY, H0 + rig.shZ], [0, rig.legY, H0], [0, -rig.legY, H0],
       [0, rig.shY, H0 + rig.shZ - rig.ua], [0, -rig.shY, H0 + rig.shZ - rig.ua], [0, rig.legY, H0 - rig.thigh], [0, -rig.legY, H0 - rig.thigh]];
+    if (rig.abd) {   // gente3d.js: la malla se esculpe con los brazos abiertos; aquí se cierran
+      var ab = rig.abd, ey = rig.shY + rig.ua * Math.sin(ab), eh = H0 + rig.shZ - rig.ua * Math.cos(ab); piv[7] = [0, ey, eh]; piv[8] = [0, -ey, eh];
+      Ma = mMul(Ma, mRx(-ab)); Mfa = mMul(Mfa, mRx(-ab)); Mb = mMul(Mb, mRx(ab)); Mfb = mMul(Mfb, mRx(ab));
+    }
     [Mp, Mt, Mh, Ma, Mb, Ml, Mm, Mfa, Mfb, Msl, Msm].forEach(function (m, i) { out.set(mMul(m, mT(-piv[i][0], -piv[i][1], -piv[i][2])), i * 16); });
     return { Mp: Mp, Mt: Mt, Mh: Mh, Ma: Ma, Mb: Mb, v2: true,
-      hand: function (side) { return chain(side < 0 ? Mfb : Mfa, mT(0, 0, -rig.fa - rig.hand * 0.45)); } };
+      hand: function (side) { return chain(side < 0 ? Mb0 : Ma0, mT(0, 0, -rig.fa - rig.hand * 0.45)); } };
   }
   function matsOf(rig) { return new Float32Array(16 * (rig.v2 ? 11 : 7)); }
   function ent(x, y, z, ang, s) { var E = mMul(mT(x, y, z), mRz(ang)); return s && s !== 1 ? mMul(E, mS(s, s, s)) : E; }
@@ -808,6 +812,24 @@
     q.eR = (run ? 1.2 : 0.3) + Math.max(0, q.aR[0]) * 0.35; q.eL = (run ? 1.2 : 0.3) + Math.max(0, q.aL[0]) * 0.35;
   }
 
+  /* brazo de dos huesos: t = la mano respecto del hombro [adelante, derecha, arriba]. Devuelve [adelante/atrás, hacia afuera, codo] para humanMats2 */
+  function armIK(rig, t, side) {
+    var ua = rig.ua, fb = rig.fa + rig.hand * 0.45, d = clamp(Math.hypot(t[0], t[1], t[2]), Math.abs(ua - fb) + 0.3, (ua + fb) * 0.995);
+    var e = Math.acos(clamp((d * d - ua * ua - fb * fb) / (2 * ua * fb), -1, 1)), L = ua + fb * Math.cos(e), th = Math.asin(clamp(t[1] / Math.max(0.5, L), -0.97, 0.97));
+    var a0 = Math.atan2(t[0], -t[2]) - Math.atan2(fb * Math.sin(e), L * Math.cos(th)); if (a0 < -2.2) a0 += Math.PI * 2;
+    return [a0, side * th, e];
+  }
+  // la guitarra en las manos: la caja va hacia −Z en su malla y la tapa mira a +X
+  function gripBasis(P, D, N) {
+    var l = Math.hypot(D[0], D[1], D[2]) || 1, z = [-D[0] / l, -D[1] / l, -D[2] / l], k = N[0] * z[0] + N[1] * z[1] + N[2] * z[2], x = [N[0] - z[0] * k, N[1] - z[1] * k, N[2] - z[2] * k]; l = Math.hypot(x[0], x[1], x[2]) || 1; x = [x[0] / l, x[1] / l, x[2] / l];
+    var m = mI(); m[0] = x[0]; m[1] = x[1]; m[2] = x[2]; m[4] = z[1] * x[2] - z[2] * x[1]; m[5] = z[2] * x[0] - z[0] * x[2]; m[6] = z[0] * x[1] - z[1] * x[0]; m[8] = z[0]; m[9] = z[1]; m[10] = z[2]; m[12] = P[0]; m[13] = P[1]; m[14] = P[2]; return m;
+  }
+  // un arma de la mano (sprite inflado: casi todas en diagonal, el mango abajo a la izquierda) puesta a lo largo de +Z, con el mango en el origen
+  function heldGrip(m, len) {
+    var a = m.min, b = m.max, w = b[0] - a[0], h = b[2] - a[2], diag = h > w * 0.7, L = diag ? Math.hypot(w, h) : w, k = Math.min(0.85, (len || 15) / L);
+    return chain(mS(k, k, k), mRy(diag ? -Math.atan2(w, h) : -Math.PI / 2), mT(-a[0] - w * (diag ? 0.16 : 0.12), 0, -a[2] - (diag ? h * 0.16 : h / 2)));
+  }
+  function heldBasis(P, D, N) { var g = gripBasis(P, D, N), c = mI(); c[0] = 0; c[1] = -1; c[4] = -1; c[5] = 0; c[10] = -1; return mMul(g, c); }   // de la base de la guitarra a la de las armas (+Z = la punta, −Y = la cara)
   // ---- Alexander ----
   function alexPose(p, G, dt, zg, faceAng) {
     var mdl = alexModel(p); if (!mdl) return null;
@@ -815,7 +837,8 @@
     track(p, s, dt, faceAng);
     var ps = null; try { ps = ACH.armas && ACH.armas.pose ? ACH.armas.pose(p) : null; } catch (e) { ps = null; }
     var w = p.atkW || {}, dur = w.dur || CFG.atkDur || 0.27, t = p.atkT >= 0 ? clamp(p.atkT / dur, 0, 1) : -1;
-    var held = null, guitar = 'back', run = p.moving && p.running;
+    var held = null, guitar = 'back', run = p.moving && p.running, ES = ACH.esgrima, EB = null, gripM = null;
+    if (ES && !(ACH.agreste && ACH.agreste.on && ACH.agreste.on())) ES.frame(G, dt);   // en primera persona el reloj de la pose lo lleva agreste.js
     if (p.moving) walkQ(q, p.animT / 4 * Math.PI * 2, run ? [P.runLeg, P.runArm] : [P.walkLeg, P.walkArm], run);
     else { q.bob = Math.sin(now * 2.2) * 0.18; q.aR[0] = Math.sin(now * 1.3) * 0.04; q.aL[0] = -q.aR[0]; }
     var hd = p.held && ACH.armas && ACH.armas.defs ? ACH.armas.defs[p.held.id] : null;
@@ -830,6 +853,15 @@
     } else if (ps === 'escobaSpin') {
       var spin = p.fanT >= 0 ? now * 14 : (t >= 0 ? t * Math.PI * 2 : 0);
       q.twist = spin; q.aR = [1.5, 0.3]; q.aL = [1.5, 0.3];
+    } else if (rig.v2 && ES && !(held && (held.carry || held.push)) && (EB = ES.body(p, rig))) {   // las poses de esgrima.js: las dos manos en la guitarra, hombros y piernas
+      var fist = !held && (ps === 'punch' || (ACH.ent.curWeapon(p) || {}).kind === 'punch'), hR = fist ? EB.fR : EB.R, hL = fist ? EB.fL : EB.L;
+      var iR = armIK(rig, [hR[0], hR[1] - rig.shY, hR[2]], 1), iL = armIK(rig, [hL[0], hL[1] + rig.shY, hL[2]], -1);
+      q.aR = [iR[0], iR[1]]; q.eR = iR[2]; if (!held || fist) { q.aL = [iL[0], iL[1]]; q.eL = iL[2]; }
+      q.twist = EB.twist; q.lean = EB.lean; q.hy = -EB.twist * 0.7; q.hp = -EB.lean * 0.6;
+      if (!p.moving || EB.lunge > 0.1) {   // piernas: de guardia (una adelante) y a fondo en la estocada
+        var lg = EB.lunge, gd = Math.max(EB.guard, 0.6) * (1 - lg); q.lR = 0.42 * gd + 1.05 * lg; q.kR = 0.42 * gd + 0.95 * lg; q.lL = -0.30 * gd - 0.75 * lg; q.kL = 0.35 * gd + 0.12 * lg; q.bob = -0.7 * gd - 3.0 * lg;
+      }
+      if (!fist && !held) { guitar = 'hand'; gripM = gripBasis([EB.R[0], EB.R[1], rig.shZ + EB.R[2]], EB.D, EB.N); }
     } else if (t >= 0 && (ps === 'punch')) {
       var pk = Math.sin(t * Math.PI); q.aR = [1.6 * pk, -0.15 * pk]; q.twist = -0.35 * pk; q.lean = 0.12 * pk; q.aL[0] = 0.5;
     } else if (t >= 0) {
@@ -841,22 +873,28 @@
       q.aR = [a, sp2]; q.twist = tw; q.lean = 0.08 + 0.1 * Math.sin(t * Math.PI); q.aL = [0.5 - 0.3 * t, 0.25];
       if (!held) guitar = 'hand';
     }
-    if (held && !held.carry && t < 0 && ps !== 'escobaSpin') { q.aR = [held.push ? 1.2 : 0.55, 0.05]; if (held.push) q.aL = [1.2, 0.05]; }
+    if (held && !held.carry && t < 0 && !EB && ps !== 'escobaSpin') { q.aR = [held.push ? 1.2 : 0.55, 0.05]; if (held.push) q.aL = [1.2, 0.05]; }
     if (ps === 'sick') { q.lean = 0.32 + Math.sin(now * 6) * 0.04; q.hp = 0.25; q.aR = [0.5, 0.1]; q.aL = [0.5, 0.1]; }
     // salto: p.z arriba, las piernas recogidas
     var lift = 0;
     if (p.jumpT >= 0 || p.z > 0) { lift = p.z || 0; q.lR = 0.9; q.lL = 0.5; q.aR[0] = Math.max(q.aR[0], 1.2); q.aL[0] = Math.max(q.aL[0], 1.2); q.bob = 0; }
+    if (p.dashT > 0 && p.hp > 0) {   // quite: el cuerpo se tira hacia donde va; barrida: al suelo con las piernas por delante
+      var dl = Math.hypot(p.dashVX || 0, p.dashVY || 0) || 1, da = Math.atan2(p.dashVY || 0, p.dashVX || 0) - (s.ang || 0), df = Math.cos(da), dr = Math.sin(da); void dl;
+      if (p.dashKind === 'barrida') { q.hip = rig.hipZ * 0.42; q.bob = 0; q.lean = -0.75; q.hp = 0.55; q.lR = 1.45; q.kR = 0.05; q.lL = 1.25; q.kL = 1.7; q.aL = [-0.7, 0.5]; q.eL = 0.2; if (!EB) { q.aR = [0.9, 0.5]; q.eR = 0.6; } }
+      else { q.lean = 0.5 * df + (df < 0 ? 0.1 : 0); q.roll = -0.45 * dr; q.bob = -2.2; q.lR = 0.55 * df + 0.35; q.kR = 0.8; q.lL = -0.75 * Math.abs(df) - 0.2; q.kL = 0.55; q.hp = -q.lean * 0.6; if (!EB) { q.aR = [0.7, 0.5]; q.aL = [-0.4, 0.7]; q.eR = q.eL = 0.9; } }
+    }
     // caído
     var dead = p.hp <= 0;
     if (dead) { var ft = clamp((G && G.deadT || 0) / 0.35, 0, 1); q.root = mMul(mT(0, 0, ft * 2.6), mRx(ft * Math.PI / 2)); q.aR = [0.3, 0.9 * ft]; q.aL = [0.3, 0.9 * ft]; }
     var out = matsOf(rig), E = ent(p.x, p.y, zg + lift, s.ang), H = humanMats(rig, E, q, out), atts = [];
-    if (guitar === 'hand' && !held) { var gm = guitarFor(p); if (gm) atts.push({ mesh: gm, m: mMul(H.hand(1), mRy(-0.25)) }); }
+    if (guitar === 'hand' && !held) { var gm = guitarFor(p); if (gm) atts.push({ mesh: gm, m: gripM ? chain(H.Mt, gripM, mT(0, 0, 1.4)) : mMul(H.hand(1), mRy(-0.25)) }); }
     else { var gb = guitarFor(p); if (gb) atts.push({ mesh: gb, m: chain(H.Mt, mT(rig.v2 ? rig.backX - 0.7 : -4.3, rig.v2 ? 0.6 : 2.2, rig.torsoH + (rig.v2 ? 1.5 : 2.5)), mRx(-0.42), mRz(Math.PI)) }); }
     if (held) {
       var hm = heldMesh(held.spr);
       if (hm && !held.push) {   // la bici / moto empujada la dibuja su objeto suelto (loose), no la mano
         if (held.carry) atts.push({ mesh: hm, m: chain(H.Mt, mT(0, 0, rig.torsoH + rig.headH + 1.5)) });
-        else atts.push({ mesh: hm, m: chain(H.hand(1), mRx(-Math.PI / 2), mT(0, 0, 0)) });
+        else if (EB) atts.push({ mesh: hm, m: chain(H.Mt, heldBasis([EB.R[0], EB.R[1], rig.shZ + EB.R[2]], EB.D, EB.N), heldGrip(hm, 20)) });
+        else atts.push({ mesh: hm, m: chain(H.hand(1), mRy(Math.PI / 2 + 0.25), heldGrip(hm, 20)) });
       }
     }
     if (p.bird) { var tb = birdModel('titina'); if (tb) atts.push({ mesh: tb.mesh, mats: birdMats(chain(H.Mt, rig.v2 ? mT(-0.3, rig.shY * 0.95, rig.shZ + 0.7) : mT(0.5, rig.shY - 0.6, rig.torsoH + 0.2)), rig.v2 ? 0.62 : 0.75, Math.sin(now * 3) > 0.97 ? 0.6 : 0, true), nb: 3 }); }
@@ -887,6 +925,24 @@
     return o;
   }
 
+  function wrapA(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
+  // cómo se dobla un cuerpo según el golpe. A = fuerza del sacudón (0..1); en el modelo: +x = su frente, +y = su derecha
+  function hitPose(q, rig, s, rk, A, stand) {
+    var mv = rk ? rk.mv : '', a = rk ? rk.ang - (mv === 'bat' ? rk.side * Math.PI / 2 : 0) - s.ang : Math.PI, fx = Math.cos(a), fy = Math.sin(a);
+    function to(o, k, v) { o[k] += (v - o[k]) * A; }
+    if (!stand) { to(q, 'lean', q.lean - 0.3); q.roll -= fy * 0.35 * A; q.hy += fy * 0.5 * A; return; }
+    if (mv === 'bat') {   // el barrido se lo lleva de costado: hombros y cabeza giran, los brazos se quedan atrás
+      q.twist += fy * 0.85 * A; q.roll -= fy * 0.50 * A; to(q, 'lean', -0.16 + fx * 0.3); q.hy += fy * 0.7 * A; q.hr -= fy * 0.5 * A;
+      to(q.aR, 0, 0.5); to(q.aL, 0, 0.5); to(q.aR, 1, fy > 0 ? 0.2 : 1.1); to(q.aL, 1, fy > 0 ? 1.1 : 0.2); to(q, 'lR', fy > 0 ? 0.35 : -0.45); to(q, 'lL', fy > 0 ? -0.45 : 0.35);
+    } else if (mv === 'estocada') {   // se dobla sobre la punta y retrocede
+      to(q, 'lean', 0.62); to(q, 'hp', 0.35); to(q.aR, 0, 1.7); to(q.aL, 0, 1.7); to(q.aR, 1, 0.35); to(q.aL, 1, 0.35); to(q, 'lR', 0.75); to(q, 'lL', 0.25); q.bob -= 1.2 * A;
+    } else if (mv === 'katana') {   // le cae encima: rodillas dobladas y la cabeza hundida
+      q.sit = 1 - 0.26 * A; to(q, 'lean', 0.34); to(q, 'hp', 0.7); q.lR = 0.85 * A; q.kR = 1.55 * A; q.lL = 0.7 * A; q.kL = 1.45 * A; to(q.aR, 0, 0.3); to(q.aL, 0, 0.3); to(q.aR, 1, 0.8); to(q.aL, 1, 0.8);
+    } else if (mv === 'barrida') {   // le barren los pies
+      to(q, 'lean', 0.95); to(q, 'lR', -0.8); to(q, 'lL', -0.6); to(q.aR, 0, 2.2); to(q.aL, 0, 2.2); q.bob -= 2.5 * A;
+    } else { to(q, 'lean', -0.38); to(q, 'hp', -0.4); to(q.aR, 0, 0.6); to(q.aL, 0, 0.6); to(q.aR, 1, 0.5); to(q.aL, 1, 0.5); to(q, 'lR', -0.4); to(q, 'lL', 0.3); }
+  }
+
   // ---- zombies (y jefes, señoras, trabajadores: todo lo que está en G.zombies) ----
   var ZFPS = { cojo: 11, muletas: 6, gusano: 4, cuatro: 12, carretilla: 6, cantor: 7 };
   function zombiePose(z, G, dt, zg) {
@@ -904,8 +960,18 @@
     var atts = [], scale = 1, hip = null, seed = (z.id || 0) * 0.37 + (z.x0 || z.homeY || 0) * 0.01;
     // la base: caminar arrastrando los pies, brazos hacia adelante
     if (mv) walkQ(q, ph, [0.45, 0.12], false);
+    if (mdl.gen) {   // gente3d.js: cada uno a su manera — un brazo busca, el otro cuelga; encorvado, la cabeza ladeada, una pierna que arrastra
+      var r1 = hsh(Math.round(seed * 97) + 3, 7), r2 = hsh(Math.round(seed * 89) + 5, 13), r3 = hsh(Math.round(seed * 83) + 9, 19), sR = r1 > 0.5, nr = p ? clamp(1 - (Math.hypot(p.x - z.x, p.y - z.y) - 26) / 60, 0, 1) : 0, hi = 0.80 + 0.55 * r2 + 0.3 * nr, lo = 0.12 + 0.45 * r3 + (0.75 - 0.3 * r3) * nr;
+      if (dead) hi = lo = 0.3;
+      var A1 = sR ? q.aR : q.aL, A2 = sR ? q.aL : q.aR; A1[0] += hi + Math.sin(ph + 1 + seed) * 0.10; A2[0] += lo + Math.sin(ph + seed) * 0.12; A1[1] = 0.02 + 0.16 * r3; A2[1] = 0.12 + 0.12 * r1;
+      var e1 = 0.35 + 0.55 * r1 + Math.sin(now * 2.3 + seed) * 0.08, e2 = 0.55 + 0.8 * r2; q.eR = sR ? e1 : e2; q.eL = sR ? e2 : e1;
+      if (mv) { if (sR) q.lR *= 0.55; else q.lL *= 0.55; q.bob += Math.sin(ph) * 0.25; }
+      q.kR = Math.max(q.kR || 0, 0.14 + 0.12 * r2); q.kL = Math.max(q.kL || 0, 0.14 + 0.12 * r3); q.bob -= 0.12;
+      q.lean += 0.15 + 0.14 * r3; q.hp = -0.10 - 0.10 * r3; q.hr = (r2 - 0.5) * 0.65 + Math.sin(now * 1.1 + seed) * 0.08; q.hy += (r1 - 0.5) * 0.3 + Math.sin(now * 0.7 + seed) * 0.08; q.roll = Math.sin(ph * 0.5) * 0.06 + (r1 - 0.5) * 0.14; q.twist += (sR ? 1 : -1) * -0.16;
+    } else {
     q.aR[0] += P.zReach + Math.sin(ph + 1) * 0.12; q.aL[0] += P.zReach + Math.sin(ph) * 0.12;
     q.lean += 0.1; q.hr = Math.sin(now * 1.3 + seed) * 0.16; q.roll = Math.sin(ph * 0.5) * 0.06; q.hp = 0.12;
+    }
     if (!mv) { q.bob = Math.sin(now * 2 + seed) * 0.2; q.aR[0] += Math.sin(now * 1.7 + seed) * 0.08; }
     var type = z.type;
     if (type === 'ciego') { q.aR = [0.5, 1.1 + Math.sin(ph) * 0.15]; q.aL = [0.5, 1.1 - Math.sin(ph) * 0.15]; }
@@ -955,13 +1021,24 @@
     }
     // golpeado: echado para atrás, brazos sueltos
     var flash = 0;
-    if (z.state === 'golpeado' || z.clangT > 0) { q.lean = -0.35; q.aR[0] *= 0.4; q.aL[0] *= 0.4; q.hp = -0.4; flash = z.state === 'golpeado' ? 0.85 : 0.4; }
+    var rk = z.rk || null, stand = /^(camina|cojo|muletas|carretilla|cantor)$/.test(loco);
+    if (z.state === 'golpeado') { if (!s.hit) { s.hit = true; s.ht = now; } if (rk && rk.t > s.ht) s.ht = rk.t; } else s.hit = false;
+    var hage = s.ht !== undefined ? now - s.ht : 9; if (rk && rk.t < s.ht - 0.05) rk = null;
+    if (hage >= 0 && hage < 1 && !dead) {   // sacudón que se va apagando: entra de golpe y se endereza (esgrima.js: rk = con qué le dieron y hacia dónde)
+      var hold = z.state === 'golpeado' ? 1 : 0, A = Math.min(1, 0.45 + hage * 11) * Math.exp(-Math.max(0, hage - 0.10) * (hold ? 3.2 : 8));
+      hitPose(q, rig, s, rk, A, stand); if (q.sit && hip === null) hip = rig.hipZ * q.sit; flash = 0.85 * Math.exp(-hage * 16);
+    }
+    if (z.clangT > 0) { q.lean = -0.35; q.hp = -0.4; flash = Math.max(flash, 0.4); }
     if (z.squash > 0) scale = 1;
     var alpha = 1;
     if (dead) {
       if (z.deadT < ((ACH.ent && ACH.ent.CFG.fx.killFlashT) || 0.05)) flash = 1;
-      var ft = clamp(z.deadT / 0.4, 0, 1), fe = 1 - Math.pow(1 - ft, 3);
-      q.root = mMul(mT(-fe * 1.5, 0, fe * 2.4), mRy(-fe * Math.PI / 2)); q.aR = [0.4 + fe * 2.2, 0.5]; q.aL = [0.4 + fe * 2.0, 0.6]; q.lR = 0.2; q.lL = -0.1; q.hr = 0.5 * fe; q.lean = 0; q.bob = 0;
+      var kat = rk && rk.mv === 'katana', ft = clamp((z.deadT - (kat ? 0.10 : 0)) / (kat ? 0.5 : 0.42), 0, 1), fe = ft * ft * (2.6 - 1.6 * ft);   // cae con peso (acelera), no de un tirón
+      // cae hacia donde lo mandó el golpe: de espaldas y girado hacia el barrido (batazo), sentado y hacia atrás (katanazo), volando (estocada)
+      var fa0 = rk ? wrapA(rk.ang - (rk.mv === 'bat' ? rk.side * 0.75 : 0) - s.ang) : Math.PI;
+      q.root = chain(mRz(fa0), mT(fe * 1.5, 0, fe * 2.4 + (rk && rk.mv === 'estocada' ? Math.sin(ft * Math.PI) * 4 : 0)), mRy(fe * Math.PI / 2), mRz(-fa0));
+      if (kat) { hip = null; q.kR = q.kL = 1.5 * (1 - ft) * Math.min(1, z.deadT * 9) + 0.5 * fe; }
+      q.twist = rk && rk.mv === 'bat' ? -rk.side * 0.5 * (1 - fe * 0.4) : 0; q.roll = 0; q.hp = 0; q.aR = [0.4 + fe * 2.2, 0.5]; q.aL = [0.4 + fe * 2.0, 0.6]; q.lR = 0.2; q.lL = -0.1; q.hr = 0.5 * fe; q.lean = 0; q.bob = 0;
       atts = atts.filter(function (a) { return a.kind === 'chair' || a.kind === 'bici' || a.kind === 'moto' || a.kind === 'skate' || a.kind === 'cart'; });
       if (z.deadT > 9) alpha = Math.max(0, 10 - z.deadT);
       hip = null;
@@ -1261,7 +1338,8 @@
     catPose: function (c, G, dt, zg) { if (!P.on) return null; try { return catPose(c, G, dt, zg); } catch (e) { warn('cat', e); return null; } },
     birdPose: function (b, G, dt, zg, kind) { if (!P.on) return null; try { return birdPose(b, G, dt, zg, kind); } catch (e) { warn('bird', e); return null; } },
     prop: prop, loose: function (e, G, dt, draw, fr, zg) { try { return loose(e, G, dt, draw, fr, zg); } catch (er) { warn('loose', er); return null; } },
-    corpses: corpses, inflate: inflate, guitarFor: guitarFor, heldMesh: heldMesh,   // las manos de agreste.js
+    prewarm: function (G) { var a = (G && G.zombies) || [], i; if (ACH.gente3d) ACH.gente3d.warm(function () { for (i = 0; i < a.length; i++) if (!a[i].soc && a[i].state !== 'muerto') { try { zombieModel(a[i]); } catch (e) { /* nada */ } } }); },   // pide de una vez a todos los del nivel
+    corpses: corpses, inflate: inflate, guitarFor: guitarFor, heldMesh: heldMesh, heldGrip: heldGrip,   // las manos de agreste.js
     titinaVM: function (E, flap) { var m = birdModel('titina'); return m ? { mesh: m.mesh, mats: birdMats(E, 1, flap || 0, true) } : null; },
     dropMesh: null,   // lo pone iso3d.js (suelta el búfer de GL de una malla)
     refresh: function () { VER++; CH = {}; },   // el aspecto de Alexander cambió: se rearman los muñecos
