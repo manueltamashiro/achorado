@@ -9,3 +9,69 @@ html.agr #compas { top: 60%; } html.agr #compas canvas { opacity: .92; } html.ag
 body:not([data-state="playing"]) #compas, body.dlg-on #compas, body.inv-on #compas, body.hab-on #compas { opacity: 0 !important; }
 body.touch #compas { top: 64%; } body.touch #compas canvas { width: 190px; } body.touch #compas b { font-size: 13px; }
 body.opt-calma #compas b { animation: none; }
+
+/* ---------------- LA CRÍTICA (victoria) ---------------- */
+#win .poster.con-critica { max-width: min(94%, calc(var(--u) * 420)); padding-left: calc(var(--u) * 16); padding-right: calc(var(--u) * 16); }
+#win .con-critica .cr-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: calc(var(--u) * 14); align-items: start; margin-top: calc(var(--u) * 6); }
+#win .con-critica .stats { margin: 0; display: flex; flex-direction: column; flex-wrap: nowrap; gap: calc(var(--u) * 5); min-width: 0; }
+#win .con-critica .stats div:not(.hide) { flex-direction: row; justify-content: space-between; align-items: center; gap: calc(var(--u) * 6); } #win .con-critica .stats span { text-align: left; }
+#win .con-critica .stats b { font-size: calc(var(--u) * 13); }
+#critica { text-align: left; min-width: 0; border-left: calc(var(--u) * 1) dashed rgba(255, 255, 255, .22); padding-left: calc(var(--u) * 12); }
+#critica p { margin: 0; }
+.cr-kick { font-family: var(--pixel, monospace); font-size: calc(var(--u) * 7); letter-spacing: .12em; color: var(--cyan, #3ad6ff); margin: 0; }
+.cr-head { display: flex; align-items: center; gap: calc(var(--u) * 7); margin: calc(var(--u) * 2) 0 calc(var(--u) * 3); }
+.cr-score { font: 400 calc(var(--u) * 30)/.9 var(--pixel, monospace); color: #ffe500; min-width: 2ch; text-align: right; }
+.cr-g { display: block; font: 400 calc(var(--u) * 15)/1 var(--pixel, monospace); letter-spacing: .02em; animation: crStamp .32s .15s cubic-bezier(.2, 1.6, .4, 1) both; transform-origin: 0 60%; }
+.cr-S { color: #ff2e88; } .cr-A { color: #ffe500; } .cr-B { color: #3dff8a; } .cr-C { color: #3ad6ff; } .cr-D { color: #b9b3c4; }
+@keyframes crStamp { from { transform: scale(2.4) rotate(-7deg); opacity: 0; } }
+.cr-picks { display: flex; gap: calc(var(--u) * 2.5); margin-top: calc(var(--u) * 2.5); }
+.cr-picks i { width: calc(var(--u) * 9); height: calc(var(--u) * 10); background: rgba(255, 255, 255, .16); clip-path: polygon(50% 100%, 24% 74%, 4% 34%, 8% 10%, 28% 0, 72% 0, 92% 10%, 96% 34%, 76% 74%); }
+.cr-picks i.on { background: #ffe500; animation: crPick .3s cubic-bezier(.2, 1.8, .4, 1) both; }
+@keyframes crPick { from { transform: translateY(-60%) scale(.2); opacity: 0; } }
+.cr-q { font-family: var(--hand, sans-serif); font-size: calc(var(--u) * 8); line-height: 1.25; color: #fff4e0; min-height: 2.5em; }
+.cr-bars { display: grid; gap: calc(var(--u) * 1.6); margin: calc(var(--u) * 4) 0; }
+.cr-bar { display: grid; grid-template-columns: 5.6em 1fr 1.8em; align-items: center; gap: calc(var(--u) * 4); font-family: var(--hand, sans-serif); font-size: calc(var(--u) * 7.5); color: #e6dfee; }
+.cr-bar i { height: calc(var(--u) * 4); background: rgba(255, 255, 255, .14); } .cr-bar u { display: block; height: 100%; background: #3dff8a; animation: crBar .7s .3s ease-out both; transform-origin: 0 50%; } .cr-bar b { text-align: right; font-weight: 400; color: #fff; }
+@keyframes crBar { from { transform: scaleX(0); } }
+.cr-best { font-family: var(--pixel, monospace); font-size: calc(var(--u) * 6.5); color: #b9b3c4; } .cr-best.neu { color: #3dff8a; }
+@media (max-width: 720px) { #win .con-critica .cr-cols { gap: 14px; } #critica { padding-left: 10px; } }
+body.opt-calma .cr-g, body.opt-calma .cr-picks i, body.opt-calma .cr-bar u { animation: none; }
+
+/* ---------------- LOGROS ---------------- */
+.lg-toast { position: absolute; right: 14px; top: 14px; z-index: 70; display: flex; align-items: center; gap: 12px; max-width: min(380px, 80%); padding: 10px 16px 10px 12px; background: #15101c; border: 2px solid #ffe500; box-shadow: 4px 4px 0 #000; transform: translateX(115%); transition: transform .35s cubic-bezier(.2, 1.2, .3, 1); pointer-events: none; }
+.lg-toast.on { transform: none; } .lg-toast small { display: block; font: 400 11px/1.2 var(--pixel, monospace); letter-spacing: .12em; color: #ff2e88; } .lg-toast b { display: block; font: 400 18px/1.15 var(--pixel, monospace); color: #ffe500; } .lg-toast span { display: block; font: 400 15px/1.25 var(--hand, sans-serif); color: #fff4e0; }
+.lg-ico { flex: none; width: 30px; height: 34px; background: #ffe500; clip-path: polygon(50% 100%, 24% 74%, 4% 34%, 8% 10%, 28% 0, 72% 0, 92% 10%, 96% 34%, 76% 74%); }
+.lg-over { z-index: 60; } .lg-poster { width: min(92%, 980px); max-height: 94%; box-sizing: border-box; display: flex; flex-direction: column; }
+.lg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 8px; margin: 10px 0 14px; overflow-y: auto; min-height: 0; text-align: left; overscroll-behavior: contain; padding: 2px; }
+.lg-card { display: flex; gap: 12px; padding: 9px 12px; background: rgba(255, 255, 255, .05); color: #b9b3c4; } .lg-card > div { min-width: 0; flex: 1; } .lg-card .lg-ico { background: rgba(255, 255, 255, .16); width: 24px; height: 28px; margin-top: 2px; }
+.lg-card b { display: block; font: 400 15px/1.2 var(--pixel, monospace); } .lg-card span { display: block; font: 400 15px/1.25 var(--hand, sans-serif); } .lg-card small { font: 400 13px/1.2 var(--hand, sans-serif); }
+.lg-card.ok { background: rgba(255, 229, 0, .1); color: #fff4e0; } .lg-card.ok b { color: #ffe500; } .lg-card.ok .lg-ico { background: #ffe500; }
+.lg-bar { display: block; height: 5px; margin: 5px 0 2px; background: rgba(255, 255, 255, .14); } .lg-bar em { display: block; height: 100%; background: #3ad6ff; }
+.sl-over .pz-btn[data-nota]::after { content: attr(data-nota); margin-left: 1em; color: #ffe500; font-size: .85em; }
+html.px .sl-over .pz-btn.f[data-nota]::after { color: #150c1c; }
+
+/* ---------------- LA TOCADA SIN FIN ---------------- */
+html.tocada #objLine, html.tocada .objline { display: none !important; }
+#tocHud { position: absolute; left: 50%; top: calc(var(--u) * 5); z-index: 4; transform: translateX(-50%); display: flex; gap: calc(var(--u) * 9); align-items: baseline; padding: calc(var(--u) * 2) calc(var(--u) * 9); background: rgba(12, 9, 16, .72); font-family: var(--pixel, monospace); pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#tocHud b { font-weight: 400; font-size: calc(var(--u) * 11); color: #ffe500; } #tocHud span { font-size: calc(var(--u) * 7); color: #fff4e0; } #tocHud em { font-style: normal; font-size: calc(var(--u) * 7); color: #3dff8a; }
+.toc-ban { position: absolute; left: 0; right: 0; top: 24%; z-index: 5; text-align: center; pointer-events: none; animation: tocBan 2.1s both; } .toc-ban b { display: block; font: 400 calc(var(--u) * 34)/1 var(--pixel, monospace); color: #ffe500; text-shadow: calc(var(--u) * 2) calc(var(--u) * 2) 0 #ff2e88, 0 0 calc(var(--u) * 6) #000; } .toc-ban span { display: block; margin-top: calc(var(--u) * 3); font: 400 calc(var(--u) * 10)/1.2 var(--hand, sans-serif); color: #fff; text-shadow: 0 2px 0 #000, 0 0 8px #000; }
+@keyframes tocBan { 0% { opacity: 0; transform: scale(1.5); } 10% { opacity: 1; transform: none; } 78% { opacity: 1; } 100% { opacity: 0; transform: translateY(-12px); } }
+.toc-over { z-index: 58; } .toc-poster { width: min(92%, calc(var(--u) * 380)); box-sizing: border-box; max-height: 96%; overflow-y: auto; } .toc-ini .toc-poster, .toc-fin .toc-poster { width: min(92%, calc(var(--u) * 260)); }
+.toc-poster h2 { font-size: calc(var(--u) * 19); margin: calc(var(--u) * 2) 0 calc(var(--u) * 6); } .toc-txt { font-family: var(--hand, sans-serif); font-size: calc(var(--u) * 8.5); line-height: 1.35; color: #fff4e0; margin: 0 auto calc(var(--u) * 7); max-width: 36em; }
+.toc-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 7); }
+.toc-card { position: relative; display: flex; flex-direction: column; gap: calc(var(--u) * 4); align-items: flex-start; text-align: left; padding: calc(var(--u) * 9) calc(var(--u) * 8); background: #1d1626; border: calc(var(--u) * 1) solid rgba(255, 255, 255, .25); color: #fff4e0; font-family: var(--hand, sans-serif); cursor: pointer; min-height: calc(var(--u) * 86); }
+.toc-card.f { border-color: #ffe500; background: #2b1d38; } .toc-card b { font: 400 calc(var(--u) * 9)/1.15 var(--pixel, monospace); color: #ffe500; } .toc-card span { font-size: calc(var(--u) * 8); line-height: 1.3; } .toc-card small { margin-top: auto; font: 400 calc(var(--u) * 6)/1 var(--pixel, monospace); color: #3dff8a; } .toc-card kbd { font: 400 calc(var(--u) * 6.5)/1 var(--pixel, monospace); color: #15101c; background: #fff4e0; padding: calc(var(--u) * 1.5) calc(var(--u) * 3); }
+.toc-row { display: flex; gap: calc(var(--u) * 6); justify-content: center; margin-top: calc(var(--u) * 7); } .toc-row .pz-btn { width: auto; min-width: calc(var(--u) * 80); }
+.toc-fin .stats { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 6) calc(var(--u) * 14); margin: 0 0 calc(var(--u) * 5); } .toc-fin .stats div { align-items: center; } .toc-fin .stats b { font-size: calc(var(--u) * 15); }
+.toc-row .pz-btn { justify-content: center; text-align: center; } .toc-poster .pz-note, .lg-poster .pz-note { max-width: none; text-align: center; margin-left: auto; margin-right: auto; }
+html.agr .toc-row .pz-btn { justify-content: center !important; text-align: center; } html.agr #tocHud { top: 14px; padding: 6px 18px; gap: 18px; font-family: var(--agr-f, sans-serif); } html.agr #tocHud b { font-size: 24px; font-weight: 700; } html.agr #tocHud span, html.agr #tocHud em { font-size: 16px; }
+body.touch #tocHud { top: 10px; left: 124px; transform: none; gap: 8px; padding: 5px 10px; } body.touch #tocHud b { font-size: 15px; } body.touch #tocHud span, body.touch #tocHud em { font-size: 11px; }
+html[lang="ja"] .toc-poster h2 { font-size: calc(var(--u) * 14); line-height: 1.35; } html[lang="ja"] .toc-ban b { font-size: calc(var(--u) * 26); line-height: 1.25; }
+body:not([data-state="playing"]) #tocHud { opacity: .0; }
+
+/* ---------------- Título en dos columnas (con LOGROS y LA TOCADA ya no entraba en una) ---------------- */
+html.px #title .poster[data-ttl="menu"] .ttl-menu.ttl-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: calc(var(--u) * 304); max-width: 94vw; gap: calc(var(--u) * 5) calc(var(--u) * 6); align-items: stretch; }
+html.px #title .ttl-two .ttl-btn { width: auto !important; min-width: 0; } html.px #title .ttl-two .ttl-btn.ttl-main { grid-column: 1 / -1; }
+html.px #title .ttl-two .ttl-btn:not(.ttl-main) { flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1.5); } html.px #title .ttl-two .ttl-btn .ttl-s { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+html.tocada #tcCasa { display: none !important; }   /* aquí no hay cuarto */

@@ -203,20 +203,20 @@
     if (R) { if (el.winGall) el.winGall.textContent = R.gallinazos | 0; if (el.winCart) el.winCart.textContent = R.carretillas | 0; }
     winSkill(G);
   }
-  /* v0.19 (REVISION-JUEGO.md, it. 4): la victoria también cuenta cómo peleaste (contragolpes, quites a tiempo) y te pone un ESTILO */
+  /* v0.19 (REVISION-JUEGO.md, it. 4): la victoria también cuenta cómo peleaste; la nota la pone LA CRÍTICA (critica.js) */
   var SKILL_ROWS = null;
   function winSkill(G) {
     var box = el.winFans && el.winFans.parentNode && el.winFans.parentNode.parentNode; if (!box) return;
     if (!SKILL_ROWS) {
       SKILL_ROWS = {};
-      [['contras', 'Contragolpes'], ['quites', 'Quites a tiempo'], ['paradas', 'Paradas'], ['estilo', 'Estilo']].forEach(function (r) {
+      [['contras', 'Contragolpes'], ['quites', 'Quites a tiempo'], ['paradas', 'Paradas']].forEach(function (r) {
         var d = document.createElement('div'), sp = document.createElement('span'), b = document.createElement('b');
         sp.textContent = r[1]; d.appendChild(sp); d.appendChild(b); d.className = 'win-skill'; d.classList.add('win-' + r[0]); box.appendChild(d); SKILL_ROWS[r[0]] = b;
       });
     }
-    var st = (G && G.stats) || {}, c = st.contras | 0, q = st.quitesATiempo | 0, pr = st.paradas | 0, pts = c * 2 + q * 3 + pr * 3 + Math.min(20, (G.fans | 0) / 5) - (G.deaths | 0) * 5;
-    SKILL_ROWS.contras.textContent = c; SKILL_ROWS.quites.textContent = q; SKILL_ROWS.paradas.textContent = pr;
-    SKILL_ROWS.estilo.textContent = pts >= 40 ? 'ACHORADO' : pts >= 20 ? 'BRAVO' : pts >= 8 ? 'CAUSA' : 'NOVATO';
+    var st = (G && G.stats) || {};
+    SKILL_ROWS.contras.textContent = st.contras | 0; SKILL_ROWS.quites.textContent = st.quitesATiempo | 0; SKILL_ROWS.paradas.textContent = st.paradas | 0;
+    if (ACH.critica) { try { ACH.critica.show(G, ACH.game && ACH.game.hereId ? ACH.game.hereId() : 'gambetta'); } catch (e) { console.warn('[ACHORADO] critica', e); } }   // CRITICA.md: la nota
   }
 
   function debug(on, text) {

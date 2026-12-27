@@ -186,7 +186,7 @@
     var host = document.getElementById('ttlMenu'); if (!host) return;
     T.host = host; T.poster = host.closest ? host.closest('.poster') : host.parentNode;
     if (T.poster) T.poster.setAttribute('data-ttl', T.view);
-    host.innerHTML = ''; T.rows = [];
+    host.innerHTML = ''; T.rows = []; host.classList.toggle('ttl-two', T.view === 'menu');   // compas.css: el menú principal, en dos columnas
     var GM = ACH.game;
     if (T.view === 'confirm') {
       el('p', 'ttl-ask', host, '¿Empezar de cero? Se borra tu mochila y en qué nivel ibas. Tu árbol de melodías y tu cuarto se quedan.');
@@ -226,6 +226,8 @@
         var fb = tBtn('SALÓN DE LA FAMA', ACH.perfil.nombre(), function () { ACH.fama.abrir(function () { renderTitle(); focusId('ttlFama'); }); }, '', host, 'ttlFama');
         var fs = fb.querySelector('.ttl-s'); if (fs) fs.setAttribute('translate', 'no');
       }
+      if (ACH.tocada) { var tb = ACH.tocada.best(); tBtn('LA TOCADA SIN FIN', tb.ola ? 'tu marca: ola ' + tb.ola : 'olas sin fin', function () { ACH.tocada.enter(); }, '', host, 'ttlTocada'); }   // TOCADA.md
+      if (ACH.logros) tBtn('LOGROS', ACH.logros.count() + ' / ' + ACH.logros.LIST.length, function () { ACH.logros.open(function () { renderTitle(); focusId('ttlLogros'); }); }, 'alt', host, 'ttlLogros');
       // saltos.js (ACH.cfg.saltos). v0.19 it. 6: solo con una partida guardada (quien juega por primera vez ve un menú limpio)
       if (inf && ACH.saltos && fnOk(ACH.saltos, 'on') && ACH.saltos.on()) tBtn('ELEGIR DISTRITO', 'salto rápido', function () { call(ACH.saltos, 'open', 'titulo'); }, 'alt', host, 'ttlSaltos');
       if (debugOn() && ACH.levels && ACH.levels.cerro) keyHint(tBtn('NIVEL 2: EL CERRO', 'tecla 2 · prueba', function () { call(GM, 'titleLevel', 'cerro'); }, 'alt', host, 'ttlLvl2'));
@@ -282,6 +284,17 @@
     tGo('dif');
   }
   function newGame(m) { difSet(m); clear(); T.view = 'menu'; call(ACH.game, 'newGame', m); }
+  // el menú en dos columnas (compas.css): las flechas van al botón que está de verdad en esa dirección
+  function gridMove(dx, dy) {
+    var cur = T.rows[T.sel], best = -1, bd = 1e9; if (!cur || !T.host || getComputedStyle(T.host).display !== 'grid') return false;
+    var a = cur.b.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+    T.rows.forEach(function (r, i) {
+      if (i === T.sel) return; var b = r.b.getBoundingClientRect(), x = b.left + b.width / 2 - ax, y = b.top + b.height / 2 - ay, along = dx ? x * dx : y * dy, off = Math.abs(dx ? y : x);
+      if (along < 6 || (dx && off > a.height / 2)) return; var d = along + off * 0.4; if (d < bd) { bd = d; best = i; }
+    });
+    if (best < 0 && dy) best = dy > 0 ? 0 : T.rows.length - 1;   // da la vuelta
+    if (best >= 0) tFocus(best); return true;
+  }
   function onTitleKey(e) {
     if (!menuOn() || !titleState() || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.code === 'KeyJ' || e.code === 'F4') return;   // primera.js / iso3d.js cambian la vista; la fila VISTA se pone al día al soltar (onTitleKeyUp)
@@ -306,6 +319,8 @@
       if (!e.repeat) { sfx('ui.ok'); vistaStep(c === 'ArrowLeft' || c === 'KeyA' ? -1 : 1); }
       e.preventDefault(); e.stopImmediatePropagation(); return;
     }
+    var GX = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] }[c];
+    if (GX && T.view === 'menu' && gridMove(GX[0], GX[1])) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (c === 'ArrowUp' || c === 'KeyW' || (horiz && (c === 'ArrowLeft' || c === 'KeyA'))) tFocus(T.sel - 1);
     else if (c === 'ArrowDown' || c === 'KeyS' || c === 'Tab' || (horiz && (c === 'ArrowRight' || c === 'KeyD'))) tFocus(T.sel + 1);
     else if (c === 'Enter' || c === 'NumpadEnter' || c === 'Space') { if (!e.repeat) { try { if (ACH.audio && ACH.audio.unlock) ACH.audio.unlock(); } catch (x) { /* nada */ } tAct(T.sel); } }

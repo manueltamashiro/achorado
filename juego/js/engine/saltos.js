@@ -97,6 +97,7 @@
   function btn(label, fn, cls, id) {
     var b = el('button', 'pz-btn' + (cls ? ' ' + cls : ''), over.querySelector('.pz'), label);
     b.type = 'button'; b.tabIndex = -1; b.setAttribute('data-ui', ''); b.id = id;
+    var nota = ACH.critica && id !== 'sl-volver' ? ACH.critica.tag(id.slice(3)) : ''; if (nota) b.setAttribute('data-nota', ACH.t ? nota.split(' · ').map(function (x) { return ACH.t(x); }).join(' · ') : nota);   // CRITICA.md: tu mejor marca
     var i = rows.length; rows.push({ b: b, fn: fn });
     b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); focus(i); act(i); b.blur(); });
     b.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'touch') focus(i); });

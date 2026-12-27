@@ -17,7 +17,7 @@ const PAGES = opt('--page') ? [opt('--page')] :
 for (let i = PAGES.length - 1; i >= 0; i--) if (PAGES[i] === 'lince.html' && !require('fs').existsSync(require('path').join(root, 'lince.html'))) { console.log('SKIP lince.html (todavía no existe)'); PAGES.splice(i, 1); }   // LINCE.md
 
 // Scripts whose strings are not shown as text (pixel art, sprite tables, the dictionaries themselves, audio).
-const SKIP_SCRIPT = /^js\/(sprites\/|idiomas\/|audio\/|.*\/arte[^/]*\.js$|.*\/idiomas\.js$|engine\/idioma\.js$|sprites\.js$)/;
+const SKIP_SCRIPT = /^js\/(sprites\/|idiomas\/|audio\/|.*\/arte[^/]*\.js$|.*\/idiomas\.js$|engine\/idioma\.js$|engine\/vehiculos3d\.js$|sprites\.js$)/;
 
 /* ---------- a small JS tokenizer → tokens {t:'s'|'p'|'o', v}; then 'a ' + x + ' b' chains are joined into 'a {x} b' ---------- */
 function tokens(src) {
