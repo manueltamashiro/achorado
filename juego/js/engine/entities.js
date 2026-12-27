@@ -280,6 +280,7 @@
     var p = G.player, w = curWeapon(p);
     if (!w || p.atkT >= 0 || p.atkCD > 0 || p.stamina < w.cost) return false;
     if (ACH.esgrima) w = ACH.esgrima.pick(G, p, w);   // batazo, katanazo o estocada (ESGRIMA.md)
+    if (ACH.compas) w = ACH.compas.onSwing(G, w);     // ¿la pulsación cayó en el pulso de la música? (COMPAS.md)
     if (faceX !== undefined) { p.dir = dirFromVec(faceX - p.x, faceY - p.y); p.faceAng = Math.atan2(faceY - p.y, faceX - p.x); }
     p.atkW = w;
     p.atkT = 0; p.atkHit = false; p.atkCD = w.cd; p.atkN = (p.atkN || 0) + 1;
@@ -311,7 +312,7 @@
     var range = w.range || CFG.atkRange, arcW = w.arc || CFG.atkArc, kind = w.kind || 'guitar';
     if (arcW < 6) { var aim = aimAssist(G, p, facing, range); if (aim !== null) { facing = aim; v = [Math.cos(aim), Math.sin(aim)]; } }
     p.aimAng = facing;
-    var hits = 0, blocked = 0, anyKill = false, nKill = 0, txt = w.hitText || HIT_TXT[kind], FXc = ACH.fx.FX, oh, ok;
+    var hx, hy, hits = 0, blocked = 0, anyKill = false, nKill = 0, txt = w.hitText || HIT_TXT[kind], FXc = ACH.fx.FX, oh, ok;
     if (txt && FXc) { oh = FXc.hitText; ok = FXc.killText; FXc.hitText = txt[0]; FXc.killText = txt[1]; }
     try {
       for (var i = 0; i < G.zombies.length; i++) {
@@ -334,6 +335,7 @@
         titCall('onHit', G, z, killed, kind);   // v0.19: ¡desprevenido! (estaba mirando a Titina) y ALA CON ALA
         ACH.fx.hit(G, z, nx, ny, killed, hits === 0);
         if (killed) { anyKill = true; nKill++; }
+        if (!hits) { hx = z.x; hy = z.y; }
         hits++;
         sfx(w.hitSfx || HIT_SFX[kind] || 'hit', { x: z.x, y: z.y, type: z.type, killed: killed, combo: hits });
         if (killed) { sfx('kill', { x: z.x, y: z.y, type: z.type }); stinger('kill'); }
@@ -364,6 +366,7 @@
     if (hits) say(anyKill ? 'kill' : 'hit', p.x, p.y);
     if (!hits && !propsN && !animals && !blocked) sfx('whiff', { x: p.x, y: p.y });
     if (nKill >= 2) multiKill(G, p, nKill);
+    if (ACH.compas) ACH.compas.onSwingEnd(G, w, hits, nKill, hx, hy);
     return hits;
   }
 
@@ -428,6 +431,7 @@
       if (ACH.fx && ACH.fx.text) ACH.fx.text(z.x, z.y - 34, '¡CONTRA!', '#3ad6ff');
       sfx('hab.clang', { x: z.x, y: z.y });
       if (G.stats) G.stats.contras = (G.stats.contras || 0) + 1;
+      if (ACH.compas) ACH.compas.add(ACH.compas.P.tech);
     }
     if (p.agacha && ACH.agrUI && (!opts || !opts.from)) hdmg *= ACH.agrUI.sneak(G, z);   // golpe callado (AGRESTE.md)
     var dz = +difCall(isBossZ(z) ? 'bossDmgMul' : 'zDmgMul'); if (dz > 0 && dz !== 1 && isFinite(dz)) hdmg *= dz;   // v0.16 PAPAYA
@@ -444,6 +448,7 @@
     if (dead) {
       z.hp = 0; z.state = 'muerto'; z.deadT = 0; z.stunT = CFG.zStun;
       G.fans++;
+      if (ACH.compas) ACH.compas.onKill(G, z);
       ACH.hud.toast(PHRASES[Math.floor(Math.random() * PHRASES.length)], { low: true });   // REVISION-JUEGO-2 it. 5: relleno (hud.js)
       if (ACH.inv && ACH.inv.dropFor) { try { ACH.inv.dropFor(z); } catch (e) { console.warn('[ACHORADO] inv.dropFor', e); } }
       habCall('onKill', G, z, (opts && opts.src) || (opts && opts.from ? 'stone' : 'guitar'));   // v0.11: XP y sabor
@@ -486,6 +491,7 @@
       p.kbx = px / pl * v0; p.kby = py / pl * v0;
     }
     if (opts && opts.stun > 0) p.stunT = Math.max(p.stunT || 0, opts.stun);
+    if (ACH.compas && dmg >= CFG.mercyMinDmg) ACH.compas.onHurt(dmg);
     ACH.hud.flashHurt();
     if (p.hp > 0) say(before >= 30 && p.hp < 30 ? 'lowhp' : 'hurt', p.x, p.y);
     sfx('player.hurt', { x: p.x, y: p.y, hp: p.hp }); if (p.hp > 0) stinger('hurt');
@@ -570,6 +576,7 @@
     if (p.z === undefined) { p.z = 0; p.jumpT = -1; p.jumpCD = 0; p.jumpBuf = 0; p.kbx = 0; p.kby = 0; p.stunT = 0; p.airborne = airborne; }
     if (p.kbx || p.kby) applyPlayerKnock(p, dt);
     if (p.stunT > 0) { p.stunT -= dt; len = 0; ax = { x: 0, y: 0 }; }   // aturdido (ollazo): no camina ni golpea
+    if (ACH.compas) ACH.compas.step(G, p, dt, I);
     var ES = ACH.esgrima; if (ES) ES.step(G, p, dt, I);   // guardia, parada y bolos
     if (ACH.equipo && ACH.equipo.playerStep) { var eqs = false; try { eqs = ACH.equipo.playerStep(G, p, dt, I, ax, len); } catch (eE) { hookWarn('equipo.playerStep', eE); } if (eqs) return; }   // v0.17: el quite (V017.md)
     p.moving = len > 0;
@@ -923,6 +930,7 @@
               p.dodgeAt = G.clock; p.stamina = Math.min(CFG.staminaMax, p.stamina + CFG.dodgeRefund);
               if (ACH.fx && ACH.fx.text) ACH.fx.text(p.x, p.y - 30, '¡QUITE A TIEMPO!', '#3ad6ff');
               if (G.stats) G.stats.quitesATiempo = (G.stats.quitesATiempo || 0) + 1;
+              if (ACH.compas) ACH.compas.add(ACH.compas.P.tech);
             }
           }
         }
@@ -949,6 +957,7 @@
         if (p.x < z.x - 0.5) z.flip = true; else if (p.x > z.x + 0.5) z.flip = false;
         if (z.atkCD <= 0) {
           z.tell = Math.max(0.12, CFG.zTell + rand(-CFG.zTellJit, CFG.zTellJit)) / Math.max(1, Math.sqrt(nightMul(z)));   // de noche amagan más rápido
+          if (ACH.compas) z.tell = ACH.compas.snapTell(z.tell);   // la mordida cae en el pulso
           z.tellMax = z.tell;
           sfx('zombie.windup', { x: z.x, y: z.y, type: z.type });
         }

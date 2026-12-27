@@ -1,0 +1,11 @@
+/* ACHORADO — compas.css: el marcador del compás, LA CRÍTICA, LOGROS y LA TOCADA SIN FIN (COMPAS.md, CRITICA.md, TOCADA.md) */
+#compas { position: absolute; left: 50%; top: 71%; z-index: 3; transform: translate(-50%, 6px); display: flex; flex-direction: column; align-items: center; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; }
+#compas.on { opacity: 1; transform: translate(-50%, 0); }
+#compas canvas { display: block; width: clamp(200px, calc(var(--u, 2px) * 82), 330px); height: auto; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .7)); }
+#compas b { min-height: 1.1em; margin-top: -4px; font: 400 clamp(13px, calc(var(--u, 2px) * 7), 24px)/1.1 var(--pixel, "Silkscreen", monospace); letter-spacing: .06em; text-shadow: 0 2px 0 #131015, 0 0 6px #131015; }
+#compas[data-lv="4"] b { animation: compasTop .42s steps(2) infinite; }
+@keyframes compasTop { 50% { opacity: .72; } }
+html.agr #compas { top: 60%; } html.agr #compas canvas { opacity: .92; } html.agr #compas b { font: 700 20px/1.1 var(--agr-f, sans-serif); letter-spacing: .1em; }
+body:not([data-state="playing"]) #compas, body.dlg-on #compas, body.inv-on #compas, body.hab-on #compas { opacity: 0 !important; }
+body.touch #compas { top: 64%; } body.touch #compas canvas { width: 190px; } body.touch #compas b { font-size: 13px; }
+body.opt-calma #compas b { animation: none; }

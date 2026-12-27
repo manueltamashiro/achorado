@@ -328,6 +328,7 @@
       '  float fr = pow(1.0 - max(dot(n, V), 0.0), 3.0);\n' +
       '  c += (mat == 5.0 ? base * 1.4 + 0.15 : vec3(1.0)) * ks * (u_sunC * sh * pow(max(dot(n, normalize(u_sunD + V)), 0.0), g) * step(0.0, ndl) + hl * pow(max(dot(n, normalize(normalize(u_fl.xyz - v_p) + V)), 0.0), g));\n' +
       '  c += (u_skyA * 0.35 + u_sfog * u_sunC * 0.35 * sh * pow(max(0.0, -dot(V, u_sunD)), 3.0)) * fr * (mat == 0.0 ? 0.35 : 0.7) * ao;\n' +      // borde a contraluz
+      '  if (mat == 12.0) { vec3 R = reflect(-V, n); float ds = vn3(v_p * 0.5) * 0.6 + vn3(v_p * 2.1) * 0.4; c = c * 0.85 + mix(u_gndA * 0.6, skyFog(R), smoothstep(-0.1, 0.35, R.z)) * (0.14 + 0.6 * fr) * ao + u_sunC * sh * 1.1 * pow(max(dot(n, normalize(u_sunD + V)), 0.0), 160.0); c = mix(c, vec3(0.34, 0.30, 0.25) * (hem + sunL + lamp + hl), 0.42 * smoothstep(0.42, 0.8, ds)); }\n' +   // luna de carro: cielo reflejado y polvo
       '  if (mat == 10.0 && u_vm < 0.5) { vec3 R = reflect(-V, n); float dust = vn3(v_p * 0.35) * 0.6 + vn3(v_p * 1.7) * 0.4; c = mix(c, (vec3(0.34, 0.30, 0.25)) * (hem + sunL + lamp + hl), 0.55 * smoothstep(0.35, 0.75, dust)); c += mix(u_gndA, skyFog(R), smoothstep(-0.1, 0.4, R.z)) * (0.05 + 0.35 * fr) * (1.0 - 0.7 * dust) * ao; }\n' +   // carro: polvo y cielo reflejado
       '  c = mix(c, base * 1.25, emis);\n' +
       '  c = mix(c, u_tint.rgb * dot(c, vec3(0.35, 0.45, 0.2)) * 1.6, u_tint.a);\n' +

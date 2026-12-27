@@ -215,6 +215,7 @@
     }
     function vistaStep(d) { var i = vistas.indexOf(vistaCur()); vistaSet(vistas[((i < 0 ? 0 : i) + (d < 0 ? -1 : 1) + vistas.length) % vistas.length]); render(); }
     if (I3 || FP) optRow('VISTA', vistas.length < 2 ? '2D (NO DISPONIBLE AQUÍ)' : VNAME[vistaCur()], function () { vistaStep(1); }, function (d) { vistaStep(d); });
+    if (ACH.compas) btn('COMPÁS ▸', function () { cIdx = rows.length - 2; go('compas'); }, true);   // COMPAS.md: ayuda de ritmo y sincronía
     btn('◀ VOLVER', function () { go('menu', backSel()); }, true, 'alt');
     var f = rows[sel] && rows[sel].b; el('p', 'pz-note pz-msg', box, '');
     if (sel === 4) msgSoft(difDesc(difCur()));
@@ -229,6 +230,18 @@
     void f;
   }
   function msgSoft(t) { var m = box && box.querySelector('.pz-msg'); if (m) m.textContent = t || ''; }
+  /* COMPAS.md: cuánto perdona el pulso, apagarlo, y el ajuste de sincronía (parlantes Bluetooth) */
+  var cIdx = 0, CMODES = ['normal', 'facil', 'off'], CNAME = { normal: 'NORMAL', facil: 'FÁCIL', off: 'APAGADO' };
+  var CDESC = { normal: 'Golpea en el pulso de la música: pegas más fuerte y suena tu guitarra.', facil: 'El pulso perdona casi el doble.', off: 'Sin marcador: cualquier golpe que conecta arma la jarana.' };
+  function renderCompas() {
+    var o = OP(); el('p', 'pz-kick', box, 'COMPÁS');
+    function step(d) { var i = CMODES.indexOf(ACH.compas.mode()); o.set('compas', CMODES[(i + d + 3) % 3]); render(); }
+    function sync(d) { o.set('compasMs', Math.max(-200, Math.min(300, (+o.get('compasMs') || 0) + d * 10))); render(); }
+    optRow('AYUDA DE RITMO', CNAME[ACH.compas.mode()], function () { step(1); }, step);
+    optRow('SINCRONÍA', (o.get('compasMs') > 0 ? '+' : '') + (+o.get('compasMs') || 0) + ' ms', function () { sync(1); }, sync);
+    btn('◀ VOLVER', function () { go('opciones', cIdx); }, true, 'alt');
+    el('p', 'pz-note pz-msg', box, sel === 1 ? 'Con audífonos Bluetooth el sonido llega tarde: súbela hasta que el marcador y la música vayan juntos.' : CDESC[ACH.compas.mode()]);
+  }
   var waitKey = null;
   function renderTeclas() {
     el('p', 'pz-kick', box, 'TECLAS');
@@ -270,6 +283,7 @@
       btn('◀ VOLVER', function () { go('menu'); }, true, 'alt');
     } else if (view === 'diario') { renderDiario();
     } else if (view === 'opciones') { renderOpciones();
+    } else if (view === 'compas') { renderCompas();
     } else if (view === 'teclas') { renderTeclas();
     } else if (view === 'salir') {
       el('p', 'pz-kick', box, 'SALIR AL TÍTULO');
@@ -321,13 +335,13 @@
     if (waitKey) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) gotKey(c); return; }
     if (c === 'KeyP' && view !== 'menu' && optP()) c = 'Escape';   // v0.13: P también vuelve
     if (view === 'diario' && (c === 'ArrowUp' || c === 'ArrowDown' || c === 'KeyW' || c === 'KeyS')) { scrollDiario(c === 'ArrowUp' || c === 'KeyW' ? -1 : 1); e.preventDefault(); e.stopImmediatePropagation(); return; }
-    if (view === 'opciones' && (c === 'ArrowLeft' || c === 'ArrowRight' || c === 'KeyA' || c === 'KeyD')) { if (!e.repeat && rows[sel] && rows[sel].side) { sfx('ui.ok'); rows[sel].side(c === 'ArrowLeft' || c === 'KeyA' ? -1 : 1); } e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if ((view === 'opciones' || view === 'compas') && (c === 'ArrowLeft' || c === 'ArrowRight' || c === 'KeyA' || c === 'KeyD')) { if (!e.repeat && rows[sel] && rows[sel].side) { sfx('ui.ok'); rows[sel].side(c === 'ArrowLeft' || c === 'KeyA' ? -1 : 1); } e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (c === 'ArrowUp' || c === 'KeyW') focus(sel - 1);
     else if (c === 'ArrowDown' || c === 'KeyS') focus(sel + 1);
     else if ((c === 'ArrowLeft' || c === 'ArrowRight' || c === 'KeyA' || c === 'KeyD') && view === 'salir') focus(sel + (c === 'ArrowLeft' || c === 'KeyA' ? -1 : 1));
     else if ((c === 'ArrowLeft' || c === 'ArrowRight') && view === 'menu') { if (!e.repeat) difStep(c === 'ArrowLeft' ? -1 : 1); }   // v0.13: ←/→ cambian la dificultad
     else if (c === 'Enter' || c === 'NumpadEnter' || c === 'Space') { if (!e.repeat) activate(sel); }
-    else if (c === 'Escape' && view !== 'menu') { if (!e.repeat) { if (view === 'teclas') go('opciones', 5); else go('menu', backSel()); sfx('ui.back'); } }
+    else if (c === 'Escape' && view !== 'menu') { if (!e.repeat) { if (view === 'teclas') go('opciones', 5); else if (view === 'compas') go('opciones', cIdx); else go('menu', backSel()); sfx('ui.back'); } }
     else used = false;
     if (used) { e.preventDefault(); e.stopImmediatePropagation(); }
   }

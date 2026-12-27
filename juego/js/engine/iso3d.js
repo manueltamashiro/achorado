@@ -357,7 +357,7 @@
     '  float em = v_col.a, mat = em < -0.01 ? floor(-em * 10.0 + 0.5) : 0.0, emis = max(em, 0.0);\n' +
     '  vec3 base = t.rgb * v_col.rgb;\n' +
     '  vec3 V = normalize(u_eye - v_p);\n' +
-    '  bool fol = mat > 7.5;\n' +   // 8 copa (con el dibujo de las hojas), 9 penca de palmera
+    '  bool fol = mat > 7.5 && mat < 9.5;\n' +   // 8 copa (con el dibujo de las hojas), 9 penca de palmera
     '  if (fol && dot(n, V) < 0.0) n = -n;\n' +   // follaje: la hoja tiene dos caras
     '  if (mat == 8.0 && u_real > 0.0) {\n' +   // hojas: manchas de luz, huecos oscuros entre hojas, la normal de cada hoja
     '    vec3 q = v_p * 0.85; float l1 = vn3(q), l2 = vn3(q * 2.3 + 7.0), l3 = vn3(q * 0.4 + 3.0);\n' +
@@ -385,6 +385,7 @@
     '    float fr = pow(1.0 - max(dot(n, V), 0.0), 3.0);\n' +
     '    float rimK = mat == 2.0 ? 0.22 : (mat == 1.0 ? 0.14 : (mat == 0.0 ? 0.06 : (fol ? 0.18 : 0.12)));\n' +   // el polvo de la tela y el brillo de borde
     '    c += (spc * sp + vec3(0.62, 0.68, 0.78) * fr * rimK * hemi) * l * u_real;\n' +
+    '    if (mat == 12.0) { vec3 R = reflect(-V, n); c = c * 0.8 + (mix(vec3(0.16, 0.15, 0.14), vec3(0.62, 0.7, 0.82), smoothstep(-0.1, 0.7, R.z)) * (0.16 + 0.6 * fr) + 1.2 * pow(max(dot(n, Hh), 0.0), 140.0) * u_sunK) * l * u_real; }\n' +   // luna de carro
     '    if (mat == 10.0) { vec3 R = reflect(-V, n); c += mix(vec3(0.42, 0.4, 0.38), vec3(0.72, 0.8, 0.92), smoothstep(-0.2, 0.6, R.z)) * (0.06 + 0.32 * fr) * (0.4 + 0.6 * u_sunK) * l * u_real; }\n' +   // pintura de carro: el cielo reflejado (más en el borde)
     '  }\n' +
     '  c = mix(c, base * 1.15, emis);\n' +   // emisivo: faroles, focos, pantallas
@@ -2142,6 +2143,14 @@
         var pr = e.prop; if (!near(pr.x, pr.y)) continue;
         var s = ISO.curSpr(pr); if (!s || !s.width) continue;
         var sp = solidSpec(pr, s);
+        if (M && progM && P.real && ACH.vehiculos3d) {   // VEHICULOS.md: carros, combis, mototaxis y tráileres modelados pieza por pieza
+          var vh = ACH.vehiculos3d.model(pr, s);
+          if (vh) {
+            var zvh = zAt(pr.x, pr.y); addModel({ mesh: vh, mats: wmat(pr.x, pr.y, zvh, null) }, pr.x, pr.y, zvh, false, { prop: pr, kind: 'veh', tall: true });
+            shadows.push({ x: pr.x + (vh.min[0] + vh.max[0]) / 2, y: pr.y + (vh.min[1] + vh.max[1]) / 2, z: zvh, w: (vh.max[0] - vh.min[0]) * 1.02, a: 0.8 });
+            continue;
+          }
+        }
         if (M) {   // v5: el prop como modelo 3D (bicis, carretillas, conos, árboles, postes, letreros…), apoyado en el suelo
           var pm = null; try { pm = M.prop(pr, s, !!sp); } catch (ePm) { pm = null; }
           if (pm && pm.mesh) {
@@ -2733,7 +2742,8 @@
     gl.uniformMatrix4fv(U.u_B, false, mats);
     var t = mesh.tex ? texOf(mesh.tex) : null;
     gl.bindTexture(gl.TEXTURE_2D, t || whiteT);
-    if (t) texFilter(t, texHD(U, t, !mesh.lin) || mesh.lin ? gl.LINEAR : gl.NEAREST);
+    if (t && mesh.mip) { texHD(U, t, false); if (!t._mip) { t._mip = 1; gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); } }   // vehiculos3d.js: lienzo de 1024, con mipmaps
+    else if (t) texFilter(t, texHD(U, t, !mesh.lin) || mesh.lin ? gl.LINEAR : gl.NEAREST);
     gl.uniform1f(U.u_useTex, t ? 1 : 0); gl.uniform1f(U.u_cut, t ? (mesh.cut === undefined ? 0.5 : mesh.cut) : 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, b); bindAttribs(progM, [3, 3, 2, 4, 1]);
     if (b.ib) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.ib); gl.drawElements(gl.TRIANGLES, mesh.ni, b.it, 0); } else gl.drawArrays(gl.TRIANGLES, 0, mesh.n);

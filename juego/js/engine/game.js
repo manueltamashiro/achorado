@@ -223,7 +223,7 @@
     G.restIdx = 0; G.restUsed = {}; G.nightY = false; G.stats = { jumps: 0 };
     tryCall(ACH.aves, 'reset', G); tryCall(ACH.fuego, 'reset', G); tryCall(ACH.cerro, 'reset');   // v0.9: gallinazos, fuego y carretillas
     G.look.x = 0; G.look.y = 0; G.lookAt = null;
-    ACH.fx.reset(G);
+    ACH.fx.reset(G); tryCall(ACH.compas, 'reset');
     ACH.hud.clearToasts(); ACH.hud.resetHint();
     G.resumeTo = null;
     tryCall(ACH.objetivo, 'nivel', hereId());   // v0.13 T2 (U): objetivo por defecto; ACH.nivel.reset y los levelHooks lo afinan después
@@ -276,7 +276,7 @@
       if (z.state === 'perseguir' || z.state === 'atacar' || z.state === 'investigar') z.state = 'deambular';
     }
     G.look.x = 0; G.look.y = 0;
-    ACH.fx.reset(G);
+    ACH.fx.reset(G); tryCall(ACH.compas, 'reset');
     snapCamera();
     sfx('player.respawn', { x: p.x, y: p.y });
     if (ACH.nivel && ACH.nivel.onRespawn) ACH.nivel.onRespawn(G);
@@ -866,7 +866,7 @@
     // intervalos iguales; con la interpolación ese temblor se veía. Si el cuadro dura casi lo mismo que el promedio (±20 %), se usa
     // el promedio; un cuadro de verdad lento (tirón) pasa tal cual.
     if (dt > 0) { dtAvg = dtAvg > 0 ? dtAvg + (dt - dtAvg) * 0.05 : dt; if (Math.abs(dt - dtAvg) < dtAvg * 0.2) dt = dtAvg; }
-    acc += dt;
+    acc += dt * (ACH.compas ? ACH.compas.timeScale(dt) : 1);   // COMPAS.md: cámara lenta
     while (acc >= STEP) {
       for (var ps = 0; ps < preStep.length; ps++) { try { preStep[ps](G); } catch (ePs) { /* nada */ } }   // ISO3D.md «Movimiento suave»: foto de posiciones antes del paso
       if (LERP_ON && G.player) eachMover(lerpMark);
@@ -880,6 +880,7 @@
     var fp1 = !!(ACH.primera && ACH.primera.active() && G.player && G.state !== 'title');   // vista en primera persona: el oído va con Alexander
     if (ACH.audio && ACH.audio.setListener) { if (fp1) ACH.audio.setListener(G.player.x, G.player.y); else ACH.audio.setListener(G.cam.x + ACH.render.VIEW.w / 2, G.cam.y + ACH.render.VIEW.h / 2); }
     feedAudio(dt);
+    if (ACH.compas) ACH.compas.draw(dt);
     fpsN++; fpsT += dt;
     if (fpsT >= 0.5) { G.fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
     if (G.debugOn) {

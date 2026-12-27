@@ -130,6 +130,7 @@
   var METRO_BPM = 100;
   function beatNow() {
     try { var B = ACH.br; if (B && typeof B.beat === 'function') { var b = B.beat(); if (b && b.bpm > 0 && isFinite(b.phase)) return b; } } catch (e) { /* reloj propio */ }
+    if (ACH.compas) { try { var c = ACH.compas.beat(); if (c.src === 'audio') return { bpm: 60 / c.per, meter: 4, beat: c.k + c.phase, phase: c.phase, bar: 0, beatInBar: c.k % 4, toNext: (1 - c.phase) * c.per, src: 'musica' }; } catch (e) { /* reloj propio */ } }   // COMPAS.md
     var G = G0(), per = 60 / METRO_BPM, x = ((G && G.clock) || 0) / per, ph = x - Math.floor(x);
     return { bpm: METRO_BPM, meter: 4, beat: x, phase: ph, bar: Math.floor(x / 4), beatInBar: Math.floor(x) % 4, toNext: (1 - ph) * per, src: 'interno' };
   }

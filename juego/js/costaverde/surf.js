@@ -1787,6 +1787,8 @@ var A = ACH.audio = ACH.audio || {};
         setTimeout(function () { try { s.n.trim.disconnect(); s.n.sg.disconnect(); s.n.tlfo.stop(); s.n.ovib.stop(); s.n.llfo.stop(); s.n.cvib.stop(); s.n.eplfo.stop(); s.n.seaLfo.stop(); s.n.seaSrc.stop(); } catch (e) { /* nada */ } }, quick ? 150 : 900);
       } catch (e) { /* nada */ }
     },
+    // COMPAS.md: el registro de compases y la tónica de lo que suena, para que la pelea vaya a tiempo (js/engine/compas.js)
+    compas: function () { return S && !S.paused && !S.offline ? { ctx: S.ctx, bars: S.bars, key: tonic() } : null; },
     state: function () {
       return S ? { night: +nightAt(now()).toFixed(3), mood: S.mood, key: S.key, piece: S.piece.name, boss: !!S.boss, zone: S.zone, dirt: +S.dirt.toFixed(3), ov: S.ov, auto: !!S.auto, bar: S.bar, intensity: S.I, paused: S.paused, queued: S.queue.length, live: S.live.length,
                    late: S.late, dropped: S.dropped, resyncs: S.resyncs, maxGap: +S.maxGap.toFixed(3), t: now(), band: S.B ? S.B.state : 'off', bpm: S.cur ? +(240 / S.cur.bd).toFixed(1) : 0, switches: (S.sw || []).slice(-8) } : null;

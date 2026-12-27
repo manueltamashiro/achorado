@@ -383,7 +383,10 @@
     function addN(a, b, c_) { var A = pos(a, 1), B = pos(b, 1), C = pos(c_, 1), u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], q = cross(u, v); if (q[1] < 0) q = [-q[0], -q[1], -q[2]]; [a, b, c_].forEach(function (e) { N[e * 3] += q[0]; N[e * 3 + 1] += q[1]; N[e * 3 + 2] += q[2]; }); }
     for (y = 0; y < gh; y++) for (x = 0; x < gw; x++) if (g[y * gw + x]) { i = y * VW + x; addN(i, i + 1, i + VW + 1); addN(i, i + VW + 1, i + VW); }
     function nr(i, sg) { return norm([N[i * 3], sg * N[i * 3 + 1], N[i * 3 + 2]]); }
-    function emit(a, b, c_, sg) { mb.v(pos(a, sg), nr(a, sg), uvo(a), col, 0); mb.v(pos(b, sg), nr(b, sg), uvo(b), col, 0); mb.v(pos(c_, sg), nr(c_, sg), uvo(c_), col, 0); }
+    // letreros de dos caras: si la silueta es pareja, la de atrás lleva el dibujo volteado para que se lea desde los dos lados
+    var uvb = uvo; if (opt.both) { var L0 = w, R0 = -1, eq = 0; for (i = 0; i < w * h; i++) if (op[i]) { L0 = Math.min(L0, i % w); R0 = Math.max(R0, i % w); } for (i = 0; i < w * h; i++) if (op[i] && op[i - (i % w) + clamp(L0 + R0 - (i % w), 0, w - 1)]) eq++;
+      if (eq > cnt * 0.95) uvb = function (i) { return [clamp((L0 + R0 + 1 - px_[i] * cs) / w, 0, 1), clamp(py_[i] * cs / h, 0, 1)]; }; }
+    function emit(a, b, c_, sg) { var uf = sg < 0 ? uvb : uvo; mb.v(pos(a, sg), nr(a, sg), uf(a), col, 0); mb.v(pos(b, sg), nr(b, sg), uf(b), col, 0); mb.v(pos(c_, sg), nr(c_, sg), uf(c_), col, 0); }
     // interior plano: las celdas parejas de una fila van en un solo cuadro
     for (y = 0; y < gh; y++) for (x = 0; x < gw;) {
       if (!g[y * gw + x]) { x++; continue; }
@@ -1269,7 +1272,7 @@
       case 'chair': return { mesh: acc('chair', chairMesh), m: mMul(mT(0, -3, 0), mRz(Math.PI)) };
       case 'tree': { var cs = Math.max(s.width, s.height) > 150 ? 3 : 2; return { mesh: inflate(s, { maxT: Math.max(8, s.width * 0.3), q: cs * 1.5, cs: cs, minT: 1 }), m: mI(), tree: 1 }; }
       case 'flat': { var fm = inflate(s, { maxT: 1.2, minT: 0.5 }); return fm && { mesh: fm, m: chain(mT(0, 2, 1.3), mRx(Math.PI / 2), mS(1, 1, 0.85)) }; }
-      case 'thin': return { mesh: inflate(s, { maxT: 1.4, minT: 0.6 }), m: mI() };
+      case 'thin': return { mesh: inflate(s, { maxT: 1.4, minT: 0.6, both: 1 }), m: mI() };
       default: return { mesh: inflate(s, { maxT: Math.max(4, Math.min(16, s.width * 0.22)), k: 0.9 }), m: mI() };
     }
   }

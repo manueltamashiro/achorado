@@ -39,7 +39,7 @@
   function oWrite() {
     try { var cur = JSON.parse(window.localStorage.getItem(OKEY) || '{}') || {}; for (var k in omem) cur[k] = omem[k]; window.localStorage.setItem(OKEY, JSON.stringify(cur)); } catch (e) { /* memoria */ }
   }
-  var ODEF = { pausaP: true, calma: false, texto: 'normal', contraste: false };
+  var ODEF = { pausaP: true, calma: false, texto: 'normal', contraste: false, compas: 'normal', compasMs: 0 };
   function oGet(k) { var o = oRead(); return o[k] === undefined ? ODEF[k] : o[k]; }
   function physOf(a) { var t = oRead().teclas; return t[a.id] || a.def; }
   function rebuild() {

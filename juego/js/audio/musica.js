@@ -2364,6 +2364,8 @@ var A = ACH.audio = ACH.audio || {};
         setTimeout(function () { try { s.n.trim.disconnect(); s.n.sg.disconnect(); s.n.tlfo.stop(); s.n.cvib.stop(); s.n.droneOsc.forEach(function (o) { o.stop(); }); } catch (e) { /* nada */ } }, quick ? 150 : 900);
       } catch (e) { /* nada */ }
     },
+    // COMPAS.md: el registro de compases y la tónica de lo que suena, para que la pelea vaya a tiempo (js/engine/compas.js)
+    compas: function () { return S && !S.paused && !S.offline ? { ctx: S.ctx, bars: S.bars, key: { r: 69, mn: true } } : null; },
     state: function () { return S ? { night: +nightAt(now()).toFixed(3), mood: S.mood, pending: S.pending && S.pending.mood, bar: S.bar, intensity: S.I, paused: S.paused, queued: S.queue.length, late: S.late, dropped: S.dropped, maxGap: +S.maxGap.toFixed(3), bars: S.bars.length, t: now(), band: S.B ? S.B.state : 'off', bandLate: S.B ? S.B.late : 0 } : null; },
     // Render sin reloj real: script = [{t, mood|intensity|stinger|band:{x,y,on,mode}|listener:{x,y}}], dt fijo. Devuelve el log.
     // QA v0.5 #5: solo acepta OfflineAudioContext y NO toca el motor en vivo (estado propio; el vivo se restaura).

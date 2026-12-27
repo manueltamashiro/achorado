@@ -150,6 +150,7 @@
       text(p.x, p.y - 32, '¡PARADA!', '#3ad6ff'); sfx('shield.clang', { x: fx, y: fy });
       G.hitstop = Math.max(G.hitstop || 0, 0.07); if (ACH.fx && ACH.fx.shake) ACH.fx.shake(2, 0.12);
       if (G.stats) G.stats.paradas = (st.paradas || 0) + 1;
+      if (ACH.compas) { ACH.compas.add(ACH.compas.P.tech); ACH.compas.slowmo(0.2, 0.45); }
       return 0;
     }
     var w = ACH.ent.curWeapon(p) || {}, fist = w.kind === 'punch';
