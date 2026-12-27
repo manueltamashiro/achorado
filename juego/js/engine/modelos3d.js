@@ -384,8 +384,11 @@
     for (y = 0; y < gh; y++) for (x = 0; x < gw; x++) if (g[y * gw + x]) { i = y * VW + x; addN(i, i + 1, i + VW + 1); addN(i, i + VW + 1, i + VW); }
     function nr(i, sg) { return norm([N[i * 3], sg * N[i * 3 + 1], N[i * 3 + 2]]); }
     // letreros de dos caras: si la silueta es pareja, la de atrás lleva el dibujo volteado para que se lea desde los dos lados
-    var uvb = uvo; if (opt.both) { var L0 = w, R0 = -1, eq = 0; for (i = 0; i < w * h; i++) if (op[i]) { L0 = Math.min(L0, i % w); R0 = Math.max(R0, i % w); } for (i = 0; i < w * h; i++) if (op[i] && op[i - (i % w) + clamp(L0 + R0 - (i % w), 0, w - 1)]) eq++;
-      if (eq > cnt * 0.95) uvb = function (i) { return [clamp((L0 + R0 + 1 - px_[i] * cs) / w, 0, 1), clamp(py_[i] * cs / h, 0, 1)]; }; }
+    // (cada fila se voltea alrededor de su propio centro: un PARE en su poste, con el semáforo al lado, también se lee bien por atrás)
+    var uvb = uvo; if (opt.both) {
+      var RC = new Float32Array(h), eq = 0, last = -1; for (y = 0; y < h; y++) { var L0 = w, R0 = -1; for (x = 0; x < w; x++) if (op[y * w + x]) { if (x < L0) L0 = x; R0 = x; } if (R0 < 0) { RC[y] = last; continue; } RC[y] = last = (L0 + R0 + 1) / 2; for (x = L0; x <= R0; x++) if (op[y * w + x] && op[y * w + L0 + R0 - x]) eq++; }
+      if (eq > cnt * 0.86) uvb = function (i) { var yy = clamp(Math.floor(py_[i] * cs), 0, h - 1), c0 = RC[yy], n = 1; for (var q = 1; q < 3; q++) { if (yy - q >= top && RC[yy - q] >= 0) { c0 += RC[yy - q]; n++; } if (yy + q <= bot && RC[yy + q] >= 0) { c0 += RC[yy + q]; n++; } } return [clamp((2 * c0 / n - px_[i] * cs) / w, 0, 1), clamp(py_[i] * cs / h, 0, 1)]; };
+    }
     function emit(a, b, c_, sg) { var uf = sg < 0 ? uvb : uvo; mb.v(pos(a, sg), nr(a, sg), uf(a), col, 0); mb.v(pos(b, sg), nr(b, sg), uf(b), col, 0); mb.v(pos(c_, sg), nr(c_, sg), uf(c_), col, 0); }
     // interior plano: las celdas parejas de una fila van en un solo cuadro
     for (y = 0; y < gh; y++) for (x = 0; x < gw;) {

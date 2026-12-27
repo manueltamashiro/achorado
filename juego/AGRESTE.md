@@ -7,6 +7,7 @@ casi nada en pantalla, sigilo. No usa nada de ese juego: las mallas, texturas, �
 | Archivo | Qué hace |
 |---|---|
 | `js/engine/agreste.js` → `ACH.agreste` | el dibujo: cielo, sol y sombras, niebla, maleza, manos, posproceso, cámara |
+| `js/engine/optica.js` → `ACH.optica` | la luz y la cámara: luz rebotada, aire con luz, reflejos, antialias temporal, exposición, película (sección «La óptica») |
 | `js/engine/agreste-ui.js` → `ACH.agrUI` | tema, HUD, sigilo, teclas de esta vista, la calle en vivo detrás del título |
 | `js/engine/gente3d.js` → `ACH.gente3d` | las personas esculpidas (sección «Las personas») |
 | `css/agreste.css` | el tema (solo con `<html class="agr">`) |
@@ -42,6 +43,9 @@ sueltas (`LEAVES` en `paisaje3d.js`).
 | más alto | resolución ×1,5 (supermuestreo), sombras 4096², pasto fino | ×1, sombras 2048², oclusión |
 | de entrada (2) | ×1, sombras 2048², pasto fino | ×0,72, sombras 1024² |
 | más bajo | ×0,42, sin sombras ni HD | ×0,36, sin sombras ni HD |
+| antialias temporal (`taa`) | escalones 0 a 6 | 0 a 3 |
+| aire con luz (`vol`) | 0 a 4 | 0 y 1 |
+| reflejos en lo mojado (`ssr`) | 0 a 3 | no |
 
 - **Baja** con más de 25 ms de promedio y **sube** tras 6 s sobrados. Si la subida no aguanta, vuelve y ese escalón queda vedado; máximo tres intentos.
 - Si cuatro bajadas seguidas no mejoran el ritmo (pantalla a 30 Hz, ahorro de batería, procesador), devuelve la calidad y se acostumbra a ese ritmo.
@@ -70,9 +74,33 @@ sueltas (`LEAVES` en `paisaje3d.js`).
    acercarse. Se mueve con el viento y se abre al pasar. Enredaderas en las fachadas.
 6. **Manos** (esculpidas con `ACH.gente3d.sculpt`): la guitarra (con sus rajaduras según el estado), lo que lleve en la mano, la linterna o un encendedor al oscurecer, Titina en el hombro.
    Van en la franja de profundidad 0..0,06: nunca se meten en una pared.
-7. **Posproceso**: oclusión, resplandor, rayos de sol, curva de cine, grano, viñeta. «Calma» quita el grano y suaviza los movimientos de cámara.
+7. **Óptica** (`optica.js`, sección «La óptica»): luz rebotada y oclusión, aire con luz, reflejos, antialias temporal, resplandor, exposición, curva de cine, grano, viñeta.
+   «Calma» quita el grano y suaviza los movimientos de cámara.
 
 Los programas de GL son propios: `X.swap()` los pone durante el cuadro y devuelve los de iso3d al final.
+
+## La óptica
+
+Todo el cuadro se calcula en **luz lineal** y con rango alto (`RGBA16F`; si la tarjeta no puede, 8 bits con raíz cuadrada: `OUT()`/`DEC()` y `#define HDR`).
+Los colores de `KEYS` están en luz lineal. Lo que todos los sombreadores comparten está en `ACH.optica.LIB`: ruido, brillo GGX, cielo reflejado.
+
+| Paso | Tamaño | Qué hace |
+|---|---|---|
+| materiales (`mats`) | una vez, al empezar | asfalto, concreto y tierra: color, altura y aspereza hechos en la tarjeta y repetidos sin costura |
+| sombras (`shadowAt`) | en cada píxel | nítidas junto al objeto, borrosas lejos (`ACH.agreste.P.shadowSoft` = penumbra por px de distancia) |
+| luz rebotada + oclusión | ½ | la pared rosada tiñe la vereda; rincones oscuros (`P.gi`, `P.giR`, `P.ao`) |
+| aire con luz | ¼ | rayos de sol entre edificios, conos de los postes y de la linterna (`P.vol`, `P.lampAir`) |
+| reflejos | completo | pista mojada, charcos y vidrios reflejan lo que está en pantalla (`P.ssr`); lo que falta lo pone el cielo |
+| antialias temporal | completo | cada cuadro se corre medio píxel y se junta con los anteriores (`P.taa`); sin él, FXAA |
+| resplandor | 5 niveles | `P.bloom` |
+| ojo | 1×1 | se acostumbra a lo claro y a lo oscuro (`P.key`, `P.adapt`, `P.speed`) |
+| película | completo | curva ACES, nitidez, grano, viñeta, borde de color (`P.expo`, `P.sharp`, `P.sat`, `P.grain`, `P.vign`, `P.ca`) |
+
+- **El alfa del color no es transparencia**: guarda 1 − reflejo, para los reflejos. Todo lo que se dibuje con mezcla lleva `gl.colorMask(true, true, true, false)`.
+- `draw()` corre `C.mvp` para el antialias y lo devuelve al final. Las manos (profundidad menor a 0,061) no se buscan en el cuadro anterior.
+- Un salto de cámara (teletransporte, corte) se detecta solo y olvida los cuadros anteriores; `ACH.optica.reset()` lo hace a mano.
+- `ACH.optica.P.dbg`: 1 oclusión, 2 luz rebotada, 3 aire, 4 sin antialias temporal. `ACH.optica.stats()`: qué está prendido y a qué resolución.
+- **Fachadas**: ventanas, marcos, balcones, toldos y persianas son geometría (`ISO3D.md`, «Fachadas con volumen»).
 
 ## Las otras vistas (2D y 3D)
 
@@ -129,7 +157,7 @@ El ojo sobre la barra rápida: cerrado = nadie te ve, tachado = tapado por la ma
 ## Pruebas
 
 - `?vista=1p` la enciende. `ACH.agreste.stats()`: cuadros, resolución, pedazos de maleza, motivo si se apagó (`failed`).
-- `ACH.agreste.P` se cambia en vivo (niebla, sombras, maleza, exposición).
+- `ACH.agreste.P` se cambia en vivo (niebla, sombras, maleza); luz, reflejos y exposición, en `ACH.optica.P`.
 - `?fx=ultra` fuerza el escalón más alto; `?touch=1` prende los controles táctiles en la computadora.
 - `tools/smoke-test.js` prueba `?realista=1` (2D, 3D y las personas) y `?vista=1p` en todos los niveles y falla si la vista realista se apaga por un error.
 

@@ -343,3 +343,12 @@ y vehículos lisos sí, pero sin posproceso ni detalle de suelo).
 `ACH.paisaje3d = { tree(píxeles, k), analyze, clear(), stats() }`.
 **Lo que falta:** la primera persona (`cuerpos3d.js`) sigue con sus cuerpos de v5; los edificios siguen siendo cajas con la fachada
 horneada; letreros, faroles, rejas y lo demás «inflado» siguen con su grosor de v5.
+
+## Fachadas con volumen
+Las paredes sin arte propio ya no son un dibujo plano. `bays(w, h, seed, floors, calle)` reparte los pisos y los vanos (ventana, puerta,
+cortina metálica, balcón); con ese mismo reparto `paintWall()` pinta la textura y `dress()` pone las piezas encima, así siempre calzan:
+marcos, alféizares, contraventanas, toldos, balcones con baranda, aire acondicionado, bajantes y cantos de losa. En los techos,
+tanques redondos (`cyl()`) y antenas (`antena()`). En San Isidro (`TORRES`) los edificios de cuatro pisos o más llevan muro cortina de vidrio.
+`ACH.iso3d.P.arq` = cuánto detalle (2 computadora, 1 celular, 0 nada); `P.arqMax` = máximo de piezas por mundo.
+
+Los letreros de dos caras (`both` en `modelos3d.js`) se leen bien también por atrás: cada fila se voltea alrededor de su propio centro.

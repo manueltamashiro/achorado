@@ -52,6 +52,7 @@
     solidK: 1.2,       // vehículos y puestos: alto del costado = filas del sprite × solidK (o `vk` de su ficha en VEH)
     solidAO: 0.5,      // sombra de contacto bajo vehículos y carretillas
     wallAO: 0.3,       // pie de las paredes más oscuro
+    arq: 2, arqMax: 9000,                     // fachadas con relieve: marcos, alféizares, cortinas, toldos, balcones, tanques redondos (1 = lo mínimo, celular; 0 = nada)
     rim: 1, clutter: 1,                       // parapetos/cornisas y cosas en las azoteas (tanques, fierros, cuartitos)
     slashT: 0.26, slashSweep: 0.075, slashZ: 13, slashW: 12,   // estela 3D del guitarrazo
     // --- relieve (v4, ISO3D.md «Relieve»): el suelo deja de ser un plano en el Cerro, Barranco y la Costa Verde ---
@@ -751,21 +752,56 @@
     g.fillStyle = css(shade(base, 0.7)); g.fillRect(x, y + 3, w, 1);
     g.fillStyle = 'rgba(30,24,20,.35)'; g.fillRect(x, y + h - 5, w, 5);
     if (!windows || floors < 1) return;
-    var fh = (h - 6) / floors;
+    var fh = (h - 6) / floors, V = Array.isArray(windows) ? windows : bays(w, h, seed, floors, 0);
+    for (var f = 1; f < floors; f++) { var fy = Math.round(y + 6 + f * fh); g.fillStyle = css(shade(base, 0.8)); g.fillRect(x, fy - 1, w, 1); }
+    if (V.zoc) { g.fillStyle = css(V.zoc); g.fillRect(x, y + h - 19, w, 19); g.fillStyle = css(shade(V.zoc, 0.75)); g.fillRect(x, y + h - 20, w, 1); }   // zócalo pintado
+    V.forEach(function (v) {
+      var X = x + v.x, Y = y + v.y, q; g.fillStyle = css(shade(base, 0.5)); g.fillRect(X - 1, Y - 1, v.w + 2, v.h + 2);
+      if (v.k === 'cortina') {   // cortina metálica: listones, óxido abajo, a veces pintarrajeada
+        for (q = 0; q < v.h; q++) { g.fillStyle = css(shade(v.c, q % 3 === 0 ? 0.62 : (q % 3 === 1 ? 1.06 : 0.92))); g.fillRect(X, Y + q, v.w, 1); }
+        for (q = 0; q < v.w * 0.7; q++) { g.fillStyle = 'rgba(96,52,26,.5)'; g.fillRect(X + hash(q, seed) % v.w, Y + v.h - 1 - hash(seed, q) % 7, 1 + q % 2, 1 + (q >> 1) % 3); }
+        if (v.t) { g.lineWidth = 1.6; g.strokeStyle = v.t; g.beginPath(); for (q = 0; q < 9; q++) g.lineTo(X + 4 + q * (v.w - 8) / 8, Y + v.h * (0.55 + 0.26 * Math.sin(q * 2.1 + seed))); g.stroke(); }
+        return;
+      }
+      if (v.k === 'puerta') { g.fillStyle = css(v.c); g.fillRect(X, Y, v.w, v.h); g.fillStyle = css(shade(v.c, 0.68)); g.fillRect(X + 2, Y + 3, v.w - 4, 9); g.fillRect(X + 2, Y + 15, v.w - 4, v.h - 18); g.fillStyle = css(shade(v.c, 1.18)); g.fillRect(X + 2, Y + 3, v.w - 4, 1); g.fillRect(X + 2, Y + 15, v.w - 4, 1); g.fillStyle = '#b9a261'; g.fillRect(X + v.w - 3, Y + 14, 1, 2); return; }
+      if (v.k === 'muro') { g.fillStyle = ['#1c2838', '#1e2c3e', '#1a2434', '#202f44', '#1b2738', '#1e2b3a', '#23344a'][v.to]; g.fillRect(X, Y, v.w, v.h); return; }
+      var vd = v.k === 'luz' ? '#e8b65a' : (hash(v.x, v.f + seed) % 3 ? '#1d222e' : '#2f3746'); g.fillStyle = vd; g.fillRect(X, Y, v.w, v.h);
+      if (v.k === 'tabla') { for (q = 0; q < 3; q++) { g.fillStyle = q % 2 ? '#6b5238' : '#7d6242'; g.fillRect(X, Y + 1 + q * Math.floor(v.h / 3), v.w, Math.max(2, Math.floor(v.h / 3) - 1)); } return; }
+      if (v.cu) { g.fillStyle = v.k === 'luz' ? 'rgba(255,240,205,.55)' : 'rgba(186,176,158,.42)'; g.fillRect(X, Y, Math.round(v.w * v.cu), v.h); for (q = 1; q < v.w * v.cu; q += 2) { g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(X + q, Y, 1, v.h); } }   // cortina de tela
+      g.fillStyle = css(shade(v.mc, 1)); if (v.w > 11) g.fillRect(X + (v.w >> 1), Y, 1, v.h); if (v.h > 12) g.fillRect(X, Y + Math.round(v.h * 0.32), v.w, 1);   // marco y parteluz
+      if (v.rj) { g.fillStyle = '#17181c'; for (q = 1; q < v.w; q += 3) g.fillRect(X + q, Y, 1, v.h); g.fillRect(X, Y + (v.h >> 1), v.w, 1); }   // reja
+      g.fillStyle = 'rgba(38,30,24,.30)'; g.fillRect(X, Y + v.h + 2, 1, 5 + v.x % 5); g.fillRect(X + v.w - 1, Y + v.h + 2, 1, 3 + v.x % 7);   // lo que chorrea del alféizar
+    });
+  }
+  // vanos de una pared de w × h px (y hacia abajo): ventanas por piso y, con calle = 1, cortinas metálicas, puertas y rejas en el primero.
+  // La usan paintWall (el dibujo) y dress (los marcos, alféizares, toldos y aires en 3D): salen siempre en el mismo sitio
+  var TORRES = false;
+  function bays(w, h, seed, floors, calle) {
+    var out = [], fh = (h - 6) / floors, st = seed % 4, ww = [10, 17, 9, 13][st], wh0 = [15, 13, 19, 15][st], gap = ww + [15, 14, 12, 19][st] + (seed >> 2) % 4, mc = [[196, 192, 182], [54, 56, 62], [112, 78, 50], [150, 152, 156]][(seed >> 3) % 4];
+    var CC = [[118, 124, 130], [92, 108, 128], [134, 122, 100], [104, 112, 104], [138, 96, 78]], PC = [[92, 58, 38], [58, 74, 66], [70, 72, 80], [104, 44, 40]], TC = ['rgba(28,30,40,.75)', 'rgba(170,40,44,.7)', 'rgba(40,86,140,.7)'];
+    if (TORRES && floors >= 4) {   // muro cortina (San Isidro): vidrio de piso a techo, un paño oscuro o prendido de rato en rato
+      var gw = [15, 20, 12][seed % 3], N0 = Math.max(1, Math.round((w - 4) / gw)), gx = (w - 4) / N0, k0, f0;
+      for (f0 = 0; f0 < floors; f0++) for (k0 = 0; k0 < N0; k0++) { var hv = hash(k0 * 5 + f0 * 97, seed); out.push({ k: hv % 31 === 0 ? 'luz' : 'muro', x: Math.round(2 + k0 * gx) + 1, y: Math.round(6 + f0 * fh) + 2, w: Math.round(gx) - 1, h: Math.round(fh) - (seed % 2 ? 6 : 3), f: f0, mc: mc, to: hv % 7 }); }
+      return out;
+    }
     for (var f = 0; f < floors; f++) {
-      var fy = Math.round(y + 6 + f * fh);
-      if (f > 0) { g.fillStyle = css(shade(base, 0.8)); g.fillRect(x, fy - 1, w, 1); }
-      var ww = 9, wh = Math.min(13, Math.round(fh * 0.45)), gap = 26 + (seed % 3) * 6;
-      for (var wx = x + 8 + (seed % 9); wx + ww < x + w - 4; wx += gap) {
-        if (hash(wx, seed + f) % 7 === 0) continue;
-        var wy = Math.round(fy + fh * 0.28);
-        g.fillStyle = css(shade(base, 0.55)); g.fillRect(wx - 1, wy - 1, ww + 2, wh + 2);
-        var lit = hash(wx + f, seed) % 9 === 0;
-        g.fillStyle = lit ? '#e8b65a' : (hash(wx, f) % 3 ? '#232733' : '#3a4152'); g.fillRect(wx, wy, ww, wh);
-        g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(wx, wy, ww, 1);
-        if (!lit && hash(f, wx) % 4 === 0) { g.fillStyle = '#4a3a2c'; g.fillRect(wx, wy + wh - 3, ww, 3); }
+      var y0 = 6 + f * fh, low = f === floors - 1 && calle && fh > 30, wh = Math.min(wh0, Math.round(fh * 0.5)), x, n = Math.max(0, Math.floor((w - 10 + gap - ww) / gap)), x0 = Math.round((w - (n * gap - (gap - ww))) / 2);
+      if (low) {
+        for (x = 6 + seed % 7; x < w - 14;) {
+          var r = hash(x + 5, seed) % 10, vh = Math.min(Math.round(fh) - 7, 37), W2;
+          if (r < 5 && x + 30 < w - 6) { W2 = Math.min(w - 6 - x, 30 + hash(seed, x) % 18); out.push({ k: 'cortina', x: x, y: h - vh - 1, w: W2, h: vh, f: f, c: CC[hash(x, seed + 3) % 5], t: hash(seed + 1, x) % 3 === 0 ? TC[hash(x, 9) % 3] : 0, to: hash(x, seed + 8) % 5 < 2 ? 1 + hash(seed, x + 2) % 4 : 0 }); x += W2 + 6 + r; }
+          else if (r < 7) { out.push({ k: 'puerta', x: x, y: h - 34, w: 14, h: 33, f: f, c: PC[hash(x, seed) % 4] }); x += 14 + 9 + r; }
+          else { if (x + 18 < w - 6) out.push({ k: 'vidrio', x: x, y: h - 31, w: 18, h: 15, f: f, mc: mc, rj: 1, cu: r === 8 ? 0.5 : 0 }); x += 18 + 10; }
+        }
+        out.zoc = seed % 3 ? [[96, 62, 50], [74, 88, 92], [112, 98, 72], [70, 66, 74]][seed % 4] : null; continue;
+      }
+      if (wh < 7) continue;
+      for (var k = 0; k < n; k++) {
+        x = x0 + k * gap; var hh = hash(k * 7 + f * 131, seed); if (hh % 9 === 0) continue;
+        out.push({ k: hh % 23 === 1 ? 'luz' : (hh % 11 === 2 ? 'tabla' : 'vidrio'), x: x, y: Math.round(y0 + fh * 0.27), w: ww, h: wh, f: f, mc: mc, rj: f === floors - 1 && (hh >> 4) % 2 ? 1 : 0, cu: (hh >> 6) % 3 === 0 ? 0.35 + ((hh >> 8) % 5) / 9 : 0, ac: (hh >> 5) % 11 === 0, ba: st === 1 && f < floors - 1 && (hh >> 7) % 4 === 0 });
       }
     }
+    return out;
   }
 
   function Mesh() { this.v = []; this.n = 0; this.buf = null; }
@@ -790,6 +826,7 @@
     gen++; stats.stripMiss = 0;
     texList.forEach(function (t) { gl.deleteTexture(t); }); texList.length = 0;
     T = W.T;
+    TORRES = W.id === 'sanisidro';
     RL = buildRelief(W);   // v4: alturas del suelo (null = plano, como antes)
     var HS = P.hs, i, j;
     // textura del suelo: suelo horneado + capa alta (toldos, letreros bandera) recortada a los lotes (los cables sobre la pista no)
@@ -828,20 +865,20 @@
     // pared procedural reutilizable: mismo color, pisos y tamaño (en escalones de 16 px de ancho y 8 de alto) → la misma textura
     // (3 variantes por semilla). El relleno y los lotes parecidos comparten; así entran Loreto, San Felipe y el Cerro.
     var WALLC = {};
-    function wallUV(w, h, base, seed, floors) {
+    function wallUV(w, h, base, seed, floors, calle) {   // → {uv, V: vanos, w, h}
       var wq = Math.max(16, Math.round(w / 16) * 16), hq = Math.max(8, Math.round(h / 8) * 8);
-      var key = base.map(function (v) { return v >> 3; }).join(',') + '|' + floors + '|' + wq + 'x' + hq + '|' + (seed % 3);
+      var key = base.map(function (v) { return v >> 3; }).join(',') + '|' + floors + '|' + wq + 'x' + hq + '|' + (seed % 5) + (calle ? 'c' : '');
       if (WALLC[key] !== undefined) return WALLC[key];
       var r = strip(wq, hq); if (!r) return (WALLC[key] = null);
-      wallIn(r, base, seed, floors);
-      return (WALLC[key] = uvOf(r));
+      var V = bays(wq, hq, seed, floors, calle); wallIn(r, base, seed, floors, V);
+      return (WALLC[key] = { uv: uvOf(r), V: V, w: wq, h: hq });
     }
     // pared en su lugar del atlas: a ½ o ¼ se pinta entera en un lienzo aparte y se achica (las ventanas guardan su tamaño)
     var tmpW = null;
-    function wallIn(r, base, seed, floors) {
-      if (r.k >= 1) { paintWall(sg, r.x, r.y, r.w, r.h, base, seed, floors, true); return; }
+    function wallIn(r, base, seed, floors, V) {
+      if (r.k >= 1) { paintWall(sg, r.x, r.y, r.w, r.h, base, seed, floors, V); return; }
       if (!tmpW || tmpW.width < r.fw || tmpW.height < r.fh) tmpW = mk(Math.max(r.fw, tmpW ? tmpW.width : 0), Math.max(r.fh, tmpW ? tmpW.height : 0));
-      var tg = tmpW.getContext('2d'); tg.clearRect(0, 0, r.fw, r.fh); paintWall(tg, 0, 0, r.fw, r.fh, base, seed, floors, true);
+      var tg = tmpW.getContext('2d'); tg.clearRect(0, 0, r.fw, r.fh); paintWall(tg, 0, 0, r.fw, r.fh, base, seed, floors, V);
       sg.save(); sg.imageSmoothingEnabled = true; sg.drawImage(tmpW, 0, 0, r.fw, r.fh, r.x, r.y, r.w, r.h); sg.restore();
     }
     function uvOf(r) { return [r.x / SA, r.y / SA, (r.x + r.w) / SA, (r.y + r.h) / SA]; }
@@ -874,6 +911,65 @@
       meshS.quad([x1, y0, z1], [x0, y0, z1], [x0, y0, z0], [x1, y0, z0], uv, 0.95, id);   // norte
       meshS.quad([x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [x0, y0, z0], uv, 0.92, id);   // oeste
       meshS.quad([x1, y1, z1], [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], uv, 0.7, id);    // este
+    }
+    /* fachadas con relieve de verdad: marco y alféizar de cada ventana, caja y rieles de las cortinas metálicas, toldos, balcones, aires
+       acondicionados, bajadas de agua. (ax, ay) → (bx, by) es la pared de izquierda a derecha en su textura; hacia afuera, (nx, ny) */
+    var TOL = [[150, 42, 40], [36, 82, 120], [54, 96, 62], [176, 132, 58]], dressN = 0;
+    function dress(R, ax, ay, bx, by, zt, zb, rgb, seed, id, side) {   // side: en los costados la textura va al revés, y afuera queda del otro lado
+      if (!P.arq || !R || dressN > P.arqMax) return;
+      var L = Math.hypot(bx - ax, by - ay), dx = (bx - ax) / L, dy = (by - ay) / L, nx = side ? dy : -dy, ny = side ? -dx : dx, kx = L / R.w, kz = (zt - zb) / R.h, few = P.arq < 2;
+      function pt(u, d, z) { return [ax + dx * u * kx + nx * d, ay + dy * u * kx + ny * d, z]; }
+      // bloque pegado a la pared: u0..u1 a lo largo (px de textura), z0..z1, sale de d0 a d1
+      function blk(u0, u1, z0, z1, d1, c, uv) {
+        uv = uv || swatch(c); dressN++;
+        meshS.quad([].concat(pt(u0, d1, z1)), pt(u1, d1, z1), pt(u1, d1, z0), pt(u0, d1, z0), uv, 0.9, id);
+        meshS.quad(pt(u0, 0, z1), pt(u1, 0, z1), pt(u1, d1, z1), pt(u0, d1, z1), uv, 1.05, id);
+        meshS.quad(pt(u0, d1, z0), pt(u1, d1, z0), pt(u1, 0, z0), pt(u0, 0, z0), uv, 0.55, id);
+        meshS.quad(pt(u0, 0, z1), pt(u0, d1, z1), pt(u0, d1, z0), pt(u0, 0, z0), uv, 0.75, id);
+        meshS.quad(pt(u1, d1, z1), pt(u1, 0, z1), pt(u1, 0, z0), pt(u1, d1, z0), uv, 0.75, id);
+      }
+      var fr = shade(rgb, 1.10), sl = shade(rgb, 0.92), V = R.V, lastF = -1;
+      for (var i = 0; i < V.length; i++) {
+        var v = V[i], z1 = zt - v.y * kz, z0 = zt - (v.y + v.h) * kz, h2 = hash(seed + i, 41);
+        if (v.k === 'cortina') {
+          blk(v.x - 1, v.x + v.w + 1, z1 - 1, z1 + 4.5, 3.4, shade(v.c, 0.72)); if (!few) { blk(v.x - 1.4, v.x, z0, z1, 1.2, shade(v.c, 0.6)); blk(v.x + v.w, v.x + v.w + 1.4, z0, z1, 1.2, shade(v.c, 0.6)); }
+          if (v.to) {   // toldo de lona, con su faldón
+            var tc = TOL[v.to - 1], u0 = v.x - 3, u1 = v.x + v.w + 3, za = z1 + 8, zc = z1 + 0.5, uvT = swatch(tc), uvB = swatch(shade(tc, 0.72)), N = Math.max(2, Math.round((u1 - u0) / 6));
+            for (var q = 0; q < N; q++) { var a = u0 + (u1 - u0) * q / N, b = u0 + (u1 - u0) * (q + 1) / N, uvq = q % 2 ? swatch([204, 196, 180]) : uvT, sg2 = 0.7 * Math.sin((q + 0.5) * 2.2 + seed); meshS.quad(pt(a, 0.2, za), pt(b, 0.2, za), pt(b, 13, zc + sg2), pt(a, 13, zc + sg2), uvq, 1.05, id); meshS.quad(pt(a, 13, zc + sg2), pt(b, 13, zc + sg2), pt(b, 13.3, zc - 3.6 + sg2), pt(a, 13.3, zc - 3.6 + sg2), uvq, 0.85, id); }
+            meshS.quad(pt(u0, 0.2, za), pt(u0, 13, zc), pt(u0, 0.2, zc), pt(u0, 0.2, zc), uvB, 0.8, id); meshS.quad(pt(u1, 0.2, za), pt(u1, 13, zc), pt(u1, 0.2, zc), pt(u1, 0.2, zc), uvB, 0.8, id); dressN += 3;
+          }
+          continue;
+        }
+        if (v.k === 'puerta') { blk(v.x - 2, v.x + v.w + 2, z1, z1 + 2.2, 2.2, fr); if (!few) { blk(v.x - 2, v.x, z0, z1, 1.3, fr); blk(v.x + v.w, v.x + v.w + 2, z0, z1, 1.3, fr); } blk(v.x - 1, v.x + v.w + 1, z0 - 1, z0 + 1.2, 3, [120, 116, 110]); continue; }
+        if (v.k === 'muro' || (TORRES && V.length && V[0].k === 'muro')) { if (v.f === lastF) continue; lastF = v.f; blk(0, R.w, z0 - (seed % 2 ? 5 : 2) * kz, z0, seed % 2 ? 2.6 : 1.2, seed % 2 ? sl : [58, 62, 70]); continue; }   // el canto de cada losa
+        blk(v.x - 2, v.x + v.w + 2, z0 - 1.9, z0, 2.3, sl);   // alféizar
+        if (!few) { blk(v.x - 1.6, v.x + v.w + 1.6, z1, z1 + 1.7, 1.5, fr); blk(v.x - 1.6, v.x, z0, z1, 1.2, fr); blk(v.x + v.w, v.x + v.w + 1.6, z0, z1, 1.2, fr); }
+        if (v.ac && !few) { var u = v.x + 1; blk(u, u + 9, z0 - 10.5, z0 - 3.8, 5.2, [186, 184, 176]); meshS.quad(pt(u + 1, 5.3, z0 - 4.8), pt(u + 6, 5.3, z0 - 4.8), pt(u + 6, 5.3, z0 - 9.6), pt(u + 1, 5.3, z0 - 9.6), swatch([58, 60, 64]), 0.8, id); }
+        if (v.ba && !few) {   // balcón con baranda de fierro
+          var b0 = v.x - 4, b1 = v.x + v.w + 4, bz = z0 - 6; blk(b0, b1, bz - 2.4, bz, 9.5, sl); var rc = [46, 46, 50];
+          meshS.quad(pt(b0, 9.2, bz + 14), pt(b1, 9.2, bz + 14), pt(b1, 9.2, bz + 13), pt(b0, 9.2, bz + 13), swatch(rc), 1, id);
+          for (var bq = 0; bq <= 9; bq++) { var bu = b0 + (b1 - b0) * bq / 9; meshS.quad(pt(bu - 0.28, 9.2, bz + 14), pt(bu + 0.28, 9.2, bz + 14), pt(bu + 0.28, 9.2, bz), pt(bu - 0.28, 9.2, bz), swatch(rc), 1, id); }
+          [b0, b1].forEach(function (e) { meshS.quad(pt(e, 0, bz + 14), pt(e, 9.2, bz + 14), pt(e, 9.2, bz + 13), pt(e, 0, bz + 13), swatch(rc), 0.8, id); for (var be = 1; be < 4; be++) meshS.quad(pt(e, be * 2.3 - 0.28, bz + 14), pt(e, be * 2.3 + 0.28, bz + 14), pt(e, be * 2.3 + 0.28, bz), pt(e, be * 2.3 - 0.28, bz), swatch(rc), 0.8, id); }); dressN += 5;
+        }
+      }
+      if (!few && R.w > 40) { var tu = seed % 2 ? 2.4 : R.w - 3.6; blk(tu, tu + 1.3, zb, zt - 3, 1.5, [92, 90, 88]); }   // bajada de agua
+    }
+    // cilindro parado (tanques): paredes con costillas, hombro redondo y tapa
+    function cyl(cx, cy, z0, r, h, rgb, id) {
+      var N = few2() ? 10 : 18, pr = [[1, 0], [1, 0.12], [0.96, 0.15], [1, 0.18], [1, 0.42], [0.96, 0.45], [1, 0.48], [1, 0.74], [0.90, 0.85], [0.66, 0.93], [0.34, 0.965], [0.34, 1.0], [0.001, 1.0]], uv = swatch(rgb), uv2 = swatch(shade(rgb, 0.8));
+      for (var k = 0; k + 1 < pr.length; k++) for (var a = 0; a < N; a++) {
+        var t0 = a / N * Math.PI * 2, t1 = (a + 1) / N * Math.PI * 2, r0 = pr[k][0] * r, r1 = pr[k + 1][0] * r, za = z0 + pr[k][1] * h, zc = z0 + pr[k + 1][1] * h;
+        meshS.quad([cx + Math.cos(t0) * r1, cy + Math.sin(t0) * r1, zc], [cx + Math.cos(t1) * r1, cy + Math.sin(t1) * r1, zc], [cx + Math.cos(t1) * r0, cy + Math.sin(t1) * r0, za], [cx + Math.cos(t0) * r0, cy + Math.sin(t0) * r0, za], k === 1 || k === 4 ? uv2 : uv, 0.9 + 0.12 * Math.sin(t0), id);
+      }
+    }
+    function few2() { return P.arq < 2; }
+    // antena de televisión: mástil y varillas; o el plato de la señal por satélite
+    function antena(x, y, z, seed, id) {
+      var c = [120, 122, 126], H = 20 + hash(seed, 5) % 14, a = (hash(seed, 6) % 628) / 100, ca = Math.cos(a), sa = Math.sin(a), uv = swatch(c);
+      sbox(x - 0.4, y - 0.4, z, x + 0.4, y + 0.4, z + H, c, id);
+      function bar(u0, u1, v0, z2, w) { var p = [x + ca * u0 - sa * v0, y + sa * u0 + ca * v0], q = [x + ca * u1 - sa * v0, y + sa * u1 + ca * v0]; meshS.quad([p[0], p[1], z2 + w], [q[0], q[1], z2 + w], [q[0], q[1], z2], [p[0], p[1], z2], uv, 1, id); }
+      if (hash(seed, 7) % 3) { for (var k = 0; k < 6; k++) { var l = 7 - k * 0.8, u = -6 + k * 2.4, px2 = x + ca * u, py2 = y + sa * u; meshS.quad([px2 - sa * l, py2 + ca * l, z + H], [px2 + sa * l, py2 - ca * l, z + H], [px2 + sa * l, py2 - ca * l, z + H - 0.5], [px2 - sa * l, py2 + ca * l, z + H - 0.5], uv, 1, id); } bar(-7, 7, 0, z + H - 0.4, 0.6); }
+      else { var R0 = 5, uvd = swatch([190, 188, 182]), N = 14; for (var r = 0; r < 3; r++) for (var t = 0; t < N; t++) { var P4 = [[r + 1, t], [r + 1, t + 1], [r, t + 1], [r, t]].map(function (q) { var rr = q[0] / 3 * R0, th = q[1] / N * Math.PI * 2, d = rr * rr * 0.07, u = Math.cos(th) * rr, w = Math.sin(th) * rr; return [x - sa * u + ca * (d + 1 - w * 0.35), y + ca * u + sa * (d + 1 - w * 0.35), z + 9 + w]; }); meshS.quad(P4[0], P4[1], P4[2], P4[3], uvd, 1, id); } }
     }
     // parapeto con cornisa: un borde que sobresale `o` px de la fachada (desde 3 px bajo el techo) y sube `ph` px sobre él,
     // de `th` px de ancho hacia adentro (la azotea queda hundida: se ve su pared interior)
@@ -911,9 +1007,10 @@
         var tw = 9 + Math.round(r(2) * 3), tx = rx0 + 3 + Math.round(r(3) * Math.max(0, rx1 - rx0 - tw - 6)), ty = ry0 + 3 + Math.round(r(4) * Math.max(0, d - tw - 7));
         var tc = r(5) < 0.62 ? [40, 41, 46] : (r(5) < 0.82 ? [64, 104, 152] : [196, 180, 146]);
         sbox(tx - 1, ty - 1, h, tx + tw + 1, ty + tw + 1, h + 3, [96, 92, 88], id);
-        sbox(tx, ty, h + 3, tx + tw, ty + tw, h + 14, tc, id);
-        sbox(tx + 3, ty + 3, h + 14, tx + tw - 3, ty + tw - 3, h + 15, shade(tc, 1.25), id);   // tapa
+        if (P.arq) cyl(tx + tw / 2, ty + tw / 2, h + 3, tw * 0.56, 15, tc, id);   // redondo, como los de verdad
+        else { sbox(tx, ty, h + 3, tx + tw, ty + tw, h + 14, tc, id); sbox(tx + 3, ty + 3, h + 14, tx + tw - 3, ty + tw - 3, h + 15, shade(tc, 1.25), id); }
       }
+      if (P.arq && r(41) < 0.5) antena(rx0 + 5 + r(42) * (rx1 - rx0 - 10), ry0 + 5 + r(43) * (d - 10), h, seed, id);
       if (r(6) < 0.55) {   // fierros: 2 o 3 esquinas, 3 varillas cada una
         var cs = [[x0c(), y0c()], [x1c(), y0c()], [x0c(), y1c()], [x1c(), y1c()]];
         for (var k = 0; k < 4; k++) {
@@ -931,16 +1028,16 @@
       if (top) meshG.quad([x0, y0, zt], [x1, y0, zt], [x1, y1, zt], [x0, y1, zt], top, P.topK, id);
       // sur (mira a la cámara)
       if (front) meshG.quad([x0, y1, zt], [x1, y1, zt], [x1, y1, zb], [x0, y1, zb], front, 1, id, zb);
-      else { var rs = wallUV(x1 - x0, h / HS, shade(wallCol, 0.9), seed + 7, floors); if (rs) meshS.quad([x0, y1, zt], [x1, y1, zt], [x1, y1, zb], [x0, y1, zb], rs, P.backK + 0.1, id, zb); }
+      else { var rs = wallUV(x1 - x0, h / HS, shade(wallCol, 0.9), seed + 7, floors, 1); if (rs) { meshS.quad([x0, y1, zt], [x1, y1, zt], [x1, y1, zb], [x0, y1, zb], rs.uv, P.backK + 0.1, id, zb); dress(rs, x0, y1, x1, y1, zt, zb, wallCol, seed + 7, id); } }
       // costados oeste y este (desde la altura del vecino pegado, si lo hay)
       [['W', x0, y1, x0, y0], ['E', x1, y0, x1, y1]].forEach(function (sd) {
         var z0 = zb + (skip[sd[0]] || 0); if (z0 >= zt - 0.5) return;
         var rw = wallUV(y1 - y0, (zt - z0) / HS, shade(wallCol, 0.92), seed + (sd[0] === 'W' ? 1 : 2), Math.max(1, Math.round(floors * (zt - z0) / h))); if (!rw) return;
-        meshS.quad([sd[1], sd[2], zt], [sd[3], sd[4], zt], [sd[3], sd[4], z0], [sd[1], sd[2], z0], rw, P.sideK, id, zb);
+        meshS.quad([sd[1], sd[2], zt], [sd[3], sd[4], zt], [sd[3], sd[4], z0], [sd[1], sd[2], z0], rw.uv, P.sideK, id, zb); dress(rw, sd[1], sd[2], sd[3], sd[4], zt, z0, wallCol, seed + (sd[0] === 'W' ? 1 : 2), id, 1);
       });
       // fondo (norte): casi nunca se ve, pero con la cámara girada asoma
-      var rb = wallUV(x1 - x0, h / HS, shade(wallCol, 0.85), seed + 3, floors);
-      if (rb) meshS.quad([x1, y0, zt], [x0, y0, zt], [x0, y0, zb], [x1, y0, zb], rb, P.backK, id, zb);
+      var rb = wallUV(x1 - x0, h / HS, shade(wallCol, 0.85), seed + 3, floors, 1);
+      if (rb) { meshS.quad([x1, y0, zt], [x0, y0, zt], [x0, y0, zb], [x1, y0, zb], rb.uv, P.backK, id, zb); dress(rb, x1, y0, x0, y0, zt, zb, wallCol, seed + 3, id); }
     }
     /* ---- relieve: la malla del suelo, las faldas y los tableros (ver buildRelief) ---- */
     var rockUVs = null;
@@ -1966,7 +2063,7 @@
   // v6: el detalle del suelo y las paredes (y el filtro lineal del suelo): con «Realismo» y gráficos que no sean «clásico»
   // (el nivel ELEGIDO de postfx.js, no el activo: con la vista 3D la lente 2D no corre y level() dice «clasico»). Se mira cada ½ s.
   var detT = -1e9, detV = 1, COARSE = false;
-  try { COARSE = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (eCo) { /* sin matchMedia */ }
+  try { COARSE = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); if (COARSE) { P.arq = 1; P.arqMax = 3000; } } catch (eCo) { /* sin matchMedia */ }
   function slowGL() { try { return window.sessionStorage.getItem('ach.gfx.lento') === '1'; } catch (e) { return false; } }
   function detail() {
     if (!P.real || !P.detail) return 0;
