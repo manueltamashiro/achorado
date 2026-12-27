@@ -14,7 +14,7 @@
   var P = {
     tol: { normal: 0.105, facil: 0.17 },           // s a cada lado del pulso
     dmg: 1.25, lvDmg: 0.06, refund: 0.5,           // golpe a tiempo · por escalón de jarana · aliento que devuelve
-    gain: 13, kill: 5, off: -7, offMax: 30, tech: 11, hurt: -22,
+    gain: 13, kill: 5, off: -13, offMax: 12, tech: 11, hurt: -22,
     grace: 3.2, decay: 11, top: 6,                 // s sin enfriarse · puntos/s · s que aguanta llena
     splash: 30, splashDmg: 0.5, splashPush: 34,
     snapMin: 0.27, snapMax: 0.56, fallbackBpm: 100,
@@ -146,7 +146,7 @@
     var ago = clock() - S.press, held = !(S.press > -9) || ago > 0.35;   // tecla dejada apretada: golpe normal, ni premio ni castigo
     var J = held ? { on: false, off: 0 } : judge(clamp(ago, 0, 0.3)), v = {}, k; S.press = -9; for (k in w) v[k] = w[k];
     v.base = w.base || w; v.compas = J.on; v.compasOff = J.off; v.held = held;
-    v.dmg = w.dmg * (J.on ? P.dmg : 1) * (1 + P.lvDmg * S.lv);
+    v.dmg = w.dmg * (J.on && S.streak > 0 ? P.dmg * (1 + P.lvDmg * S.lv) : 1);   // el daño extra pide dos seguidos a compás: aporrear acierta de casualidad, pero no encadena
     if (J.on) v.cost = Math.round(w.cost * P.refund);
     S.swing = v; S.swingN++; S.hitN = 0; return v;
   }
@@ -156,7 +156,7 @@
     var p = G.player; st('golpes');
     if (mode() === 'off') { add(P.gain * 0.6 + kills * P.kill); return; }
     if (w.held) { add(2); return; }
-    if (!w.compas) { S.streak = 0; S.good = -1; S.goodT = 0.25; if (S.g > P.offMax) setG(S.g + P.off); else add(3); return; }
+    if (!w.compas) { S.streak = 0; S.good = -1; S.goodT = 0.25; if (S.g > P.offMax) setG(S.g + P.off); return; }
     S.streak++; S.good = 1; S.goodT = 0.35; st('compas');
     if (G.stats) G.stats.racha = Math.max(G.stats.racha || 0, S.streak);
     lick(); add(P.gain + kills * P.kill);
