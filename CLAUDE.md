@@ -17,7 +17,7 @@ Lince is playable (`juego/LINCE.md`, section «Hecho»): one page, `lince.html` 
 Player profile (device-based identity, score) and the Hall of Fame / top-50 ranking (Supabase; `juego/supabase/ranking.sql`, config in `js/ranking-config.js`) are described in `juego/RANKING.md` (`js/engine/perfil.js`, `js/engine/fama.js`).
 The experimental 3D isometric view (every street level, same list; WebGL, `js/engine/iso3d.js`; F4 or Pausa ▸ OPCIONES ▸ VISTA, `?iso=1`) is described in `juego/ISO3D.md` (terrain relief on every street level except Lince, bridge decks in Barranco and Costa Verde, Larcomar terraces: section «Relieve (v4)»; characters, animals and props as rigged/animated 3D meshes built from the 2D sprites: section «Modelos 3D (v5)», `js/engine/modelos3d.js`; realistic look — smooth anatomical humans with an 11-bone rig, smooth animals, procedural trees/palms, smooth vehicles, filtered ground with material grain, SSAO/bloom/filmic tone/FXAA following the graphics level: section «Realismo (v6)», `js/engine/humanos3d.js`, `js/engine/paisaje3d.js`, `ACH.iso3d.P.real`).
 Sound acoustics follow the place (`juego/ACUSTICA.md`, `js/audio/motor.js` section «Espacios»): one generated reverb per kind of place chosen from the level and the stretch under Alexander (`LEVEL_SPACE`, `ACH.audio.setSpace`), 3D panning in first person (`setListener(x, y, {yaw, ex, ey})`), walls muffle sounds; the music keeps its own fixed reverb.
-Combat follows the music that is actually playing (`juego/COMPAS.md`, `js/engine/compas.js`: beat, party meter, on-beat bonus; Pause ▸ Options ▸ COMPÁS). Winning a district is graded and achievements are tracked (`juego/CRITICA.md`, `js/engine/critica.js`, `js/engine/logros.js`). The endless wave mode (title menu; one arena on Gambetta, upgrades between waves, never writes the real save) is in `juego/TOCADA.md` (`js/engine/tocada.js`). 3D vehicles are hand-modelled in `js/engine/vehiculos3d.js` (`juego/VEHICULOS.md`). Styles in `css/compas.css`, translations in `js/idiomas/compas.js`.
+Every music engine (`musica.js`, `rock.js`, `surf.js`, `criolla.js`, `himno.js`) runs through the shared studio in `js/audio/estudio.js` (`ACH.audio.estudio`: real room reverb, instrument bodies such as guitar amp / nylon body / brass bell, final mix with stereo width, air and a −1 dBFS ceiling, no added latency), described in `juego/MUSICA-ESTUDIO.md`; load it before the music scripts. Combat follows the music that is actually playing (`juego/COMPAS.md`, `js/engine/compas.js`: beat, party meter, on-beat bonus; Pause ▸ Options ▸ COMPÁS). Winning a district is graded and achievements are tracked (`juego/CRITICA.md`, `js/engine/critica.js`, `js/engine/logros.js`). The endless wave mode (title menu; one arena on Gambetta, upgrades between waves, never writes the real save) is in `juego/TOCADA.md` (`js/engine/tocada.js`). 3D vehicles are hand-modelled in `js/engine/vehiculos3d.js` (`juego/VEHICULOS.md`). Styles in `css/compas.css`, translations in `js/idiomas/compas.js`.
 
 ## Build
 `dist/` is not tracked. Rebuild all single-file pages with:
@@ -51,6 +51,10 @@ Per-place acoustics (every level starts its sound, picks its place, never passes
 On-screen motion smoothness at 60/120/144 Hz and corner snagging (see `juego/REVISION-JUEGO-2.md`; `--src` runs without building):
 
     node juego/tools/motion-lab.js
+
+Music render and loudness check (every level and mood, WAV + peak / LUFS / clipping; exits 1 on errors or clipping; `--sin-estudio` renders the old chain):
+
+    node juego/tools/musica-render.js /tmp/musica
 
 To play manually: `cd juego && python3 -m http.server 8000`.
 

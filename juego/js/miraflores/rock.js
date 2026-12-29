@@ -332,9 +332,17 @@ var A = ACH.audio = ACH.audio || {};
     stg:   { vol: 0.6, pan: 0.0, send: 0.26 }
   };
   var TRIM = 0.62, CEIL = 0.69, PRE = 0.3;      // CEIL = 0,69 -> -3,2 dBFS
+  // v1.0 (js/audio/estudio.js, MUSICA-ESTUDIO.md): cuerpo de cada instrumento [tipo, mezcla] entre su cadena y su volumen, sala real y mezcla final
+  var E = null;
+  var BODIES = { rhy: ['parlante', 0.8], lead: ['parlante', 0.8], fuzz: ['parlante', 0.85], crunch: ['parlante', 0.85], bass: ['bajo', 0.9], piano: ['tabla', 0.6], sax: ['bronce', 0.55] };
+  var ROOM = { secs: 1.6, pre: 14, er: 0.55, hf: 0.5, lf: 1.15, width: 0.9, bright: 0.55, seed: 1958 };
+  var MASTER = { low: -1, mud: -1.5, pres: 1.5, air: 3, excite: 0.1, width: 1.25, drive: 0.25, gain: 0.82 };
+  function levelGain() { if (S && S.n && S.n.master) S.n.master.tone({ gain: jmLevel(S.level) ? 1.0 : MASTER.gain }, 1); }   // Jesús María / San Felipe: rock lento, más bajo de por sí
 
+  function roomOpts(secs) { var o = { match: roomIR(secs) }; for (var k in ROOM) o[k] = ROOM[k]; return o; }
   function build(ctx, out, reverbSend) {
     var c = ctx, n = {}, i, x;
+    E = (A.estudio && engine.estudio !== false) ? A.estudio : null;     // engine.estudio = false: la cadena vieja (para comparar)
     n.pre = c.createGain(); n.pre.gain.value = PRE;
     n.lowc = c.createBiquadFilter(); n.lowc.type = 'highpass'; n.lowc.frequency.value = 34; n.lowc.Q.value = 0.7;
     n.warm = c.createBiquadFilter(); n.warm.type = 'highshelf'; n.warm.frequency.value = 6500; n.warm.gain.value = -3;
@@ -351,10 +359,11 @@ var A = ACH.audio = ACH.audio || {};
     for (i = 0; i < 2049; i++) { x = i / 1024 - 1; var ax = Math.abs(x), y = ax <= kn ? ax : kn + (CEIL - kn) * Math.tanh((ax - kn) / (CEIL - kn)); cc[i] = (x < 0 ? -1 : 1) * Math.min(y, CEIL); }
     n.clip.curve = cc; n.clip.oversample = '2x';
     n.pre.connect(n.lowc); n.lowc.connect(n.warm); n.warm.connect(n.duck); n.duck.connect(n.plp); n.plp.connect(n.pg); n.pg.connect(n.comp); n.comp.connect(n.trim);
-    n.trim.connect(n.lim); n.lim.connect(n.clip); n.clip.connect(out);
+    n.trim.connect(n.lim); n.lim.connect(n.clip);
+    n.master = E ? E.chain(c, n.clip, out, MASTER) : null; if (!n.master) n.clip.connect(out);
     // reverb: sala propia (siempre) + calle húmeda del motor (poca)
     n.send = c.createGain();
-    n.plate = c.createConvolver(); n.plate.buffer = roomIR(1.7);
+    n.plate = c.createConvolver(); n.plate.buffer = E ? E.room(c, roomOpts(1.7)) : roomIR(1.7);
     n.plateRet = c.createGain(); n.plateRet.gain.value = 0.34; n.plateBase = 0.34;
     n.send.connect(n.plate); n.plate.connect(n.plateRet); n.plateRet.connect(n.pre);
     n.slp = c.createBiquadFilter(); n.slp.type = 'lowpass'; n.slp.frequency.value = 20000;
@@ -436,6 +445,12 @@ var A = ACH.audio = ACH.audio || {};
     n.cvib = c.createOscillator(); n.cvib.frequency.value = 5.3; n.cvibG = c.createGain(); n.cvibG.gain.value = 9; n.cvib.connect(n.cvibG); n.cvib.start();
     // soplo de caña: ruido en bucle
     n.bassWave = c.createPeriodicWave(new Float32Array(7), new Float32Array([0, 1, 0.5, 0.25, 0.12, 0.06, 0.03]));
+    // v1.0 (estudio): el cuerpo va después de la cadena de la capa (saturación, EQ) y antes de su volumen
+    if (E) Object.keys(BODIES).forEach(function (k) {
+      var L = n.L[k]; if (!L) return;
+      var ins = E.insert(c, BODIES[k][0], BODIES[k][1]);
+      L.nm.disconnect(); L.nm.connect(ins.input); ins.output.connect(L.fade);
+    });
     return n;
   }
 
@@ -1489,6 +1504,7 @@ var A = ACH.audio = ACH.audio || {};
           nTarget: !offline && wantNight ? 1 : 0, nFrom: !offline && wantNight ? 1 : 0, nT0: 0, nTc: 0.001, level: offline ? (level || 'miraflores') : wantLevel };
     S.n = build(ctx, out, reverbSend || null);
     buildSamples();
+    levelGain();
     if (jmLevel(S.level)) warm('jm.explore'); else warm('explore');
     ks(M('E5'), 'last');
     buildBand();
@@ -1574,6 +1590,7 @@ var A = ACH.audio = ACH.audio || {};
       var was = jmLevel(S.level); S.level = id;
       if (was === jmLevel(id)) return;
       try { if (jmLevel(id)) ['jm.explore', 'jm.chase', 'jm.horde'].forEach(warm); if (S.mood) requestMood(); } catch (e) { if (S.offline) throw e; }
+      try { levelGain(); } catch (e) { if (S.offline) throw e; }
     },
     level: function () { return S ? S.level : wantLevel; },
     // combo de la calle en (x, y): sax, guitarra, bajo y escobillas. on=false: se va con fundido; mode 'cut': se calla de golpe.
