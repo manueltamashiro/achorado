@@ -15,6 +15,7 @@ Chorrillos is playable (`juego/CHORRILLOS.md`, section «Hecho»): `galeon.html`
 Lince is playable (`juego/LINCE.md`, section «Hecho»): one page, `lince.html` (street engine, `js/lince/`, music §12 «Cumbia de 8 bits» in `js/audio/musica.js`); winning the Vía Expresa leads there, and its ending continues to `galeon.html` (on the map: Vía Expresa → Lince → Chorrillos). The switch is the `lince` entry in `PAGES` in `js/engine/viaje.js`. Research in `diseno/investigacion-lince.md`.
 Player profile (device-based identity, score) and the Hall of Fame / top-50 ranking (Supabase; `juego/supabase/ranking.sql`, config in `js/ranking-config.js`) are described in `juego/RANKING.md` (`js/engine/perfil.js`, `js/engine/fama.js`).
 The experimental 3D isometric view (every street level, same list; WebGL, `js/engine/iso3d.js`; F4 or Pausa ▸ OPCIONES ▸ VISTA, `?iso=1`) is described in `juego/ISO3D.md` (terrain relief on every street level except Lince, bridge decks in Barranco and Costa Verde, Larcomar terraces: section «Relieve (v4)»; characters, animals and props as rigged/animated 3D meshes built from the 2D sprites: section «Modelos 3D (v5)», `js/engine/modelos3d.js`; realistic look — smooth anatomical humans with an 11-bone rig, smooth animals, procedural trees/palms, smooth vehicles, filtered ground with material grain, SSAO/bloom/filmic tone/FXAA following the graphics level: section «Realismo (v6)», `js/engine/humanos3d.js`, `js/engine/paisaje3d.js`, `ACH.iso3d.P.real`).
+Sound acoustics follow the place (`juego/ACUSTICA.md`, `js/audio/motor.js` section «Espacios»): one generated reverb per kind of place chosen from the level and the stretch under Alexander (`LEVEL_SPACE`, `ACH.audio.setSpace`), 3D panning in first person (`setListener(x, y, {yaw, ex, ey})`), walls muffle sounds; the music keeps its own fixed reverb.
 Combat follows the music that is actually playing (`juego/COMPAS.md`, `js/engine/compas.js`: beat, party meter, on-beat bonus; Pause ▸ Options ▸ COMPÁS). Winning a district is graded and achievements are tracked (`juego/CRITICA.md`, `js/engine/critica.js`, `js/engine/logros.js`). The endless wave mode (title menu; one arena on Gambetta, upgrades between waves, never writes the real save) is in `juego/TOCADA.md` (`js/engine/tocada.js`). 3D vehicles are hand-modelled in `js/engine/vehiculos3d.js` (`juego/VEHICULOS.md`). Styles in `css/compas.css`, translations in `js/idiomas/compas.js`.
 
 ## Build
@@ -40,6 +41,11 @@ Combat style (combo order, thrust push, guard, parry, dodge, slide; `--src` runs
 Rhythm, review, achievements and endless mode (`--src` runs without building):
 
     node juego/tools/tocada-check.js
+
+Per-place acoustics (every level starts its sound, picks its place, never passes −1 dBFS; see `juego/ACUSTICA.md`), and before/after WAV files to listen to:
+
+    node juego/tools/acustica-check.js
+    node juego/tools/acustica-render.js [output dir]
 
 On-screen motion smoothness at 60/120/144 Hz and corner snagging (see `juego/REVISION-JUEGO-2.md`; `--src` runs without building):
 

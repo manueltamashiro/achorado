@@ -1158,6 +1158,7 @@
     carryIn = rec && rec.carry ? rec.carry : null;
     if (!carryIn) { try { var sv = ACH.partida && ACH.partida.load ? ACH.partida.load() : null; if (sv && sv.carry) carryIn = sv.carry; } catch (e) { /* nada */ } }
     try { if (ACH.audio && ACH.audio.setLevel) ACH.audio.setLevel('gambetta'); } catch (e) { /* nada */ }
+    try { if (ACH.audio && ACH.audio.setSpace) ACH.audio.setSpace('avenida'); } catch (e) { /* v0.19: la música es la de la Gambetta, pero esto es una vía ancha */ }
     setupTouch(); setupMouse(); buildProgress(); fit();
     window.addEventListener('resize', fit);
     var fs = $('fsBtn'); if (fs) fs.addEventListener('click', function () { try { var d = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else if (d.requestFullscreen) d.requestFullscreen(); } catch (e) { /* nada */ } });
