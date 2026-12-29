@@ -120,11 +120,11 @@
     if (gl) return gl;
     if (failed) return null;
     var c = ensureCanvas(); if (!c) return null;
-    try { gl = c.getContext('webgl', { antialias: true, alpha: false, depth: true, stencil: true, premultipliedAlpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }) || c.getContext('experimental-webgl'); }   // laptops con dos tarjetas: la buena
+    try { var ga = { antialias: true, alpha: false, depth: true, stencil: true, premultipliedAlpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }; gl = ACH.gl2 ? ACH.gl2.context(c, ga) : c.getContext('webgl', ga) || c.getContext('experimental-webgl'); }   // laptops con dos tarjetas: la buena
     catch (e) { gl = null; }
     if (!gl) { failed = 'sin WebGL'; console.warn('[ACHORADO] iso3d: sin WebGL → 2D'); return null; }
     U32 = gl.getExtension('OES_element_index_uint'); DERIV = gl.getExtension('OES_standard_derivatives'); DEPTHX = gl.getExtension('WEBGL_depth_texture');
-    try { buildPrograms(); } catch (e2) { failed = String(e2 && e2.message || e2); gl = null; console.warn('[ACHORADO] iso3d: ' + failed); return null; }
+    try { buildPrograms(); } catch (e2) { failed = String(e2 && e2.message || e2); if (ACH.gl2 && ACH.gl2.is(gl)) ACH.gl2.fail('iso3d: ' + failed); gl = null; console.warn('[ACHORADO] iso3d: ' + failed); return null; }
     return gl;
   }
 

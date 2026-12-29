@@ -154,6 +154,27 @@ Solo en esta vista: **clic** guitarrazo, **ESPACIO** salta, **C** se agacha (otr
 
 El ojo sobre la barra rápida: cerrado = nadie te ve, tachado = tapado por la maleza, ámbar = alguien busca, rojo = te vieron.
 
+## WebGL 2
+
+Todo el dibujo en 3D (`iso3d.js`, y con él `agreste.js` y `optica.js`; las películas de `pelicula.js`) pide su contexto a `ACH.gl2.context()`
+(`js/engine/gl2.js`): **WebGL 2** si el aparato lo tiene, **WebGL 1** si no. El lente 2D de `postfx.js` sigue en WebGL 1.
+
+- **Mismo código para los dos**: los sombreadores siguen en GLSL ES 1.00 y con WebGL 2 se traducen solos a GLSL ES 3.00 al compilar
+  (`attribute`/`varying` → `in`/`out`, `texture2D` → `texture`, `gl_FragColor` → una salida) y llevan `#define GLSL3`. Si uno no compila
+  traducido, se compila el original (y el smoke test falla con `[ACHORADO] gl2`). Las extensiones de WebGL 1 que WebGL 2 trae de fábrica
+  (profundidad en textura, índices de 32 bits, medio flotante, derivadas…) se devuelven igual, y `texImage2D` recibe el formato con tamaño.
+- **Respaldo**: `?webgl=1` fuerza WebGL 1 (`?webgl=2` lo contrario). Si iso3d no puede armar sus programas con WebGL 2, se anota en
+  `localStorage['achorado.webgl1']` y las páginas siguientes van con WebGL 1 una semana. `ACH.gl2.info()` = versión, motivo, sombreadores traducidos.
+- **Sombras más suaves** (solo WebGL 2): el mapa de sombras también se lee con un muestreador que compara en la tarjeta (`u_smC`,
+  `sampler2DShadow`, unidad 6, PCF bilineal). Computadora: la misma búsqueda del que tapa (6 muestras) y luego 12 muestras filtradas en vez
+  de 10 sueltas: el borde se abre igual pero sin grano. Celular: 6 muestras filtradas en vez de 6 sueltas.
+- **Reloj de la tarjeta** (WebGL 2 + `EXT_disjoint_timer_query_webgl2`; Chrome de computadora sí, Safari y muchos celulares no): `ACH.gl2.timer()`
+  mide cuánto tarda la tarjeta en cada cuadro de `agreste.draw()`. `pace()` **no baja** la calidad si la tarjeta usa menos de la mitad del cuadro
+  (lo lento es el procesador, la pantalla o el ahorro de batería: bajar la resolución no lo arregla); `stats().gpuKeep` cuenta esas veces.
+  Con ese reloj, si a la tarjeta le sobra (menos de 7 ms), la **maleza** llega hasta un 35 % más lejos, y la capa fina también
+  (`P.vegGL2`); sobre 11 ms vuelve sola. `stats().gpu` = ms de la tarjeta (`null` sin reloj), `stats().gl` = 1 o 2.
+- La cantidad de zombis no cambia: la deciden los niveles, no el dibujo.
+
 ## Pruebas
 
 - `?vista=1p` la enciende. `ACH.agreste.stats()`: cuadros, resolución, pedazos de maleza, motivo si se apagó (`failed`).
