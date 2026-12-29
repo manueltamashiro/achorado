@@ -12,7 +12,8 @@ const pages = ['index.html', 'miraflores.html', 'costaverde.html', 'barranco.htm
   'lince.html', 'lince.html?lang=en', 'lince.html?lang=ja',   // LINCE.md
   'index.html?lang=en', 'index.html?lang=ja',   // v0.16: idioma.js (IDIOMAS.md)
   'index.html?iso=1',   // v0.18: vista 3D isométrica (ISO3D.md)
-  'index.html?vista=1p'];   // vista en primera persona de la Gambetta (PRIMERA-PERSONA.md)
+  'index.html?vista=1p',   // vista en primera persona de la Gambetta (PRIMERA-PERSONA.md)
+  'index.html?vista=1p&webgl=1', 'index.html?realista=1&vista=0&webgl=1'];   // AGRESTE.md «WebGL 2»: the WebGL 1 fallback (every other page runs WebGL 2)
 // The 3D and first-person views on every other street level (ISO3D.md, PRIMERA-PERSONA.md): the Cerro (index.html, level 'cerro') and each level page
 const VIEW_LEVELS = [['index.html', 'cerro'], ['miraflores.html'], ['costaverde.html'], ['barranco.html'], ['jesusmaria.html'], ['sanfelipe.html'], ['pueblolibre.html'], ['loreto.html'], ['galeon.html'], ['lince.html'], ['sanisidro.html']];
 for (const [f, lvl] of VIEW_LEVELS) for (const v of ['iso=1', 'vista=1p']) pages.push(`${f}?${v}${lvl ? '&nivel=' + lvl : ''}`);

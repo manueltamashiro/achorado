@@ -253,3 +253,7 @@ DIOS ES MI COPILOTO
 AL FONDO HAY SITIO
 PIZZERÍA
 EMERGENCIA
+
+# gl2.js: reasons shown only by ACH.gl2.info() (debug)
+forced (?webgl=1)
+no WebGL 2
