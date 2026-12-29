@@ -86,7 +86,7 @@ Los colores de `KEYS` están en luz lineal. Lo que todos los sombreadores compar
 
 | Paso | Tamaño | Qué hace |
 |---|---|---|
-| materiales (`mats`) | una vez, al empezar | asfalto, concreto y tierra: color, altura y aspereza hechos en la tarjeta y repetidos sin costura |
+| materiales (`mats`) | una vez, al empezar | asfalto, concreto, tierra, ladrillo, tarrajeo y metal: tono, altura y aspereza (o máscara) hechos en la tarjeta y repetidos sin costura (sección «Superficies») |
 | sombras (`shadowAt`) | en cada píxel | nítidas junto al objeto, borrosas lejos (`ACH.agreste.P.shadowSoft` = penumbra por px de distancia) |
 | luz rebotada + oclusión | ½ | la pared rosada tiñe la vereda; rincones oscuros (`P.gi`, `P.giR`, `P.ao`) |
 | aire con luz | ¼ | rayos de sol entre edificios, conos de los postes y de la linterna (`P.vol`, `P.lampAir`) |
@@ -101,6 +101,35 @@ Los colores de `KEYS` están en luz lineal. Lo que todos los sombreadores compar
 - Un salto de cámara (teletransporte, corte) se detecta solo y olvida los cuadros anteriores; `ACH.optica.reset()` lo hace a mano.
 - `ACH.optica.P.dbg`: 1 oclusión, 2 luz rebotada, 3 aire, 4 sin antialias temporal. `ACH.optica.stats()`: qué está prendido y a qué resolución.
 - **Fachadas**: ventanas, marcos, balcones, toldos y persianas son geometría (`ISO3D.md`, «Fachadas con volumen»).
+
+## Superficies
+
+De cerca, las paredes y la pista no se quedan en el pixel art de 16 px por metro: `ACH.optica.mats()` hornea una vez, en la tarjeta, seis
+texturas de material que se repiten sin costura (1024², 512² en el celular; rg = relieve, b = tono, a = aspereza o máscara):
+
+| | material | escala en el mundo | a |
+|---|---|---|---|
+| 0 | asfalto: piedritas, desgaste, grietas selladas con brea (negras, lisas, brillan con el sol) | 58 px | aspereza |
+| 1 | concreto | 52–60 px | aspereza |
+| 2 | tierra | 50 px | aspereza |
+| 3 | ladrillo: 4 × 16 hiladas de 24 × 9 cm, juntas de 1 cm, cantos gastados, desportilladuras, poros, piezas más o menos cocidas | 15,6 × 24 px | mortero |
+| 4 | tarrajeo pintado: grano, piel de naranja, marcas de llana, rajaduras finas | 48 px y 13 px girado | pintura pelada |
+| 5 | metal pintado: cepillado, rayones que dejan ver el metal, abolladuras, picaduras | 32 px | óxido |
+
+En la pared (`fsWorld` de `agreste.js`), a menos de unos 720 px (45 m) y con dibujo «HD», se decide **de qué está hecha** por el color del dibujo:
+
+- **Ladrillo**: algún texel de alrededor es rojo anaranjado de saturación media (`brickW()`), el promedio de los vecinos es rojizo apagado
+  (`brickL()`: un marco de ventana o un letrero no se vuelven ladrillo) y la saturación o la luz cambian hacia arriba y hacia abajo (o a los dos lados) a 1, 3 y 6 texeles
+  (hilada y junta: una pared pintada de naranja, pareja, se queda de tarrajeo, también en su borde); si es pareja pero rojo oscuro, también
+  es ladrillo: hay paredes cuyo dibujo llega a media resolución y las juntas se borran. **Suposición**: el naranja claro es pintura, el rojo oscuro, ladrillo. El color de fondo es el promedio del dibujo; el ladrillo pone las hiladas, el mortero gris, el tono de cada pieza y su relieve.
+  No se le cae el revoque (ya está a la vista).
+- **Metal**: la cortina metálica de `paintWall()` (listones de 3 texeles: claro, medio, oscuro). Brilla (aspereza ~0,36), los rayones son metal de
+  verdad (F0 = su color) y el óxido sube desde abajo y sigue las chorreras. Solo en computadora con más de 8 unidades de textura (son 11 lecturas más; la textura va en la unidad 8).
+- **Tarrajeo**: todo lo demás. Grano fino y pintura que se pela donde cae el agua y junto al suelo; debajo, cemento gris.
+
+El relieve que salía del dibujo (lo claro sale, lo oscuro se hunde) baja en el ladrillo y el tarrajeo, para que no se vean los cuadraditos
+como bultos. De lejos (más de ~720 px), sin «HD» o con gráficos CLÁSICO todo queda como antes. Unidades de textura: 1–3 asfalto, concreto, tierra; 4 ladrillo; 5 sombras; 6 queda libre para el mapa de sombras de WebGL 2; 7 tarrajeo; 8 metal.
+**Suposición**: el color dice el material. Una pared pintada de naranja oscuro puede salir de ladrillo.
 
 ## Las otras vistas (2D y 3D)
 
