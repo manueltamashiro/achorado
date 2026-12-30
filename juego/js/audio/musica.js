@@ -26,6 +26,10 @@ var A = ACH.audio = ACH.audio || {};
  *       tambor de tronco, bajo; 84 / 132 / 118 bpm, La mayor; la pelea en Fa# menor). CHORRILLOS.md §9.
  * v0.20: setLevel('lince') = CUMBIA DE 8 BITS (sección 12: melodía y arpegios de chip en onda de pulso sobre güiro, conga y bajo de cumbia; 100 / 130 / 112 bpm,
  *       La menor). LINCE.md §9.
+ * v0.21: sonido nuevo con las mismas notas: cuerdas con caja de madera o bafle y roce de púa, piano de 13 parciales con tres cuerdas en el agudo y tabla armónica,
+ *       bajo con peso (seno en la fundamental) y ataque, metales de tres labios con soplo, coro de cuatro voces por nota con onda glotal, aire y formante del
+ *       cantante, acordeón con registro de fagot, acero con armónico, coro estéreo en guitarras / acero / acordeón, escena más abierta. La sala, el masterizado
+ *       y la acústica de cada nivel están en motor.js (v0.21).
  * Pruebas: _offline(ctx, out, reverbSend, script, dur) programa todo contra un reloj simulado (OfflineAudioContext).
  */
 (function () {
@@ -103,10 +107,13 @@ var A = ACH.audio = ACH.audio || {};
 
   // ---------------------------------------------------------------------------------------------------------
   // DSP en JS para muestras precalculadas (percusión, piano, guitarra Karplus-Strong)
-  function biq(x, type, f, q, sr) {
+  function biq(x, type, f, q, sr, db) {
     var w = 2 * Math.PI * Math.min(f, sr * 0.45) / sr, c = Math.cos(w), s = Math.sin(w), al = s / (2 * q);
     var b0, b1, b2, a0 = 1 + al, a1 = -2 * c, a2 = 1 - al;
-    if (type === 'lp') { b0 = (1 - c) / 2; b1 = 1 - c; b2 = b0; }
+    if (type === 'pk') {            // v0.21: campana de EQ (q = Q, gain en dB por el 6.º argumento)
+      var Ag = Math.pow(10, (db || 0) / 40);
+      b0 = 1 + al * Ag; b1 = -2 * c; b2 = 1 - al * Ag; a0 = 1 + al / Ag; a2 = 1 - al / Ag;
+    } else if (type === 'lp') { b0 = (1 - c) / 2; b1 = 1 - c; b2 = b0; }
     else if (type === 'hp') { b0 = (1 + c) / 2; b1 = -(1 + c); b2 = b0; }
     else { b0 = al; b1 = 0; b2 = -al; }
     b0 /= a0; b1 /= a0; b2 /= a0; a1 /= a0; a2 /= a0;
@@ -198,10 +205,10 @@ var A = ACH.audio = ACH.audio || {};
   var KS = {
     lead:  { bright: 0.8, t60: 2.4, dur: 2.2, pick: 0.18 },
     title: { bright: 0.62, t60: 3.0, dur: 2.8, pick: 0.22 },
-    solo:  { bright: 0.5, t60: 3.6, dur: 3.6, pick: 0.25 },
-    clean: { bright: 0.55, t60: 0.9, dur: 0.9, pick: 0.2 },
+    solo:  { bright: 0.5, t60: 3.6, dur: 3.6, pick: 0.25, body: 1 },
+    clean: { bright: 0.55, t60: 0.9, dur: 0.9, pick: 0.2, body: 1 },
     mute:  { bright: 0.42, t60: 0.09, dur: 0.16, pick: 0.15 },
-    uke:   { bright: 0.66, t60: 0.6, dur: 0.75, pick: 0.33 }        // v0.19: ukelele de la lancha (cuerdas de nailon: corto y dulce)
+    uke:   { bright: 0.66, t60: 0.6, dur: 0.75, pick: 0.33, body: 1.9 }        // v0.19: ukelele de la lancha (cuerdas de nailon: corto y dulce)
   };
   function ks(midi, kind) {
     var key = kind + midi;
@@ -220,6 +227,15 @@ var A = ACH.audio = ACH.audio || {};
       y[i] = x + g * fb;
     }
     biq(y, 'hp', 70, 0.7, sr);
+    if (o.body) {                     // v0.21: caja de madera (resonancias de aire y tapa) para las cuerdas acústicas
+      biq(y, 'pk', 105 * o.body, 1.6, sr, 4.5); biq(y, 'pk', 230 * o.body, 1.8, sr, 3.5); biq(y, 'pk', 480 * o.body, 2.2, sr, 2);
+      biq(y, 'pk', 2900, 0.9, sr, 1.5);
+    } else {                          // eléctrica: bafle de 12" (graves firmes, pico de presencia, sin el chirrido de arriba)
+      biq(y, 'pk', 120, 1.1, sr, 2); biq(y, 'pk', 2300, 1.2, sr, 2.5); biq(y, 'lp', 5600, 0.8, sr);
+    }
+    var pk = Math.min(n, Math.floor(0.004 * sr)), ns = noise(pk);   // roce de la púa contra la cuerda
+    biq(ns, 'bp', 3200, 0.9, sr);
+    for (i = 0; i < pk; i++) y[i] += ns[i] * 0.06 * o.bright * Math.exp(-i / (sr * 0.0009));
     norm(y, 0.9);
     return (S.cache[key] = { buf: toBuf(y), rate: f / f0 });
   }
@@ -228,15 +244,15 @@ var A = ACH.audio = ACH.audio || {};
   function piano(midi) {
     var key = 'pno' + midi;
     if (S.cache[key]) return S.cache[key];
-    var sr = S.sr, f = hz(midi), dur = 1.2, n = Math.ceil(dur * sr), d = new Float32Array(n), B = 0.00035;
-    var nk = Math.min(9, Math.floor(6500 / f)), i, k, s;
+    var sr = S.sr, f = hz(midi), dur = midi < 60 ? 1.7 : 1.4, n = Math.ceil(dur * sr), d = new Float32Array(n), B = 0.00035;
+    var nk = Math.min(13, Math.floor(7500 / f)), i, k, s, ns = midi >= 57 ? 3 : 2;   // v0.21: más parciales, tres cuerdas por nota en el agudo
     for (k = 1; k <= nk; k++) {
       var fk = f * k * Math.sqrt(1 + B * k * k), ak = Math.pow(k, -1.25) * (1 - 0.06 * k) * (k === 1 ? 0.9 : 1);
       if (ak <= 0) continue;
       var tf = 0.09 + 0.25 / k, ts = Math.max(0.12, 1.6 * Math.pow(0.5, (midi - 60) / 24) / (0.7 + 0.3 * k));
       var df = Math.exp(-1 / (sr * tf)), ds = Math.exp(-1 / (sr * ts)), ef = 0.55 * ak, es = 0.45 * ak;
-      for (s = 0; s < 2; s++) {           // dos cuerdas por nota, levemente desafinadas (batido)
-        var w = 2 * Math.PI * fk * (s ? 1.0007 : 1) / sr, c2 = 2 * Math.cos(w), ph = rnd() * 6, amp = s ? 0.7 : 1;
+      for (s = 0; s < ns; s++) {          // dos o tres cuerdas por nota, levemente desafinadas (batido y caída doble)
+        var w = 2 * Math.PI * fk * [1, 1.0007, 0.99955][s] / sr, c2 = 2 * Math.cos(w), ph = rnd() * 6, amp = [1, 0.7, 0.55][s];
         var y1 = Math.sin(ph - w), y2 = Math.sin(ph - 2 * w), e1 = ef * amp, e2 = es * amp;
         for (i = 0; i < n; i++) {
           var y = c2 * y1 - y2; y2 = y1; y1 = y;
@@ -248,7 +264,8 @@ var A = ACH.audio = ACH.audio || {};
     for (i = 0; i < hm.length; i++) d[i] += 0.35 * hm[i] * Math.exp(-i / sr / 0.005);
     for (i = 0; i < Math.floor(0.025 * sr); i++) d[i] += 0.25 * Math.sin(2 * Math.PI * 70 * i / sr) * Math.exp(-i / sr / 0.008);
     var att = Math.floor(sr * 0.001); for (i = 0; i < att; i++) d[i] *= i / att;
-    biq(d, 'lp', 6500, 0.7, sr);
+    biq(d, 'pk', 240, 1.1, sr, 2.5); biq(d, 'pk', 1700, 1.4, sr, -1.5);    // tabla armónica: cuerpo cálido, menos nasal
+    biq(d, 'lp', 7200, 0.7, sr);
     norm(d, 0.9);
     return (S.cache[key] = toBuf(d));
   }
@@ -349,12 +366,12 @@ var A = ACH.audio = ACH.audio || {};
     chip2:  { vol: 0.24, pan: 0.26, send: 0.12 }         // v0.20: arpegios y eco de chip (pulso 12,5 %)
   };
   var ALWAYS = { fill: 1, stg: 1, nperc: 1 };
-  var TRIM = 0.62;
+  var TRIM = 0.5;          // v0.21: instrumentos más llenos (bajo con peso, metales y coro con más voces): −1,9 dB para que la sonoridad quede como antes
 
   function build(ctx, out, reverbSend) {
     var c = ctx, n = {};
     n.pre = c.createGain();
-    n.warm = c.createBiquadFilter(); n.warm.type = 'highshelf'; n.warm.frequency.value = 6500; n.warm.gain.value = -4;
+    n.warm = c.createBiquadFilter(); n.warm.type = 'highshelf'; n.warm.frequency.value = 6500; n.warm.gain.value = -2.5;   // v0.21: el masterizado del motor ya cuida el agudo
     n.lowc = c.createBiquadFilter(); n.lowc.type = 'highpass'; n.lowc.frequency.value = 32; n.lowc.Q.value = 0.7;
     n.duck = c.createGain();             // la banda sonora baja cerca de la orquesta zombie
     n.plp = c.createBiquadFilter(); n.plp.type = 'lowpass'; n.plp.frequency.value = 20000; n.plp.Q.value = 0.6;
@@ -379,7 +396,7 @@ var A = ACH.audio = ACH.audio || {};
     Object.keys(LAYERS).forEach(function (k) {
       var d = LAYERS[k], g = c.createGain(), pan = c.createStereoPanner ? c.createStereoPanner() : null;
       g.gain.value = ALWAYS[k] ? d.vol : 0;
-      if (pan) { pan.pan.value = d.pan; g.connect(pan); pan.connect(n.pre); } else g.connect(n.pre);
+      if (pan) { pan.pan.value = Math.max(-0.75, Math.min(0.75, d.pan * 1.2)); g.connect(pan); pan.connect(n.pre); } else g.connect(n.pre);   // v0.21: escena un poco más abierta
       if (d.send) { var s = c.createGain(); s.gain.value = d.send; g.connect(s); s.connect(n.send); }
       if (d.spring) { var sp = c.createGain(); sp.gain.value = d.spring; g.connect(sp); sp.connect(n.spring); }
       var nm = c.createGain(); nm.gain.value = 1; nm.connect(g);       // v0.8: multiplicador nocturno de la capa (antes del fade, de los ecos y del resorte)
@@ -416,6 +433,16 @@ var A = ACH.audio = ACH.audio || {};
     ['lead', 'lead2', 'solo'].forEach(function (k) { var f = n.L[k].fade; f.connect(n.slapG); f.connect(n.echoG); f.connect(n.sprG); });
     n.L.quena.fade.connect(n.echoG); n.L.quena.fade.connect(n.sprG);          // v0.9: la quena también va al eco largo y al resorte
     n.slapG.connect(n.slap.inp); n.echoG.connect(n.echo.inp); n.sprG.connect(n.spring);
+    // v0.21: coro estéreo (dos retardos cortos modulados, uno a cada lado) para guitarras, acero y acordeón: ancho y vida sin cambiar las notas
+    n.chIn = c.createGain(); n.chIn.gain.value = 0.24;
+    [[0.0135, 0.63, -0.65], [0.0195, 0.81, 0.65]].forEach(function (x) {
+      var dl = c.createDelay(0.05), lf = c.createOscillator(), lg = c.createGain(), pn = c.createStereoPanner ? c.createStereoPanner() : null;
+      dl.delayTime.value = x[0]; lf.frequency.value = x[1]; lg.gain.value = 0.0023;
+      lf.connect(lg); lg.connect(dl.delayTime); lf.start();
+      n.chIn.connect(dl);
+      if (pn) { pn.pan.value = x[2]; dl.connect(pn); pn.connect(n.pre); } else dl.connect(n.pre);
+    });
+    ['lead', 'lead2', 'solo', 'steel', 'acc'].forEach(function (k) { n.L[k].fade.connect(n.chIn); });
     // metales: EQ cálido
     n.brassIn = c.createGain();
     var bq1 = c.createBiquadFilter(); bq1.type = 'peaking'; bq1.frequency.value = 1300; bq1.Q.value = 0.8; bq1.gain.value = 2;
@@ -429,10 +456,18 @@ var A = ACH.audio = ACH.audio || {};
     n.form = [0, 1, 2].map(function (k) {
       var f = c.createBiquadFilter(), g = c.createGain();
       f.type = 'bandpass'; f.Q.value = [5, 8, 10][k]; f.frequency.value = [730, 1090, 2440][k];
-      g.gain.value = [1.6, 1.0, 0.45][k];
+      g.gain.value = [1.6, 1.0, 0.45][k] * 0.62;      // v0.21: cuatro voces por nota (el doble): misma sonoridad
       n.coroIn.connect(f); f.connect(g); g.connect(n.L.coro.fade);
       return f;
     });
+    var sf = c.createBiquadFilter(), sfg = c.createGain();   // formante del cantante (~3 kHz): las voces «se oyen» sobre la banda
+    sf.type = 'bandpass'; sf.frequency.value = 3100; sf.Q.value = 4; sfg.gain.value = 0.16;
+    n.coroIn.connect(sf); sf.connect(sfg); sfg.connect(n.L.coro.fade);
+    (function () {                          // onda glotal: armónicos que caen más rápido que la sierra (voz, no zumbido)
+      var N = 40, re = new Float32Array(N + 1), im = new Float32Array(N + 1);
+      for (var h = 1; h <= N; h++) im[h] = Math.pow(h, -1.35);
+      n.glotWave = c.createPeriodicWave(re, im);
+    })();
     n.cvib = c.createOscillator(); n.cvib.frequency.value = 5.3; n.cvibG = c.createGain(); n.cvibG.gain.value = 9;
     n.cvib.connect(n.cvibG); n.cvib.start();
     // ondas
@@ -525,6 +560,17 @@ var A = ACH.audio = ACH.audio || {};
     g.gain.setTargetAtTime(0, t + dur, 0.035);
     o.connect(lp); lp.connect(g); g.connect(dest || layerIn('bass'));
     o.start(t); o.stop(t + dur + 0.3);
+    // v0.21: peso (seno en la fundamental) y ataque del dedo o la púa sobre la cuerda
+    var sub = c.createOscillator(), sg = c.createGain();
+    sub.type = 'sine'; sub.frequency.value = f;
+    sg.gain.setValueAtTime(0, t); sg.gain.linearRampToValueAtTime(vel * 0.45, t + 0.008); sg.gain.setTargetAtTime(vel * 0.3, t + 0.03, 0.3); sg.gain.setTargetAtTime(0, t + dur, 0.04);
+    sub.connect(sg); sg.connect(dest || layerIn('bass')); sub.start(t); sub.stop(t + dur + 0.3);
+    if (S.buf && S.buf.qn) {
+      var ns = c.createBufferSource(), nb = c.createBiquadFilter(), ng = c.createGain();
+      ns.buffer = S.buf.qn; nb.type = 'bandpass'; nb.frequency.value = tumbao ? 700 : 1400; nb.Q.value = 1.2;
+      ng.gain.setValueAtTime(vel * (tumbao ? 0.12 : 0.2), t); ng.gain.setTargetAtTime(0, t, 0.006);
+      ns.connect(nb); nb.connect(ng); ng.connect(dest || layerIn('bass')); ns.start(t, rnd() * 1.5); ns.stop(t + 0.05);
+    }
   }
   function pno(t, notes, dur, vel) {
     var c = S.ctx;
@@ -551,7 +597,7 @@ var A = ACH.audio = ACH.audio || {};
       g.gain.setTargetAtTime(0, end + o.fall * 0.5, o.fall * 0.25);
       stop = end + o.fall + 0.3;
     } else g.gain.setTargetAtTime(0, end, 0.045);
-    var dets = [-7, 6], mod = null;
+    var dets = [-7, 6, 1], mod = null;      // v0.21: tres «labios» (antes dos): más cuerpo de sección
     if (o.shake) {
       var sl = c.createOscillator(); mod = c.createGain(); sl.frequency.value = 9; mod.gain.value = 45; sl.connect(mod); sl.start(t + 0.06); sl.stop(stop);
     } else if (dur > 0.35) {
@@ -567,6 +613,12 @@ var A = ACH.audio = ACH.audio || {};
       os.connect(lp); os.start(t); os.stop(stop);
     }
     lp.connect(g); g.connect(o.dest || (o.stg ? S.n.stgBrass : S.n.brassIn));
+    if (S.buf && S.buf.qn) {               // soplo al atacar (aire por la boquilla)
+      var bs = c.createBufferSource(), bb = c.createBiquadFilter(), bg = c.createGain();
+      bs.buffer = S.buf.qn; bb.type = 'bandpass'; bb.frequency.value = Math.min(f * 3, 3800); bb.Q.value = 1.1;
+      bg.gain.setValueAtTime(0, t); bg.gain.linearRampToValueAtTime(vel * 0.16, t + 0.012); bg.gain.setTargetAtTime(vel * 0.025, t + 0.03, 0.06); bg.gain.setTargetAtTime(0, end, 0.04);
+      bs.connect(bb); bb.connect(bg); bg.connect(o.dest || (o.stg ? S.n.stgBrass : S.n.brassIn)); bs.start(t, rnd() * 1.5); bs.stop(stop);
+    }
   }
   // coro de vocales: voces de sierra con vibrato → banco de formantes compartido
   var VOW = { a: [730, 1090, 2440], o: [520, 860, 2550], e: [470, 1750, 2500], u: [360, 720, 2400] };
@@ -577,13 +629,21 @@ var A = ACH.audio = ACH.audio || {};
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel, t + 0.06); g.gain.setTargetAtTime(0, t + dur, 0.08);
     g.connect(S.n.coroIn);
     for (i = 0; i < notes.length; i++) {
-      for (var j = 0; j < 2; j++) {
-        var o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz(notes[i]); o.detune.value = j ? 9 : -8;
-        o.detune.setValueAtTime(o.detune.value - 35, t); o.detune.linearRampToValueAtTime(j ? 9 : -8, t + 0.07);
+      for (var j = 0; j < 4; j++) {         // v0.21: cuatro voces por nota (antes dos), cada una entra un poco distinta
+        var o = c.createOscillator(), dj = [-11, -4, 5, 12][j] + (rnd() - 0.5) * 4, tj = t + rnd() * 0.022;
+        if (S.n.glotWave) o.setPeriodicWave(S.n.glotWave); else o.type = 'sawtooth';
+        o.frequency.value = hz(notes[i]); o.detune.value = dj;
+        o.detune.setValueAtTime(dj - 30 - rnd() * 20, tj); o.detune.linearRampToValueAtTime(dj, tj + 0.07 + rnd() * 0.04);
         S.n.cvibG.connect(o.detune);
         o.onended = (function (o) { return function () { try { S && S.n.cvibG.disconnect(o.detune); } catch (e) { /* nada */ } }; })(o);
-        o.connect(g); o.start(t); o.stop(t + dur + 0.5);
+        o.connect(g); o.start(tj); o.stop(t + dur + 0.5);
       }
+    }
+    if (S.buf && S.buf.qn) {                // aire de las voces, por los mismos formantes
+      var bs = c.createBufferSource(), bg = c.createGain();
+      bs.buffer = S.buf.qn; bs.loop = true;
+      bg.gain.setValueAtTime(0, t); bg.gain.linearRampToValueAtTime(vel * 0.05, t + 0.05); bg.gain.setTargetAtTime(0, t + dur, 0.08);
+      bs.connect(bg); bg.connect(S.n.coroIn); bs.start(t, rnd() * 1.5); bs.stop(t + dur + 0.4);
     }
   }
 
@@ -1287,10 +1347,10 @@ var A = ACH.audio = ACH.audio || {};
     g.gain.setTargetAtTime(vel * 0.78, t + 0.03, 0.12); g.gain.setTargetAtTime(0, end, 0.035);
     var k = 0.5 / Math.sqrt(notes.length);
     notes.forEach(function (m) {
-      [-7, 7].forEach(function (cents) {
+      [[-7, 1, 1], [7, 1, 1], [0, 0.5, 0.32]].forEach(function (r) {      // v0.21: + lengüeta una octava abajo (registro de fagot), más suave
         var os = c.createOscillator(), og = c.createGain();
-        os.setPeriodicWave(S.n.reedWave); os.frequency.value = hz(m); os.detune.value = cents + (rnd() - 0.5) * 2;
-        og.gain.value = k; os.connect(og); og.connect(lp); os.start(t); os.stop(end + 0.25);
+        os.setPeriodicWave(S.n.reedWave); os.frequency.value = hz(m) * r[1]; os.detune.value = r[0] + (rnd() - 0.5) * 2;
+        og.gain.value = k * r[2]; os.connect(og); og.connect(lp); os.start(t); os.stop(end + 0.25);
       });
     });
     lp.connect(g); g.connect(layerIn('acc'));
@@ -1317,6 +1377,11 @@ var A = ACH.audio = ACH.audio || {};
       vl.connect(vg); vg.connect(os.detune); vl.start(t); vl.stop(stop);
     }
     os.connect(lp); lp.connect(g); g.connect(layerIn(o.layer || 'steel')); os.start(t); os.stop(stop);
+    var o2 = c.createOscillator(), g2 = c.createGain();     // v0.21: armónico de la cuerda de acero (octava, se apaga antes)
+    o2.type = 'sine'; o2.frequency.value = f * 2; 
+    if (o.glide) { o2.frequency.setValueAtTime(f * 2 * Math.pow(2, -o.glide / 12), t); o2.frequency.exponentialRampToValueAtTime(f * 2, t + (o.gt || Math.min(0.12, dur * 0.4))); }
+    g2.gain.setValueAtTime(0, t); g2.gain.linearRampToValueAtTime(vel * 0.18, t + 0.008); g2.gain.setTargetAtTime(0, t + 0.02, 0.25);
+    o2.connect(g2); g2.connect(lp); o2.start(t); o2.stop(stop);
   }
   // ukelele: rasgueo de cuatro cuerdas de nailon (Karplus-Strong 'uke'), hacia abajo o hacia arriba
   function ukeStrum(t, notes, vel, up) {

@@ -1002,7 +1002,7 @@ var A = ACH.audio = ACH.audio || {};
     var c = S.ctx, t = c.currentTime, lat = 0;
     if (S.offline) return S.vnow;
     try { lat = isFinite(c.outputLatency) && c.outputLatency > 0 ? c.outputLatency : (isFinite(c.baseLatency) ? c.baseLatency : 0); } catch (e) { lat = 0; }
-    lat = clamp(lat, 0, 0.35) + CHAIN_LAT + (A._nodes && A._nodes.comp ? MOTOR_LAT : 0);     // + retardo de los compresores de esta mezcla (2 × 6 ms de anticipación, medido) y del compresor maestro del motor
+    lat = clamp(lat, 0, 0.35) + CHAIN_LAT + (A.chainLatency ? A.chainLatency() : (A._nodes && A._nodes.comp ? MOTOR_LAT : 0));     // + retardo de los compresores de esta mezcla (2 × 6 ms de anticipación, medido) y del compresor maestro del motor
     S.lat = lat;
     return t - lat - (A.br.offset || 0);
   }
