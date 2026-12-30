@@ -40,7 +40,7 @@
     try { r = e.compas(); } catch (x) { r = null; }
     return r && r.bars && r.bars.length ? r : null;
   }
-  function latency(c) { var l = +c.outputLatency; if (!(l > 0)) l = +c.baseLatency || 0; return clamp(l, 0, 0.35) + (ACH.audio && ACH.audio.chainLatency ? ACH.audio.chainLatency() : 0.006); }   // compresores del motor (maestro + pegamento de la música)
+  function latency(c) { var l = +c.outputLatency; if (!(l > 0)) l = +c.baseLatency || 0; return clamp(l, 0, 0.35) + 0.006; }
   function pulseOf(b) {   // cada motor anota el compás a su modo
     var u = b.sd ? b.sd * 4 : b.bd ? b.bd / 4 : b.u, n = b.nb || 4;
     if (u < 0.36 && n % 2 === 0) { u *= 2; n /= 2; }   // 172 bpm: se marca a la mitad, que es como se zapatea

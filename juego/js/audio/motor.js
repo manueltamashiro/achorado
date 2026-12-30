@@ -1,8 +1,6 @@
 /* ACHORADO — audio/motor.js (motor de audio, v0.5): AudioContext perezoso, desbloqueo con la primera tecla o clic, buses,
    limitador, reverb de calle húmeda, paneo y atenuación por distancia, límite de voces, emit, volumen, silencio y preferencias.
-   No asume sfx.js ni musica.js al cargar: los busca recién al sonar. Nada de aquí lanza errores hacia el juego.
-   v0.21: acústica por nivel (SPACES: reflexiones tempranas por fuentes imagen + cola en tres bandas, cruce de 1,5 s al cambiar de nivel), sala de concierto
-   propia para la música (HALL) y masterizado del bus de música (EQ, pegamento, cinta, ensanche con graves en mono). A.chainLatency() = retardo de los compresores. */
+   No asume sfx.js ni musica.js al cargar: los busca recién al sonar. Nada de aquí lanza errores hacia el juego. */
 (function () {
   'use strict';
   var ACH = window.ACH = window.ACH || {};
@@ -55,6 +53,11 @@
   var vol = load();
   var isMuted = !!vol.muted, vocesOn = vol.vocesOn !== false;
   var lx = 240, ly = 135;        // oyente (centro de la cámara)
+  var lyaw = null;               // v0.19: hacia dónde mira el oyente en primera persona (rad; 0 = este, +π/2 = sur); null = vista de arriba
+  var ex = null, ey = null;      // v0.19: el oído para tapar con muros (Alexander); null = no se tapa
+  var spForced = null, spCand = null, spCandT = 0, spPollT = 0;   // espacio fijado a mano · candidato del tramo y desde cuándo · próximo sondeo
+  var offCtx = null, offScript = false, legacy = false;          // render offline (_offlineRender): contexto, guion corriendo, modo «antes» (v0.18)
+  A.occlusion = true;            // muros que tapan (se puede apagar para comparar)
   var voices = [], lastAt = {};
   var loops = [], MAX_LOOPS = 8, LOOP_TTL = 4;   // loops posicionales activos (ver A.loop)
   var mDuck = 1;                                  // factor de la música mientras alguien habla (A.duckMusic)
@@ -62,6 +65,8 @@
   var musicOn = false, ambOn = false;
   var nodes = {};                // compresor, recorte, filtros internos
 
+  // el contexto puede sonar: el vivo andando, o el offline mientras corre su guion (afuera del guion el juego no le habla)
+  function live(ctx) { return !!ctx && (ctx === offCtx ? offScript : ctx.state === 'running'); }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function safe(fn) { try { return fn(); } catch (e) { if (A.log) console.warn('[audio]', e); } }
 
@@ -103,183 +108,156 @@
     return { master: master, comp: comp, clip: clip };
   }
 
-  // IR generado de calle húmeda (~1,2 s): se conserva como respaldo (A._makeIR) y para pruebas viejas.
-  function makeIR(ctx, secs) {
-    var sr = ctx.sampleRate, len = Math.floor(sr * secs), buf = ctx.createBuffer(2, len, sr);
-    for (var ch = 0; ch < 2; ch++) {
-      var d = buf.getChannelData(ch), lp = 0, seed = ch ? 0x9e3779b9 : 0x2545f491;
-      for (var i = 0; i < len; i++) {
-        seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
-        var w = ((seed >>> 0) / 4294967296) * 2 - 1, t = i / sr;
-        var k = 0.55 - 0.5 * (t / secs);
-        lp += (w - lp) * k;
-        d[i] = lp * Math.exp(-t * 5.2) * (t < 0.004 ? t / 0.004 : 1);
-      }
-      var er = [0.011, 0.019, 0.027, 0.041, 0.057], eg = [0.5, 0.35, 0.3, 0.2, 0.14];
-      for (var e = 0; e < er.length; e++) { var at = Math.floor((er[e] + ch * 0.0037) * sr); if (at < len) d[at] += eg[e] * (ch ? -1 : 1); }
-    }
-    return buf;
-  }
-
-  /* ---------------- Acústica (v0.21) ----------------
-     Cada nivel suena en su propio espacio. spaceIR arma una respuesta al impulso estéreo con dos partes:
-       · reflexiones tempranas por fuentes imagen de una caja (ancho w, largo l, alto h; h = 0 → sin techo: calle o cielo abierto) hasta el
-         2.º orden; cada rebote pierde energía (abs) y agudos (los materiales blandos más), y llega a cada oído según su ángulo;
-       · cola difusa en tres bandas (graves / medios / agudos) que caen cada una con su RT60, con un crecimiento inicial según el tamaño
-         y cada canal con su propio ruido (estéreo decorrelado).
-     SPACES = perfil por nivel; wet = cuánto devuelve; los niveles sin perfil propio usan 'calle'. */
+  /* ---------------- Espacios (acústica por lugar, v0.19) ----------------
+     Cada clase de lugar tiene su propia respuesta al impulso (IR), generada por código como siempre (ruido que decae y se oscurece,
+     reflexiones tempranas, ecos sueltos). La música conserva su reverb de siempre (la calle húmeda de 1,2 s, fija); los efectos van a la
+     del lugar donde está Alexander. El lugar sale del nivel (setLevel) y, donde el mapa lo dice, del tramo bajo sus pies (world.tramoAt).
+     Campos: len (s), rt (RT60, s), lp: [coef. del paso bajo al empezar, al terminar] (0..1; alto = brillante), att (s, subida), pre (s, retardo),
+     er: [[s, ganancia], …] reflexiones tempranas, slap: [[s, ganancia], …] ecos sueltos (barranco, cerro), lvl: nivel de la cola frente a
+     'calle' (el convolver iguala la potencia de cada IR y luego se escala por lvl, así cambiar de lugar no salta de volumen).
+     Los números son una primera estimación de oído (no medidos en los lugares reales). */
   var SPACES = {
-    calle:      { w: 13, l: 70, h: 0, abs: 0.22, hf: 0.55, rt: [1.35, 1.05, 0.55], pre: 0.008, wet: 0.34 },        // el Callao: cañón de quincha y cemento, piso mojado
-    cerro:      { w: 34, l: 90, h: 0, abs: 0.45, hf: 0.45, rt: [0.95, 0.7, 0.32], pre: 0.012, wet: 0.24 },         // ladera abierta, casas sueltas
-    miraflores: { w: 22, l: 80, h: 0, abs: 0.25, hf: 0.6, rt: [1.25, 1.0, 0.6], pre: 0.01, wet: 0.3 },
-    costaverde: { w: 60, l: 120, h: 0, abs: 0.35, hf: 0.5, rt: [1.7, 1.15, 0.45], pre: 0.02, wet: 0.26, cliff: 0.11 },  // acantilado de un lado, el mar del otro
-    barranco:   { w: 24, l: 36, h: 0, abs: 0.3, hf: 0.5, rt: [1.6, 1.3, 0.7], pre: 0.012, wet: 0.33 },            // plaza colonial de adobe y madera
-    barrio:     { w: 16, l: 60, h: 0, abs: 0.3, hf: 0.52, rt: [1.2, 0.95, 0.5], pre: 0.009, wet: 0.3 },           // Jesús María, Pueblo Libre, Loreto, San Felipe
-    lince:      { w: 14, l: 50, h: 0, abs: 0.28, hf: 0.55, rt: [1.15, 0.9, 0.48], pre: 0.008, wet: 0.31 },
-    via:        { w: 30, l: 200, h: 0, abs: 0.06, hf: 0.7, rt: [2.1, 1.8, 1.05], pre: 0.016, wet: 0.36 },          // la Vía Expresa: trinchera de concreto
-    galeon:     { w: 9, l: 32, h: 4.5, abs: 0.32, hf: 0.38, rt: [0.85, 0.7, 0.32], pre: 0.004, wet: 0.36 },        // casco y cubierta de madera: corto y cálido
-    lancha:     { w: 400, l: 400, h: 0, abs: 0.7, hf: 0.4, rt: [0.55, 0.35, 0.15], pre: 0.005, wet: 0.16 },        // mar abierto: casi nada vuelve
-    sanisidro:  { w: 32, l: 110, h: 0, abs: 0.04, hf: 0.85, rt: [2.2, 2.0, 1.45], pre: 0.018, wet: 0.34 },         // torres de vidrio: brillante y largo
-    cima:       { w: 80, l: 120, h: 0, abs: 0.6, hf: 0.4, rt: [0.8, 0.55, 0.25], pre: 0.01, wet: 0.2 }
+    calle:    { len: 1.2, rt: 6.91 / 5.2, lp: [0.55, 0.05], att: 0.004, er: [[0.011, 0.5], [0.019, 0.35], [0.027, 0.3], [0.041, 0.2], [0.057, 0.14]], lvl: 1 },   // la de siempre: calle húmeda entre fachadas
+    avenida:  { len: 1.5, rt: 1.5, lp: [0.5, 0.06], att: 0.008, er: [[0.023, 0.32], [0.037, 0.26], [0.052, 0.2], [0.071, 0.14]], lvl: 0.9 },              // avenida ancha: fachadas lejos
+    cerro:    { len: 1.3, rt: 0.8, lp: [0.42, 0.05], att: 0.003, er: [[0.006, 0.3]], slap: [[0.23, 0.22], [0.51, 0.1]], lvl: 0.7 },                     // ladera abierta: casi seco y el eco de las casas de abajo
+    parque:   { len: 0.9, rt: 0.85, lp: [0.34, 0.04], att: 0.006, er: [[0.009, 0.16], [0.021, 0.1]], lvl: 0.62 },                                        // árboles: cola corta y oscura
+    playa:    { len: 1.0, rt: 0.45, lp: [0.3, 0.04], att: 0.002, er: [[0.004, 0.25]], slap: [[0.33, 0.16]], lvl: 0.5 },                                  // arena y mar: seco, el acantilado devuelve un eco
+    malecon:  { len: 1.1, rt: 0.65, lp: [0.4, 0.05], att: 0.004, er: [[0.007, 0.2], [0.018, 0.12]], slap: [[0.43, 0.11]], lvl: 0.58 },                  // sobre el acantilado: abierto, eco lejano
+    quebrada: { len: 1.5, rt: 1.55, lp: [0.62, 0.08], att: 0.002, er: [[0.007, 0.42], [0.014, 0.36], [0.021, 0.3], [0.028, 0.24], [0.035, 0.19], [0.042, 0.15], [0.049, 0.12]], lvl: 1.08 },   // entre muros cercanos: aleteo
+    patio:    { len: 1.1, rt: 1.05, lp: [0.55, 0.08], att: 0.003, er: [[0.012, 0.4], [0.022, 0.32], [0.035, 0.22], [0.048, 0.15]], lvl: 0.9 },           // patio cerrado (colegio, casona)
+    cubierta: { len: 0.8, rt: 0.65, lp: [0.5, 0.1], att: 0.002, er: [[0.005, 0.38], [0.009, 0.3], [0.014, 0.24], [0.022, 0.16]], lvl: 0.66 },            // cubierta de madera: bordas y palos cerca, cielo abierto
+    bodega:   { len: 0.6, rt: 0.5, lp: [0.45, 0.13], att: 0.001, er: [[0.0025, 0.5], [0.0045, 0.42], [0.007, 0.36], [0.0095, 0.3], [0.012, 0.24]], lvl: 0.9 },   // bajo cubierta: caja de madera chica
+    mar:      { len: 0.5, rt: 0.32, lp: [0.3, 0.05], att: 0.001, er: [[0.003, 0.22]], lvl: 0.3 },                                                       // mar abierto: casi nada vuelve
+    interior: { len: 0.8, rt: 0.75, lp: [0.55, 0.15], att: 0.001, er: [[0.003, 0.45], [0.006, 0.36], [0.0095, 0.3], [0.013, 0.24], [0.018, 0.18]], lvl: 0.85 },   // cuarto, tienda, taberna
+    nave:     { len: 1.3, rt: 1.25, lp: [0.5, 0.08], att: 0.003, er: [[0.012, 0.32], [0.025, 0.26], [0.038, 0.2], [0.054, 0.14]], lvl: 0.95 },           // mercado, galería, almacén
+    iglesia:  { len: 2.6, rt: 2.8, lp: [0.5, 0.06], att: 0.01, pre: 0.012, er: [[0.018, 0.3], [0.031, 0.26], [0.047, 0.2], [0.066, 0.15]], lvl: 1.15 },   // piedra y bóveda
+    vidrio:   { len: 1.6, rt: 1.7, lp: [0.75, 0.14], att: 0.004, er: [[0.015, 0.42], [0.029, 0.36], [0.044, 0.28], [0.061, 0.2], [0.083, 0.14]], lvl: 1.0 },   // cañón de torres de vidrio: brillante
+    lobby:    { len: 1.8, rt: 2.0, lp: [0.7, 0.12], att: 0.006, er: [[0.009, 0.36], [0.017, 0.3], [0.028, 0.24], [0.04, 0.18]], lvl: 1.05 },             // mármol a doble altura
+    azotea:   { len: 0.5, rt: 0.3, lp: [0.4, 0.05], att: 0.001, er: [[0.004, 0.2]], lvl: 0.3 }                                                          // azotea, jarcia: aire libre en lo alto
   };
-  var LEVEL_SPACE = { gambetta: 'calle', callao: 'calle', cerro: 'cerro', miraflores: 'miraflores', costaverde: 'costaverde', barranco: 'barranco',
-    jesusmaria: 'barrio', pueblolibre: 'barrio', loreto: 'barrio', sanfelipe: 'barrio', lince: 'lince', viaexpresa: 'via', galeon: 'galeon',
-    lancha: 'lancha', sanisidro: 'sanisidro', cima: 'cima' };
-  // sala de concierto para la música (no diegética): grande, cálida, con predelay que despega la cola del golpe
-  var HALL = { w: 26, l: 40, h: 16, abs: 0.18, hf: 0.42, rt: [2.5, 2.05, 1.15], pre: 0.024, wet: 1 };
+  // nivel → [lugar por defecto, {tramo: lugar}]. Un tramo que no está aquí usa el del nivel. Las elecciones son una estimación (ver el PR).
+  var LEVEL_SPACE = {
+    gambetta: ['calle'], cerro: ['cerro'], miraflores: ['parque'], viaexpresa: ['avenida'],
+    costaverde: ['malecon'],
+    barranco: ['calle', { playa: 'playa', bajada: 'quebrada', gardel: 'quebrada', zepita: 'quebrada', ermita: 'malecon', mirador: 'malecon', parque: 'parque', grau: 'parque', pena: 'interior' }],
+    galeon: ['cubierta', { plaza: 'calle', malecon: 'malecon', bajada: 'calle', playa: 'playa', muelle: 'playa', bodega: 'bodega', bateria: 'bodega', jarcia: 'azotea', cofa: 'azotea', mar: 'mar' }],
+    lancha: ['mar'],
+    jesusmaria: ['calle', { colegio: 'patio', patio: 'patio', mercado: 'nave' }],
+    sanfelipe: ['avenida', { jardines: 'parque', clinica: 'interior', emergencia: 'interior' }],
+    pueblolibre: ['calle', { plaza: 'parque', iglesia: 'iglesia', taberna: 'interior', bodega: 'interior', patio: 'patio' }],
+    loreto: ['calle', { avenida: 'avenida', colegio: 'patio', parque: 'parque', mercado: 'nave', carga: 'nave' }],
+    lince: ['calle', { canada: 'avenida', arequipa: 'avenida', arenales: 'avenida', mercado: 'nave', plaza: 'parque', parque: 'parque', cc1: 'nave', cc2: 'nave', torneo: 'interior' }],
+    sanisidro: ['vidrio', { javierprado: 'avenida', olivar: 'parque', huaca: 'parque', golf: 'parque', lobby: 'lobby', helipuerto: 'azotea' }]
+  };
+  // celulares: la cola se corta antes (la convolución cuesta según su largo) y se guardan menos IR en memoria
+  var LOW_END = (function () {
+    try {
+      var q = (location && location.search) || '';
+      if (/[?&]audio=hq\b/.test(q)) return false;   // ?audio=hq | ?audio=lq fuerzan la calidad (pruebas, render de escucha)
+      if (/[?&]audio=lq\b/.test(q)) return true;
+      return !!((window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4)); } catch (e) { return false; }
+  })();
+  var MAX_IR_S = LOW_END ? 1.4 : 3, IR_CACHE = LOW_END ? 4 : 12;
 
-  function spaceIR(ctx, p) {
-    var sr = ctx.sampleRate, rtMax = Math.max(p.rt[0], p.rt[1], p.rt[2]);
-    var secs = Math.min(4, p.pre + rtMax * 1.05 + 0.05), len = Math.floor(sr * secs), buf = ctx.createBuffer(2, len, sr);
-    var C = 343, size = Math.min(60, Math.max(p.w, p.h || p.w * 0.6));
-    var build = Math.min(0.08, 0.012 + size / C * 0.6);                    // tiempo de crecimiento de la cola difusa
-    // coeficientes de los separadores de banda (un polo): graves < 380 Hz, agudos > 3,6 kHz
-    var aL = 1 - Math.exp(-2 * Math.PI * 380 / sr), aH = 1 - Math.exp(-2 * Math.PI * 3600 / sr);
-    var kL = -6.9078 / (p.rt[0] * sr), kM = -6.9078 / (p.rt[1] * sr), kH = -6.9078 / (p.rt[2] * sr);
-    var p0 = Math.floor(p.pre * sr), b0 = Math.floor(build * sr);
+  function rng(seed) { return function () { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return ((seed >>> 0) / 4294967296) * 2 - 1; }; }
+  // IR de un espacio. 'calle' reproduce muestra por muestra la IR de siempre (v0.5).
+  function makeSpaceIR(ctx, sp) {
+    var sr = ctx.sampleRate, secs = Math.min(sp.len, MAX_IR_S), len = Math.floor(sr * secs), buf = ctx.createBuffer(2, len, sr);
+    var dec = 6.91 / sp.rt, pre = sp.pre || 0, att = sp.att || 0.004, fadeAt = secs < sp.len ? secs * 0.8 : secs;
     for (var ch = 0; ch < 2; ch++) {
-      var d = buf.getChannelData(ch), seed = ch ? 0x68e31da4 : 0x1b873593, lo = 0, hiL = 0, i;
-      for (i = p0; i < len; i++) {
-        seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
-        var w = ((seed >>> 0) / 4294967296) * 2 - 1, n = i - p0;
-        lo += aL * (w - lo); hiL += aH * (w - hiL);
-        var hi = w - hiL, mid = hiL - lo;
-        var y = lo * Math.exp(kL * n) * 1.15 + mid * Math.exp(kM * n) + hi * Math.exp(kH * n) * (0.55 + 0.6 * p.hf);
-        d[i] = y * (n < b0 ? Math.pow(n / b0, 1.5) : 1) * 0.42;
+      var d = buf.getChannelData(ch), lp = 0, w = rng(ch ? 0x9e3779b9 : 0x2545f491), i, t;
+      for (i = 0; i < len; i++) {
+        t = i / sr;
+        var k = sp.lp[0] - (sp.lp[0] - sp.lp[1]) * (t / sp.len);
+        lp += (w() - lp) * k;
+        var tt = t - pre;
+        d[i] = tt < 0 ? 0 : lp * Math.exp(-tt * dec) * (tt < att ? tt / att : 1) * (t > fadeAt ? 1 - (t - fadeAt) / (secs - fadeAt) : 1);
       }
-      // reflexiones tempranas: fuentes imagen de una caja (oyente al centro, fuente 2 m adelante y 1 m al costado)
-      var W = p.w, L = p.l, H = p.h, sx = 1, sy = 2, sz = 0.3, refl = [], ix, iy, iz;
-      for (ix = -2; ix <= 2; ix++) for (iy = -2; iy <= 2; iy++) for (iz = (H ? -2 : -1); iz <= (H ? 2 : 0); iz++) {
-        var ord = Math.abs(ix) + Math.abs(iy) + Math.abs(iz);
-        if (!ord || ord > 2) continue;
-        var X = ix * W + (ix & 1 ? -sx : sx), Y = iy * L + (iy & 1 ? -sy : sy), Z = H ? iz * H + (iz & 1 ? -sz : sz) : (iz ? -1.7 - sz : sz);
-        var dist = Math.sqrt(X * X + Y * Y + Z * Z);
-        refl.push([dist, ord, X / dist]);
-      }
-      if (p.cliff) refl.push([2 * 38, 1, -0.9], [2 * 38 + 9, 2, -0.7]);        // el acantilado devuelve un eco claro
-      var direct = Math.sqrt(sx * sx + sy * sy + sz * sz);
-      for (var r = 0; r < refl.length; r++) {
-        var R = refl[r], at = Math.floor((R[0] - direct) / C * sr);
-        if (at >= len - 64) continue;
-        var g = Math.pow(1 - p.abs, R[1]) * direct / R[0] * 1.6 * (p.cliff && R[0] > 70 ? p.cliff * 8 : 1);
-        var side = R[2] * (ch ? -1 : 1), ear = 0.55 + 0.45 * side;           // cada oído oye más lo que llega de su lado
-        // cada rebote se ensancha (pierde agudos): un clic suavizado de 1 a varios ms
-        var smear = 1 + Math.floor(sr * 0.00025 * R[1] / (0.25 + p.hf)), sgn = (r * 7 + ch) % 3 ? 1 : -1;
-        for (var k = 0; k < smear * 4 && at + k < len; k++) d[at + k] += sgn * g * ear * Math.exp(-k / smear) / Math.sqrt(smear) * 0.9;
+      var er = sp.er || [];
+      for (var e = 0; e < er.length; e++) { var at = Math.floor((er[e][0] + ch * 0.0037) * sr); if (at < len) d[at] += er[e][1] * (ch ? -1 : 1); }
+      // ecos sueltos: una ráfaga corta y oscura (no un clic), un poco corrida entre canales
+      var sl = sp.slap || [], wb = rng(ch ? 0x51ed270b : 0x7f4a7c15);
+      for (var s = 0; s < sl.length; s++) {
+        var a0 = Math.floor((sl[s][0] + ch * 0.006) * sr), n = Math.floor(0.012 * sr), b = 0;
+        for (i = 0; i < n && a0 + i < len; i++) { b += (wb() - b) * 0.25; d[a0 + i] += b * sl[s][1] * 2.2 * Math.sin(Math.PI * i / n); }
       }
     }
     return buf;
   }
-  A._spaceIR = spaceIR;
-  A.SPACES = SPACES;
-  // retardo total de los compresores del motor (cada uno anticipa ~6 ms): maestro + pegamento de la música. Lo usan compas.js y los motores con reloj de compás.
-  A.chainLatency = function () { return nodes.glue ? 0.012 : 0.006; };
-
-  // Masterizado del bus de música: EQ de mezcla → compresor de pegamento → saturación de cinta → ensanche estéreo (graves en mono) → salida.
-  var MM_TRIM = -5.6;            // dB, medido con OfflineAudioContext (masterizado vs. sin masterizar, misma pieza)
-  function buildMusicMaster(ctx) {
-    var inp = ctx.createGain(), m = {};
-    var hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 26; hp.Q.value = 0.7;
-    var ls = ctx.createBiquadFilter(); ls.type = 'lowshelf'; ls.frequency.value = 95; ls.gain.value = 1.8;              // cuerpo del bajo y el bombo
-    var mud = ctx.createBiquadFilter(); mud.type = 'peaking'; mud.frequency.value = 330; mud.Q.value = 0.9; mud.gain.value = -2;   // menos barro
-    var pres = ctx.createBiquadFilter(); pres.type = 'peaking'; pres.frequency.value = 2900; pres.Q.value = 0.8; pres.gain.value = 1.2;
-    var air = ctx.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 10500; air.gain.value = 2.2;      // aire
-    var glue = ctx.createDynamicsCompressor();
-    glue.threshold.value = -20; glue.knee.value = 10; glue.ratio.value = 2.2; glue.attack.value = 0.025; glue.release.value = 0.28;
-    var mk = ctx.createGain(); mk.gain.value = Math.pow(10, MM_TRIM / 20);   // el compresor de Chrome suma su propia ganancia de compensación: se descuenta (misma sonoridad que antes, el golpe sigue 6 dB sobre la música)
-    var tape = ctx.createWaveShaper(), n = 2048, cv = new Float32Array(n);
-    for (var i = 0; i < n; i++) { var x = i / (n - 1) * 2 - 1; cv[i] = (Math.tanh(1.25 * x) / Math.tanh(1.25) * 0.65 + x * 0.35) / (1.25 / Math.tanh(1.25) * 0.65 + 0.35); }   // pendiente 1 en el centro   // casi lineal: tibieza, no distorsión
-    tape.curve = cv; tape.oversample = '4x';
-    // ensanche: S = (L − R)/2 sin graves; L' = L + w·S, R' = R − w·S
-    var st = ctx.createGain(); st.channelCount = 2; st.channelCountMode = 'explicit'; st.channelInterpretation = 'speakers';
-    var sp = ctx.createChannelSplitter(2), mg = ctx.createChannelMerger(2);
-    var sL = ctx.createGain(), sR = ctx.createGain(); sL.gain.value = 0.5; sR.gain.value = -0.5;
-    var sHp = ctx.createBiquadFilter(); sHp.type = 'highpass'; sHp.frequency.value = 220; sHp.Q.value = 0.6;
-    var wP = ctx.createGain(), wN = ctx.createGain(); wP.gain.value = 0.45; wN.gain.value = -0.45;
-    inp.connect(hp); hp.connect(ls); ls.connect(mud); mud.connect(pres); pres.connect(air); air.connect(glue); glue.connect(mk); mk.connect(tape); tape.connect(st);
-    st.connect(sp);
-    sp.connect(mg, 0, 0); sp.connect(mg, 1, 1);
-    sp.connect(sL, 0); sp.connect(sR, 1); sL.connect(sHp); sR.connect(sHp);
-    sHp.connect(wP); sHp.connect(wN); wP.connect(mg, 0, 0); wN.connect(mg, 0, 1);
-    m.input = inp; m.output = mg; m.glue = glue; m.width = [wP, wN];
-    return m;
+  // El ConvolverNode normaliza cada IR a la misma potencia (normalize = true, como en v0.5): por eso cambiar de lugar no salta de volumen,
+  // y el nivel propio de cada espacio (lvl) se aplica después, en la ganancia de su ranura.
+  var irCache = {}, irOrder = [];
+  function spaceIR(ctx, name) {
+    var key = name + '@' + ctx.sampleRate;
+    if (irCache[key]) return irCache[key];
+    var buf = makeSpaceIR(ctx, SPACES[name] || SPACES.calle);
+    irCache[key] = buf; irOrder.push(key);
+    while (irOrder.length > IR_CACHE) delete irCache[irOrder.shift()];
+    return buf;
   }
+  // la IR de siempre (la reverb de la música no cambia)
+  function makeIR(ctx) { return makeSpaceIR(ctx, SPACES.calle); }
 
   function build() {
     var C = window.AudioContext || window.webkitAudioContext;
     if (!C) return null;
-    var ctx = new C();
+    return buildGraph(new C());
+  }
+  function buildGraph(ctx) {
     var m = buildMaster(ctx, ctx.destination);
     nodes.comp = m.comp; nodes.clip = m.clip;
     var bus = { master: m.master, music: ctx.createGain(), sfx: ctx.createGain(), amb: ctx.createGain(), voces: ctx.createGain() };
     // pausa: paso bajo compartido por música, efectos y su reverb
     var pauseLP = ctx.createBiquadFilter(); pauseLP.type = 'lowpass'; pauseLP.frequency.value = 20000; pauseLP.Q.value = 0.5;
     pauseLP.connect(bus.master);
-    // v0.21: la música pasa por su masterizado (EQ, pegamento, cinta, ensanche) antes de la pausa
-    var mm = null;
-    try { mm = buildMusicMaster(ctx); } catch (e) { mm = null; }
-    if (mm) { bus.music.connect(mm.input); mm.output.connect(pauseLP); nodes.glue = mm.glue; nodes.mm = mm; } else bus.music.connect(pauseLP);
-    bus.sfx.connect(pauseLP); bus.voces.connect(pauseLP);   // voces: grabaciones de ACH.audio.voiceClips (la voz sintética sale por speechSynthesis, fuera del grafo)
+    bus.music.connect(pauseLP); bus.sfx.connect(pauseLP); bus.voces.connect(pauseLP);   // voces: grabaciones de ACH.audio.voiceClips (la voz sintética sale por speechSynthesis, fuera del grafo)
     var duck = ctx.createGain(); bus.amb.connect(duck); duck.connect(bus.master);
-    // reverb del espacio del nivel: dos convolvers que se cruzan al cambiar de nivel (v0.21: acústica por nivel)
-    var send = ctx.createGain(), ret = ctx.createGain();
-    ret.gain.value = 1; ret.connect(pauseLP);
-    var cv = [0, 1].map(function () { var c = ctx.createConvolver(), g = ctx.createGain(); g.gain.value = 0; send.connect(c); c.connect(g); g.connect(ret); return { conv: c, g: g, id: null }; });
-    nodes.spaces = cv; nodes.spaceCur = 0;
-    // envíos por bus (siguen el volumen de su bus) hacia el mismo espacio
+    // reverb de la música: la calle húmeda de siempre, fija (la música se mezcló con ella)
+    var mSend = ctx.createGain(), conv = ctx.createConvolver(), ret = ctx.createGain();
+    conv.buffer = makeIR(ctx); ret.gain.value = 0.32;
+    mSend.connect(conv); conv.connect(ret); ret.connect(pauseLP);
+    // reverb de los efectos: la del lugar (ver setSpace); cambia con un fundido cruzado entre dos convolvers
+    var send = ctx.createGain(), sRet = ctx.createGain();
+    sRet.gain.value = 0.32; sRet.connect(pauseLP);
+    // envíos por bus (siguen el volumen de su bus)
     var sfxSend = ctx.createGain(), musicSend = ctx.createGain();
-    sfxSend.connect(send);
-    // la música va a su sala de concierto (vuelve al masterizado) y un poco al espacio del nivel
-    var hallConv = ctx.createConvolver(), hallRet = ctx.createGain(), musSpace = ctx.createGain();
-    try { hallConv.buffer = spaceIR(ctx, HALL); } catch (e) { hallConv.buffer = makeIR(ctx, 1.6); }
-    hallRet.gain.value = 0.3; musSpace.gain.value = 0.28;
-    musicSend.connect(hallConv); hallConv.connect(hallRet); hallRet.connect(mm ? mm.input : pauseLP);
-    musicSend.connect(musSpace); musSpace.connect(send);
-    nodes.pauseLP = pauseLP; nodes.duck = duck; nodes.sfxSend = sfxSend; nodes.musicSend = musicSend; nodes.conv = cv[0].conv; nodes.hall = hallConv; nodes.hallRet = hallRet;
+    sfxSend.connect(send); musicSend.connect(mSend);
+    nodes.pauseLP = pauseLP; nodes.duck = duck; nodes.sfxSend = sfxSend; nodes.musicSend = musicSend; nodes.conv = conv;
+    nodes.spaceIn = send; nodes.spaceRet = sRet; nodes.slot = null;
     A.ctx = ctx; A.bus = bus; A.reverbSend = send;
-    setSpace(level, true);
+    spaceNow = null;
+    applySpace(spaceWant || 'calle', true);
     applyVolumes(true);
     return ctx;
   }
 
-  // Espacio acústico del nivel: arma la IR (se guarda por perfil) y cruza el convolver activo con el otro en ~1,5 s.
-  var irCache = {}, spaceWorld = null;
-  function setSpace(id, instant) {
-    if (!A.ctx || !nodes.spaces) return;
-    var key = LEVEL_SPACE[id] || 'calle', p = SPACES[key], sp = nodes.spaces, cur = sp[nodes.spaceCur];
-    if (cur.id === key) return;
-    var buf = irCache[key];
-    if (!buf) { try { buf = irCache[key] = spaceIR(A.ctx, p); } catch (e) { buf = irCache[key] = makeIR(A.ctx, 1.2); } }
-    var t = A.ctx.currentTime, nx = cur.id === null ? cur : sp[1 - nodes.spaceCur];
-    nx.conv.buffer = buf; nx.id = key;
-    if (instant || nx === cur) { nx.g.gain.cancelScheduledValues(t); nx.g.gain.setValueAtTime(p.wet, t); if (nx !== cur) cur.g.gain.setValueAtTime(0, t); }
-    else {
-      nx.g.gain.cancelScheduledValues(t); nx.g.gain.setValueAtTime(0, t); nx.g.gain.linearRampToValueAtTime(p.wet, t + 1.5);
-      cur.g.gain.cancelScheduledValues(t); cur.g.gain.setValueAtTime(cur.g.gain.value, t); cur.g.gain.linearRampToValueAtTime(0, t + 1.5);
+  // Cambia la reverb de los efectos al espacio `name` con un fundido de ~0,6 s (now = sin fundido). El convolver viejo se suelta al terminar.
+  var spaceNow = null, spaceWant = null, XFADE = 0.6;
+  function applySpace(name, now) {
+    if (!SPACES[name] || legacy) name = 'calle';
+    spaceWant = name;
+    var ctx = A.ctx;
+    if (!ctx || !nodes.spaceIn || name === spaceNow) return;
+    var t = ctx.currentTime, old = nodes.slot;
+    var conv = ctx.createConvolver(), g = ctx.createGain();
+    conv.buffer = spaceIR(ctx, name);
+    var lvl = SPACES[name].lvl || 1;
+    nodes.spaceIn.connect(conv); conv.connect(g); g.connect(nodes.spaceRet);
+    if (now) g.gain.value = lvl;
+    else { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(lvl, t + XFADE); }
+    nodes.slot = { conv: conv, g: g, name: name };
+    spaceNow = name;
+    if (old) {
+      if (now) { safe(function () { old.g.gain.value = 0; }); }
+      else { old.g.gain.cancelScheduledValues(t); old.g.gain.setValueAtTime(old.g.gain.value, t); old.g.gain.linearRampToValueAtTime(0, t + XFADE); }
+      var dropAfter = now ? 0 : (XFADE + 0.1) * 1000;
+      var inN = nodes.spaceIn, drop = function () { safe(function () { inN.disconnect(old.conv); }); safe(function () { old.g.disconnect(); }); };
+      if (isOffline(ctx) && !now) offDrops.push(drop);   // offline: se suelta al terminar el render (el reloj real no sirve)
+      else setTimeout(drop, dropAfter);
     }
-    nodes.spaceCur = sp.indexOf(nx);
   }
-  A.space = function () { return nodes.spaces ? nodes.spaces[nodes.spaceCur].id : null; };
+  var offDrops = [];
+  function isOffline(ctx) { var O = window.OfflineAudioContext || window.webkitOfflineAudioContext; return !!(O && ctx instanceof O); }
 
   function applyVolumes(now) {
     if (!A.ctx) return;
@@ -339,13 +317,49 @@
   });
 
   /* ---------------- Posición ---------------- */
+  // pan (−1..1), gain, dist (px), lp (Hz del paso bajo; 0 = sin filtro), occ (0 libre · 0,5 muro delgado · 1 tapado)
+  // Vista de arriba: el paneo sigue a la pantalla (izquierda/derecha). Primera persona (setListener con yaw): el paneo sale del ángulo
+  // respecto a la mira, lo que suena atrás se oscurece un poco (la cabeza tapa los agudos) y baja hasta −1,7 dB; de cerca se centra.
   function spatial(data) {
-    if (!data || typeof data.x !== 'number' || typeof data.y !== 'number' || !isFinite(data.x) || !isFinite(data.y)) return { pan: 0, gain: 1, dist: 0 };
-    var dx = data.x - lx, dy = data.y - ly, d = Math.sqrt(dx * dx + dy * dy), g;
+    if (!data || typeof data.x !== 'number' || typeof data.y !== 'number' || !isFinite(data.x) || !isFinite(data.y)) return { pan: 0, gain: 1, dist: 0, lp: 0, occ: 0 };
+    var dx = data.x - lx, dy = data.y - ly, d = Math.sqrt(dx * dx + dy * dy), g, lp = 0, pan = clamp(dx / PAN_R, -1, 1), occ = 0;
     if (d <= NEAR) g = 1; else if (d >= FAR) g = 0;
     else { var t = (d - NEAR) / (FAR - NEAR); g = 1 - t * t * (3 - 2 * t); }
-    return { pan: clamp(dx / PAN_R, -1, 1), gain: g, dist: d };
+    if (legacy) return { pan: pan, gain: g, dist: d, lp: 0, occ: 0 };
+    if (lyaw !== null && d > 0.5) {
+      var rel = Math.atan2(dy, dx) - lyaw, near = clamp(d / 48, 0, 1), c = Math.cos(rel);
+      pan = Math.sin(rel) * 0.9 * near;
+      if (c < 0) { var b = -c * near; lp = 16000 * Math.pow(4200 / 16000, b); g *= 1 - 0.18 * b; }
+    }
+    if (g > 0.001) occ = occlusion(data.x, data.y);
+    if (occ > 0) {
+      var fp = lyaw !== null, f = occ >= 1 ? (fp ? 650 : 1400) : (fp ? 2600 : 4000);
+      lp = lp ? Math.min(lp, f) : f;
+      g *= occ >= 1 ? (fp ? 0.5 : 0.7) : 0.85;
+    }
+    return { pan: pan, gain: g, dist: d, lp: lp, occ: occ };
   }
+  // ¿Hay muro entre el oído y el sonido? Camina el segmento en pasos de medio tile por la solidez del mapa (no por los props: es barato).
+  // Un tramo sólido de 1,5 tiles o más tapa (edificios); uno más corto (baranda, muro bajo, poste) apenas oscurece.
+  // Los extremos no cuentan: el que grita desde una ventana o pegado a la pared no queda tapado por su propia pared.
+  function occlusion(x, y) {
+    if (ex === null || !A.occlusion) return 0;
+    var W = ACH.world;
+    if (!W || typeof W.isSolidTile !== 'function') return 0;
+    var T = W.T || 16, dx = x - ex, dy = y - ey, d = Math.sqrt(dx * dx + dy * dy);
+    if (d < T * 1.5 || d > FAR + T) return 0;
+    var n = Math.ceil(d / (T / 2)), run = 0, best = 0;
+    try {
+      for (var k = 1; k < n; k++) {
+        var t = k / n;
+        if (t * d < T * 0.5 || (1 - t) * d < T * 0.75) continue;
+        if (W.isSolidTile(Math.floor((ex + dx * t) / T), Math.floor((ey + dy * t) / T))) { if (++run > best) best = run; if (best >= 3) return 1; }
+        else run = 0;
+      }
+    } catch (e) { return 0; }
+    return best > 0 ? 0.5 : 0;
+  }
+  function wetOf(base, sp) { return base * (0.6 + 0.8 * clamp(sp.dist / FAR, 0, 1)) * (sp.occ >= 1 ? 1.5 : sp.occ > 0 ? 1.2 : 1); }
 
   /* ---------------- Voces ---------------- */
   function killVoice(v, fast) {
@@ -377,14 +391,20 @@
 
   /* ---------------- API ---------------- */
   // Cadena de una voz: out (ganancia por distancia) → pan → bus.sfx, más un envío a la reverb que crece con la distancia.
-  function mkChain(r, name, sp) {
+  // v0.19: con un paso bajo entre la ganancia y el paneo cuando el sonido viene de atrás o de detrás de un muro (los loops lo llevan siempre,
+  // porque se mueven). La reverb sale antes del filtro: lo que rodea el muro es el sonido del lugar, no el directo.
+  function mkChain(r, name, sp, isLoop) {
     var ctx = A.ctx, out = ctx.createGain(), pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null, wet = ctx.createGain();
-    var trim = TRIM[name] || 1, wetBase = typeof r.wet === 'number' ? r.wet : 0.18;
+    var trim = TRIM[name] || 1, wetBase = typeof r.wet === 'number' ? r.wet : 0.18, filt = null, list = [out, wet], head = out;
     out.gain.value = sp.gain * trim;
-    wet.gain.value = wetBase * (0.6 + 0.8 * clamp(sp.dist / FAR, 0, 1));
-    if (pan) { pan.pan.value = sp.pan; out.connect(pan); pan.connect(A.bus.sfx); } else out.connect(A.bus.sfx);
+    wet.gain.value = wetOf(wetBase, sp);
+    if (!legacy && (isLoop || sp.lp > 0)) {
+      filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.Q.value = 0.6; filt.frequency.value = sp.lp || 20000;
+      out.connect(filt); head = filt; list.push(filt);
+    }
+    if (pan) { pan.pan.value = sp.pan; head.connect(pan); pan.connect(A.bus.sfx); list.push(pan); } else head.connect(A.bus.sfx);
     out.connect(wet); wet.connect(nodes.sfxSend);
-    return { out: out, pan: pan, wet: wet, trim: trim, wetBase: wetBase, nodes: pan ? [out, pan, wet] : [out, wet] };
+    return { out: out, pan: pan, wet: wet, filt: filt, trim: trim, wetBase: wetBase, nodes: list };
   }
 
   // v0.8: `throw.<id>` y `hit.<id>` resuelven aunque el id sea nuevo (nivel 2: throw.tele, hit.escoba…): sin receta propia caen a `throw.generic` / `hit.generic`.
@@ -403,7 +423,7 @@
     else if (name === 'game.resume') setPaused(false);
     if (name === 'noise') return;                  // solo para mezcla: no tiene sonido propio
     var ctx = A.ctx;
-    if (!ctx || ctx.state !== 'running') return;
+    if (!live(ctx)) return;
     safe(function () {
       var r = recipeFor(name);
       if (typeof r !== 'function') return;     // sin receta no suena nada (ya no hay pitidos de relleno)
@@ -452,7 +472,8 @@
     L.sp = sp;
     L.out.gain.setTargetAtTime(sp.gain * L.trim, t, 0.05);
     if (L.pan) L.pan.pan.setTargetAtTime(sp.pan, t, 0.05);
-    L.wet.gain.setTargetAtTime(L.wetBase * (0.6 + 0.8 * clamp(sp.dist / FAR, 0, 1)), t, 0.1);
+    if (L.filt) L.filt.frequency.setTargetAtTime(sp.lp || 20000, t, 0.08);
+    L.wet.gain.setTargetAtTime(wetOf(L.wetBase, sp), t, 0.1);
   }
   function stopLoop(L) {
     if (L.dead) return;
@@ -463,7 +484,7 @@
   }
   A.loop = function (name, data) {
     var H = inertHandle(name), ctx = A.ctx;
-    if (!ctx || ctx.state !== 'running') return H;
+    if (!live(ctx)) return H;
     safe(function () {
       var r = recipeFor(name);
       if (typeof r !== 'function') return;
@@ -476,11 +497,11 @@
         if (far.sp.dist <= sp.dist) return;
         stopLoop(far);
       }
-      var ch = mkChain(r, name, sp);
+      var ch = mkChain(r, name, sp, true);
       var res = r(ctx, ch.out, data, A.lib);
       if (typeof res !== 'function') { for (var q = 0; q < ch.nodes.length; q++) ch.nodes[q].disconnect(); return; }
       A.counts[name] = (A.counts[name] || 0) + 1;
-      var L = { name: name, h: H, data: data, res: res, out: ch.out, pan: ch.pan, wet: ch.wet, trim: ch.trim, wetBase: ch.wetBase, nodes: ch.nodes, sp: sp,
+      var L = { name: name, h: H, data: data, res: res, out: ch.out, pan: ch.pan, wet: ch.wet, filt: ch.filt, trim: ch.trim, wetBase: ch.wetBase, nodes: ch.nodes, sp: sp,
         touched: ctx.currentTime, ttl: typeof data.ttl === 'number' ? data.ttl : LOOP_TTL, dead: false };
       loops.push(L);
       H.alive = true;
@@ -510,17 +531,22 @@
     }
   }
 
-  A.setListener = function (x, y) {
+  // setListener(x, y[, o]) · o = {yaw, ex, ey}: yaw (rad) solo en primera persona; ex, ey = posición de Alexander (el oído para los muros
+  // y el lugar donde está). Sin o: vista de arriba sin muros, como antes.
+  A.setListener = function (x, y, o) {
+    if (offCtx) return;            // durante un render offline el guion manda
+    setListenerInt(x, y, o);
+  };
+  function setListenerInt(x, y, o) {
     if (typeof x === 'number' && isFinite(x)) lx = x;
     if (typeof y === 'number' && isFinite(y)) ly = y;
-    if (A.ctx) { safe(sweep); safe(tickLoops); }
-    // v0.21: el espacio acústico sigue al mundo cargado (Barranco, Miraflores y Costa Verde instalan su mundo sin pasar por setLevel)
-    var W = window.ACH && ACH.world, wid = W && typeof W.id === 'string' ? W.id : null;
-    if (wid && wid !== spaceWorld && A.ctx) { spaceWorld = wid; safe(function () { setSpace(wid, false); }); }
+    lyaw = o && typeof o.yaw === 'number' && isFinite(o.yaw) ? o.yaw : null;
+    if (o && typeof o.ex === 'number' && isFinite(o.ex) && typeof o.ey === 'number' && isFinite(o.ey)) { ex = o.ex; ey = o.ey; } else { ex = null; ey = null; }
+    if (A.ctx) { safe(sweep); safe(tickLoops); safe(pollSpace); }
     if (A.ambCtl && A.ambCtl.setListener) safe(function () { A.ambCtl.setListener(lx, ly); });   // zumbidos de postes y moscas, posicionales
     var me = A.musicEngine;
-    if (musicOn && me && typeof me.setListener === 'function') safe(function () { me.setListener(lx, ly); });   // banda diegética posicional
-  };
+    if (musicOn && me && typeof me.setListener === 'function' && !offCtx) safe(function () { me.setListener(lx, ly); });   // banda diegética posicional
+  }
 
   A.setVolume = function (bus, v) {
     if (!(bus in DEF)) return;
@@ -599,24 +625,115 @@
   A.setLevel = function (id) {
     id = typeof id === 'string' && id ? id : 'gambetta';
     level = id;
-    safe(function () { setSpace(id, false); });
+    spCand = null;
+    if (!spForced) safe(function () { applySpace(levelSpace(null), false); });
     if (A.amb && typeof A.amb.setLevel === 'function') safe(function () { A.amb.setLevel(id); });
     var e = A.musicEngine;
     if (e && typeof e.setLevel === 'function') safe(function () { e.setLevel(id); });
   };
   A.level = function () { return level; };
 
+  /* ---------------- Espacio según el lugar ---------------- */
+  // Miraflores y Costa Verde no llaman a setLevel al cargar su página (el nivel queda en 'gambetta'): ahí manda el id de la página o del mapa
+  function placeLevel() {
+    if (level !== 'gambetta') return level;
+    var n = ACH.nivel && ACH.nivel.id, w = ACH.world && ACH.world.id;
+    return n && LEVEL_SPACE[n] ? n : w && LEVEL_SPACE[w] ? w : level;
+  }
+  function levelSpace(tramo) {
+    var e = LEVEL_SPACE[placeLevel()] || ['calle'];
+    return (tramo && e[1] && e[1][tramo]) || e[0];
+  }
+  // cada 0,25 s mira el tramo bajo Alexander; un cambio tiene que durar 0,35 s (los bordes de un tramo no hacen parpadear la reverb)
+  function pollSpace() {
+    if (spForced || !A.ctx) return;
+    var now = A.ctx.currentTime;
+    if (now < spPollT) return;
+    spPollT = now + 0.25;
+    var W = ACH.world, px = ex !== null ? ex : lx, py = ex !== null ? ey : ly, tr = null;
+    if (W && (W.id || 'gambetta') === placeLevel() && typeof W.tramoAt === 'function') { try { tr = W.tramoAt(px, py); } catch (e) { tr = null; } }
+    var want = levelSpace(tr);
+    if (want === spaceNow) { spCand = null; return; }
+    if (spCand !== want) { spCand = want; spCandT = now; return; }
+    if (now - spCandT >= 0.35) { spCand = null; applySpace(want, false); }
+  }
+  // ACH.audio.setSpace('playa' | … | null): fija el espacio a mano (null = vuelve a seguir el lugar). Para páginas sin tramos propios
+  // (la Vía Expresa) o escenas. Se puede llamar antes del desbloqueo.
+  A.setSpace = function (name) {
+    spForced = name && SPACES[name] ? name : null;
+    safe(function () { applySpace(spForced || levelSpace(null), false); });
+    spPollT = 0;
+  };
+  A.space = function () { return { now: spaceNow, want: spaceWant, forced: spForced, lowEnd: LOW_END }; };
+  A.SPACES = SPACES; A.LEVEL_SPACE = LEVEL_SPACE;
+
+  /* ---------------- Render offline (pruebas y escucha) ----------------
+     ACH.audio._offlineRender(script, secs, opts) → Promise<AudioBuffer>. Arma el grafo entero (buses, reverbs, limitador) en un
+     OfflineAudioContext y corre un guion contra él sin tocar el motor en vivo (se guarda y se restaura). Solo efectos: la música no arranca.
+       script = [{t, emit: nombre, data} | {t, loop: id, name, data} | {t, move: id, x, y} | {t, stop: id} | {t, space} | {t, level} | {t, listener: {x, y, yaw, ex, ey}}]
+       opts = {space, level, listener, legacy: true (= la mezcla de antes: una sola reverb de calle, paneo de pantalla, sin muros), sr} */
+  A._offlineRender = function (script, secs, opts) {
+    opts = opts || {};
+    var O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!O) return Promise.reject(new Error('sin OfflineAudioContext'));
+    if (offCtx) return Promise.reject(new Error('ya hay un render offline'));
+    var sr = opts.sr || 48000, octx = new O(2, Math.ceil(secs * sr), sr);
+    var sv = { ctx: A.ctx, bus: A.bus, rs: A.reverbSend, nodes: nodes, voices: voices, loops: loops, lastAt: lastAt, spaceNow: spaceNow, spaceWant: spaceWant,
+      spForced: spForced, level: level, lx: lx, ly: ly, lyaw: lyaw, ex: ex, ey: ey, paused: paused, spPollT: spPollT, spCand: spCand };
+    nodes = {}; voices = []; loops = []; lastAt = {}; paused = false; spPollT = 0; spCand = null;
+    offCtx = octx; legacy = !!opts.legacy; offScript = true;
+    var handles = {};
+    function run(ev) {
+      if (ev.level) { level = ev.level; spForced = null; applySpace(levelSpace(null), false); }
+      if (ev.space) { spForced = ev.space; applySpace(legacy ? 'calle' : ev.space, false); }
+      if (ev.listener) { var o = ev.listener; setListenerInt(o.x, o.y, o); }
+      if (ev.emit) A.emit(ev.emit, ev.data);
+      if (ev.loop) handles[ev.loop] = A.loop(ev.name, ev.data);
+      if (ev.move && handles[ev.move]) handles[ev.move].move(ev.x, ev.y, ev.patch);
+      if (ev.stop && handles[ev.stop]) handles[ev.stop].stop();
+      if (ev.tick) { safe(sweep); safe(tickLoops); }
+    }
+    var restore = function () {
+      offScript = false; offCtx = null; legacy = false;
+      for (var i = 0; i < offDrops.length; i++) offDrops[i]();
+      offDrops = [];
+      A.ctx = sv.ctx; A.bus = sv.bus; A.reverbSend = sv.rs; nodes = sv.nodes; voices = sv.voices; loops = sv.loops; lastAt = sv.lastAt;
+      spaceNow = sv.spaceNow; spaceWant = sv.spaceWant; spForced = sv.spForced; level = sv.level; lx = sv.lx; ly = sv.ly; lyaw = sv.lyaw; ex = sv.ex; ey = sv.ey;
+      paused = sv.paused; spPollT = sv.spPollT; spCand = sv.spCand;
+    };
+    try {
+      if (opts.level) level = opts.level;
+      spForced = opts.space || null;
+      spaceWant = legacy ? 'calle' : (opts.space || levelSpace(null));
+      buildGraph(octx);
+      if (opts.listener) setListenerInt(opts.listener.x, opts.listener.y, opts.listener);
+      // los eventos se agrupan por cuanto de 128 muestras (suspend solo para en esos bordes)
+      var byT = {}, ts = [];
+      for (var i = 0; i < script.length; i++) {
+        var q = Math.round((script[i].t || 0) * sr / 128) * 128 / sr;
+        if (!byT[q]) { byT[q] = []; ts.push(q); }
+        byT[q].push(script[i]);
+      }
+      ts.sort(function (a, b) { return a - b; });
+      ts.forEach(function (q) {
+        if (q <= 0) { byT[q].forEach(run); return; }
+        octx.suspend(q).then(function () { offScript = true; byT[q].forEach(function (ev) { safe(function () { run(ev); }); }); octx.resume(); });
+      });
+    } catch (e) { restore(); return Promise.reject(e); }
+    return octx.startRendering().then(function (buf) { restore(); return buf; }, function (e) { restore(); throw e; });
+  };
+
   A.info = function () {
     if (A.ctx) safe(sweep);
     return { state: A.ctx ? A.ctx.state : 'locked', mood: mood, night: night, level: level, intensity: +intensity.toFixed(3), voices: voices.length, muted: isMuted,
       paused: paused, reduction: nodes.comp ? +nodes.comp.reduction.toFixed(2) : 0, music: musicOn, amb: ambOn,
-      volumes: { master: vol.master, music: vol.music, sfx: vol.sfx, amb: vol.amb, voces: vol.voces }, voicesOn: vocesOn, loops: loops.length };
+      volumes: { master: vol.master, music: vol.music, sfx: vol.sfx, amb: vol.amb, voces: vol.voces }, voicesOn: vocesOn, loops: loops.length,
+      space: spaceNow, listenerYaw: lyaw === null ? null : +lyaw.toFixed(2) };
   };
   A.voiceList = function () { return voices.map(function (v) { return v.name; }); };
   A.spatial = spatial;
   A._nodes = nodes;               // para QA: toma de medición (clip = salida final)
   A._buildMaster = buildMaster;   // para la prueba con OfflineAudioContext
-  A._buildMusicMaster = buildMusicMaster; A._HALL = HALL;   // v0.21: masterizado de música y sala, para la prueba offline
 
   /* ---------------- Deslizadores de la pausa ---------------- */
   function syncUI() {

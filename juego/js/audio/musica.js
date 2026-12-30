@@ -26,10 +26,10 @@ var A = ACH.audio = ACH.audio || {};
  *       tambor de tronco, bajo; 84 / 132 / 118 bpm, La mayor; la pelea en Fa# menor). CHORRILLOS.md §9.
  * v0.20: setLevel('lince') = CUMBIA DE 8 BITS (sección 12: melodía y arpegios de chip en onda de pulso sobre güiro, conga y bajo de cumbia; 100 / 130 / 112 bpm,
  *       La menor). LINCE.md §9.
- * v0.21: sonido nuevo con las mismas notas: cuerdas con caja de madera o bafle y roce de púa, piano de 13 parciales con tres cuerdas en el agudo y tabla armónica,
+ * v0.21: instrumentos más reales con las mismas notas: roce de púa en las cuerdas, piano de 13 parciales con tres cuerdas en el agudo,
  *       bajo con peso (seno en la fundamental) y ataque, metales de tres labios con soplo, coro de cuatro voces por nota con onda glotal, aire y formante del
- *       cantante, acordeón con registro de fagot, acero con armónico, coro estéreo en guitarras / acero / acordeón, escena más abierta. La sala, el masterizado
- *       y la acústica de cada nivel están en motor.js (v0.21).
+ *       cantante, acordeón con registro de fagot, acero con armónico, coro estéreo en guitarras / acero / acordeón. Los cuerpos de los instrumentos, la sala
+ *       y la mezcla final son de estudio.js (MUSICA-ESTUDIO.md).
  * Pruebas: _offline(ctx, out, reverbSend, script, dur) programa todo contra un reloj simulado (OfflineAudioContext).
  */
 (function () {
@@ -107,13 +107,10 @@ var A = ACH.audio = ACH.audio || {};
 
   // ---------------------------------------------------------------------------------------------------------
   // DSP en JS para muestras precalculadas (percusión, piano, guitarra Karplus-Strong)
-  function biq(x, type, f, q, sr, db) {
+  function biq(x, type, f, q, sr) {
     var w = 2 * Math.PI * Math.min(f, sr * 0.45) / sr, c = Math.cos(w), s = Math.sin(w), al = s / (2 * q);
     var b0, b1, b2, a0 = 1 + al, a1 = -2 * c, a2 = 1 - al;
-    if (type === 'pk') {            // v0.21: campana de EQ (q = Q, gain en dB por el 6.º argumento)
-      var Ag = Math.pow(10, (db || 0) / 40);
-      b0 = 1 + al * Ag; b1 = -2 * c; b2 = 1 - al * Ag; a0 = 1 + al / Ag; a2 = 1 - al / Ag;
-    } else if (type === 'lp') { b0 = (1 - c) / 2; b1 = 1 - c; b2 = b0; }
+    if (type === 'lp') { b0 = (1 - c) / 2; b1 = 1 - c; b2 = b0; }
     else if (type === 'hp') { b0 = (1 + c) / 2; b1 = -(1 + c); b2 = b0; }
     else { b0 = al; b1 = 0; b2 = -al; }
     b0 /= a0; b1 /= a0; b2 /= a0; a1 /= a0; a2 /= a0;
@@ -205,10 +202,10 @@ var A = ACH.audio = ACH.audio || {};
   var KS = {
     lead:  { bright: 0.8, t60: 2.4, dur: 2.2, pick: 0.18 },
     title: { bright: 0.62, t60: 3.0, dur: 2.8, pick: 0.22 },
-    solo:  { bright: 0.5, t60: 3.6, dur: 3.6, pick: 0.25, body: 1 },
-    clean: { bright: 0.55, t60: 0.9, dur: 0.9, pick: 0.2, body: 1 },
+    solo:  { bright: 0.5, t60: 3.6, dur: 3.6, pick: 0.25 },
+    clean: { bright: 0.55, t60: 0.9, dur: 0.9, pick: 0.2 },
     mute:  { bright: 0.42, t60: 0.09, dur: 0.16, pick: 0.15 },
-    uke:   { bright: 0.66, t60: 0.6, dur: 0.75, pick: 0.33, body: 1.9 }        // v0.19: ukelele de la lancha (cuerdas de nailon: corto y dulce)
+    uke:   { bright: 0.66, t60: 0.6, dur: 0.75, pick: 0.33 }        // v0.19: ukelele de la lancha (cuerdas de nailon: corto y dulce)
   };
   function ks(midi, kind) {
     var key = kind + midi;
@@ -227,12 +224,6 @@ var A = ACH.audio = ACH.audio || {};
       y[i] = x + g * fb;
     }
     biq(y, 'hp', 70, 0.7, sr);
-    if (o.body) {                     // v0.21: caja de madera (resonancias de aire y tapa) para las cuerdas acústicas
-      biq(y, 'pk', 105 * o.body, 1.6, sr, 4.5); biq(y, 'pk', 230 * o.body, 1.8, sr, 3.5); biq(y, 'pk', 480 * o.body, 2.2, sr, 2);
-      biq(y, 'pk', 2900, 0.9, sr, 1.5);
-    } else {                          // eléctrica: bafle de 12" (graves firmes, pico de presencia, sin el chirrido de arriba)
-      biq(y, 'pk', 120, 1.1, sr, 2); biq(y, 'pk', 2300, 1.2, sr, 2.5); biq(y, 'lp', 5600, 0.8, sr);
-    }
     var pk = Math.min(n, Math.floor(0.004 * sr)), ns = noise(pk);   // roce de la púa contra la cuerda
     biq(ns, 'bp', 3200, 0.9, sr);
     for (i = 0; i < pk; i++) y[i] += ns[i] * 0.06 * o.bright * Math.exp(-i / (sr * 0.0009));
@@ -264,7 +255,6 @@ var A = ACH.audio = ACH.audio || {};
     for (i = 0; i < hm.length; i++) d[i] += 0.35 * hm[i] * Math.exp(-i / sr / 0.005);
     for (i = 0; i < Math.floor(0.025 * sr); i++) d[i] += 0.25 * Math.sin(2 * Math.PI * 70 * i / sr) * Math.exp(-i / sr / 0.008);
     var att = Math.floor(sr * 0.001); for (i = 0; i < att; i++) d[i] *= i / att;
-    biq(d, 'pk', 240, 1.1, sr, 2.5); biq(d, 'pk', 1700, 1.4, sr, -1.5);    // tabla armónica: cuerpo cálido, menos nasal
     biq(d, 'lp', 7200, 0.7, sr);
     norm(d, 0.9);
     return (S.cache[key] = toBuf(d));
@@ -366,12 +356,28 @@ var A = ACH.audio = ACH.audio || {};
     chip2:  { vol: 0.24, pan: 0.26, send: 0.12 }         // v0.20: arpegios y eco de chip (pulso 12,5 %)
   };
   var ALWAYS = { fill: 1, stg: 1, nperc: 1 };
-  var TRIM = 0.5;          // v0.21: instrumentos más llenos (bajo con peso, metales y coro con más voces): −1,9 dB para que la sonoridad quede como antes
+  // v1.0 (estudio.js): cuerpos por capa [tipo, mezcla], la sala de la música y la mezcla final
+  var E = A.estudio || null;
+  var BODIES = { rhythm: ['parlante', 0.7], bass: ['bajo', 0.9], piano: ['tabla', 0.6], uke: ['nylon', 0.75], steel: ['parlante', 0.55], acc: ['acordeon', 0.6] };
+  var ROOM = { secs: 1.7, pre: 16, er: 0.5, hf: 0.45, lf: 1.2, width: 0.9, bright: 0.45, seed: 1951 };
+  var MASTER = { low: -1, mud: -1.5, pres: 1.5, air: 4, excite: 0.14, width: 1.3, drive: 0.25, gain: 1.0 };
+  // tono de la mezcla final por nivel (medido con tools/musica-render.js; objetivo ≈ −16 LUFS en la persecución, balance de graves a agudos parejo entre niveles)
+  var LEVEL_TONE = {
+    gambetta:    { low: -1.5, mud: -1.5, pres: 2, air: 5, excite: 0.18, gain: 1.17 },
+    cerro:       { low: -1.5, mud: -1.5, pres: 2, air: 5, excite: 0.18, gain: 1.17 },
+    pueblolibre: { low: -0.5, mud: -1, pres: 0.5, air: 4.5, excite: 0.14, gain: 1.06 },
+    galeon:      { low: -3, mud: -2, pres: 3.5, air: 7, excite: 0.3, gain: 1.0 },
+    lancha:      { low: -1, mud: -1.5, pres: 2, air: 5, excite: 0.18, gain: 1.05 },
+    lince:       { low: -1.5, mud: -1, pres: 0.5, air: 2, excite: 0.06, gain: 1.17 }
+  };
+  function levelTone(secs) { if (S && S.n && S.n.master && S.n.master.tone) S.n.master.tone(LEVEL_TONE[S.level] || LEVEL_TONE.gambetta, secs); }
+  var TRIM = 0.57;         // v0.21: instrumentos más llenos (bajo con peso, metales y coro con más voces): −0,7 dB, misma sonoridad que v1.0 (tools/musica-render.js)
 
   function build(ctx, out, reverbSend) {
     var c = ctx, n = {};
+    E = (A.estudio && engine.estudio !== false) ? A.estudio : null;     // engine.estudio = false: la cadena vieja (para comparar)
     n.pre = c.createGain();
-    n.warm = c.createBiquadFilter(); n.warm.type = 'highshelf'; n.warm.frequency.value = 6500; n.warm.gain.value = -2.5;   // v0.21: el masterizado del motor ya cuida el agudo
+    n.warm = c.createBiquadFilter(); n.warm.type = 'highshelf'; n.warm.frequency.value = 6500; n.warm.gain.value = -1.5;   // v1.0 (estudio): −4 → −1,5 dB, el aire lo da la mezcla final
     n.lowc = c.createBiquadFilter(); n.lowc.type = 'highpass'; n.lowc.frequency.value = 32; n.lowc.Q.value = 0.7;
     n.duck = c.createGain();             // la banda sonora baja cerca de la orquesta zombie
     n.plp = c.createBiquadFilter(); n.plp.type = 'lowpass'; n.plp.frequency.value = 20000; n.plp.Q.value = 0.6;
@@ -379,14 +385,21 @@ var A = ACH.audio = ACH.audio || {};
     n.comp = c.createDynamicsCompressor();
     n.comp.threshold.value = -16; n.comp.knee.value = 8; n.comp.ratio.value = 3; n.comp.attack.value = 0.006; n.comp.release.value = 0.2;
     n.trim = c.createGain(); n.trim.gain.value = TRIM;
-    n.pre.connect(n.lowc); n.lowc.connect(n.warm); n.warm.connect(n.duck); n.duck.connect(n.plp); n.plp.connect(n.pg); n.pg.connect(n.comp); n.comp.connect(n.trim); n.trim.connect(out);
+    n.pre.connect(n.lowc); n.lowc.connect(n.warm); n.warm.connect(n.duck); n.duck.connect(n.plp); n.plp.connect(n.pg); n.pg.connect(n.comp); n.comp.connect(n.trim);
+    // v1.0 (estudio.js): mezcla final compartida (EQ, ancho M/S con grave en mono, cinta suave, techo); sin estudio, directo como antes
+    n.master = E ? E.chain(c, n.trim, out, MASTER) : null; if (!n.master) n.trim.connect(out);
     // reverb
     n.send = c.createGain();
     n.slp = c.createBiquadFilter(); n.slp.type = 'lowpass'; n.slp.frequency.value = 20000;
     n.sg = c.createGain();
     n.send.connect(n.slp); n.slp.connect(n.sg);
-    if (reverbSend) { n.sg.gain.value = TRIM; n.sg.connect(reverbSend); }
-    else { var rc = c.createConvolver(); rc.buffer = roomIR(); var rr = c.createGain(); rr.gain.value = 0.32; n.sg.connect(rc); rc.connect(rr); rr.connect(n.pre); n.sg.gain.value = 1; }
+    // v1.0 (estudio): sala de música propia (reflexiones tempranas, caída por banda) + un poco de la calle húmeda del motor, para que la música siga «en el barrio»
+    if (E) {
+      var rc = c.createConvolver(); rc.buffer = E.room(c, ROOM); var rr = c.createGain(); rr.gain.value = 0.26;
+      n.slp.connect(rc); rc.connect(rr); rr.connect(n.pre); n.room = rc;
+      if (reverbSend) { n.sg.gain.value = TRIM * 0.4; n.sg.connect(reverbSend); }
+    } else if (reverbSend) { n.sg.gain.value = TRIM; n.sg.connect(reverbSend); }
+    else { var rc0 = c.createConvolver(); rc0.buffer = roomIR(); var rr0 = c.createGain(); rr0.gain.value = 0.32; n.sg.connect(rc0); rc0.connect(rr0); rr0.connect(n.pre); n.sg.gain.value = 1; }
     // resorte para guitarras
     n.spring = c.createConvolver(); n.spring.buffer = springIR();
     n.springRet = c.createGain(); n.springRet.gain.value = 0.5;
@@ -396,7 +409,7 @@ var A = ACH.audio = ACH.audio || {};
     Object.keys(LAYERS).forEach(function (k) {
       var d = LAYERS[k], g = c.createGain(), pan = c.createStereoPanner ? c.createStereoPanner() : null;
       g.gain.value = ALWAYS[k] ? d.vol : 0;
-      if (pan) { pan.pan.value = Math.max(-0.75, Math.min(0.75, d.pan * 1.2)); g.connect(pan); pan.connect(n.pre); } else g.connect(n.pre);   // v0.21: escena un poco más abierta
+      if (pan) { pan.pan.value = d.pan; g.connect(pan); pan.connect(n.pre); } else g.connect(n.pre);
       if (d.send) { var s = c.createGain(); s.gain.value = d.send; g.connect(s); s.connect(n.send); }
       if (d.spring) { var sp = c.createGain(); sp.gain.value = d.spring; g.connect(sp); sp.connect(n.spring); }
       var nm = c.createGain(); nm.gain.value = 1; nm.connect(g);       // v0.8: multiplicador nocturno de la capa (antes del fade, de los ecos y del resorte)
@@ -409,7 +422,9 @@ var A = ACH.audio = ACH.audio || {};
       dr.curve = cv; dr.oversample = '2x';
       eq1.type = 'peaking'; eq1.frequency.value = 850; eq1.Q.value = 0.9; eq1.gain.value = 3;
       eq2.type = 'lowpass'; eq2.frequency.value = 4600; eq2.Q.value = 0.6;
-      inp.connect(dr); dr.connect(eq1); eq1.connect(eq2); eq2.connect(trem); trem.connect(n.L[k].nm);
+      inp.connect(dr); dr.connect(eq1); eq1.connect(eq2);
+      if (E) { var cab = E.insert(c, 'parlante', 0.85); eq2.connect(cab.input); cab.output.connect(trem); } else eq2.connect(trem);   // v1.0: parlante de amplificador después de la saturación
+      trem.connect(n.L[k].nm);
       n.L[k].input = inp; n.L[k].trem = trem;
     });
     // trémolo compartido (LFO → profundidad → ganancia de cada guitarra)
@@ -447,10 +462,12 @@ var A = ACH.audio = ACH.audio || {};
     n.brassIn = c.createGain();
     var bq1 = c.createBiquadFilter(); bq1.type = 'peaking'; bq1.frequency.value = 1300; bq1.Q.value = 0.8; bq1.gain.value = 2;
     var bq2 = c.createBiquadFilter(); bq2.type = 'highshelf'; bq2.frequency.value = 4500; bq2.gain.value = -6;
-    n.brassIn.connect(bq1); bq1.connect(bq2); bq2.connect(n.L.brass.fade);
+    if (E) { var bell = E.insert(c, 'bronce', 0.8); n.brassIn.connect(bell.input); bell.output.connect(bq1); } else n.brassIn.connect(bq1);   // v1.0: campana del metal
+    bq1.connect(bq2); bq2.connect(n.L.brass.fade);
     n.stgBrass = c.createGain();          // stingers de metal: EQ propio, a la capa stg (no dependen del fade de 'brass')
     var sq1 = c.createBiquadFilter(); sq1.type = 'highshelf'; sq1.frequency.value = 4500; sq1.gain.value = -6;
-    n.stgBrass.connect(sq1); sq1.connect(n.L.stg.fade);
+    if (E) { var bell2 = E.insert(c, 'bronce', 0.8); n.stgBrass.connect(bell2.input); bell2.output.connect(sq1); } else n.stgBrass.connect(sq1);
+    sq1.connect(n.L.stg.fade);
     // coro: suma de voces → banco de 3 formantes en paralelo
     n.coroIn = c.createGain();
     n.form = [0, 1, 2].map(function (k) {
@@ -484,10 +501,16 @@ var A = ACH.audio = ACH.audio || {};
     var dlp = c.createBiquadFilter(), dsend = c.createGain();
     dlp.type = 'lowpass'; dlp.frequency.value = 240; dlp.Q.value = 0.6; dsend.gain.value = 0.2;
     dlp.connect(n.drone); n.drone.connect(n.pre); n.drone.connect(dsend); dsend.connect(n.send);
-    n.droneOsc = [[55, 'sine', 0.55], [55.16, 'sine', 0.45], [110, 'triangle', 0.22], [110.27, 'sawtooth', 0.07]].map(function (x) {
+    // v1.0: menos subgrave (se oía como zumbido), un poco más de La2
+    n.droneOsc = [[55, 'sine', 0.34], [55.16, 'sine', 0.28], [110, 'triangle', 0.26], [110.27, 'sawtooth', 0.08]].map(function (x) {
       var o = c.createOscillator(), g = c.createGain(); o.type = x[1]; o.frequency.value = x[0]; g.gain.value = x[2]; o.connect(g); g.connect(dlp); o.start(); return o;
     });
     var dl = c.createOscillator(), dg = c.createGain(); dl.frequency.value = 0.055; dg.gain.value = 70; dl.connect(dg); dg.connect(dlp.frequency); dl.start(); n.droneOsc.push(dl);
+    // v1.0 (estudio): el cuerpo de cada instrumento (caja, parlante, tabla armónica) entre la nota y su capa
+    if (E) Object.keys(BODIES).forEach(function (k) {
+      var b = BODIES[k], ins = E.insert(c, b[0], b[1]);
+      ins.output.connect(n.L[k].input); n.L[k].input = ins.input;
+    });
     return n;
   }
 
@@ -561,10 +584,12 @@ var A = ACH.audio = ACH.audio || {};
     o.connect(lp); lp.connect(g); g.connect(dest || layerIn('bass'));
     o.start(t); o.stop(t + dur + 0.3);
     // v0.21: peso (seno en la fundamental) y ataque del dedo o la púa sobre la cuerda
-    var sub = c.createOscillator(), sg = c.createGain();
-    sub.type = 'sine'; sub.frequency.value = f;
-    sg.gain.setValueAtTime(0, t); sg.gain.linearRampToValueAtTime(vel * 0.45, t + 0.008); sg.gain.setTargetAtTime(vel * 0.3, t + 0.03, 0.3); sg.gain.setTargetAtTime(0, t + dur, 0.04);
-    sub.connect(sg); sg.connect(dest || layerIn('bass')); sub.start(t); sub.stop(t + dur + 0.3);
+    if (f >= 62) {                          // bajo 62 Hz no: el grave hondo zumba (MUSICA-ESTUDIO.md, bordón nocturno)
+      var sub = c.createOscillator(), sg = c.createGain();
+      sub.type = 'sine'; sub.frequency.value = f;
+      sg.gain.setValueAtTime(0, t); sg.gain.linearRampToValueAtTime(vel * 0.45, t + 0.008); sg.gain.setTargetAtTime(vel * 0.3, t + 0.03, 0.3); sg.gain.setTargetAtTime(0, t + dur, 0.04);
+      sub.connect(sg); sg.connect(dest || layerIn('bass')); sub.start(t); sub.stop(t + dur + 0.3);
+    }
     if (S.buf && S.buf.qn) {
       var ns = c.createBufferSource(), nb = c.createBiquadFilter(), ng = c.createGain();
       ns.buffer = S.buf.qn; nb.type = 'bandpass'; nb.frequency.value = tumbao ? 700 : 1400; nb.Q.value = 1.2;
@@ -2318,6 +2343,7 @@ var A = ACH.audio = ACH.audio || {};
           nTarget: !offline && wantNight ? 1 : 0, nFrom: !offline && wantNight ? 1 : 0, nT0: 0, nTc: 0.001, level: musLevel(level) };
     S.n = build(ctx, out, reverbSend || null);
     S.sgBase = S.n.sg.gain.value;
+    levelTone(0);
     buildSamples();
     if (S.level === 'cerro') warmCerro();
     if (S.level === 'pueblolibre') warmPL();
@@ -2394,6 +2420,7 @@ var A = ACH.audio = ACH.audio || {};
       if (!S || !S.offline) wantLevel = id;
       if (!S || S.level === id) return;
       S.level = id; S.saved = {};
+      try { levelTone(2); } catch (e) { if (S.offline) throw e; }
       if (id === 'cerro') { try { warmCerro(); } catch (e) { if (S.offline) throw e; } }
       if (id === 'pueblolibre') { try { warmPL(); } catch (e) { if (S.offline) throw e; } }
       if (id === 'lancha') { try { warmLX(); } catch (e) { if (S.offline) throw e; } }

@@ -28,6 +28,7 @@
     water: 1,                                                  // v0.21: agua con olas, reflejo y espuma (0 = el dibujo plano de siempre)
     fogD: 0.00115, fogH: 0.012, fogMax: 0.97,                  // densidad de la niebla, cuánto baja con la altura, tope
     grass: 1, grassFar: 400, denseFar: 230, ivy: 1, chunk: 192,   // vegetación: densidad, distancia (y la de la capa fina), enredaderas, lado del pedazo
+    vegGL2: 1.35,                                              // WebGL 2: cuánto más lejos llega la maleza si a la tarjeta le sobra tiempo (drawVeg)
     // (exposición, resplandor, oclusión, grano, viñeta: ACH.optica.P)
     wet: 0.6,                                                  // charcos (0 = seco)
     motes: 130,                                                // polen y polvo en el aire
@@ -87,6 +88,32 @@
       '  for (int i = 0; i < 5; i++) { float f = float(i), th = a + f * 2.39996; o += step(s.z, texture2D(u_sm2, s.xy + vec2(cos(th), sin(th)) * sqrt((f + 0.5) / 5.0) * u_smP2.x * 1.7).r); }\n' +
       '  return mix(o / 5.0, 1.0, smoothstep(0.8, 1.0, e));\n' +
       '}\n' +
+      // WebGL 2 (gl2.js: GLSL3): el mismo mapa también por u_smC, un muestreador que compara en la tarjeta (PCF bilineal): cada muestra
+      // ya promedia cuatro texeles, así el borde de la sombra sale suave y sin grano con las mismas muestras (AGRESTE.md «WebGL 2»)
+      '#ifdef GLSL3\n' +
+      'uniform highp sampler2DShadow u_smC;\n' +
+      (COARSE ?
+      'float shadowAt(vec3 p, vec3 n) {\n' +
+      '  if (u_smP.y < 0.5) return 1.0;\n' +
+      '  vec4 q = u_smM * vec4(p + n * 0.9 + u_sunD * 0.5, 1.0); vec3 s = q.xyz * 0.5 + 0.5;\n' +
+      '  float e = max(abs(q.x), abs(q.y)); if (e > 1.0 || s.z > 1.0) return farSh(p, n);\n' +
+      '  float a = (ign(gl_FragCoord.xy) + u_frj) * 6.2832, o = 0.0;\n' +
+      '  for (int i = 0; i < 6; i++) { float f = float(i), th = a + f * 2.39996; o += texture(u_smC, vec3(s.xy + vec2(cos(th), sin(th)) * sqrt((f + 0.5) / 6.0) * u_smP.x * 2.3, s.z)); }\n' +
+      '  return mix(o / 6.0, farSh(p, n), smoothstep(0.86, 1.0, e));\n' +
+      '}\n'
+      :
+      'float shadowAt(vec3 p, vec3 n) {\n' +
+      '  if (u_smP.y < 0.5) return 1.0;\n' +
+      '  vec4 q = u_smM * vec4(p + n * 0.9 + u_sunD * 0.5, 1.0); vec3 s = q.xyz * 0.5 + 0.5;\n' +
+      '  float e = max(abs(q.x), abs(q.y)); if (e > 1.0 || s.z > 1.0) return farSh(p, n);\n' +
+      '  float a = (ign(gl_FragCoord.xy) + u_frj) * 6.2832, zb = 0.0, nb = 0.0, o = 0.0;\n' +
+      '  for (int i = 0; i < 6; i++) { float f = float(i), th = a + f * 2.39996, d = texture(u_sm, s.xy + vec2(cos(th), sin(th)) * sqrt((f + 0.35) / 6.0) * u_smP.x * u_smP.w).r; if (d < s.z) { zb += d; nb += 1.0; } }\n' +
+      '  if (nb < 0.5) return e > 0.86 ? mix(1.0, farSh(p, n), smoothstep(0.86, 1.0, e)) : 1.0;\n' +
+      '  float pen = clamp((s.z - zb / nb) * u_smP.z, 1.1, u_smP.w) * 1.15, bi = pen * u_smP.x * 0.16;\n' +
+      '  for (int i = 0; i < 12; i++) { float f = float(i), th = a + f * 2.39996; o += texture(u_smC, vec3(s.xy + vec2(cos(th), sin(th)) * sqrt((f + 0.5) / 12.0) * u_smP.x * pen, s.z - bi)); }\n' +
+      '  return mix(o / 12.0, farSh(p, n), smoothstep(0.86, 1.0, e));\n' +
+      '}\n') +
+      '#else\n' +
       (COARSE ?
       'float shadowAt(vec3 p, vec3 n) {\n' +
       '  if (u_smP.y < 0.5) return 1.0;\n' +
@@ -108,6 +135,7 @@
       '  for (int i = 0; i < 10; i++) { float f = float(i), th = a + f * 2.39996; o += step(s.z - bi, texture2D(u_sm, s.xy + vec2(cos(th), sin(th)) * sqrt((f + 0.5) / 10.0) * u_smP.x * pen).r); }\n' +
       '  return mix(o / 10.0, farSh(p, n), smoothstep(0.86, 1.0, e));\n' +
       '}\n') +
+      '#endif\n' +
       'float handK(vec3 p, out vec3 d) {\n' +   // la luz de la mano: linterna (cono frío, cae con el cuadrado) o encendedor (esfera cálida)
       '  d = u_fl.xyz - p; float L = length(d); d /= max(L, 0.01); if (u_fl.w <= 0.0) return 0.0;\n' +
       '  float c = dot(-d, u_fd); return u_flC.w > 0.5 ? (smoothstep(0.80, 0.94, c) * 0.35 + smoothstep(0.90, 0.985, c)) / (1.0 + L * L / 7000.0) : 1.0 / (1.0 + L * L / 420.0) * smoothstep(210.0, 40.0, L);\n' +
@@ -209,14 +237,27 @@
       '}\n';
   }
   // mundo estático (suelo, edificios, manto). Mismos atributos que iso3d.js: se cambia solo el sombreador de color
+  // el metal pide una novena unidad de textura (la 6 es del mapa de sombras de WebGL 2): solo en computadora y si la tarjeta la tiene
+  // v0.21: la sombra lejana va en la unidad 9 y la máscara del agua en la 10 (0 dibujo, 1–4 y 7–8 materiales, 5 sombras, 6 sombras WebGL 2)
+  function unitsOk(X) { return X.gl.getParameter(X.gl.MAX_TEXTURE_IMAGE_UNITS) > 10; }
+  function mtlOk(X) { return !COARSE && X.gl.getParameter(X.gl.MAX_TEXTURE_IMAGE_UNITS) > 8; }
   function fsWorld(X) {
     return X.HEAD + ACH.optica.defs(X.gl) + X.LIGHT_FN + COMMON + LAMPS +
       'uniform sampler2D u_tex; uniform float u_cut; uniform float u_mode; uniform float u_dlift; uniform float u_wet; uniform float u_time; uniform float u_pass; uniform float u_nk; uniform float u_ux; uniform float u_ssr;\n' +
-      'uniform sampler2D u_mA; uniform sampler2D u_mC; uniform sampler2D u_mD;\n' +
+      'uniform sampler2D u_mA; uniform sampler2D u_mC; uniform sampler2D u_mD; uniform sampler2D u_mB; uniform sampler2D u_mP;\n' +
+      (mtlOk(X) ? '#define MTL 1\nuniform sampler2D u_mM;\n' : '') +
       'uniform vec4 u_dk[4]; uniform float u_dkz[4]; uniform float u_dkm[4];\n' +
       'uniform float u_smp; uniform vec2 u_gts; uniform float u_det; uniform vec3 u_sunW; uniform float u_sunK; uniform float u_water; uniform sampler2D u_wm; uniform vec2 u_wmS;\n' +
       'varying vec2 v_uv; varying float v_shade; varying vec3 v_p; varying float v_a; varying float v_h;\n' +
       X.DETAIL_FN + X.SMOOTH_FN + hdFn() + 'uniform float u_rel;\n' +
+      // de qué está hecha la pared, según el color del dibujo (AGRESTE.md «Superficies»): ladrillo = rojo anaranjado, ni muy claro ni muy oscuro
+      'float satC(vec3 c) { float mx = max(c.r, max(c.g, c.b)); return (mx - min(c.r, min(c.g, c.b))) / max(mx, 0.001); }\n' +
+      'float dq(vec3 c, float s0, float h0) { return max(abs(satC(c) - s0), abs(hl(c) - h0) * 1.3); }\n' +   // cuánto cambia un texel: de tono o de luz
+      'float brickW(vec3 c) { float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), s = (mx - mn) / max(mx, 0.001), l = hl(c), gr = c.g / max(c.r, 0.001), bg = c.b / max(c.g, 0.001);\n' +
+      '  return step(mx, c.r + 0.0001) * smoothstep(0.24, 0.34, s) * (1.0 - smoothstep(0.80, 0.92, s)) * smoothstep(0.32, 0.40, gr) * (1.0 - smoothstep(0.70, 0.78, gr)) * (1.0 - smoothstep(0.85, 1.0, bg)) * smoothstep(0.06, 0.11, l) * (1.0 - smoothstep(0.50, 0.60, l)); }\n' +
+      // alrededor, en promedio, casi todo es ladrillo y mortero (rojizo apagado): así una ventana o un letrero no se vuelven ladrillo
+      'float brickL(vec3 c) { float mx = max(c.r, max(c.g, c.b)), s = (mx - min(c.r, min(c.g, c.b))) / max(mx, 0.001), l = hl(c);\n' +
+      '  return step(mx, c.r + 0.0001) * smoothstep(0.12, 0.2, s) * (1.0 - smoothstep(0.86, 0.94, c.g / max(c.r, 0.001))) * smoothstep(0.06, 0.11, l) * (1.0 - smoothstep(0.52, 0.62, l)); }\n' +
       'void main() {\n' +
       '  if (u_mode > 0.5) {\n' +
       '    if (v_uv.x < 0.0 || v_uv.y < 0.0 || v_uv.x > 1.0 || v_uv.y > 1.0) discard;\n' +
@@ -238,16 +279,53 @@
       '  float hk; vec4 t = hdTex(v_uv, hk); if (t.a < u_cut) discard; float lum0 = hl(texture2D(u_tex, v_uv).rgb);\n' +
       '  float nearK = 1.0 - smoothstep(120.0, 420.0, dist * u_nk);\n' +
       '  if (u_smp > 0.5 && u_hd < 0.5) t.rgb = mix(t.rgb, smoothGround(v_uv, t.rgb), wall ? 0.85 : 1.0);\n' +
-      '  vec3 alb = t.rgb, gn = n; float ro = 0.86, glass = 0.0, pud = 0.0, cav = 1.0, wat = 0.0, foam = 0.0, foamL = 0.0, wh = 0.0, wref = 0.0; vec3 wn = vec3(0.0, 0.0, 1.0);\n' +
+      '  vec3 alb = t.rgb, gn = n; float ro = 0.86, glass = 0.0, pud = 0.0, cav = 1.0, mtl = 0.0, wat = 0.0, foam = 0.0, foamL = 0.0, wh = 0.0, wref = 0.0; vec3 wn = vec3(0.0, 0.0, 1.0);\n' +
       '  if (wall) {\n' +
       '    vec2 q = vec2(abs(n.x) > abs(n.y) ? v_p.y : v_p.x, v_p.z);\n' +
       '    vec4 m1 = texture2D(u_mC, q / 52.0), m2 = texture2D(u_mC, vec2(q.y, -q.x) / 17.0 + 0.37);\n' +
       '    float st = vn(vec2(q.x * 0.33, q.y * 0.045)), big = vn(q * 0.06 + 5.0), pl = vn(q * 0.35), fi = m2.b * 1.12;\n' +
       '    float h = v_h < 900.0 ? v_h : 60.0;\n' +
-      '    alb *= (0.84 + 0.14 * pl) * mix(1.0, m1.b * 2.25, 0.85) * mix(1.0, m2.b * 2.25, 0.5 * nearK);\n' +
+      // superficies de cerca: ladrillo, metal (la cortina: listones de 3 texeles) o tarrajeo; el color de fondo sale del dibujo, el detalle de los materiales
+      '    float wB = 0.0, wM = 0.0, nr = u_hd > 0.5 ? 1.0 - smoothstep(260.0, 720.0, dist) : 0.0; vec4 bt = vec4(0.5, 0.5, 0.5, 0.0), pt = vec4(0.5, 0.5, 0.5, 0.0), mm = pt, p2 = pt; vec2 g2 = vec2(0.0);\n' +
+      '    if (nr > 0.0) {\n' +
+      '      vec2 o = u_tts; vec3 l1 = texture2D(u_tex, v_uv + o).rgb, l2 = texture2D(u_tex, v_uv - o).rgb, l3 = texture2D(u_tex, v_uv + vec2(o.x, -o.y)).rgb, l4 = texture2D(u_tex, v_uv + vec2(-o.x, o.y)).rgb, lp = 0.25 * (l1 + l2 + l3 + l4);\n' +
+      '      vec2 c0 = (floor(v_uv / u_tts - 0.5) + 0.5) * u_tts;\n' +   // los 4 texeles de alrededor: basta uno de ladrillo neto (las juntas del dibujo no lo son)
+      '      vec3 e1 = texture2D(u_tex, c0).rgb, e2 = texture2D(u_tex, c0 + vec2(u_tts.x, 0.0)).rgb, e3 = texture2D(u_tex, c0 + vec2(0.0, u_tts.y)).rgb, e4 = texture2D(u_tex, c0 + u_tts).rgb;\n' +
+      // el dibujo de ladrillo alterna hiladas (saturadas) y juntas (grises) hacia arriba Y hacia abajo; una pared pintada de naranja es pareja
+      // (y en su borde solo cambia hacia un lado): esa queda de tarrajeo
+      '      vec2 pm = (floor(v_uv / u_tts) + 0.5) * u_tts, vy = vec2(0.0, u_tts.y); vec3 m0 = texture2D(u_tex, pm).rgb; float s0 = satC(m0), h0 = hl(m0);\n' +
+      '      vec3 su = vec3(dq(texture2D(u_tex, pm - vy).rgb, s0, h0), dq(texture2D(u_tex, pm - 3.0 * vy).rgb, s0, h0), dq(texture2D(u_tex, pm - 6.0 * vy).rgb, s0, h0));\n' +
+      '      vec3 sd = vec3(dq(texture2D(u_tex, pm + vy).rgb, s0, h0), dq(texture2D(u_tex, pm + 3.0 * vy).rgb, s0, h0), dq(texture2D(u_tex, pm + 6.0 * vy).rgb, s0, h0));\n' +
+      '      float sc = min(max(su.x, max(su.y, su.z)), max(sd.x, max(sd.y, sd.z)));\n' +
+      '#if HDQ > 1\n' +   // también de costado: hay paredes cuyo dibujo va girado en la textura
+      '      vec2 vx = vec2(u_tts.x, 0.0); vec3 sl = vec3(dq(texture2D(u_tex, pm - vx).rgb, s0, h0), dq(texture2D(u_tex, pm - 3.0 * vx).rgb, s0, h0), dq(texture2D(u_tex, pm - 6.0 * vx).rgb, s0, h0));\n' +
+      '      vec3 sr = vec3(dq(texture2D(u_tex, pm + vx).rgb, s0, h0), dq(texture2D(u_tex, pm + 3.0 * vx).rgb, s0, h0), dq(texture2D(u_tex, pm + 6.0 * vx).rgb, s0, h0)); sc = max(sc, min(max(sl.x, max(sl.y, sl.z)), max(sr.x, max(sr.y, sr.z))));\n' +
+      '#endif\n' +
+      '      wB = brickL(lp) * max(max(brickW(e1), brickW(e2)), max(brickW(e3), brickW(e4))) * max(smoothstep(0.035, 0.09, sc), 1.0 - smoothstep(0.33, 0.40, hl(lp)));\n' +   // o es rojo oscuro: el ladrillo dibujado a media resolución queda parejo
+      '#ifdef MTL\n' +
+      '      vec2 pc = (floor(v_uv / u_tts) + 0.5) * u_tts, oy = vec2(0.0, u_tts.y), ox = vec2(u_tts.x, 0.0);\n' +
+      '      float y0 = hl(texture2D(u_tex, pc).rgb), y1 = hl(texture2D(u_tex, pc + oy).rgb), y2 = hl(texture2D(u_tex, pc + 2.0 * oy).rgb), y3 = hl(texture2D(u_tex, pc + 3.0 * oy).rgb), y4 = hl(texture2D(u_tex, pc + 4.0 * oy).rgb), y5 = hl(texture2D(u_tex, pc + 5.0 * oy).rgb);\n' +
+      '      float z1 = hl(texture2D(u_tex, pc - oy).rgb), z2 = hl(texture2D(u_tex, pc - 2.0 * oy).rgb), z3 = hl(texture2D(u_tex, pc - 3.0 * oy).rgb), xa = hl(texture2D(u_tex, pc + ox).rgb), xb = hl(texture2D(u_tex, pc - ox).rgb);\n' +
+      '      float amp = max(y0, max(y1, y2)) - min(y0, min(y1, y2)), per = min(abs(y0 - y3) + abs(y1 - y4) + abs(y2 - y5), abs(y0 - z3) + abs(y2 - z1) + abs(y1 - z2)), hz = abs(xa - y0) + abs(xb - y0);\n' +
+      '      wM = smoothstep(0.035, 0.07, amp) * (1.0 - smoothstep(0.35, 0.7, per / max(amp, 0.001))) * (1.0 - smoothstep(0.35, 0.7, hz / max(amp, 0.001)));\n' +
+      '#endif\n' +
+      '      wB *= 1.0 - wM; float kB = wB * nr, kM = wM * nr, kP = (1.0 - wB - wM) * nr;\n' +
+      '      if (kB > 0.0) { bt = texture2D(u_mB, q / vec2(15.6, 24.0)); float hv = vn(q * 0.23 + 17.0) - 0.5;\n' +   // 4 ladrillos de 3,9 px × 16 hiladas de 1,5 px
+      '        vec3 bc = max(mix(vec3(hl(lp)), lp, 1.4), 0.0) * (0.62 + 0.76 * bt.b) * vec3(1.0 + 0.10 * hv, 1.0 - 0.02 * hv, 1.0 - 0.10 * hv), mo = vec3(hl(lp)) * vec3(1.10, 1.04, 0.93) * (1.15 + 0.5 * (bt.b - 0.5)) + 0.06;\n' +
+      '        alb = mix(alb, mix(bc, mo, bt.a), kB); g2 += (bt.xy * 2.0 - 1.0) * 1.6 * kB; }\n' +
+      '#ifdef MTL\n' +
+      '      if (kM > 0.0) { mm = texture2D(u_mM, q / 32.0); float ru = mm.a * (0.35 + 0.65 * smoothstep(0.25, 0.8, 0.5 * st + 0.5 * big + 0.4 * smoothstep(30.0, 0.0, h)));\n' +   // el óxido sube desde abajo y sigue las chorreras
+      '        alb = mix(alb, mix(alb * (0.85 + 0.3 * mm.b), vec3(0.36, 0.17, 0.08) * (0.7 + 0.6 * mm.b), ru), kM); mtl = kM * smoothstep(0.62, 0.78, mm.b) * (1.0 - ru); mm.a = ru; g2 += (mm.xy * 2.0 - 1.0) * 0.9 * kM; }\n' +
+      '#endif\n' +
+      '      if (kP > 0.0) { pt = texture2D(u_mP, q / 48.0); p2 = texture2D(u_mP, vec2(q.y, -q.x) / 13.0 + 0.61);\n' +
+      '        float fl = pt.a * smoothstep(0.45, 0.72, 0.6 * big + 0.4 * st + 0.25 * smoothstep(40.0, 0.0, h)); pt.a = fl;\n' +   // la pintura se pela donde más le cae el agua y junto al suelo
+      '        alb *= mix(1.0, (pt.b * 0.6 + p2.b * 0.4) * 2.0, 0.7 * kP); alb = mix(alb, vec3(0.47, 0.45, 0.41) * (0.8 + 0.4 * p2.b), fl * 0.9 * kP); g2 += ((pt.xy * 2.0 - 1.0) * 0.7 + (p2.yx * vec2(-2.0, 2.0) + vec2(1.0, -1.0)) * 0.5) * kP; }\n' +
+      '      wB = kB; wM = kM; pt.a *= kP; mm.a *= kM;\n' +
+      '    }\n' +
+      '    alb *= (0.84 + 0.14 * pl) * mix(1.0, m1.b * 2.25, 0.85 * (1.0 - 0.6 * wB - 0.5 * wM)) * mix(1.0, m2.b * 2.25, 0.5 * nearK * (1.0 - max(wB, wM)));\n' +
       '    alb *= 1.0 - 0.38 * smoothstep(0.52, 0.86, st);\n' +   // chorreras de lluvia y hollín
       '    float fe = big * 0.70 + 0.19 * vn(q * 0.17 + 3.0) + 0.15 * vn(q * 0.52 + 8.0) + 0.07 * vn(q * 1.7) + 0.05 * (m2.b - 0.45) + 0.03 * (m1.b - 0.45);\n' +
-      '    float gl0 = smoothstep(0.015, 0.06, t.b - t.r) * (1.0 - smoothstep(0.30, 0.42, hl(t.rgb))) * step(0.0, t.g - t.r), fall = (1.0 - gl0) * smoothstep(0.700, 0.722, fe), lip = fall * (1.0 - smoothstep(0.722, 0.752, fe));\n' +   // revoque caído: de cerca se ven los ladrillos y el borde del revoque
+      '    float gl0 = smoothstep(0.015, 0.06, t.b - t.r) * (1.0 - smoothstep(0.30, 0.42, hl(t.rgb))) * step(0.0, t.g - t.r), fall = (1.0 - gl0) * (1.0 - wB) * smoothstep(0.700, 0.722, fe), lip = fall * (1.0 - smoothstep(0.722, 0.752, fe));\n' +   // revoque caído: de cerca se ven los ladrillos y el borde del revoque
       '    vec3 raw = vec3(0.34, 0.31, 0.27) * (0.75 + 0.55 * fi); float bm = 0.0;\n' +
       '    if (u_hd > 0.5) { vec2 bq = q / vec2(3.9, 1.5); bq.x += 0.5 * mod(floor(bq.y), 2.0); vec2 bf = fract(bq), bi = floor(bq); vec2 bw = vec2(0.045, 0.11); vec2 bs = smoothstep(vec2(0.0), bw, bf) * smoothstep(vec2(0.0), bw, 1.0 - bf); bm = bs.x * bs.y;\n' +
       '      vec3 brk = mix(vec3(0.40, 0.375, 0.34), vec3(0.50, 0.255, 0.175) * (0.70 + 0.5 * hs(bi)), bm) * (0.6 + 0.8 * fi); raw = mix(raw, brk, 1.0 - smoothstep(110.0, 330.0, dist)); }\n' +
@@ -255,8 +333,10 @@
       '    alb = mix(alb, vec3(0.23, 0.235, 0.15) * (0.6 + 0.8 * fi), 0.62 * smoothstep(20.0, 0.0, h + 13.0 * (pl - 0.5)));\n' +   // humedad y musgo al pie
       '    float cr = abs(vn(q * 0.14 + 9.0) - 0.5); alb *= 1.0 - 0.45 * nearK * smoothstep(0.010, 0.0, cr);\n' +   // rajaduras
       '    vec3 tx = abs(n.x) > abs(n.y) ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0), n0 = n; vec2 g = (m1.xy * 2.0 - 1.0) * 1.1 + (m2.yx * vec2(-2.0, 2.0) + vec2(1.0, -1.0)) * 0.6 * nearK;\n' +
+      '    g = g * (1.0 - max(wB, wM)) + g2;\n' +
       '    n = normalize(n + (tx * g.x + vec3(0.0, 0.0, 1.0) * g.y) * 0.62); ro = mix(m1.a, 0.93, fall);\n' +
-      '    if (hk > 0.0 && u_rel > 0.0) { n = reliefN(n, v_p, lum0 * 1.5 - fall * 0.9 + bm * fall * 0.45, u_rel * hk);\n' +
+      '    ro = mix(ro, mix(0.80, 0.95, bt.a), wB); ro = mix(ro, mix(0.36 - 0.12 * (mm.b - 0.5), 0.90, mm.a / max(wM, 0.001)), wM); ro = mix(ro, 0.95, pt.a);\n' +   // ladrillo áspero, mortero más; el metal pintado brilla, el óxido no
+      '    if (hk > 0.0 && u_rel > 0.0) { n = reliefN(n, v_p, lum0 * 1.5 - fall * 0.9 + bm * fall * 0.45, u_rel * hk * (1.0 - 0.85 * wB - 0.5 * (1.0 - wB - wM) * nr));\n' +
       '      glass = gl0; n = normalize(mix(n, n0, glass * 0.985)); alb = mix(alb, t.rgb * 0.55, glass); ro = mix(ro, 0.07, glass); }\n' +   // vidrio: lo azul oscuro y liso de las fachadas
       '  } else if (n.z > 0.0) {\n' +
       '    vec4 m = mats(alb); vec2 w = v_p.xy; float big = vn(w * 0.021), md = vn(w * 0.11), hard = m.x + m.y, soft = m.z + m.w;\n' +
@@ -295,7 +375,7 @@
       '  float foot = wall && v_h < 900.0 ? mix(0.55, 1.0, smoothstep(0.0, 22.0, v_h)) : 1.0;\n' +
       '  vec3 B = lin(alb), hd; float hkk = handK(v_p, hd);\n' +
       '  vec3 lt = mix(u_gndA, u_skyA, 0.5 + 0.5 * n.z) * foot * cav + u_sunC * nl * sh * cav + lamps(v_p, n, 0.05) + u_flC.rgb * u_fl.w * hkk * max(dot(n, hd), 0.0);\n' +
-      '  float nv = max(dot(n, V), 0.03); vec3 F0 = vec3(0.04), c = B * lt;\n' +
+      '  float nv = max(dot(n, V), 0.03); vec3 F0 = mix(vec3(0.04), B, mtl), c = B * lt * (1.0 - mtl);\n' +
       '  c += (ggx(n, V, u_sunD, max(ro, 0.09), F0) * u_sunC * sh + ggx(n, V, hd, max(ro, 0.12), F0) * u_flC.rgb * u_fl.w * hkk) * (1.0 - pud);\n' +
       '  c += envF(F0, ro, nv) * envMap(reflect(-V, n), ro) * foot * cav * (1.0 - max(pud, glass)) * 0.8;\n' +
       '  if (wat > 0.02) {\n' +   // agua: lo hondo, la luz que atraviesa la cresta, el cielo con las olas (Fresnel) y el brillo del sol
@@ -533,7 +613,13 @@
     var c = X.ppTex(n, n, gl.NEAREST), f = X.ppFbo(c), t = depthTex(X, n, n, false);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0);
     var ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    SMAP = { n: n, t: t, c: c, f: f, ok: ok, m: new Float32Array(16), R: 430 };
+    SMAP = { n: n, t: t, c: c, f: f, ok: ok, m: new Float32Array(16), R: 430, smp: SMAP && SMAP.smp };
+    if (!SMAP.smp && ACH.gl2 && ACH.gl2.is(gl)) {   // WebGL 2: muestreador que compara la profundidad (PCF bilineal en la tarjeta) para u_smC
+      var sp = SMAP.smp = gl.createSampler();
+      gl.samplerParameteri(sp, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.samplerParameteri(sp, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
+      gl.samplerParameteri(sp, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.samplerParameteri(sp, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.samplerParameteri(sp, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.samplerParameteri(sp, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    }
     return SMAP;
   }
   function drawQuad(gl) {
@@ -544,7 +630,7 @@
   /* =====================================================================================================
    *  VEGETACIÓN: nace del suelo horneado (qué es pasto, tierra, vereda) en pedazos de P.chunk px, la primera vez que se ven
    * ===================================================================================================== */
-  var VEG = null, CELL = 4, VF = 10;
+  var VEG = null, CELL = 4, VF = 10, VB = 1;   // VB: alcance extra de la maleza con WebGL 2 (drawVeg)
   // info (iso3d.js, al armar el mundo): colores del suelo (px), altura del suelo, lotes
   function world(info) {
     var W = info.W, px = info.px; VEG = null; WIRES = null; wiresFor = null;
@@ -619,9 +705,9 @@
     if (WM.veg === V) return;
     if (WM.tex) { gl.deleteTexture(WM.tex); WM.tex = null; }
     WM.veg = V; WM.s = [0, 0];
-    if (!V || !V.wm || V.cw > gl.getParameter(gl.MAX_TEXTURE_SIZE) || V.ch > gl.getParameter(gl.MAX_TEXTURE_SIZE)) return;
+    if (!V || !V.wm || !unitsOk(X) || V.cw > gl.getParameter(gl.MAX_TEXTURE_SIZE) || V.ch > gl.getParameter(gl.MAX_TEXTURE_SIZE)) return;
     var t = gl.createTexture(), fy = gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL), pm = gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL), al = gl.getParameter(gl.UNPACK_ALIGNMENT);
-    gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.activeTexture(gl.TEXTURE0 + 10); gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, V.cw, V.ch, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, V.wm);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -711,7 +797,10 @@
   }
   function drawVeg(X, cam, now) {
     if (!VEG || !P.grass || Q8.veg <= 0) return;
-    var gl = X.gl, V = VEG, S = P.chunk, E = cam.orbit ? cam.at : cam.eye, far = cam.orbit ? cam.reach * (0.6 + 0.4 * Q8.veg) : P.grassFar * Q8.veg, c0 = Math.floor((E[0] - far) / S), c1 = Math.floor((E[0] + far) / S), r0 = Math.floor((E[1] - far) / S), r1 = Math.floor((E[1] + far) / S);
+    // WebGL 2 con reloj de la tarjeta (GPU): si a la tarjeta le sobra más de la mitad del cuadro, la maleza llega hasta un 35 % más lejos
+    // (y la capa fina también); si se aprieta, vuelve sola. Sin reloj (Safari, muchos celulares), como siempre (AGRESTE.md «WebGL 2»)
+    var gm = GPU ? GPU.fresh() : -1; VB += ((gm < 0 ? 1 : gm < 7 ? P.vegGL2 : gm > 11 ? 1 : VB) - VB) * 0.02;
+    var gl = X.gl, V = VEG, S = P.chunk, E = cam.orbit ? cam.at : cam.eye, far = (cam.orbit ? cam.reach * (0.6 + 0.4 * Q8.veg) : P.grassFar * Q8.veg) * VB, c0 = Math.floor((E[0] - far) / S), c1 = Math.floor((E[0] + far) / S), r0 = Math.floor((E[1] - far) / S), r1 = Math.floor((E[1] + far) / S);
     var U = use(X, Q.veg); gl.uniform1f(U.u_time, now); gl.uniform3f(U.u_pl, cam.px, cam.py, 0); gl.uniform3f(U.u_eyeV, cam.eye[0], cam.eye[1], cam.eye[2]); gl.uniform2f(U.u_ctr, E[0], E[1]); gl.uniform4f(U.u_cut4, cam.px, cam.py, cam.pz || 0, cam.orbit ? 1 : 0); gl.uniform2f(U.u_fade, far * 0.6, far * 0.94);
     var fx = Math.cos(cam.yaw), fy = Math.sin(cam.yaw), list = [], made = 0, madeD = 0; V.use++; V.tris = 0;
     for (var cy = r0; cy <= r1; cy++) for (var cx = c0; cx <= c1; cx++) {
@@ -735,9 +824,9 @@
       gl.bindBuffer(gl.ARRAY_BUFFER, ch.b); X.bindAttribs(Q.veg, [3, 1, 3, 1, 2]); gl.drawArrays(gl.TRIANGLES, 0, ch.n); X.stats.draws++; V.tris += ch.n / 3;
     }
     if (Q8.dense && !cam.orbit) {   // capa fina: se afina y se hunde sola a P.denseFar (sin saltos)
-      gl.uniform2f(U.u_fade, P.denseFar * 0.55, P.denseFar * 0.98);
+      var dF = P.denseFar * VB; gl.uniform2f(U.u_fade, dF * 0.55, dF * 0.98);
       for (i = 0; i < list.length; i++) {
-        if (list[i][0] - S * 0.72 > P.denseFar) break;
+        if (list[i][0] - S * 0.72 > dF) break;
         ch = V.chunks[list[i][1] + ',' + list[i][2]]; if (!ch) continue;
         if (ch.x === undefined) {
           if (madeD >= (V.warmD ? (made ? 0 : 1) : 12)) continue;
@@ -1122,6 +1211,8 @@
     if (U.u_ssr) gl.uniform1f(U.u_ssr, Q8.ssr);
     if (U.u_ux) gl.uniform1f(U.u_ux, lerp(1.25, 0.16, ENV.nt));   // lo que va sin luz (palabras, estelas): el brillo que el ojo espera a esa hora
     if (U.u_mA) { gl.uniform1i(U.u_mA, 1); gl.uniform1i(U.u_mC, 2); gl.uniform1i(U.u_mD, 3); }
+    if (U.u_mB) { gl.uniform1i(U.u_mB, 4); gl.uniform1i(U.u_mP, 7); }   // ladrillo, tarrajeo (5 = mapa de sombras; 6 = el de WebGL 2)
+    if (U.u_mM) gl.uniform1i(U.u_mM, 8);   // metal
     if (U.u_fogP) gl.uniform4f(U.u_fogP, P.fogD * (1 + 0.5 * ENV.nt), P.fogH, 0, P.fogMax);
     if (U.u_fl) gl.uniform4f(U.u_fl, FL.p[0], FL.p[1], FL.p[2], FL.k);
     if (U.u_flC) gl.uniform4f(U.u_flC, FL.c[0], FL.c[1], FL.c[2], FL.cone);
@@ -1129,13 +1220,14 @@
     if (U.u_rel) gl.uniform1f(U.u_rel, P.relief);
     if (U.u_leaf) gl.uniform1f(U.u_leaf, 1);
     if (U.u_smM && SMAP) gl.uniformMatrix4fv(U.u_smM, false, SMAP.m);
-    if (U.u_sm2) gl.uniform1i(U.u_sm2, 6);
+    if (U.u_sm2) gl.uniform1i(U.u_sm2, 9);
     if (U.u_smP2) gl.uniform4f(U.u_smP2, SMAP2 ? 1 / SMAP2.n : 0, farOn ? 1 : 0, 0, 0);
     if (U.u_smM2 && SMAP2) gl.uniformMatrix4fv(U.u_smM2, false, SMAP2.m);
     if (U.u_water) gl.uniform1f(U.u_water, P.water ? 1 : 0);
-    if (U.u_wm) gl.uniform1i(U.u_wm, 7);
+    if (U.u_wm) gl.uniform1i(U.u_wm, 10);
     if (U.u_wmS) gl.uniform2f(U.u_wmS, WM.tex ? WM.s[0] : 0, WM.tex ? WM.s[1] : 0);
     if (U.u_sm) gl.uniform1i(U.u_sm, 5);
+    if (U.u_smC) gl.uniform1i(U.u_smC, 6);   // WebGL 2: el mismo mapa, con comparación (shadowMap)
     if (U.u_tex) gl.uniform1i(U.u_tex, 0);
     if (U.u_time) gl.uniform1f(U.u_time, ENV.t % 1000);
     if (U.u_wet) gl.uniform1f(U.u_wet, P.wet);
@@ -1171,7 +1263,7 @@
     function dt3(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
     S.R = R; var cr = Math.round(dt3(c, r) / tx) * tx, cu = Math.round(dt3(c, u) / tx) * tx, cf = dt3(c, f), D = 1100, m = S.m;   // pegado a los texeles: la sombra no tiembla al caminar
     [[r, R, cr], [u, R, cu], [f, D, cf]].forEach(function (q, k) { m[k] = q[0][0] / q[1]; m[4 + k] = q[0][1] / q[1]; m[8 + k] = q[0][2] / q[1]; m[12 + k] = -q[2] / q[1]; }); m[3] = m[7] = m[11] = 0; m[15] = 1;
-    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0);
+    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, null); if (S.smp) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, null); } gl.activeTexture(gl.TEXTURE0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, S.f); gl.viewport(0, 0, S.n, S.n); gl.colorMask(false, false, false, false); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.6, 3);
     gl.useProgram(Q.sw.p); gl.uniformMatrix4fv(Q.sw.U.u_mvp, false, m); gl.uniform1i(Q.sw.U.u_tex, 0);
@@ -1179,7 +1271,9 @@
     var pm = X.swap(Q.W, Q.C, Q.sm); gl.useProgram(Q.sm.p); gl.uniformMatrix4fv(Q.sm.U.u_mvp, false, m); gl.uniform1i(Q.sm.U.u_tex, 0); if (Q.sm.U.u_shadow) gl.uniform1f(Q.sm.U.u_shadow, 0);
     modelsPass(X, L.models, Q.sm.U, true); X.swap(pm[0], pm[1], pm[2]);
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true);
-    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, S.t); gl.activeTexture(gl.TEXTURE0);
+    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, S.t);
+    if (S.smp) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, S.t); gl.bindSampler(6, S.smp); }
+    gl.activeTexture(gl.TEXTURE0);
   }
   // v0.21: sombra lejana. Un segundo mapa de 2048², P.shadowFar px de medio ancho, adelante de la mirada: los edificios, árboles y autos
   // de lejos también dan sombra (la gente no: de lejos no se nota y cuesta). Solo primera persona y escalones con sombras 4096² (sh >= 2).
@@ -1194,13 +1288,13 @@
     return SMAP2;
   }
   function farPass(X, cam, L) {
-    var gl = X.gl, S = farMap(X, Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), 2048)); if (!S.ok) return;
+    if (!unitsOk(X)) return; var gl = X.gl, S = farMap(X, Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), 2048)); if (!S.ok) return;
     var d = ENV.dir, R = P.shadowFar, f = [-d[0], -d[1], -d[2]], rl = Math.hypot(d[0], d[1]) || 1, r = [f[1] / rl * -1, f[0] / rl, 0], u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
     var c = [cam.eye[0] + Math.cos(cam.yaw) * R * 0.6, cam.eye[1] + Math.sin(cam.yaw) * R * 0.6, 0], tx = 2 * R / S.n;
     function dt3(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
     S.R = R; var cr = Math.round(dt3(c, r) / tx) * tx, cu = Math.round(dt3(c, u) / tx) * tx, cf = dt3(c, f), D = 2600, m = S.m;
     [[r, R, cr], [u, R, cu], [f, D, cf]].forEach(function (q, k) { m[k] = q[0][0] / q[1]; m[4 + k] = q[0][1] / q[1]; m[8 + k] = q[0][2] / q[1]; m[12 + k] = -q[2] / q[1]; }); m[3] = m[7] = m[11] = 0; m[15] = 1;
-    gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0);
+    gl.activeTexture(gl.TEXTURE0 + 9); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, S.f); gl.viewport(0, 0, S.n, S.n); gl.colorMask(false, false, false, false); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2.2, 4);
     gl.useProgram(Q.sw.p); gl.uniformMatrix4fv(Q.sw.U.u_mvp, false, m); gl.uniform1i(Q.sw.U.u_tex, 0);
@@ -1208,22 +1302,30 @@
     var big = L.models.filter(function (q) { return (q.h || 30) > 48; });
     if (big.length) { var pm = X.swap(Q.W, Q.C, Q.sm); gl.useProgram(Q.sm.p); gl.uniformMatrix4fv(Q.sm.U.u_mvp, false, m); gl.uniform1i(Q.sm.U.u_tex, 0); if (Q.sm.U.u_shadow) gl.uniform1f(Q.sm.U.u_shadow, 0); modelsPass(X, big, Q.sm.U, true); X.swap(pm[0], pm[1], pm[2]); }
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true);
-    gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, S.t); gl.activeTexture(gl.TEXTURE0);
+    gl.activeTexture(gl.TEXTURE0 + 9); gl.bindTexture(gl.TEXTURE_2D, S.t); gl.activeTexture(gl.TEXTURE0);
     farOn = true;
   }
+
+  // WebGL 2: cuánto tarda la tarjeta en el cuadro (gl2.js timer; null si el aparato no lo dice). pace() lo mira antes de bajar la calidad
+  var GPU = null, gpuGL = null;
   function draw(X, G, cam, L) {
+    if (gpuGL !== X.gl) { gpuGL = X.gl; GPU = ACH.gl2 ? ACH.gl2.timer(X.gl) : null; }
+    if (GPU) GPU.begin();
+    try { drawFrame(X, G, cam, L); } finally { if (GPU) GPU.end(); }
+  }
+  function drawFrame(X, G, cam, L) {
     var gl = X.gl, C = X.C, nt = ACH.render.iso.nightT(), now = L.now, i;
     build(X); var MT = ACH.optica.mats(X, COARSE), MV = new Float32Array(C.mvp); envFor(cam.ntForce !== undefined ? cam.ntForce : nt, now); targets(X, X.cv.width, X.cv.height);
     if (STAT.frames % 90 === 1 && ACH.modelos3d && ACH.modelos3d.prewarm) ACH.modelos3d.prewarm(G);
     L.models.orbit = !!cam.orbit; lampsIn(X, cam); handLamp(G, cam);
-    waterTex(X); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, WM.tex); gl.activeTexture(gl.TEXTURE0);
+    waterTex(X); gl.activeTexture(gl.TEXTURE0 + 10); gl.bindTexture(gl.TEXTURE_2D, WM.tex); gl.activeTexture(gl.TEXTURE0);
     gl.disable(gl.STENCIL_TEST); gl.disable(gl.CULL_FACE); gl.depthFunc(gl.LEQUAL);
     if (Q8.sh > 0) shadowPass(X, cam, L);
     farOn = false; if (Q8.sh > 1 && P.shadowFar > 0 && !cam.orbit) farPass(X, cam, L);
     var old = X.swap(Q.W, Q.C, Q.M);
     ACH.optica.jitter(C.mvp, PP.w, PP.h, Q8.taa);
     try {
-      for (i = 0; i < 3; i++) { gl.activeTexture(gl.TEXTURE1 + i); gl.bindTexture(gl.TEXTURE_2D, MT.t[i]); } gl.activeTexture(gl.TEXTURE0);
+      for (i = 0; i < 6; i++) { if (i < 5 || mtlOk(X)) { gl.activeTexture(gl.TEXTURE0 + [1, 2, 3, 4, 7, 8][i]); gl.bindTexture(gl.TEXTURE_2D, MT.t[i]); } } gl.activeTexture(gl.TEXTURE0);
       gl.bindFramebuffer(gl.FRAMEBUFFER, PP.fbo); gl.viewport(0, 0, PP.w, PP.h); gl.clearColor(0, 0, 0, 1); gl.clearDepth(1); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       // cielo
       gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); var U = use(X, Q.sky);
@@ -1376,6 +1478,9 @@
     var a = Q8.avg;
     if (a > hi) {
       Q8.good = 0;
+      // WebGL 2 con reloj de la tarjeta: si la tarjeta usa menos de la mitad del cuadro, lo lento es otra cosa (procesador, pantalla,
+      // ahorro de batería) y bajar la resolución no lo arregla: no se baja (AGRESTE.md «WebGL 2»)
+      var g = GPU ? GPU.fresh() : -1; if (g >= 0 && g < Math.min(hi, a) * 0.5 && !Q8.trial) { Q8.gpuKeep = (Q8.gpuKeep || 0) + 1; return; }
       if (Q8.n < 8 || Q8.acc < (a > 45 || Q8.trial ? 1300 : 1900)) return;
       if (Q8.trial) { Q8.trial = false; Q8.tries++; Q8.ceil = Q8.lv + 1; step(Q8.lv + 1, 'volver'); return; }   // la prueba salió mal
       var d0 = drops[drops.length - 4];
@@ -1469,5 +1574,5 @@
   }
 
   ACH.agreste = { P: P, CAM: CAM, ENV: ENV, Q8: Q8, tier: tier, pace: pace, KEYS: KEYS, want: want, on: on, render: render, cine: cine, draw: draw, world: world, cover: cover, burst: burst, hit: function () { CAM.kick = 1; }, able: able, gpu: gpu, gpuClass: gpuClass, waterAt: function (x, y) { var V = VEG; if (!V || !V.wm) return 0; var i = Math.floor(x / CELL), j = Math.floor(y / CELL); return i < 0 || j < 0 || i >= V.cw || j >= V.ch ? 0 : V.wm[j * V.cw + i] / 255; },   /* v0.21: cuánto es agua (0..1) en (x, y) px de mundo */ orbitOk: orbitOk, orbitTick: orbitTick, orbitScale: orbitScale, orbit: orbit, retry: function () { if (failed === 'lento') failed = ''; Q8.n = -20; Q8.avg = 16; Q8.tries = 0; try { window.localStorage.removeItem(LK); } catch (e) { /* memoria */ } },
-    stats: function () { return { on: on(), failed: failed, frames: STAT.frames, ms: +STAT.ms.toFixed(1), pace: +Q8.avg.toFixed(1), lv: Q8.lv, tiers: TIERS.length, hd: Q8.hd, sh: Q8.sh, slow: +Q8.slow.toFixed(1), log: Q8.log, scale: Q8.scale, size: [PP.w, PP.h], chunks: VEG ? VEG.n : 0, vegTris: VEG ? Math.round(VEG.tris) : 0, shadow: SMAP ? SMAP.n : 0, far: farOn, gpu: gpuK, water: WM.tex ? 1 : (VEG && VEG.wm ? -1 : 0), seaT: seaT, wcells: VEG && VEG.wm ? Array.prototype.reduce.call(VEG.wm, function (a, v) { return a + (v > 127 ? 1 : 0); }, 0) : 0, nt: ENV.nt }; } };
+    stats: function () { return { on: on(), failed: failed, frames: STAT.frames, ms: +STAT.ms.toFixed(1), pace: +Q8.avg.toFixed(1), lv: Q8.lv, tiers: TIERS.length, hd: Q8.hd, sh: Q8.sh, slow: +Q8.slow.toFixed(1), gpu: GPU ? +GPU.avg.toFixed(2) : null, gpuKeep: Q8.gpuKeep || 0, gl: ACH.gl2 ? ACH.gl2.info().v : 1, log: Q8.log, scale: Q8.scale, size: [PP.w, PP.h], chunks: VEG ? VEG.n : 0, vegTris: VEG ? Math.round(VEG.tris) : 0, shadow: SMAP ? SMAP.n : 0, far: farOn, gpuClass: gpuK, water: WM.tex ? 1 : (VEG && VEG.wm ? -1 : 0), seaT: seaT, wcells: VEG && VEG.wm ? Array.prototype.reduce.call(VEG.wm, function (a, v) { return a + (v > 127 ? 1 : 0); }, 0) : 0, nt: ENV.nt }; } };
 })();

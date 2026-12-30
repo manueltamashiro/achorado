@@ -296,6 +296,11 @@
     }
     return c;
   }
+  // v1.0 (js/audio/estudio.js, MUSICA-ESTUDIO.md): sala real (más grande: es la obertura), cuerpo de guitarras / charango / metales y mezcla final
+  var ROOM = { secs: 2.4, pre: 22, er: 0.45, hf: 0.42, lf: 1.25, width: 1.0, bright: 0.5, seed: 1821 };
+  var MASTER = { low: -0.5, mud: -1.5, pres: 1.5, air: 3, excite: 0.1, width: 1.2, drive: 0.2, gain: 0.9 };
+  var BODIES = { charango: ['acero', 0.6], gtr: ['nylon', 0.7], gtr2: ['nylon', 0.7], bor: ['nylon', 0.6], brass: ['bronce', 0.6] };
+  function estudio() { return A.estudio && H.estudio !== false ? A.estudio : null; }
   function buildGraph(ctx, out) {
     var G = { ctx: ctx, sr: ctx.sampleRate, scenes: {}, ev: [], live: true, t0: 0, tM: 0, timer: 0, own: false, dead: false };
     G.pre = ctx.createGain();
@@ -307,9 +312,13 @@
     G.sh = ctx.createWaveShaper(); G.sh.curve = ceilCurve(); try { G.sh.oversample = '2x'; } catch (e) { /* sin oversample */ }
     G.fade = ctx.createGain();
     G.dyn = ctx.createGain();
-    G.pre.connect(G.dyn); G.dyn.connect(hp); hp.connect(G.comp); G.comp.connect(G.trim); G.trim.connect(G.shIn); G.shIn.connect(G.sh); G.sh.connect(G.shOut); G.shOut.connect(G.fade); G.fade.connect(out);
+    G.pre.connect(G.dyn); G.dyn.connect(hp); hp.connect(G.comp); G.comp.connect(G.trim); G.trim.connect(G.shIn); G.shIn.connect(G.sh); G.sh.connect(G.shOut);
+    var E = estudio();
+    G.master = E ? E.chain(ctx, G.shOut, G.fade, MASTER) : null; if (!G.master) G.shOut.connect(G.fade);
+    G.fade.connect(out);
     G.out = out; G.hp = hp;
-    G.conv = ctx.createConvolver(); G.conv.buffer = convBuf(G);
+    G.conv = ctx.createConvolver();
+    if (E) { var ro = { match: convBuf(G) }; for (var rk in ROOM) ro[rk] = ROOM[rk]; G.conv.buffer = E.room(ctx, ro); } else G.conv.buffer = convBuf(G);
     G.rev = ctx.createGain(); G.rev.gain.value = 0.6;
     G.conv.connect(G.rev); G.rev.connect(G.pre);
     G.noise = bufNoise(G);
@@ -325,6 +334,8 @@
       inp.gain.value = G.solo && G.solo.indexOf(k) < 0 ? 0 : d.vol;
       if (d.hp) { var h = c.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = d.hp; h.Q.value = 0.7; last.connect(h); last = h; }
       if (d.lp) { var l = c.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = d.lp; l.Q.value = 0.6; last.connect(l); last = l; }
+      var E = estudio();
+      if (E && BODIES[k]) { var ins = E.insert(c, BODIES[k][0], BODIES[k][1]); last.connect(ins.input); last = ins.output; }
       if (c.createStereoPanner) { var p = c.createStereoPanner(); p.pan.value = d.pan; last.connect(p); last = p; }
       last.connect(sc.dry);
       if (d.send > 0) { var s = c.createGain(); s.gain.value = d.send; last.connect(s); s.connect(sc.wet); }

@@ -311,9 +311,16 @@ var A = ACH.audio = ACH.audio || {};
     stg:    { vol: 0.8, pan: 0.0, send: 0.28 }
   };
   var TRIM = 0.62, CEIL = 0.69, PRE = 0.3;      // CEIL = 0,69 -> -3,2 dBFS
+  // v1.0 (js/audio/estudio.js, MUSICA-ESTUDIO.md): cuerpo de cada instrumento [tipo, mezcla] entre su cadena y su volumen, sala real y mezcla final
+  var E = null;
+  var BODIES = { lead: ['nylon', 0.8], contra: ['nylon', 0.8], bordon: ['nylon', 0.75], rhy: ['nylon', 0.8], bass: ['bajo', 0.9] };      // el cajón ya trae su caja de madera modelada
+  var ROOM = { secs: 1.9, pre: 12, er: 0.65, hf: 0.38, lf: 1.25, width: 0.85, bright: 0.4, seed: 1930 };
+  var MASTER = { low: -1, mud: -2, pres: 2, air: 3.5, excite: 0.12, width: 1.3, drive: 0.25, gain: 1.0 };
 
+  function roomOpts(secs) { var o = { match: roomIR(secs) }; for (var k in ROOM) o[k] = ROOM[k]; return o; }
   function build(ctx, out, reverbSend) {
     var c = ctx, n = {}, i, x;
+    E = (A.estudio && engine.estudio !== false) ? A.estudio : null;     // engine.estudio = false: la cadena vieja (para comparar)
     n.pre = c.createGain(); n.pre.gain.value = PRE;
     n.lowc = c.createBiquadFilter(); n.lowc.type = 'highpass'; n.lowc.frequency.value = 34; n.lowc.Q.value = 0.7;
     n.warm = c.createBiquadFilter(); n.warm.type = 'highshelf'; n.warm.frequency.value = 6500; n.warm.gain.value = -3;
@@ -331,10 +338,11 @@ var A = ACH.audio = ACH.audio || {};
     for (i = 0; i < 2049; i++) { x = i / 1024 - 1; var ax = Math.abs(x), y = ax <= kn ? ax : kn + (CEIL - kn) * Math.tanh((ax - kn) / (CEIL - kn)); cc[i] = (x < 0 ? -1 : 1) * Math.min(y, CEIL); }
     n.clip.curve = cc; n.clip.oversample = '2x';
     n.pre.connect(n.lowc); n.lowc.connect(n.warm); n.warm.connect(n.duck); n.duck.connect(n.plp); n.plp.connect(n.pg); n.pg.connect(n.comp); n.comp.connect(n.trim);
-    n.trim.connect(n.sil); n.sil.connect(n.lim); n.lim.connect(n.clip); n.clip.connect(out);
+    n.trim.connect(n.sil); n.sil.connect(n.lim); n.lim.connect(n.clip);
+    n.master = E ? E.chain(c, n.clip, out, MASTER) : null; if (!n.master) n.clip.connect(out);
     // reverb: sala propia (siempre) + calle húmeda del motor (poca)
     n.send = c.createGain();
-    n.plate = c.createConvolver(); n.plate.buffer = roomIR(1.9);
+    n.plate = c.createConvolver(); n.plate.buffer = E ? E.room(c, roomOpts(1.9)) : roomIR(1.9);
     n.plateRet = c.createGain(); n.plateRet.gain.value = 0.34; n.plateBase = 0.34;
     n.send.connect(n.plate); n.plate.connect(n.plateRet); n.plateRet.connect(n.pre);
     n.slp = c.createBiquadFilter(); n.slp.type = 'lowpass'; n.slp.frequency.value = 20000;
@@ -376,6 +384,12 @@ var A = ACH.audio = ACH.audio || {};
     });
     n.cvib = c.createOscillator(); n.cvib.frequency.value = 5.1; n.cvibG = c.createGain(); n.cvibG.gain.value = 9; n.cvib.connect(n.cvibG); n.cvib.start();
     n.bassWave = c.createPeriodicWave(new Float32Array(7), new Float32Array([0, 1, 0.4, 0.2, 0.08, 0.04, 0.02]));
+    // v1.0 (estudio): el cuerpo va después de la cadena de la capa (saturación, EQ) y antes de su volumen
+    if (E) Object.keys(BODIES).forEach(function (k) {
+      var L = n.L[k]; if (!L) return;
+      var ins = E.insert(c, BODIES[k][0], BODIES[k][1]);
+      L.nm.disconnect(); L.nm.connect(ins.input); ins.output.connect(L.fade);
+    });
     return n;
   }
 
@@ -1002,7 +1016,7 @@ var A = ACH.audio = ACH.audio || {};
     var c = S.ctx, t = c.currentTime, lat = 0;
     if (S.offline) return S.vnow;
     try { lat = isFinite(c.outputLatency) && c.outputLatency > 0 ? c.outputLatency : (isFinite(c.baseLatency) ? c.baseLatency : 0); } catch (e) { lat = 0; }
-    lat = clamp(lat, 0, 0.35) + CHAIN_LAT + (A.chainLatency ? A.chainLatency() : (A._nodes && A._nodes.comp ? MOTOR_LAT : 0));     // + retardo de los compresores de esta mezcla (2 × 6 ms de anticipación, medido) y del compresor maestro del motor
+    lat = clamp(lat, 0, 0.35) + CHAIN_LAT + (A._nodes && A._nodes.comp ? MOTOR_LAT : 0);     // + retardo de los compresores de esta mezcla (2 × 6 ms de anticipación, medido) y del compresor maestro del motor
     S.lat = lat;
     return t - lat - (A.br.offset || 0);
   }

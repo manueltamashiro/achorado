@@ -52,7 +52,7 @@ sueltas (`LEAVES` en `paisaje3d.js`).
 - El escalón pasa al distrito siguiente (`sessionStorage['ach.agreste.q']`).
 - **Según la tarjeta** (`gpuClass()`, del nombre que da `WEBGL_debug_renderer_info`; `?gpu=fuerte|media|base` lo fuerza): en una computadora sin escalón
   guardado, una tarjeta fuerte (Apple M2 en adelante y los M1 Pro/Max/Ultra, RTX, GTX 1060+, Radeon RX/Pro, Arc) empieza en el escalón 0 y una media
-  (Apple M1, Iris, otras Radeon y GeForce) en el 1; lo demás en el 2. Después manda `pace()`, como siempre. `stats().gpu` dice qué clase vio.
+  (Apple M1, Iris, otras Radeon y GeForce) en el 1; lo demás en el 2. Después manda `pace()`, como siempre. `stats().gpuClass` dice qué clase vio (`stats().gpu` es el tiempo de la tarjeta, WebGL 2).
 - Si en el último escalón siguen pasando de 62 ms (7 s; 25 s mientras se esculpe gente; nunca con `?realista=1`), se apaga y lo recuerda **una semana** (`achorado.agreste.lento` = fecha) o hasta que el jugador vuelva
   a escoger la primera persona: queda el raycaster, o la vista de arriba si nadie la había pedido.
 - **GRÁFICOS**: AUTO (lo de arriba) → ULTRA (empieza en el más alto; solo baja si pasa de 40 ms) → ALTO (como AUTO) → MEDIO (no pasa del 3) → CLÁSICO.
@@ -71,7 +71,7 @@ sueltas (`LEAVES` en `paisaje3d.js`).
 
 1. **Sombras**: mapa de profundidad de 2048² (4096² en los escalones altos) desde el sol (o la luna), alrededor de Alexander y pegado a los texeles. Alexander también da sombra.
    **Sombras lejanas** (v0.21, en primera persona y escalones con sombras altas): un segundo mapa de 2048² que cubre `P.shadowFar` px (1900) hacia donde
-   mira la cámara, con edificios, árboles y lo alto (unidad 6, `farPass()`); pasado el borde del mapa de cerca, `shadowAt` se funde con `farSh()`. `P.shadowFar = 0` lo apaga.
+   mira la cámara, con edificios, árboles y lo alto (unidad 9, `farPass()`; se apaga con 10 unidades de textura o menos); pasado el borde del mapa de cerca, `shadowAt` se funde con `farSh()`. `P.shadowFar = 0` lo apaga.
 2. **Cielo**: sol, nubes, cerros en capas, luna, estrellas, casitas prendidas. `ACH.noche.t` lleva de la tarde al ocaso y a la noche (`KEYS`).
 3. **Mundo**: las mallas y texturas de iso3d con otro sombreador: relieve de cerca, chorreras, revoque caído, musgo al pie, grietas, tierra, charcos.
 4. **Personajes y objetos**: las personas de `gente3d.js` («Las personas»); animales, autos y objetos, los modelos lisos. `zom: true` en la lista = piel cadavérica, venas y mugre.
@@ -91,7 +91,7 @@ Los colores de `KEYS` están en luz lineal. Lo que todos los sombreadores compar
 
 | Paso | Tamaño | Qué hace |
 |---|---|---|
-| materiales (`mats`) | una vez, al empezar | asfalto, concreto y tierra: color, altura y aspereza hechos en la tarjeta y repetidos sin costura |
+| materiales (`mats`) | una vez, al empezar | asfalto, concreto, tierra, ladrillo, tarrajeo y metal: tono, altura y aspereza (o máscara) hechos en la tarjeta y repetidos sin costura (sección «Superficies») |
 | sombras (`shadowAt`) | en cada píxel | nítidas junto al objeto, borrosas lejos (`ACH.agreste.P.shadowSoft` = penumbra por px de distancia) |
 | luz rebotada + oclusión | ½ | la pared rosada tiñe la vereda; rincones oscuros (`P.gi`, `P.giR`, `P.ao`) |
 | aire con luz | ¼ | rayos de sol entre edificios, conos de los postes y de la linterna (`P.vol`, `P.lampAir`) |
@@ -107,6 +107,35 @@ Los colores de `KEYS` están en luz lineal. Lo que todos los sombreadores compar
 - `ACH.optica.P.dbg`: 1 oclusión, 2 luz rebotada, 3 aire, 4 sin antialias temporal. `ACH.optica.stats()`: qué está prendido y a qué resolución.
 - **Fachadas**: ventanas, marcos, balcones, toldos y persianas son geometría (`ISO3D.md`, «Fachadas con volumen»).
 
+## Superficies
+
+De cerca, las paredes y la pista no se quedan en el pixel art de 16 px por metro: `ACH.optica.mats()` hornea una vez, en la tarjeta, seis
+texturas de material que se repiten sin costura (1024², 512² en el celular; rg = relieve, b = tono, a = aspereza o máscara):
+
+| | material | escala en el mundo | a |
+|---|---|---|---|
+| 0 | asfalto: piedritas, desgaste, grietas selladas con brea (negras, lisas, brillan con el sol) | 58 px | aspereza |
+| 1 | concreto | 52–60 px | aspereza |
+| 2 | tierra | 50 px | aspereza |
+| 3 | ladrillo: 4 × 16 hiladas de 24 × 9 cm, juntas de 1 cm, cantos gastados, desportilladuras, poros, piezas más o menos cocidas | 15,6 × 24 px | mortero |
+| 4 | tarrajeo pintado: grano, piel de naranja, marcas de llana, rajaduras finas | 48 px y 13 px girado | pintura pelada |
+| 5 | metal pintado: cepillado, rayones que dejan ver el metal, abolladuras, picaduras | 32 px | óxido |
+
+En la pared (`fsWorld` de `agreste.js`), a menos de unos 720 px (45 m) y con dibujo «HD», se decide **de qué está hecha** por el color del dibujo:
+
+- **Ladrillo**: algún texel de alrededor es rojo anaranjado de saturación media (`brickW()`), el promedio de los vecinos es rojizo apagado
+  (`brickL()`: un marco de ventana o un letrero no se vuelven ladrillo) y la saturación o la luz cambian hacia arriba y hacia abajo (o a los dos lados) a 1, 3 y 6 texeles
+  (hilada y junta: una pared pintada de naranja, pareja, se queda de tarrajeo, también en su borde); si es pareja pero rojo oscuro, también
+  es ladrillo: hay paredes cuyo dibujo llega a media resolución y las juntas se borran. **Suposición**: el naranja claro es pintura, el rojo oscuro, ladrillo. El color de fondo es el promedio del dibujo; el ladrillo pone las hiladas, el mortero gris, el tono de cada pieza y su relieve.
+  No se le cae el revoque (ya está a la vista).
+- **Metal**: la cortina metálica de `paintWall()` (listones de 3 texeles: claro, medio, oscuro). Brilla (aspereza ~0,36), los rayones son metal de
+  verdad (F0 = su color) y el óxido sube desde abajo y sigue las chorreras. Solo en computadora con más de 8 unidades de textura (son 11 lecturas más; la textura va en la unidad 8).
+- **Tarrajeo**: todo lo demás. Grano fino y pintura que se pela donde cae el agua y junto al suelo; debajo, cemento gris.
+
+El relieve que salía del dibujo (lo claro sale, lo oscuro se hunde) baja en el ladrillo y el tarrajeo, para que no se vean los cuadraditos
+como bultos. De lejos (más de ~720 px), sin «HD» o con gráficos CLÁSICO todo queda como antes. Unidades de textura: 1–3 asfalto, concreto, tierra; 4 ladrillo; 5 sombras; 6 el mapa de sombras de WebGL 2; 7 tarrajeo; 8 metal; 9 sombras lejanas; 10 máscara del agua.
+**Suposición**: el color dice el material. Una pared pintada de naranja oscuro puede salir de ladrillo.
+
 ## El agua
 
 v0.21. El mar, la playa y las lagunas son agua de verdad en las tres vistas (`P.water`, 0 la apaga):
@@ -114,7 +143,7 @@ v0.21. El mar, la playa y las lagunas son agua de verdad en las tres vistas (`P.
 - **Dónde**: `world(info)` marca las celdas de color agua antes de que `sinMaleza` las vuelva suelo pelado. Un tipo de tile con más de la mitad de sus
   celdas azules es mar (`stats().seaT`: `V` en Barranco, `wGA` en el galeón, `w` en San Isidro); fuera de esos tiles nada es agua (charcos pintados,
   cruces, la franja de vista de la Costa Verde). Los lotes de edificios nunca son agua. `waterMask()` tapa huecos, quita manchas de menos de ~150 celdas
-  y suaviza; se sube como textura de luminancia (unidad 7, `u_wm`). `ACH.agreste.waterAt(x, y)` = cuánto es agua (0..1) en px de mundo.
+  y suaviza; se sube como textura de luminancia (unidad 10, `u_wm`; sin agua si la tarjeta tiene 10 unidades o menos). `ACH.agreste.waterAt(x, y)` = cuánto es agua (0..1) en px de mundo.
 - **Cómo**: cinco trenes de olas más ondas finas mueven la normal; color de fondo y de orilla (lo pintado se ve un 12 % debajo); la luz atraviesa las
   crestas; Fresnel con el cielo reflejado, brillo GGX del sol y de los postes; espuma en las crestas y en la orilla (la máscara mide la distancia a tierra).
 - **Reflejos**: el agua escribe su reflectividad en el alfa (`wref`) y `optica.js` (paso de reflejos) ondula la normal con la misma máscara y el tiempo:
@@ -171,6 +200,27 @@ Solo en esta vista: **clic** guitarrazo, **ESPACIO** salta, **C** se agacha (otr
 | primer golpe a uno que no te ha visto | ×2,5 («¡CALLADITO!»); no vale contra jefes |
 
 El ojo sobre la barra rápida: cerrado = nadie te ve, tachado = tapado por la maleza, ámbar = alguien busca, rojo = te vieron.
+
+## WebGL 2
+
+Todo el dibujo en 3D (`iso3d.js`, y con él `agreste.js` y `optica.js`; las películas de `pelicula.js`) pide su contexto a `ACH.gl2.context()`
+(`js/engine/gl2.js`): **WebGL 2** si el aparato lo tiene, **WebGL 1** si no. El lente 2D de `postfx.js` sigue en WebGL 1.
+
+- **Mismo código para los dos**: los sombreadores siguen en GLSL ES 1.00 y con WebGL 2 se traducen solos a GLSL ES 3.00 al compilar
+  (`attribute`/`varying` → `in`/`out`, `texture2D` → `texture`, `gl_FragColor` → una salida) y llevan `#define GLSL3`. Si uno no compila
+  traducido, se compila el original (y el smoke test falla con `[ACHORADO] gl2`). Las extensiones de WebGL 1 que WebGL 2 trae de fábrica
+  (profundidad en textura, índices de 32 bits, medio flotante, derivadas…) se devuelven igual, y `texImage2D` recibe el formato con tamaño.
+- **Respaldo**: `?webgl=1` fuerza WebGL 1 (`?webgl=2` lo contrario). Si iso3d no puede armar sus programas con WebGL 2, se anota en
+  `localStorage['achorado.webgl1']` y las páginas siguientes van con WebGL 1 una semana. `ACH.gl2.info()` = versión, motivo, sombreadores traducidos.
+- **Sombras más suaves** (solo WebGL 2): el mapa de sombras también se lee con un muestreador que compara en la tarjeta (`u_smC`,
+  `sampler2DShadow`, unidad 6, PCF bilineal). Computadora: la misma búsqueda del que tapa (6 muestras) y luego 12 muestras filtradas en vez
+  de 10 sueltas: el borde se abre igual pero sin grano. Celular: 6 muestras filtradas en vez de 6 sueltas.
+- **Reloj de la tarjeta** (WebGL 2 + `EXT_disjoint_timer_query_webgl2`; Chrome de computadora sí, Safari y muchos celulares no): `ACH.gl2.timer()`
+  mide cuánto tarda la tarjeta en cada cuadro de `agreste.draw()`. `pace()` **no baja** la calidad si la tarjeta usa menos de la mitad del cuadro
+  (lo lento es el procesador, la pantalla o el ahorro de batería: bajar la resolución no lo arregla); `stats().gpuKeep` cuenta esas veces.
+  Con ese reloj, si a la tarjeta le sobra (menos de 7 ms), la **maleza** llega hasta un 35 % más lejos, y la capa fina también
+  (`P.vegGL2`); sobre 11 ms vuelve sola. `stats().gpu` = ms de la tarjeta (`null` sin reloj), `stats().gl` = 1 o 2.
+- La cantidad de zombis no cambia: la deciden los niveles, no el dibujo.
 
 ## Pruebas
 

@@ -2,7 +2,7 @@
  *
  * agreste.js dibuja el mundo; aquí está lo que lo vuelve una fotografía:
  *   · luz LINEAL y de alto rango (RGBA16F; sin esa extensión, 8 bits con curva): el sol es unas seis veces más fuerte que la sombra;
- *   · materiales físicos (GGX + reflejo del cielo) y micro-texturas de asfalto, concreto y tierra horneadas UNA vez en la tarjeta gráfica;
+ *   · materiales físicos (GGX + reflejo del cielo) y micro-texturas de asfalto, concreto, tierra, ladrillo, tarrajeo y metal horneadas UNA vez en la tarjeta gráfica;
  *   · luz que rebota y oclusión en pantalla, reflejos de lo que se ve en charcos y vidrios, luz en el aire (sol, postes, linterna);
  *   · antialias temporal: suma los cuadros anteriores (cámara reproyectada), así lo que era grano queda liso;
  *   · el ojo que se acostumbra a la luz, resplandor de lente en cinco tamaños y curva de película (ACES).
@@ -71,12 +71,18 @@
   function T2(gl, w, h, half, filter) { var t = tex(gl, w, h, filter || gl.LINEAR, half); return { t: t, f: fbo(gl, t), w: w, h: h }; }
   function kill(gl, q) { if (q) { gl.deleteTexture(q.t); gl.deleteFramebuffer(q.f); } }
 
-  /* ---------------- materiales: asfalto, concreto (y revoque) y tierra. rg = relieve, b = claro u oscuro (0,5 = igual), a = aspereza ---------------- */
+  /* ---------------- materiales, hechos en la tarjeta y repetidos sin costura. rg = relieve, b = claro u oscuro (0,5 = igual), a = aspereza o máscara:
+     0 asfalto (con grietas selladas con brea), 1 concreto, 2 tierra: a = aspereza;
+     3 ladrillo (4 ladrillos × 16 hiladas de 24 × 9 cm, juntas de 1 cm): a = mortero;
+     4 tarrajeo pintado (grano, piel de naranja, llana, rajaduras finas): a = pintura que se descascara;
+     5 metal pintado (cepillado, rayones, abolladuras): a = óxido. AGRESTE.md «Superficies» ---------------- */
   var FS_MAT =
     'uniform float u_kind; uniform float u_n; varying vec2 v_uv;\n' +
     'float hp(vec2 i, float p) { i = mod(i, p); vec3 q = fract(vec3(i.xyx) * vec3(0.1031, 0.1030, 0.0973) + u_kind * 0.17); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }\n' +
     'float vp(vec2 p, float k) { p *= k; vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0); return mix(mix(hp(i, k), hp(i + vec2(1.0, 0.0), k), f.x), mix(hp(i + vec2(0.0, 1.0), k), hp(i + vec2(1.0, 1.0), k), f.x), f.y); }\n' +
     'float fb(vec2 p, float k) { return vp(p, k) * 0.5 + vp(p + 0.31, k * 2.0) * 0.26 + vp(p + 0.67, k * 4.0) * 0.15 + vp(p + 0.13, k * 8.0) * 0.09; }\n' +
+    // ruido estirado (k distinto en x y en y), también sin costura: el cepillado y los rayones del metal
+    'float vpa(vec2 p, vec2 k) { p *= k; vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 j = mod(i + 1.0, k); i = mod(i, k); return mix(mix(hp(i, 4096.0), hp(vec2(j.x, i.y), 4096.0), f.x), mix(hp(vec2(i.x, j.y), 4096.0), hp(j, 4096.0), f.x), f.y); }\n' +
     // piedritas: (distancia al borde, número de la piedra)
     'vec2 cell(vec2 p, float k) { p *= k; vec2 i = floor(p), f = fract(p); float a = 9.0, b = 9.0, id = 0.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)), o = vec2(hp(i + g, k), hp(i + g + 71.0, k)); float d = length(g + o - f); if (d < a) { b = a; a = d; id = hp(i + g + 37.0, k); } else if (d < b) b = d; } return vec2(b - a, id); }\n' +
     // x = altura, y = tono, z = aspereza
@@ -84,12 +90,36 @@
     '  if (u_kind < 0.5) {\n' +
     '    vec2 c = cell(p, 84.0), d = cell(p + 0.4, 190.0); float w = fb(p, 7.0), up = step(0.30, c.y), s = smoothstep(0.03, 0.30, c.x) * up * (0.55 + 0.45 * c.y), s2 = smoothstep(0.04, 0.32, d.x) * (0.4 + 0.6 * d.y);\n' +
     '    float bare = smoothstep(0.34, 0.62, w);\n' +
-    '    return vec3(mix(s2 * 0.34, max(s * 0.95, s2 * 0.45), bare) + w * 0.30, 0.34 + 0.20 * s * (0.4 + 1.2 * c.y) * bare + 0.12 * s2 * d.y + 0.16 * (w - 0.5), 0.94 - 0.20 * s * bare - 0.08 * (1.0 - w));\n' +
+    // grietas selladas con brea: una culebra negra, lisa y apenas alzada que brilla con el sol
+    '    float sc = abs(fb(p + 0.71, 3.0) - 0.5), tar = smoothstep(0.017, 0.007, sc) * smoothstep(0.46, 0.60, vp(p + 0.3, 4.0));\n' +
+    '    vec3 o = vec3(mix(s2 * 0.34, max(s * 0.95, s2 * 0.45), bare) + w * 0.30, 0.34 + 0.20 * s * (0.4 + 1.2 * c.y) * bare + 0.12 * s2 * d.y + 0.16 * (w - 0.5), 0.94 - 0.20 * s * bare - 0.08 * (1.0 - w));\n' +
+    '    return mix(o, vec3(0.62 + 0.02 * w, 0.10 + 0.04 * w, 0.30), tar);\n' +
     '  }\n' +
     '  if (u_kind < 1.5) {\n' +
     '    float a = fb(p, 5.0), b = fb(p + 0.5, 34.0), g = vp(p, 210.0), tr = vp(vec2(p.x + a * 0.02, p.y), 9.0) * 0.5 + 0.5 * vp(vec2(p.x * 1.0, p.y) + b * 0.004, 63.0); vec2 c = cell(p, 58.0); float pit = smoothstep(0.80, 0.86, c.y) * smoothstep(0.24, 0.52, c.x + 0.15 * b);\n' +
     '    float cr = abs(fb(p + 0.21, 4.0) - 0.5), ck = smoothstep(0.006, 0.0, cr) * smoothstep(0.45, 0.6, vp(p, 6.0));\n' +
     '    return vec3(a * 0.55 + b * 0.36 + g * 0.12 + tr * 0.12 - pit * 0.42 - ck * 0.4, 0.44 + 0.16 * (a - 0.5) + 0.13 * (b - 0.5) + 0.07 * (g - 0.5) - pit * 0.16 - ck * 0.16, 0.84 + 0.14 * (b - 0.5) + 0.05 * pit);\n' +
+    '  }\n' +
+    '  if (u_kind > 2.5 && u_kind < 3.5) {\n' +   // ladrillo: canto gastado, desportilladuras, poros, ladrillos más cocidos o más crudos; mortero arenoso hundido
+    '    vec2 b = vec2(p.x * 4.0, p.y * 16.0); float row = floor(b.y); b.x += 0.5 * mod(row, 2.0); vec2 id = vec2(mod(floor(b.x), 4.0), row), f = fract(b);\n' +
+    '    float r1 = hp(id, 64.0), r2 = hp(id + 13.0, 64.0), r3 = hp(id + 29.0, 64.0); vec2 e = min(f, 1.0 - f) * vec2(24.0, 9.4);\n' +   // distancia al borde, en cm
+    '    float ch = (fb(p, 24.0) - 0.5) * 1.2 + (vp(p + 0.2, 96.0) - 0.5) * 0.6, d = min(e.x, e.y) - 0.55 + ch * (0.5 + 0.9 * r3);\n' +
+    '    float face = smoothstep(0.0, 0.9, d), mort = 1.0 - smoothstep(-0.15, 0.25, d); vec2 c = cell(p, 150.0); float pit = smoothstep(0.86, 0.9, c.y) * smoothstep(0.02, 0.25, c.x);\n' +
+    '    float gr = vp(p, 220.0), sand = vp(p + 0.5, 380.0), hb = 0.55 + 0.25 * face + 0.07 * (fb(p + 0.2, 40.0) - 0.5) + 0.04 * gr - 0.2 * pit + 0.05 * (r2 - 0.5) * face;\n' +
+    '    float tb = 0.5 + 0.26 * (r1 - 0.5) + 0.10 * (fb(p + 0.6, 20.0) - 0.5) + 0.06 * (gr - 0.5) - 0.10 * pit - 0.15 * step(0.88, r2) + 0.10 * step(r2, 0.08) - 0.06 * (1.0 - face);\n' +
+    '    return vec3(mix(hb, 0.12 + 0.10 * sand, mort), mix(tb, 0.5 + 0.2 * (sand - 0.5), mort), mort);\n' +
+    '  }\n' +
+    '  if (u_kind > 3.5 && u_kind < 4.5) {\n' +   // tarrajeo pintado
+    '    float a = fb(p, 4.0), b = fb(p + 0.3, 26.0), g = vp(p, 300.0), g2 = vp(p + 0.4, 160.0); vec2 c = cell(p, 110.0); float pe = smoothstep(0.02, 0.3, c.x);\n' +
+    '    float sw = vp(p + 0.09 * vec2(fb(p, 3.0), fb(p + 0.5, 3.0)), 18.0), cr = abs(fb(p + 0.9, 6.0) - 0.5), ck = smoothstep(0.006, 0.0015, cr) * smoothstep(0.5, 0.65, vp(p + 0.2, 5.0));\n' +
+    '    float fl = smoothstep(0.60, 0.635, a * 0.6 + b * 0.4 + 0.08 * (g2 - 0.5));\n' +
+    '    return vec3(0.5 + 0.06 * pe + 0.07 * g + 0.04 * g2 + 0.05 * sw - 0.16 * fl - 0.22 * ck, 0.5 + 0.08 * (a - 0.5) + 0.06 * (b - 0.5) + 0.05 * (g - 0.5) + 0.03 * (sw - 0.5) - 0.2 * ck, fl);\n' +
+    '  }\n' +
+    '  if (u_kind > 4.5) {\n' +   // metal pintado: cepillado a lo largo, rayones que dejan ver el metal, abolladuras, picaduras y óxido
+    '    float a = fb(p, 3.0), b = fb(p + 0.4, 14.0), g = vp(p, 260.0), br = vpa(p, vec2(3.0, 420.0)) * 0.6 + vpa(p + 0.3, vec2(7.0, 900.0)) * 0.4;\n' +
+    '    float sc = smoothstep(0.93, 0.985, vpa(p + 0.17, vec2(2.0, 700.0))) * smoothstep(0.4, 0.6, vp(p + 0.6, 6.0)), dent = fb(p + 0.8, 5.0);\n' +
+    '    float ru = smoothstep(0.56, 0.72, a * 0.55 + b * 0.35 + 0.18 * g + 0.1 * vp(p, 40.0)); vec2 c = cell(p, 70.0); float pit = smoothstep(0.82, 0.88, c.y) * smoothstep(0.01, 0.2, c.x) * (0.3 + ru); ru = max(ru, pit * 0.8);\n' +
+    '    return vec3(0.5 + 0.25 * dent + 0.03 * br + 0.10 * ru * b - 0.12 * pit - 0.05 * sc, 0.5 + 0.07 * (br - 0.5) + 0.06 * (a - 0.5) + 0.25 * sc * (1.0 - ru) + 0.08 * (g - 0.5) * ru, ru);\n' +
     '  }\n' +
     '  float a = fb(p, 6.0), b = fb(p + 0.37, 38.0), g = vp(p, 180.0); vec2 c = cell(p, 30.0), d = cell(p + 0.2, 96.0); float st = smoothstep(0.80, 0.84, c.y) * smoothstep(0.05, 0.34, c.x), gr = smoothstep(0.55, 0.6, d.y) * smoothstep(0.05, 0.3, d.x);\n' +
     '  return vec3(a * 0.6 + b * 0.7 + g * 0.16 + st * 0.55 + gr * 0.2, 0.40 + 0.24 * (a - 0.5) + 0.26 * (b - 0.5) + 0.12 * (g - 0.5) + st * 0.16 + gr * 0.06, 0.96 - st * 0.22);\n' +
@@ -100,7 +130,7 @@
     var gl = X.gl; if (MATS && MATS.gl === gl) return MATS;
     hdr(gl); var n = small ? 512 : 1024, pr = X.program(X.VS_Q, X.HEAD + FS_MAT, ['a_pos']), M = { gl: gl, t: [] };
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.useProgram(pr.p); gl.uniform1f(pr.U.u_n, n);
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < 6; i++) {
       var q = T2(gl, n, n, false); gl.bindFramebuffer(gl.FRAMEBUFFER, q.f); gl.viewport(0, 0, n, n); gl.uniform1f(pr.U.u_kind, i); quad(gl); X.stats.draws++;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(q.f);
       gl.bindTexture(gl.TEXTURE_2D, q.t); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);

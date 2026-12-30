@@ -878,7 +878,13 @@
     if (ACH.iso3d && ACH.iso3d.on && ACH.iso3d.on()) lerpSaved.length = 0; else lerpApply(G.alpha);
     try { ACH.render.render(ctx, G); } finally { lerpRestore(); }
     var fp1 = !!(ACH.primera && ACH.primera.active() && G.player && G.state !== 'title');   // vista en primera persona: el oído va con Alexander
-    if (ACH.audio && ACH.audio.setListener) { if (fp1) ACH.audio.setListener(G.player.x, G.player.y); else ACH.audio.setListener(G.cam.x + ACH.render.VIEW.w / 2, G.cam.y + ACH.render.VIEW.h / 2); }
+    // v0.19 (acústica por lugar): en primera persona el oído también sabe adónde mira (paneo 3D); en toda vista Alexander es el oído para
+    // los muros que tapan y para el lugar (la reverb del tramo donde está)
+    if (ACH.audio && ACH.audio.setListener) {
+      var ear = G.player && G.state !== 'title' ? { ex: G.player.x, ey: G.player.y } : null;
+      if (fp1) { ear.yaw = ACH.primera.S && typeof ACH.primera.S.yaw === 'number' ? ACH.primera.S.yaw : G.player.fpYaw; ACH.audio.setListener(G.player.x, G.player.y, ear); }
+      else ACH.audio.setListener(G.cam.x + ACH.render.VIEW.w / 2, G.cam.y + ACH.render.VIEW.h / 2, ear);
+    }
     feedAudio(dt);
     if (ACH.compas) ACH.compas.draw(dt);
     fpsN++; fpsT += dt;

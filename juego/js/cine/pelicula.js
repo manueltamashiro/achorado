@@ -225,7 +225,7 @@
     try {
       cv = document.createElement('canvas'); cv.className = 'film-cv'; cv.width = 960; cv.height = 540;
       var o = { antialias: false, alpha: false, depth: false, stencil: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' };
-      gl = cv.getContext('webgl', o) || cv.getContext('experimental-webgl', o);
+      gl = ACH.gl2 ? ACH.gl2.context(cv, o) : cv.getContext('webgl', o) || cv.getContext('experimental-webgl', o);
       if (!gl) { failed = 'sin WebGL'; return null; }
       cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); failed = 'contexto perdido'; hide(); });
       DX = gl.getExtension('WEBGL_depth_texture'); U32 = gl.getExtension('OES_element_index_uint');
