@@ -167,6 +167,7 @@
   // junta el cuadro: oclusión y rebote, reflejos de lo que se ve en pantalla (alfa del cuadro = 1 − cuánto refleja) y luz en el aire
   function fsRes(common, ssr) {
     return common + 'uniform sampler2D u_col; uniform sampler2D u_gi; uniform sampler2D u_vol; uniform vec2 u_gts; uniform vec2 u_vts; uniform float u_aoK; uniform float u_volK; uniform float u_dbg; varying vec2 v_uv;\n' + RECON +
+      (ssr ? 'uniform sampler2D u_wm; uniform vec2 u_wmS; uniform float u_time;\n' : '') +   // v0.21: la máscara del agua de agreste.js (las olas también rompen el reflejo)
       'void main() {\n' +
       '  vec4 s = texture2D(u_col, v_uv); vec3 c = DEC(s.rgb); float d0 = texture2D(u_dep, v_uv).r, z = linz(d0); bool solid = d0 < 0.99999 && d0 > 0.061;\n' +
       '  vec4 gi = vec4(0.0, 0.0, 0.0, 1.0);\n' +
@@ -181,7 +182,7 @@
       '  if (w > 0.012 && solid) {\n' +
       '    vec3 r = ray(v_uv), p = r * z, dxp = ray(v_uv + vec2(u_ts.x, 0.0)) * linz(texture2D(u_dep, v_uv + vec2(u_ts.x, 0.0)).r) - p, dyp = ray(v_uv + vec2(0.0, u_ts.y)) * linz(texture2D(u_dep, v_uv + vec2(0.0, u_ts.y)).r) - p;\n' +
       '    vec3 V = normalize(r), n = normalize(cross(dxp, dyp)); if (dot(n, V) > 0.0) n = -n; bool flo = n.z > 0.85;\n' +
-      '    vec2 wp = (p + u_eye).xy; if (flo) n = normalize(vec3((h1(floor(wp * 3.0)) - 0.5) * 0.004 + sin(wp.x * 0.9 + u_fr * 0.02) * 0.004, sin(wp.y * 1.1 + wp.x * 0.4) * 0.005, 1.0));\n' +
+      '    vec2 wp = (p + u_eye).xy; if (flo) n = normalize(vec3((h1(floor(wp * 3.0)) - 0.5) * 0.004 + sin(wp.x * 0.9 + u_fr * 0.02) * 0.004, sin(wp.y * 1.1 + wp.x * 0.4) * 0.005, 1.0));\n' +      '    if (flo && u_wmS.x > 0.0) { float wk = smoothstep(0.3, 0.7, texture2D(u_wm, wp * u_wmS).r); if (wk > 0.0) { vec2 q = wp / 16.0, sl = vec2(sin(q.x * 0.70 + q.y * 0.30 - u_time * 1.3), sin(q.y * 0.90 - q.x * 0.40 - u_time * 1.1)) * 0.045 + vec2(sin(q.x * 2.3 + q.y * 1.1 - u_time * 2.2), sin(q.y * 2.7 + q.x * 0.8 - u_time * 2.0)) * 0.022 + vec2(sin(q.x * 6.1 - q.y * 2.3 - u_time * 3.6), sin(q.y * 5.3 + q.x * 3.1 - u_time * 3.3)) * 0.009; n = normalize(mix(n, vec3(-sl, 1.0), wk)); } }\n' +
       '    else n = abs(n.x) > abs(n.y) ? vec3(sign(n.x), 0.0, 0.0) : (abs(n.y) > 0.5 ? vec3(0.0, sign(n.y), 0.0) : n);\n' +
       '    vec3 R = reflect(V, n), e = envMap(R, 0.06); float st = 1.6 + z * 0.012, t = st * (0.4 + fract(ign(gl_FragCoord.xy) + u_fr * 0.618)), hit = 0.0, pt = 0.0; vec2 hu = vec2(0.0);\n' +
       '    for (int i = 0; i < 30; i++) {\n' +

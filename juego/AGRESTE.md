@@ -50,6 +50,9 @@ sueltas (`LEAVES` en `paisaje3d.js`).
 - **Baja** con más de 25 ms de promedio y **sube** tras 6 s sobrados. Si la subida no aguanta, vuelve y ese escalón queda vedado; máximo tres intentos.
 - Si cuatro bajadas seguidas no mejoran el ritmo (pantalla a 30 Hz, ahorro de batería, procesador), devuelve la calidad y se acostumbra a ese ritmo.
 - El escalón pasa al distrito siguiente (`sessionStorage['ach.agreste.q']`).
+- **Según la tarjeta** (`gpuClass()`, del nombre que da `WEBGL_debug_renderer_info`; `?gpu=fuerte|media|base` lo fuerza): en una computadora sin escalón
+  guardado, una tarjeta fuerte (Apple M2 en adelante y los M1 Pro/Max/Ultra, RTX, GTX 1060+, Radeon RX/Pro, Arc) empieza en el escalón 0 y una media
+  (Apple M1, Iris, otras Radeon y GeForce) en el 1; lo demás en el 2. Después manda `pace()`, como siempre. `stats().gpu` dice qué clase vio.
 - Si en el último escalón siguen pasando de 62 ms (7 s; 25 s mientras se esculpe gente; nunca con `?realista=1`), se apaga y lo recuerda **una semana** (`achorado.agreste.lento` = fecha) o hasta que el jugador vuelva
   a escoger la primera persona: queda el raycaster, o la vista de arriba si nadie la había pedido.
 - **GRÁFICOS**: AUTO (lo de arriba) → ULTRA (empieza en el más alto; solo baja si pasa de 40 ms) → ALTO (como AUTO) → MEDIO (no pasa del 3) → CLÁSICO.
@@ -67,6 +70,8 @@ sueltas (`LEAVES` en `paisaje3d.js`).
 ## El cuadro
 
 1. **Sombras**: mapa de profundidad de 2048² (4096² en los escalones altos) desde el sol (o la luna), alrededor de Alexander y pegado a los texeles. Alexander también da sombra.
+   **Sombras lejanas** (v0.21, en primera persona y escalones con sombras altas): un segundo mapa de 2048² que cubre `P.shadowFar` px (1900) hacia donde
+   mira la cámara, con edificios, árboles y lo alto (unidad 6, `farPass()`); pasado el borde del mapa de cerca, `shadowAt` se funde con `farSh()`. `P.shadowFar = 0` lo apaga.
 2. **Cielo**: sol, nubes, cerros en capas, luna, estrellas, casitas prendidas. `ACH.noche.t` lleva de la tarde al ocaso y a la noche (`KEYS`).
 3. **Mundo**: las mallas y texturas de iso3d con otro sombreador: relieve de cerca, chorreras, revoque caído, musgo al pie, grietas, tierra, charcos.
 4. **Personajes y objetos**: las personas de `gente3d.js` («Las personas»); animales, autos y objetos, los modelos lisos. `zom: true` en la lista = piel cadavérica, venas y mugre.
@@ -101,6 +106,19 @@ Los colores de `KEYS` están en luz lineal. Lo que todos los sombreadores compar
 - Un salto de cámara (teletransporte, corte) se detecta solo y olvida los cuadros anteriores; `ACH.optica.reset()` lo hace a mano.
 - `ACH.optica.P.dbg`: 1 oclusión, 2 luz rebotada, 3 aire, 4 sin antialias temporal. `ACH.optica.stats()`: qué está prendido y a qué resolución.
 - **Fachadas**: ventanas, marcos, balcones, toldos y persianas son geometría (`ISO3D.md`, «Fachadas con volumen»).
+
+## El agua
+
+v0.21. El mar, la playa y las lagunas son agua de verdad en las tres vistas (`P.water`, 0 la apaga):
+
+- **Dónde**: `world(info)` marca las celdas de color agua antes de que `sinMaleza` las vuelva suelo pelado. Un tipo de tile con más de la mitad de sus
+  celdas azules es mar (`stats().seaT`: `V` en Barranco, `wGA` en el galeón, `w` en San Isidro); fuera de esos tiles nada es agua (charcos pintados,
+  cruces, la franja de vista de la Costa Verde). Los lotes de edificios nunca son agua. `waterMask()` tapa huecos, quita manchas de menos de ~150 celdas
+  y suaviza; se sube como textura de luminancia (unidad 7, `u_wm`). `ACH.agreste.waterAt(x, y)` = cuánto es agua (0..1) en px de mundo.
+- **Cómo**: cinco trenes de olas más ondas finas mueven la normal; color de fondo y de orilla (lo pintado se ve un 12 % debajo); la luz atraviesa las
+  crestas; Fresnel con el cielo reflejado, brillo GGX del sol y de los postes; espuma en las crestas y en la orilla (la máscara mide la distancia a tierra).
+- **Reflejos**: el agua escribe su reflectividad en el alfa (`wref`) y `optica.js` (paso de reflejos) ondula la normal con la misma máscara y el tiempo:
+  el muelle, los barriles y la gente se reflejan temblando.
 
 ## Las otras vistas (2D y 3D)
 
