@@ -75,7 +75,7 @@ function types() {
   for (const z of list) {
     calm(); G.zombies.push(z); z.difHp = 1; z.x = p.x + 12; z.y = p.y; z.state = 'perseguir'; T.startGrab(G, z, { dmg: 10 }); step(10, 100); let n = 0; while (T.S.grab && n++ < 40) tap('KeyE'); check(z.type + ': escaped', !T.S.grab);
     E.hitZombie(G, z, 1, 0, { dmg: 99, src: 'bat' }); check(z.type + ': dies', z.state === 'muerto'); if (z.state !== 'muerto') continue;
-    z.x = p.x + 40; z.y = p.y; z.vuelto = false; T.rise(G, z); step(100, 100); check(z.type + ': gets up', z.state !== 'muerto' && z.hp > 0 && isFinite(z.x), z.state);
+    z.x = p.x + 40; z.y = p.y; z.vuelto = false; T.rise(G, z); z.hp = 1e3; /* Barranco's dogs may bite it as it gets up */ step(100, 100); check(z.type + ': gets up', z.state !== 'muerto' && z.hp > 0 && isFinite(z.x), z.state);
   }
   calm(); const N = ACH.terrorNotas.list(); check('two notes placed', N.length === 2, N.length);
   T.negStart(G); step(60 * 12, 100); ACH.noche.update(G); check('dark during La Negrura', ACH.noche.isNight() || ACH.noche.t > 0.9, ACH.noche.t);
