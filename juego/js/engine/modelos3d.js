@@ -1049,7 +1049,7 @@
     var dead = z.state === 'muerto', want = null;
     if (!dead && !z.moving && p && (z.state === 'perseguir' || z.state === 'atacar' || z.state === 'golpeado' || z.pokeT > 0 || z.leap === 1 || z.windT > 0)) want = Math.atan2(p.y - z.y, p.x - z.x);
     if (typeof z.hd === 'number' && /^(bici|moto|skate|silla)$/.test(loco)) want = z.hd;
-    if (!dead && p && (z.come || z.agarra)) want = Math.atan2(p.y - z.y, p.x - z.x);
+    if (!dead && p && (z.come || z.agarra || (z.lisiado && (z.state === 'perseguir' || z.state === 'atacar')))) want = Math.atan2(p.y - z.y, p.x - z.x);
     if (s.ang === null) s.ang = z.flip ? Math.PI : 0;
     if (dead) want = s.ang;
     track(z, s, dt, want);
@@ -1097,9 +1097,10 @@
         hip = 7.2; q.lR = 1.45; q.lL = 1.45; q.lean = 0.05; q.aR = [0.35 + Math.sin(ph * 2) * 0.35, 0.45]; q.aL = [0.35 + Math.sin(ph * 2 + 1) * 0.35, 0.45];
         atts.push({ kind: 'chair' }); break;
       case 'gusano':
-        q.root = chain(mT(-rig.H * 0.45, 0, 2.6), mRy(Math.PI / 2 - 0.1));
+        var gu = z.lisiado ? 0.24 + (z.state === 'atacar' || z.tell > 0 ? 0.22 : 0) + Math.sin(ph) * 0.04 : 0.1;   // el lisiado levanta el pecho para mirarte
+        q.root = chain(mT(-rig.H * 0.45, 0, 2.6), mRy(Math.PI / 2 - gu));
         q.aR = [Math.PI - 0.5 + Math.sin(ph) * 0.45, 0.25]; q.aL = [Math.PI - 0.5 - Math.sin(ph) * 0.45, 0.25];
-        q.lR = Math.sin(ph) * 0.2; q.lL = -Math.sin(ph) * 0.2; q.hp = -0.9; q.bob = 0; break;
+        q.lR = Math.sin(ph) * 0.2; q.lL = -Math.sin(ph) * 0.2; q.hp = z.lisiado ? -1.15 : -0.9; q.bob = 0; if (z.lisiado) { q.lR = -0.45; q.lL = -0.38; q.kR = 0.1; q.kL = 0.25; q.lean = -0.12; } break;
       case 'cuatro':
         var ln = z.leap === 1 ? 1.45 : 1.25; q.lean = ln; hip = rig.hipZ * 0.85;
         q.aR = [ln + (mv ? Math.sin(ph) * 0.5 : 0), 0.15]; q.aL = [ln - (mv ? Math.sin(ph) * 0.5 : 0), 0.15];
@@ -1155,7 +1156,7 @@
     q.hip = hip;
     var vx = z.x, vy = z.y;
     if (!dead && !z.agarra && p && ACH.primera && ACH.primera.active && ACH.primera.active()) {   // primera persona: el que muerde se dibuja a un brazo de distancia (si no, solo se ve su pecho)
-      var qx = z.x - p.x, qy = z.y - p.y, qd = Math.hypot(qx, qy) || 1; if (qd < 20) { var qn = 15.5 + 4.5 * qd / 20; vx = p.x + qx / qd * qn; vy = p.y + qy / qd * qn; }
+      var qx = z.x - p.x, qy = z.y - p.y, qd = Math.hypot(qx, qy) || 1; if (loco === 'gusano' ? qd < 56 : qd < 20) { var qn = loco === 'gusano' ? 44 + 12 * qd / 56 : 15.5 + 4.5 * qd / 20; vx = p.x + qx / qd * qn; vy = p.y + qy / qd * qn; }
     }
     var out = matsOf(rig), E = ent(vx, vy, zg, s.ang, scale), H = humanMats(rig, E, q, out);
     if (z.agarra || z.come || (p && p.hp <= 0)) z.cara = faceAt(rig, H.Mh);   // terror.js: la cámara mira la cara de verdad

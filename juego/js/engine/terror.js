@@ -14,7 +14,7 @@
   var P = {
     on: Q !== '0',
     grab: { day: 0.16, night: 0.32, cd: 11, press: 0.135, hold: 0.6, decay: 0.24, max: 3.4, tick: 0.7, dmg: 0.32, end: 0.8 },
-    rise: { day: 0.10, night: 0.24, t: [2.6, 5.2], up: 1.25, hp: 0.6, lie: 0.09, lieMax: 7, near: 24 },
+    rise: { crawl: 0.4, day: 0.10, night: 0.24, t: [2.6, 5.2], up: 1.25, hp: 0.6, lie: 0.09, lieMax: 7, near: 24 },
     tap: { wait: [35, 60], again: [70, 115], d0: [170, 250], hop: 1.15, k: 0.74, reach: 24, dmg: 20, burn: 2.1, stare: 9, fov: 0.62, lit: 150 },
     dir: { night: [28, 52], day: [48, 85], up: 1.3, down: 0.14 },
     hide: { r: 22, seen: 46 },
@@ -138,10 +138,17 @@
     if (z.vuelve <= 0) { z.vuelve = 0; if (d < 420 && G.state === 'playing') rise(G, z); else return false; }
     return true;
   }
-  function rise(G, z) {
+  // sin piernas también muerde: baja al suelo y se arrastra (el «gusano» de zombies.js), con la misma ropa y la misma cara
+  function crawl(z) {
+    var V = ACH.zvar, sk = z.skin, h = z.height, o = z.outfit; if (!V || !V.setLoco) return false;
+    V.setLoco(z, 'gusano', Math.random); if (z.loco !== 'gusano') { z.skin = sk; return false; }
+    z.skinBajo = sk && z.skin === sk.replace(/^camina_/, 'gusano_') ? z.skin : null; z.skin = sk; z.height = h; z.outfit = o; z.lisiado = true; return true;
+  }
+  function rise(G, z, forceCrawl) {
     var d = ACH.ent.ZT[z.type] || {}; if (!z.tendido) { G.fans = Math.max(0, G.fans - 1); }
     z.vuelto = true; z.tendido = false; z.vuelve = 0; z.hp = Math.max(1, (z.hpMax || d.hp || 2) * P.rise.hp); z.state = 'golpeado'; z.stunT = z.alza = z.alzaM = P.rise.up; z.kbx = z.kby = 0; z.rk = null; z.deadT = 0; z.burnT = 0;
     z.lostT = 0; z.lastX = G.player.x; z.lastY = G.player.y; z._ave = 0;
+    if ((forceCrawl || Math.random() < P.rise.crawl) && crawl(z)) { z.alza = 0; z.stunT = 0.7; }
     sfx('terror.levanta', { x: z.x, y: z.y }); S.stress = Math.min(1, S.stress + 0.3);
   }
   function finish(G, z) {

@@ -38,6 +38,8 @@ function logic() {
   calm(); z = mk(30); E.hitZombie(G, z, 1, 0, { dmg: 99, src: 'bat' }); z.vuelve = 0.4; step(60); check('corpse gets up', z.state !== 'muerto' && z.vuelto && z.hp > 0, z.state);
   E.hitZombie(G, z, 1, 0, { dmg: 99, src: 'bat' }); step(400); check('it does not get up twice', z.state === 'muerto');
   calm(); z = mk(16); E.hitZombie(G, z, 1, 0, { dmg: 99, src: 'bat', knock: 0 }); z.vuelve = 5; step(40, 100); T.onSwing(G, p.x, p.y, Math.atan2(z.y - p.y, z.x - p.x), 40, 1.5); step(400); check('finishing it on the ground keeps it down', z.state === 'muerto' && !z.vuelve);
+  { calm(); const z = mk(60); z.state = 'muerto'; z.deadT = 1; T.rise(G, z, true); const x0 = z.x, sk = z.skin; let bit = false; const h0 = p.hp; for (let i = 0; i < 900 && !bit; i++) { step(1, 100); bit = p.hp < 100 && z.hp > 0; }
+    check('some get up without legs and crawl', z.lisiado && z.loco === 'gusano' && z.skin === sk && Math.abs(z.x - x0) > 15, z.loco + ' ' + (z.x - x0)); check('the crawler reaches you and bites', bit); E.hitZombie(G, z, 1, 0, { dmg: 99, src: 'bat', knock: 0 }); step(30, 100); check('the crawler dies for good', z.state === 'muerto' && !z.vuelve); }
   // 3 La Tapada
   const night = on => { ACH.noche.force(on); ACH.noche.update(G); };
   night(true); calm(); check('La Tapada appears', T.tapSpawn(G, 120) && S().tap); let t = S().tap;

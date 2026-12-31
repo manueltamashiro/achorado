@@ -7,6 +7,7 @@ Todo es sintetizado y dibujado aquí: sin archivos de audio ni de imagen. Funcio
 |---|---|---|
 | **Agarre** | Algunas mordidas se vuelven forcejeo: el zombie te sujeta, su cara llena la vista. E (machacar, o mantener) para zafarte; si no, 3,4 s de mordidas | `P.grab` |
 | **Los que vuelven** | Hay cuerpos tendidos que no están muertos, y muertos que crujen y se paran una vez. Un golpe en el piso los remata | `P.rise` |
+| **Los que se arrastran** | 4 de cada 10 que vuelven ya no tienen piernas: bajan al suelo, con la misma ropa, y te buscan los tobillos. Lentos, bajos y fáciles de perder en la oscuridad | `P.rise.crawl`, `crawl()` |
 | **La Tapada** | De noche (o en la Negrura) te sigue una limeña de saya y manto. Solo avanza cuando NO la miras. La linterna sostenida o un golpe la deshacen; si te alcanza, abre el manto | `P.tap` |
 | **La Negrura** | En los distritos donde es de día: suena la sirena, el cielo se apaga 38 s, caen los postes, sale la Tapada. Aguantarla da 40 XP | `P.neg` |
 | **Esconderse** | E junto a un carro: te metes debajo y ves pasar los pies. Si uno que te persigue te vio entrar, te saca | `P.hide` |

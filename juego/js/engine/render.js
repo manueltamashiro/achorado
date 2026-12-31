@@ -1594,7 +1594,8 @@
     var zs = zombieSprite(z, ghost), zx = Math.round(z.x) - cx, zy = Math.round(z.y) - cy, ve = volE;
     if (!volE) volE = z;
     hdVar = KK > 1 ? zVar(z) : 0;   // v0.15: variante HD por zombi
-    if (z.squash > 0 || ghost) drawSquash(g, zs, zx, zy, z.flip); // 1 px más bajo y 2 px más ancho
+    if (z.lisiado && !z.skinBajo && z.state !== 'muerto') { g.save(); g.translate(zx, zy - 3); g.rotate((z.flip ? -1 : 1) * 1.38); drawSpr(g, zs, 0, 8, z.flip); g.restore(); }   // terror.js: el que se arrastra, sin cuadro propio (gente de cada distrito)
+    else if (z.squash > 0 || ghost) drawSquash(g, zs, zx, zy, z.flip); // 1 px más bajo y 2 px más ancho
     else drawSpr(g, zs, zx, zy, z.flip);
     hdVar = 0;
     volE = ve;

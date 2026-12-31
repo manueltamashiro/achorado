@@ -69,7 +69,7 @@
   function open(n) {
     if (S.open) return; S.open = n; n.read = true; S.t = performance.now(); sfx('terror.papel');
     var d = document.createElement('div'); d.id = 'terNota'; d.setAttribute('role', 'dialog');
-    d.innerHTML = '<div class="hoja"><h3></h3><p></p><small></small></div>'; d.querySelector('h3').textContent = tr(n.t); d.querySelector('p').textContent = tr(n.tx); d.querySelector('small').textContent = tr('E para guardar en el diario');
+    d.innerHTML = '<div class="hoja"><h3></h3><p></p><small></small></div>'; d.querySelector('h3').textContent = tr(n.t); d.querySelector('p').textContent = tr(n.tx); d.querySelector('small').textContent = tr(document.body.classList.contains('touch') ? 'Toca para guardar en el diario' : 'E para guardar en el diario');
     d.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); close(); }); (document.getElementById('stage') || document.body).appendChild(d); S.box = d;
     if (ACH.objetivo && ACH.objetivo.diario) ACH.objetivo.diario(n.id, n.t, n.tx, { silent: true });
   }

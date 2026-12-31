@@ -425,7 +425,7 @@
     return false;
   }
   function moveGusano(G, z, dt, w) {
-    var s = w.base * w.ratio * w.nm * K.wormMul * (w.lunging ? K.wormLunge : 1), r = R(), hit = false;
+    var s = w.base * w.ratio * w.nm * K.wormMul * (z.lisiado ? 1.7 : 1) * (w.lunging ? K.wormLunge : 1), r = R(), hit = false;
     var dx = w.nx * s * dt, dy = w.ny * s * dt;
     if (dx !== 0) { if (!lowCollide(z.x + dx, z.y, r)) z.x += dx; else hit = true; }
     if (dy !== 0) { if (!lowCollide(z.x, z.y + dy, r)) z.y += dy; else hit = true; }
@@ -780,7 +780,7 @@
   }
   // Devuelve el lienzo sin voltear: render.js voltea con z.flip (drawSpr), igual que hoy.
   function frame(z) {
-    var S = ACH.sprites && ACH.sprites.zvar, set = S && z.skin && S[z.skin];
+    var S = ACH.sprites && ACH.sprites.zvar, set = S && z.skin && S[z.lisiado && z.skinBajo || z.skin];
     if (!set) return null;
     var flashT = (ACH.ent && ACH.ent.CFG.fx.killFlashT) || 0.05;
     if (z.state === 'muerto' && z.deadT >= flashT) return pick(set.dead, 0) || null;
