@@ -69,18 +69,29 @@ function logic() {
     z = mk(75); z.state = 'perseguir'; const h0 = p.hp; let near = 1e9; for (let i = 0; i < 480; i++) { step(1); near = Math.min(near, Math.hypot(z.x - a.x, z.y - a.y)); } check('the dead stop at the light', near > 45 && p.hp > h0 + 10, near + ' hp ' + p.hp);
     night(true); check('La Tapada does not come', !!T.calm()); night(false); E.hitZombie(G, z, 1, 0, { dmg: 1, src: 'guitar' }); check('fighting inside blows it out', !(a.t > 0) && a.rest > 0); step(5); check('and it needs a rest', A.near(G) === null);
   }
+  // 6b2 the score (partitura.js): each situation has its theme; nothing plays when all is well
+  { const E2 = ACH.audio.partitura, o = E2.paso, m = []; E2.paso = q => { m.push(q.modo); }; const now = () => m[m.length - 1]; p.x = X0; p.y = Y0; night(false); calm(); step(30, 100); check('score: silent when nothing happens', now() === '', now());
+    z = mk(12); T.startGrab(G, z, { dmg: 10 }); step(20, 100); check('score: hunt while grabbed', now() === 'caza', now()); calm(); T.negStart(G); step(60, 100); check('score: music box in the blackout', now() === 'caja', now()); calm();
+    const w = A.S.was; A.S.was = A.S.was || V[0]; T.S.hushT = 0; const u = A.update; A.update = () => {}; step(20, 100); check('score: safe waltz at the shrine', now() === 'calma', now()); A.update = u; A.S.was = w; ACH.opciones.set('sustos', 'off'); calm(); T.negStart(G); step(30, 100); check('score: off with SIN SUSTOS', now() === '', now()); ACH.opciones.set('sustos', 'normal'); calm(); E2.paso = o; }
   // 6c limbs: an armless one cannot grab, a headless one never comes back
   calm(); T.P.cut = 1e3; z = mk(20); E.hitZombie(G, z, 1, 0, { dmg: 1, src: 'comba' }); check('heavy blow takes an arm', z.manco && z.cortes.length === 1); { const r = Math.random; Math.random = () => 0; check('and it cannot grab', !T.tryGrab(G, z, { dmg: 10 })); Math.random = r; }
   E.hitZombie(G, z, 1, 0, { dmg: 99, src: 'comba' }); T.rise(G, z); check('headless never rises', z.state === 'muerto' && z.cortes.length === 2);
   // 7 every scare, every sound
   p.x = X0; p.y = Y0;
-  { night(true); calm(); [60, 80, 100].forEach(d => { const q = mk(d); q.state = 'deambular'; }); check('scare: quietud', T.scare(G, 'quietud')); step(60, 100); check('they all stand still and stare', G.zombies.every(q => q.mira && !q.moving)); step(300, 100); check('the stillness ends', !S().still && G.zombies.every(q => !q.mira)); }
+  { night(true); calm(); [60, 80, 100].forEach(d => { const q = mk(d); q.state = 'deambular'; }); check('scare: quietud', T.scare(G, 'quietud')); step(60, 100); check('they all stand still and stare', G.zombies.filter(q => q.mira).length >= 3 && G.zombies.every(q => q.mira && !q.moving || Math.hypot(q.x - p.x, q.y - p.y) > 290 /* one the street just respawned, out of its reach */), JSON.stringify([S().still, G.zombies.map(q => [q.type, q.state, !!q.mira, !!q.moving, Math.round(q.x - p.x), Math.round(q.y - p.y)])])); step(300, 100); check('the stillness ends', !S().still && G.zombies.every(q => !q.mira)); }
   ['celular', 'cruza', 'tarareo'].forEach(k => { calm(); let r = false; for (let i = 0; i < 25 && !r; i++) { p.faceAng = i; r = T.scare(G, k); } check('scare: ' + k, r); step(90, 100); });
   night(true); calm(); ['pasos', 'susurro', 'apagon', 'silueta', 'portazo', 'grito', 'aves'].forEach(k => { let r = false; for (let i = 0; i < 25 && !r; i++) r = T.scare(G, k); check('scare: ' + k, r); }); step(300, 100);
   const miss = []; for (const k of ['vela', 'apagaVela', 'cajita', 'quietud', 'celular', 'contesta', 'tarareo', 'corte', 'latido', 'aliento', 'sting', 'susto', 'tapaGrito', 'susurro', 'tacones', 'paso', 'apagon', 'vuelve', 'portazo', 'grito', 'graznido', 'cuerpo', 'levanta', 'agarre', 'forcejeo', 'zafar', 'arrastra', 'papel', 'zumbido', 'sirena']) if (typeof ACH.audio.recipes['terror.' + k] !== 'function') miss.push(k);
   check('every sound exists', !miss.length, miss.join());
   // 8 the option
   ACH.opciones.set('sustos', 'off'); calm(); const sc = S().scares; S().tapCD = 0; S().negT = 0.01; S().next = 0.01; night(false); step(200, 100); check('SIN SUSTOS: nothing appears', !S().tap && !S().neg && !S().sil && S().scares === sc, JSON.stringify(ACH.debug.terror())); ACH.opciones.set('sustos', 'normal');
+}
+async function score() {   // the three themes, rendered offline: audible, no clipping, and they stop
+  for (const [m, s] of [['calma', 0], ['caja', 0.6], ['caza', 1]]) {
+    const c = new OfflineAudioContext(2, 22050 * 14, 22050), E = ACH.audio.partitura.nueva(c, c.destination); for (let t = 0.2; t < 14; t += 0.2) c.suspend(t).then(() => { E.tocar({ modo: t < 8 ? m : '', s: s }, 0.9); c.resume(); });
+    E.tocar({ modo: m, s: s }, 0.9); const d = (await c.startRendering()).getChannelData(0); let pk = 0, a = 0, z = 0; for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (!(v < 10)) pk = 99; pk = Math.max(pk, v); if (i > 22050 && i < 22050 * 8) a += v * v; if (i > 22050 * 13) z += v * v; }
+    a = 10 * Math.log10(a / (22050 * 7)); z = 10 * Math.log10(z / 22050 + 1e-12); window.__K.check('score ' + m + ': audible, no clipping, ends', pk < 0.89 && a > -45 && z < a - 15, 'peak ' + pk.toFixed(2) + ', ' + a.toFixed(0) + ' dB → ' + z.toFixed(0) + ' dB');
+  }
 }
 function types() {
   const { G, T, p, check, step, tap, calm } = window.__K, E = ACH.ent, seen = {};
@@ -105,7 +116,7 @@ function types() {
       await p.goto(url + LEVELS[lv] + (LEVELS[lv].includes('?') ? '&' : '?') + 'gfx=clasico&vista=0&realista=0&webgl=1'); await p.waitForFunction(() => window.ACH && ACH.G && ACH.G.player && ['title', 'intro', 'playing'].includes(ACH.G.state), null, { timeout: 40000 });
       await p.evaluate(l => { if (l === 'gambetta' || l === 'cerro') { try { ACH.debug.start(); if (l === 'cerro') ACH.debug.level('cerro'); } catch (e) { /* ya */ } } }, lv);
       await p.waitForFunction(() => { if (ACH.G.state === 'title' && ACH.debug.start) ACH.debug.start(); return ACH.G.state === 'playing'; }, null, { timeout: 40000 }); await p.waitForTimeout(400);
-      await p.evaluate(setup); await p.evaluate(fn); const r = await p.evaluate(() => window.__K.ok); total += r.length;
+      await p.evaluate(setup); await p.evaluate(fn); if (kind === 'logic') await p.evaluate(score); const r = await p.evaluate(() => window.__K.ok); total += r.length;
       const f = r.filter(x => !x.ok); bad += f.length + errs.length; console.log((f.length || errs.length ? 'FAIL ' : 'ok   ') + kind + ' ' + lv + '  ' + (r.length - f.length) + '/' + r.length);
       f.forEach(x => console.log('     ✗ ' + x.name + '  (' + x.info + ')')); errs.slice(0, 4).forEach(e => console.log('     JS: ' + e));
     } catch (e) { bad++; console.log('FAIL ' + kind + ' ' + lv + '  ' + e.message.split('\n')[0]); }

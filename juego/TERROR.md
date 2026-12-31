@@ -55,3 +55,15 @@ queda en el piso; en el cuerpo queda el muñón. Solo con SUSTOS en NORMAL. Bote
 - **El celular**: suena en el bolsillo de un muerto cercano. Deja de sonar cuando te acercas; un segundo después, alguien te habla al oído por el otro lado.
 - **El que cruza**: una silueta corre delante de ti, de un lado al otro, con sus pasos, y ya no está.
 - **El tarareo**: una canción de cuna detrás, cada vez más cerca. Se calla si volteas. La Tapada también tararea cuando no la miras: se la ubica de oído.
+
+## La partitura (`js/audio/partitura.js`, `ACH.audio.partitura`)
+Un vals criollo propio que entra solo cuando la música del barrio se retira (`hush` en terror.js); con jefe, o si todo está bien, no suena.
+
+| Modo | Cuándo | Qué suena |
+|---|---|---|
+| `calma` | en la animita prendida | el vals entero en mayor, con bordón y chasquido: el tema del lugar seguro |
+| `caja` | algo te ronda, la Negrura, escondido, noche tensa | el mismo vals en menor, en una caja de música gastada: con más miedo va más lenta, desafina y se come notas |
+| `caza` | te agarran, la Tapada a menos de 95 px, persecución en la Negrura | contrabajos en 3+3+2 y cuerdas altas que se cierran |
+
+En el susto «Quietos» no suena nada a propósito. SUAVE la baja a 60 %, SIN SUSTOS la quita, y sigue el volumen de música. Si nadie la refresca (pausa, película), se apaga sola en ~2 s.
+Prueba: `terror-check.js` revisa el modo de cada situación, y que cada tema se oiga, no sature y termine.

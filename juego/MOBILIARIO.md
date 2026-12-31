@@ -35,3 +35,15 @@ más común de ese recorte (fracciones del dibujo). +y mira a la cámara 2D. Deb
 ## Cuerpos rectos (`extrude` en `modelos3d.js`)
 Cajeros, quioscos, vitrinas, refrigeradoras, estantes, máquinas de juego (tabla `BOXY`): el contorno del sprite, fila por fila, es el perfil de un cuerpo
 recto; el dibujo va en la cara, los costados llevan el color del borde de su fila y los techos cierran cada escalón.
+
+## Los puestos (`js/engine/puestos3d.js`, se suma a la tabla `F`)
+Más de 30 familias: piletas, toritos de Pucará, el arco de la Calle de las Pizzas, puestos de comida y de mercado, carretillas (emoliente, anticuchos, choclo,
+papa con huevo), alambique, fogón, bote de Olaya, red, jaula, cruz, juego y paradero de Lince, gimnasio, mesa de torneo; en el galeón, sus props propios.
+- `ACH.mobiliario3d.rotulo(b, texto, ancho, alto, lugar(u, v), grosor, color)`: letras pintadas a brocha (A–Z, 5, /).
+- **Puestos de los vendedores**: el caballete del pintor (tres cuadros: el dibujo se vuelve pinceladas), la manta de Don Pocho y la bodeguita de Meche, con ella
+  detrás de la reja. En `vendedores.js` van con `spr3d: { k: familia, s: sprite }`; sirve para cualquier dibujable suelto.
+- «¿Hay 3D ahora?» se pregunta con `ACH.iso3d.rich()`, no con `on()`: `on()` es falso en primera persona.
+
+## Los jefes (`js/engine/jefes3d.js`, `ACH.jefes3d`)
+Tabla `T` por clave de la marca `m3d`: piezas propias por hueso (`cadera`, `pecho`, `cabeza`, `manoR`, `manoL`, `veh`) en medidas del cuerpo. Todos los jefes, el Jaranón
+con su micro, la orquesta zombie de la Gambetta sobre su tarima y la picaronera de Miraflores con su carretilla.

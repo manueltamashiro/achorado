@@ -200,7 +200,7 @@
       if (deco === 'overol' && Math.abs(sd) > 0.25 && Math.abs(sd) < 0.42 && zt >= 0.72) c = pal.bot;
       if (deco === 'logo' && front > 0.85 && zt > 0.55 && zt < 0.75 && sd > 0.1 && sd < 0.4) c = pal.trim || [240, 200, 40];
       if (deco === 'floreada' && fbm(p[0] * 40, p[1] * 40, p[2] * 40) > 0.62) c = [[220, 70, 90], [240, 200, 60], [90, 170, 220]][Math.floor(hash3(Math.round(p[0] * 30), Math.round(p[1] * 30), Math.round(p[2] * 30)) * 3)];
-      if (L.trim && deco !== 'stripes' && deco !== 'vstripe' && zt > 0.95) c = pal.trim;
+      if (L.trim && deco !== 'stripes' && deco !== 'vstripe' && deco !== 'terno' && deco !== 'tie' && zt > 0.95) c = pal.trim;   // cuello; en el terno el adorno es la corbata, no los hombros
       if (zt < 0.035) c = shc(c, 0.82);   // el ruedo
     }
     if (part === 'arm' && L.slvR && (deco === 'chaleco' || deco === 'jacket')) c = pal.slv;
@@ -573,10 +573,13 @@
     };
     if (k === 'gorra') {
       dome(0.17, 0.014, function (u, v) { return band && v < 0.15 ? band : (Math.floor(u * 6) % 2 && v > 0.3 ? shc(c, 0.94) : c); });
-      surf(G, 16, 4, function (u, v, o) {   // visera: media luna adelante
-        var a = (u - 0.5) * Math.PI * 0.95, r = mix(0.07, 0.165, v), dz = -0.012 * v * v;
-        o.p = R.H([0.03 + Math.cos(a) * r * 0.8, Math.sin(a) * r * 0.62, 0.178 + dz]); o.n = [0, 0, 1];
-      }, function () { return [shc(c, 0.9), M.CLOTH, 2, 0, 0]; }, true);
+      // visera: media luna curva que baja hacia adelante, con canto y forro (de frente se ve; plana era un filo y la gorra parecía un casquete)
+      [1, -1].forEach(function (f) {
+        surf(G, 20, 6, function (u, v, o) {
+          var a = (f > 0 ? u - 0.5 : 0.5 - u) * Math.PI * 0.92, r = mix(0.055, 0.178, v), sa = Math.sin(a), z = 0.186 - 0.040 * v - 0.030 * sa * sa * v + (f > 0 ? 0.0035 : -0.0035) * (1 - 0.7 * v * v);
+          o.p = R.H([0.026 + Math.cos(a) * r * 0.84, sa * r * 0.56, z]); o.n = [0.30 * f, sa * 0.35 * f, 0.9 * f];
+        }, function (u, v) { return [f > 0 ? shc(c, v > 0.9 ? 0.74 : 0.92) : shc(c, 0.5), M.CLOTH, 2, 0, 0]; }, true);
+      });
     } else if (/sombrero|chupalla|paja|copa/.test(k)) {
       var straw = k === 'chupalla' || k === 'paja';
       var colf = function (u, v, p) { return straw ? shc(c, 0.9 + 0.2 * vnoise(p[0] * 400, p[1] * 400, p[2] * 400)) : c; };

@@ -309,6 +309,7 @@
        0 jersey · 1 mezclilla · 2 floreada · 3 camisa con botones · 4 buzo con cierre · 5 a cuadros · 6 tejido a palito · 7 paño */
     var rT = R(40), plain = !deco || /^(short|enfermera|cocinero|normal|liso)$/.test(deco), tela = L.stripes2 || deco === 'stripes' || deco === 'vstripe' || deco === 'seleccion' || deco === 'logo' || deco === 'overol' ? 0 :
       deco === 'floreada' ? 2 : deco === 'buzo' ? 4 : deco === 'terno' || deco === 'casaca' || deco === 'jacket' ? 7 : deco === 'cocinero' || deco === 'enfermera' ? 3 : vest || fem && rT < 0.35 ? 0 : (plain || !fem) ? (rT < 0.30 ? 5 : rT < 0.58 ? 3 : rT < 0.78 ? 6 : 0) : 0;
+    if (deco === 'terno') tela = 8 + cl(Math.round((d.neck * d.s - 22.5) / 1.4), 0, 3);   // 8…11: terno; el número dice a qué altura queda el cuello
     if (L.pat !== undefined) tela = L.pat;
     var bc0 = pal.bot, telaP = L.legs === 'short' ? 0 : deco === 'terno' ? 7 : deco === 'buzo' || deco === 'seleccion' ? 0 : (bc0[2] >= bc0[0] - 6 || R(41) > 0.6) ? 1 : 0;
 
@@ -367,7 +368,7 @@
       var x = p[0], y = p[1], z = p[2], b = bones(x, y, z), l = AL[0], o = AL[1], arm = l > 0.055 && o > -0.075, th = arm ? Math.atan2(o, x) : Math.atan2(y, x), zt = cl((z - waistZ) / (nz1 - waistZ), 0, 1), t, C0;
       if (z < hem + 0.03 && n[2] < -0.75) return [shc(pal.top, 0.35), M.CLOTH, b[0], b[1], b[2], 0, 0.5];
       if (arm && l > slv - 0.012 && n[1] * (y > 0 ? sa : -sa) - n[2] * ca > 0.75) return [shc(pal.slv, 0.3), M.CLOTH, b[0], b[1], b[2], 0, 0.4];
-      t = topAt(L, pal, arm ? 'arm' : 'torso', th, zt, p, y > 0 ? 1 : -1); C0 = tela === 2 ? pal.top : t[0];
+      t = topAt(L, pal, arm ? 'arm' : 'torso', th, zt, p, y > 0 ? 1 : -1); C0 = tela === 2 || tela > 7 ? pal.top : t[0];
       if (arm && L.slv !== 'none' && l > slv - 0.022) C0 = shc(C0, 0.86);
       C0 = mixc(shc(C0, 0.90 + 0.16 * ns(x * 9, y * 9, z * 9)), [104, 92, 72], (zom ? 0.42 : 0.06) * ss(0.42, 0.85, ns(x * 6 + 9, y * 6, z * 5 + S1)) + (zom ? 0.16 : 0.03));
       return [C0, M.CLOTH, b[0], b[1], b[2], wet(x, y, z, arm ? 'arm' : '')];
@@ -487,14 +488,14 @@
 
     AOF = null;
     var s = d.s, V = new Float32Array(O.v), i0; for (i0 = 0; i0 < V.length; i0 += 13) { V[i0] *= s; V[i0 + 1] *= s; V[i0 + 2] *= s; }
-    return { v: V, n: O.n, idx: O.n < 65536 ? new Uint16Array(O.i) : new Uint32Array(O.i), ni: O.i.length, d: { s: s, hip: d.hip, neck: d.neck, knee: kz, ankle: az, shY: shY, shZ: shZ, legY: leg, ua: ua, fa: fa, hand: d.hand, H: d.H, hipW: d.hipW } };
+    return { v: V, n: O.n, idx: O.n < 65536 ? new Uint16Array(O.i) : new Uint32Array(O.i), ni: O.i.length, d: { s: s, hip: d.hip, neck: d.neck, knee: kz, ankle: az, shY: shY, shZ: shZ, legY: leg, ua: ua, fa: fa, hand: d.hand, H: d.H, hipW: d.hipW, chin: ch, hk: hk } };
   }
 
   /* ================= PEDIDOS ================= */
   function rigOf(d) {
     var s = d.s;
     return { v2: true, nb: 11, s: s, abd: P.abd, hipZ: d.hip * s, torsoH: (d.neck - d.hip) * s, neckZ: d.neck * s, shY: d.shY * s, shZ: (d.shZ - d.hip) * s, legY: d.legY * s, ua: d.ua * s, fa: d.fa * s, hand: d.hand * s,
-      thigh: (d.hip - d.knee) * s, shin: (d.knee - d.ankle) * s, armL: (d.ua + d.fa + d.hand * 0.5) * s, H: d.H, headH: (1.75 - d.neck) * s, backX: -0.145 * s, chestX: 0.13 * s, hipW: d.hipW * s };
+      thigh: (d.hip - d.knee) * s, shin: (d.knee - d.ankle) * s, armL: (d.ua + d.fa + d.hand * 0.5) * s, H: d.H, headH: (1.75 - d.neck) * s, backX: -0.145 * s, chestX: 0.13 * s, hipW: d.hipW * s, headO: [0.014 * d.hk * s, 0, (d.chin - d.neck) * s], hk: d.hk };
   }
   function meshOf(r) { return { v: r.v, n: r.n, idx: r.idx, ni: r.ni, gen: 1, skin2: true, min: [-6, -6, 0], max: [6, 6, r.d.H] }; }
   if (typeof document === 'undefined') {   // dentro del Worker: un pedido = una persona y sus niveles

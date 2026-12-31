@@ -136,6 +136,7 @@
     if (Array.isArray(s) && s.length && s[0] && s[0].width) return s;
     return bakePuesto(k);
   }
+  function puesto1(k) { var s = puestoSpr(k); return Array.isArray(s) ? s[0] : s; }
   function anchorOf(s) { return { ax: s.ax !== undefined ? s.ax : s.width >> 1, ay: s.ay !== undefined ? s.ay : s.height - 1 }; }
   function blit(g, s, x, y) { var a = anchorOf(s); g.drawImage(s, Math.round(x - a.ax), Math.round(y - a.ay)); }
 
@@ -233,6 +234,7 @@
       }
       return origU.apply(this, arguments);
     };
+    for (var k in origU) if (Object.prototype.hasOwnProperty.call(origU, k) && k.charAt(0) === '_') A.update[k] = origU[k];   // las marcas «ya envuelto» de los demás: sin ellas el galeón se envolvía dos veces y la E no soltaba la cuerda
     A.update._v011v = true;
     if (typeof origC === 'function' && !origC._v011v) {
       A.context = function () { if (nearV) return { label: 'COMPRAR', code: 'KeyE' }; return origC.apply(this, arguments); };
@@ -283,7 +285,9 @@
       if (!inView(G, v.x, v.y, 50)) return;
       var BQ = v.puesto === 'bodeguita' ? bodeguitaE() : null;
       if (BQ) {   // arte de E: fondo → Meche asomada (busto) → reja y mostrador, todo con la misma ancla
-        out.push({ y: v.y, x: v.x, draw: function (g, cx, cy) {
+        var en3 = ACH.iso3d && ACH.iso3d.rich && ACH.iso3d.rich(), FM = en3 && npcFrames(v.id);   // vista 3D: la bodeguita modelada y Meche de verdad detrás de la reja
+        if (FM && FM.idle && FM.idle[0]) out.push({ y: v.y - 9, x: v.x, m3d: { key: 'vend:' + v.id, z: 6, sprite: FM.idle[0], ent: v, anim: v.talkT > 0 ? 'talk' : 'sell' }, draw: function () { /* en 2D la pinta el busto */ } });
+        out.push({ y: v.y, x: v.x, spr3d: { k: 'bodeguita', s: puesto1('bodeguita') }, draw: function (g, cx, cy) {
           var x = v.x - cx, y = v.y - cy, clock = (G && G.clock) || 0, b = BQ.busto, d = BQ.dxy;
           blit(g, BQ.fondo, x, y);
           var s = v.talkT > 0 && Math.floor(clock * 6) % 2 === 0 ? (b.hablando || b.talk || b.idle[0]) : b.idle[Math.floor((clock + v.t) * 2) % b.idle.length];
@@ -294,10 +298,11 @@
       }
       var F3 = npcFrames(v.id);   // en primera persona: un muñeco 3D con los colores del sprite (cuerpos3d.js)
       out.push({ y: v.y, x: v.x, m3d: { key: 'vend:' + v.id, sprite: F3 && F3.idle && F3.idle[0], ent: v, anim: v.talkT > 0 ? 'talk' : 'sell' }, draw: function (g, cx, cy) { drawNpc(g, v, cx, cy, G); } });
+      if (v.puesto === 'cachina' && !isPH('cachina') && ACH.iso3d && ACH.iso3d.rich && ACH.iso3d.rich()) out.push({ y: v.y + 24, x: v.x, spr3d: { k: 'cachina', s: puesto1('cachina') }, draw: function () { /* en 2D la pinta drawGround */ } });
       if (v.puesto === 'bodeguita') out.push({ y: v.y - 3, x: v.x, draw: function (g, cx, cy) { var s = puestoSpr('bodeguita'); blit(g, Array.isArray(s) ? s[0] : s, v.x - cx, v.y - 3 - cy); } });
       else if (v.puesto === 'caballetes') {
         var s = puestoSpr('caballetes');
-        if (s && s.width && !Array.isArray(s)) out.push({ y: v.y - 1, x: v.x - 42, draw: function (g, cx, cy) { blit(g, s, v.x - 42 - cx, v.y - 1 - cy); } });   // arte de E: el pintor a la derecha
+        if (s && s.width && !Array.isArray(s)) out.push({ y: v.y - 1, x: v.x - 42, spr3d: { k: 'caballetes', s: s }, draw: function (g, cx, cy) { blit(g, s, v.x - 42 - cx, v.y - 1 - cy); } });   // arte de E: el pintor a la derecha
         else if (Array.isArray(s)) {
           out.push({ y: v.y - 1, x: v.x - 17, draw: function (g, cx, cy) { blit(g, s[0], v.x - 17 - cx, v.y - 1 - cy); } });
           out.push({ y: v.y + 1, x: v.x + 16, draw: function (g, cx, cy) { blit(g, s[1] || s[0], v.x + 16 - cx, v.y + 1 - cy); } });

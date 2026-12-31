@@ -257,3 +257,16 @@ EMERGENCIA
 # gl2.js: reasons shown only by ACH.gl2.info() (debug)
 forced (?webgl=1)
 no WebGL 2
+
+# Lettering painted on the 3D stalls (js/engine/puestos3d.js): street signs, stay as in Lima
+TODO S/5
+FIADO NO
+CALLE DE LAS
+PIZZAS
+MIAU
+RAMEN
+SUSHI
+COMIDA CRIOLLA
+CHOCLO
+PAPA HUEVO
+PARADERO

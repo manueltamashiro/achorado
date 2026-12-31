@@ -381,6 +381,11 @@
       if (soft()) k *= 0.7;
     }
     if (ACH.audio && ACH.audio.fearMusic) ACH.audio.fearMusic(k);
+    // la partitura (partitura.js) entra por el hueco que deja la música: calma en la animita, caza si te tienen o la Tapada está encima, caja si algo ronda.
+    // Durante el silencio de «Quietos» no suena nada: ese vacío es el susto
+    var E = ACH.audio && ACH.audio.partitura, m = ''; if (!E) return;
+    if (mode() !== 'off' && G.state === 'playing' && !dlg() && !inArena(G.player)) { if (calm()) m = 'calma'; else if (S.still) m = ''; else if (S.grab || T && T.st === 'on' && (T.d || 200) < 95 || S.neg && S.chase > 0.45) m = 'caza'; else if (k >= 0.44 || nt() > 0.6 && S.stress > 0.12 && S.chase < 0.3) m = 'caja'; }
+    E.paso({ modo: m, s: S.stress, vol: soft() ? 0.6 : 1 });
   }
   function negra() { return S.negK; }
 
@@ -446,7 +451,7 @@
     if (S.grabCD > 0) S.grabCD -= dt; negStep(G, dt); tapStep(G, dt); director(G, dt); hush(G, dt);
     if (ACH.terrorNotas && ACH.terrorNotas.update) ACH.terrorNotas.update(G, dt); if (ACH.animitas) ACH.animitas.update(G, dt);
   }
-  function calm0(G) { if (S.grab) { S.grab.z.agarra = false; } S.grab = null; S.hide = null; S.jump = 0; S.tap = null; S.sil = null; S.steps = S.still = S.tel = S.hum = null; S.dark = S.darkT = 0; S.fl = 1; S.flT = 0; S.tapCD = 45; S.stress *= 0.3; S.grabCD = 14; if (ACH.audio && ACH.audio.fearMusic) ACH.audio.fearMusic(0); S.neg = null; S.negK = 0; S.negT = Math.max(S.negT, 60); void G; }
+  function calm0(G) { if (S.grab) { S.grab.z.agarra = false; } S.grab = null; S.hide = null; S.jump = 0; S.tap = null; S.sil = null; S.steps = S.still = S.tel = S.hum = null; S.dark = S.darkT = 0; S.fl = 1; S.flT = 0; S.tapCD = 45; S.stress *= 0.3; S.grabCD = 14; if (ACH.audio && ACH.audio.fearMusic) ACH.audio.fearMusic(0); if (ACH.audio && ACH.audio.partitura) ACH.audio.partitura.parar(); S.neg = null; S.negK = 0; S.negT = Math.max(S.negT, 60); void G; }
   (ACH.levelHooks = ACH.levelHooks || []).push(function () { S = T.S = fresh(); if (ACH.audio && ACH.audio.fearMusic) ACH.audio.fearMusic(0); });
 
   /* =============== lo que ve el resto =============== */

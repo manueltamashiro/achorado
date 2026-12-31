@@ -579,7 +579,7 @@
     if (L.bag) { var bg = R4(L.bag); M.cbox(torso, -tw * 0.45, -td / 2 - 3.4, d.torso * 0.1, tw * 0.9, 3.4, d.torso * 0.9, bg, seed + 92, 0.06, function (t, f) { if (f < 4) { hline(t, Math.round(t.h * 0.25), bg[1]); hline(t, 0, bg[3]); } }, 'bag'); }
     if (L.fanny) { var fp = R4(L.fanny); M.cbox(hips, -tw * 0.3, td / 2 - 0.4, -0.6, tw * 0.6, 1.6, 1.8, fp, seed + 93, 0.05, null, 'bag'); }
     (L.acc || []).forEach(function (a) { try { accessory(M, a, L, d); } catch (e) { warnOnce('acc ' + a.k, e); } });
-    M.nb0 = M.bones.length;
+    M.nb0 = M.bones.length; M.np0 = M.parts.length;   // desde aquí, lo que agrega cada jefe (jefes3d.js lo reemplaza por piezas modeladas)
     return M;
   }
   function hairBoxes(M, head, L, d) {

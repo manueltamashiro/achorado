@@ -138,13 +138,14 @@
     }
   }
   function mask(In, codes, fn) { var op = In.pressed; In.pressed = function (c) { return codes.indexOf(c) >= 0 ? false : op.apply(this, arguments); }; try { return fn(); } finally { In.pressed = op; } }
-  var eNow = false, spNow = false;
+  var eNow = false, spNow = false, dentro = false;
   function wrapArmas() {
     var A = ACH.armas; if (!A || typeof A.update !== 'function' || A.update._gnb) return;
     var origU = A.update, origC = A.context;
     A.update = function (G, dt) {
       var In = ACH.input, self = this, args = arguments;
-      eNow = false; spNow = false;
+      if (dentro) return origU.apply(this, arguments);   // envuelto dos veces: manda el de afuera (el de adentro borraba la tecla)
+      eNow = false; spNow = false; dentro = true;
       try {
         if (G && G.state === 'playing' && G.player && G.player.hp > 0 && In && typeof In.pressed === 'function') {
           if (busyMode()) { B.near = null; eNow = In.pressed('KeyE'); spNow = In.pressed('Space'); return mask(In, ['KeyE', 'KeyF'], function () { return origU.apply(self, args); }); }
@@ -152,6 +153,7 @@
           if (B.near && In.pressed('KeyE')) { var s = B.near; B.near = null; try { s.act(G); } catch (e) { console.warn('[ACHORADO gn] barco ' + s.id, e); } return mask(In, ['KeyE'], function () { return origU.apply(self, args); }); }
         } else B.near = null;
       } catch (e2) { if (!wrapArmas.warned) { wrapArmas.warned = true; console.warn('[ACHORADO gn] barco E', e2); } }
+      finally { dentro = false; }
       return origU.apply(this, arguments);
     };
     for (var k in origU) if (Object.prototype.hasOwnProperty.call(origU, k) && k.charAt(0) === '_') A.update[k] = origU[k];
@@ -590,6 +592,8 @@
     B.t = 0; B.swing = null; B.fall = null; B.aim = null; B.swim = null; B.balls.length = 0; B.chal = null; B.splashes.length = 0; B.ending = null; B.huida = null;
     B.sink = null; B.fires.length = 0; B.water = 0; B.reload = {}; B.hints = {}; B.near = null; B.camUp = 0;
     B.jaula = !!flag('jaula'); buildBarrels(); buildAves();
+    // sacar las viejas de la lista antes de olvidarlas: una reja huérfana quedaba cerrada para siempre, invisible, y no se podía llegar a los jefes
+    var ds = W().dynSolids || []; for (var i = ds.length - 1; i >= 0; i--) if (ds[i] && (ds[i].gnReja || ds[i].gnJaula)) ds.splice(i, 1);
     cage = null; B.reja = null; ensureSolids();
     if (B.jaula && cage) cage.off = true;
     if (flag('reja') || flag('jefe')) B.reja.off = true;

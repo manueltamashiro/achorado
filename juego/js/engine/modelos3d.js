@@ -895,6 +895,14 @@
     return { Mp: Mp, Mt: Mt, Mh: Mh, Ma: Ma, Mb: Mb, v2: true,
       hand: function (side) { return chain(side < 0 ? Mb0 : Ma0, mT(0, 0, -rig.fa - rig.hand * 0.45)); } };
   }
+  // las mismas matrices desde los 11 huesos ya puestos en el mundo (jefes3d.js copia la animación de cuerpos3d.js)
+  function skinOut(rig, B, out) {
+    var H0 = rig.hipZ, piv = [[0, 0, H0], [0, 0, H0], [0, 0, H0 + rig.torsoH], [0, rig.shY, H0 + rig.shZ], [0, -rig.shY, H0 + rig.shZ], [0, rig.legY, H0], [0, -rig.legY, H0],
+      [0, rig.shY, H0 + rig.shZ - rig.ua], [0, -rig.shY, H0 + rig.shZ - rig.ua], [0, rig.legY, H0 - rig.thigh], [0, -rig.legY, H0 - rig.thigh]], ab = rig.abd || 0;
+    if (ab) { var ey = rig.shY + rig.ua * Math.sin(ab), eh = H0 + rig.shZ - rig.ua * Math.cos(ab); piv[7] = [0, ey, eh]; piv[8] = [0, -ey, eh]; }
+    B.forEach(function (m, i) { if (ab && (i === 3 || i === 7)) m = mMul(m, mRx(-ab)); else if (ab && (i === 4 || i === 8)) m = mMul(m, mRx(ab)); out.set(mMul(m, mT(-piv[i][0], -piv[i][1], -piv[i][2])), i * 16); });
+  }
+  var KJ = { mul: mMul, chain: chain, T: mT, S: mS, ent: function (x, y, z, a, s) { return ent(x, y, z, a, s); }, skin: skinOut };
   function faceAt(rig, m) { var h = (rig.H - rig.hipZ - rig.torsoH) * 0.52, f = rig.H * 0.05; return [m[0] * f + m[8] * h + m[12], m[1] * f + m[9] * h + m[13], m[2] * f + m[10] * h + m[14]]; }
   function matsOf(rig) { return new Float32Array(16 * (rig.v2 ? 11 : 7)); }
   function ent(x, y, z, ang, s) { var E = mMul(mT(x, y, z), mRz(ang)); return s && s !== 1 ? mMul(E, mS(s, s, s)) : E; }
@@ -1043,7 +1051,10 @@
   // ---- zombies (y jefes, señoras, trabajadores: todo lo que está en G.zombies) ----
   var ZFPS = { cojo: 11, muletas: 6, gusano: 4, cuatro: 12, carretilla: 6, cantor: 7 };
   function zombiePose(z, G, dt, zg) {
-    if (z.soc) return null;   // músicos y bailarines: su cuadro 2D inflado (traen instrumentos y bailes propios)
+    if (z.soc) {   // músicos y bailarines: su modelo a medida (instrumento y baile propios); los músicos van sobre la tarima
+      if (!ACH.jefes3d || !ACH.social || !ACH.social.bandTag || !G || !G.player) return null;
+      var tg = ACH.social.bandTag(z, G.player); return ACH.jefes3d.pose({ x: z.x, y: z.y, m3d: tg }, tg, G, dt, zg + (z.social && z.soc.kind !== 'baile' ? 8 : 0), KJ);
+    }
     var mdl = zombieModel(z); if (!mdl) return null;
     var s = stOf(z), rig = mdl.rig, q = Q(), now = (G && G.clock) || 0, p = G && G.player, loco = z.loco || 'camina';
     var dead = z.state === 'muerto', want = null;
@@ -1326,7 +1337,7 @@
   }
   /* Cajeros, quioscos, vitrinas, refrigeradoras, estantes: un cuerpo recto con el dibujo en la cara. El contorno del sprite, fila por fila, es el
      perfil; los costados llevan el color del borde de su fila y los techos cierran cada escalón. */
-  var BOXY = /cajero|ticker|arcade|vitrina|neon|estante|nevera|kiosko|kiosco|quiosco|hvac|molinete|retablo|mostrador|barricada|casita|rocola|mesaComida|torreSalvavidas|biombo|locker|buzon|surtidor/i;
+  var BOXY = /cajero|ticker|arcade|vitrina|neon|estante|nevera|kiosko|kiosco|quiosco|hvac|molinete|retablo|mostrador|barricada|casita|rocola|mesaComida|torreSalvavidas|biombo|locker|buzon|surtidor|gn_caj|cofre|sillaGamer|valla/i;
   function extrude(I, s, k) {
     var w = I.w, h = I.h, d = I.d, x, y, i, R = [], x0 = w, x1 = -1, y0 = h, y1 = -1, wood = /estante|quiosco|kiosko|kiosco|mostrador|barricada|casita|mesa|torre|retablo/i.test(k) ? -1.5 : -1.3;
     for (y = 0; y < h; y++) { var a = w, b = -1; for (x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] >= 200) { if (x < a) a = x; if (x > b) b = x; } R.push([a, b]); if (b >= 0) { if (y < y0) y0 = y; if (y > y1) y1 = y; if (a < x0) x0 = a; if (b > x1) x1 = b; } }
@@ -1422,6 +1433,7 @@
     if (L && L.m3d && typeof L.x === 'number') { var pn = null; try { pn = npcPose(L, L.m3d, G, dt || 0, zg || 0); } catch (en) { warn('npc', en); pn = null; } if (pn) return { pose: pn }; }
     if (L && L.loose && typeof L.loose.x === 'number' && (L.loose.id || L.loose.def)) { var ra = looseArmas(L.loose, G, dt || 0); if (ra !== undefined) return ra; }
     if (L && L.mob3d && ACH.mobiliario3d) { var mo = ACH.mobiliario3d.propio(L.mob3d); if (mo) STATS.loose++; if (mo) return { mesh: mo, m: mI(), shadow: true }; }
+    if (L && L.spr3d && ACH.mobiliario3d && ACH.iso3d && ACH.iso3d.P && ACH.iso3d.P.real) { var sp = L.spr3d, ms = ACH.mobiliario3d.model(sp.k, pixels(sp.s), sp.s); if (ms) { STATS.loose++; return { mesh: ms, m: mI() }; } }   // un sprite suelto con familia modelada (los puestos de los vendedores)
     if (L && L.ball3d && ACH.mobiliario3d) { STATS.loose++; var bd = L.ball3d, bm = ACH.mobiliario3d.ball(bd.leather ? [150, 92, 52] : null, 2.6); return { mesh: bm, m: mMul(mT(0, 0, 2.6 + (bd.z || 0)), mMul(mRz(bd.dir || 0), mRy((bd.roll || 0) * 1.57))), shadow: true }; }   // una pelota es una esfera, no un sprite inflado
     if (!draw) return null;
     var S = 128, AX = 64, AY = 104;
@@ -1472,6 +1484,7 @@
       if (typeof m.yaw === 'number') px.face = Math.cos(m.yaw) < 0 ? -1 : 1;
       return kind === 'gato' ? catPose(px, G, dt, zg) : dogPose(px, G, dt, zg);
     }
+    if (ACH.jefes3d && (kind === 'modelo' || ACH.jefes3d.P.on && ACH.jefes3d.T[m.key])) return ACH.jefes3d.pose(D, m, G, dt, zg, KJ);
     if (kind !== 'humano') return null;
     var L = null; try { L = C3.tagLook(m); } catch (e) { L = null; }
     if (!L) return null;

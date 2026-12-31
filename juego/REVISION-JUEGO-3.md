@@ -5,18 +5,20 @@ La meta pedida era ~9,5 en juego, gráficos y miedo. **No se llegó**: abajo est
 ## Cómo leer los puntajes
 - 10 = lo que hacen hoy RE2/RE4, The Last of Us, Dead Space o Alien: Isolation. Es otra escala que la de `REVISION-JUEGO-2.md` (8,6), que medía el juego contra sí mismo.
 - Los pone Claude, que también hizo los cambios. **Ninguna persona lo jugó** para esta revisión.
-- La columna «antes» se puso **después** de hacer los cambios, mirando la versión anterior: no se anotó al empezar.
+- La columna «al empezar» se puso **después** de hacer los cambios, mirando la versión anterior: no se anotó al empezar.
 - Todo se vio sin tarjeta de video (SwiftShader, pocos cuadros por segundo): la imagen es fiel; la fluidez real en 3D no se midió.
 
 ## Puntajes
 
-| Criterio | Antes | Ahora | Qué lo frena |
-|---|---|---|---|
-| Juego (control, pelea, reglas, errores) | 8,3 | **8,8** | falta que lo jueguen personas: dificultad y ritmo del miedo están puestos a ojo |
-| Disfrute y experiencia | 8,3 | **8,8** | los primeros segundos juntan muchos carteles; el humor y el miedo a veces se pisan |
-| Escenario y luz (3D realista) | 7,6 | **7,8** | texturas procedurales, vegetación repetida |
-| Personajes (3D realista) | 6,5 | **7,2** | caras y ropa procedurales, sin captura de movimiento; de cerca se nota |
-| Miedo | 4,5 | **8,3** | sin voces ni música de terror compuesta; los sustos se aprenden tras varias horas |
+| Criterio | Al empezar | Vuelta 1 | Vuelta 2 | Qué lo frena |
+|---|---|---|---|---|
+| Juego (control, pelea, reglas, errores) | 8,3 | 8,8 ⚠ | **8,9** | falta que lo jueguen personas: dificultad y ritmo del miedo están puestos a ojo |
+| Disfrute y experiencia | 8,3 | 8,8 | **8,8** | los primeros segundos juntan muchos carteles; el humor y el miedo a veces se pisan |
+| Escenario y luz (3D realista) | 7,6 | 7,8 | **8,1** | texturas procedurales, vegetación repetida; quedan props inflados (abajo) |
+| Personajes (3D realista) | 6,5 | 7,2 | **7,7** | caras procedurales, sin captura de movimiento; de cerca se nota |
+| Miedo | 4,5 | 8,3 | **8,5** | sin voces actuadas; la partitura nueva se midió pero nadie la escuchó; los sustos se aprenden |
+
+⚠ **El 8,8 de la vuelta 1 estaba inflado**: el galeón no se podía terminar y no me di cuenta, porque probé a sus jefes empezando la pelea directamente.
 
 ## Qué tenían ellos y no este juego → qué se hizo
 | Referencia | Función | Ahora |
@@ -30,7 +32,11 @@ La meta pedida era ~9,5 en juego, gráficos y miedo. **No se llegó**: abajo est
 | Dead Space, Left 4 Dead | director de tensión, silencio antes del susto | director, corazón y respiración, la música que se aleja |
 | Dead Space | muerte que se ve | en primera persona, 1,3 s viendo quién te come |
 
-Todavía faltan: munición realmente escasa, cuartos seguros con su propia calma, desmembramiento, acertijos.
+| RE (cuartos seguros) | un lugar y una melodía de calma | las animitas, con su vals |
+| Dead Space | desmembramiento | golpes fuertes que arrancan brazos y cabezas |
+| Silent Hill, Alien | música que dice cuánto peligro hay | la partitura del miedo |
+
+Todavía faltan: munición realmente escasa, acertijos, voces actuadas.
 
 ## Errores encontrados y corregidos
 - **Jesús María, Pueblo Libre, San Isidro:** el portón del jefe podía cerrarse encima de Alexander.
@@ -39,22 +45,26 @@ Todavía faltan: munición realmente escasa, cuartos seguros con su propia calma
 - **Primera persona, todos:** el que mordía quedaba tan pegado que solo se veía su pecho; los que te comen daban la espalda.
 - **Celular:** la barra de forcejeo quedaba bajo los botones y sobre el medidor del COMPÁS; el papel decía «E».
 - **2D:** la Tapada no se distinguía en la oscuridad.
-- **Resto (Cerro, Costa Verde, Barranco, San Felipe, Loreto, Lince, galeón, lancha, Vía Expresa, cima):** no apareció ningún error propio del nivel.
+- **Galeón, no se podía terminar (vuelta 2):** había una segunda reja del alcázar, invisible y siempre cerrada: la llave abría una y la otra seguía ahí. Cada reinicio agregaba otra.
+- **Galeón, la E no soltaba la cuerda ni disparaba los cañones (vuelta 2):** el código de los vendedores borraba una marca, el galeón se envolvía dos veces y la copia de adentro se comía la tecla. Solo servía ESPACIO.
+- **Resto (Cerro, Costa Verde, Barranco, San Felipe, Loreto, Lince, lancha, Vía Expresa, cima):** no apareció ningún error propio del nivel.
 
 ## Qué se jugó de verdad
-Lo jugó un programa que camina, pelea y sigue el objetivo; las capturas se miraron una por una.
-- **Ganados de principio a fin** (sin morir, modo invencible): Cerro, San Felipe, Barranco, Jesús María, Pueblo Libre, San Isidro.
-- **Gambetta:** llegó a la salida. **Loreto:** el jefe quedó casi vencido al acabarse el tiempo; el final no se vio.
-- **Miraflores, Costa Verde, Lince, galeón:** solo sus jefes, empezando la pelea directamente; todos se pueden ganar (24 a 189 s).
-- **Lancha, Vía Expresa, cima:** solo cargan y corren sin errores; no se terminaron.
-- **Con vida normal:** Gambetta (2 muertes en 240 s), Jesús María (4), San Isidro (1). El programa pelea peor que una persona.
+Lo jugó un programa con las teclas del juego; las capturas se miraron una por una. **Todos los niveles se terminaron al menos una vez.** Sin saltos salvo donde se dice.
+- **De corrido, del inicio al final:** Cerro, Miraflores, Barranco, San Felipe, Jesús María, Pueblo Libre, Loreto, Lince, galeón, Vía Expresa, lancha.
+- **Por partes:** Gambetta (la mancha de Fosforito se quitó con un atajo de prueba; el resto, jugado), Costa Verde (malecón, chef y parapente en corridas distintas; el duelo en el aire lo jugó el bot propio del nivel),
+  San Isidro (hasta el ascensor en una corrida, el jefe en otra).
+- **Con vida normal:** Vía Expresa (1 muerte), lancha (3); de la vuelta 1, Gambetta (2 muertes en 240 s), Jesús María (4), San Isidro (1). El resto, con la vida rellenada: prueba que se puede terminar, no qué tan difícil es.
+- **Cima (mapa y películas):** solo carga y corre sin errores.
+- `tools/recorrido-check.js` repite seis de estos recorridos.
 
-## Pruebas (versión final)
-- `smoke-test` (8 partes, 62 cargas), `i18n-check`, `terror-check` (3 partes), `pelea-check`, `tocada-check`, `acustica-check`, `motion-lab`, `musica-render`: sin fallas.
-- `pelea-check` y `tocada-check` fallaron una vez con la máquina sobrecargada; solos, pasan.
-- `combat-lab --seeds=8`: pegar a ciegas contra 4 macizos cuesta más que en la revisión anterior (34 de daño contra 16); leer el «!» sigue saliendo gratis (0). De noche contra 6 bravazos, 2 muertes de 8 a ciegas (antes 3) y 1 de 8 leyendo (antes 0). Son 8 semillas: los números se mueven entre corridas.
+## Pruebas (vuelta 2)
+- Sobre las páginas construidas, sin fallas: `smoke-test` (8 partes), `i18n-check`, `terror-check` (3 partes, 307 revisiones), `pelea-check`, `tocada-check`, `acustica-check`, `motion-lab`, `musica-render`, `combat-lab` y `recorrido-check` (6 niveles).
+- `recorrido-check` falló una vez en la cuerda final del galeón: el programa se soltaba al azar y se le acabó el tiempo. Ahora se suelta con la marca verde, y pasó 3 de 3.
+- `combat-lab --seeds=8`: a ciegas contra 4 macizos, 25 de daño (vuelta 1: 34); de noche contra 6 bravazos, 1 muerte de 8 a ciegas y 0 leyendo el «!».
 
 ## Lo que queda
 1. Que 3 a 5 personas lo jueguen de noche y con audífonos, y ajustar `P` en `terror.js` con eso.
 2. Medir los cuadros por segundo con tarjeta de video y en un celular (grano de heridas y ojos suman algo de costo por píxel).
 3. Caras y movimientos hechos por un artista o capturados: es lo que separa a los personajes de un 9.
+4. Props que en 3D todavía salen del dibujo inflado: esculturas de la Costa Verde, muebles de San Isidro, toboganes y sube y baja, altar y confesionario de Pueblo Libre, escenario y pantalla de Lince.

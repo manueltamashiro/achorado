@@ -586,6 +586,7 @@
   // ¿este zombie de la orquesta va en 3D? (primera persona activa, cuerpos3d prendido y a menos de su distancia: va de cerca seguro)
   function fp3(z) {
     var PR = ACH.primera, C3 = ACH.cuerpos3d, G = ACH.G, p = G && G.player;
+    if (ACH.iso3d && (ACH.iso3d.on() || ACH.iso3d.rich())) return false;   // iso3d.js los arma él mismo (modelos3d.zombiePose → jefes3d)
     if (!z || !z.soc || !PR || !C3 || !C3.P || !C3.P.on || !p || typeof PR.active !== 'function' || !PR.active()) return false;
     if (z.state === 'muerto' && !(C3.P.corpses && z.deadT < 9.7)) return false;
     var dx = z.x - p.x, dy = z.y - p.y, r = C3.P.far * 0.95;
@@ -747,7 +748,7 @@
   };
 
   ACH.social = { CFG: CFG, reset: reset, update: update, onHit: onHit, sprite: sprite, drawWindows: drawWindows, drawEmissive: drawEmissive, info: info,
-    SCFG: SCFG, senoraCalm: senoraCalm, senoraHit: senoraHit, senoraDied: senoraDied, senoraGroups: senoraGroups, provoke: function (kind) { var G = ACH.G; SG.groups.forEach(function (g) { if (!kind || g.kind === kind) provoke(G, g, "debug"); }); return senoraGroups(); } };
+    SCFG: SCFG, bandTag: bandTag, senoraCalm: senoraCalm, senoraHit: senoraHit, senoraDied: senoraDied, senoraGroups: senoraGroups, provoke: function (kind) { var G = ACH.G; SG.groups.forEach(function (g) { if (!kind || g.kind === kind) provoke(G, g, "debug"); }); return senoraGroups(); } };
   // v0.9: lo social se rehace por nivel. game.js ya llama a reset(G) al crear el mundo; el gancho solo lo repite si este mundo no se montó.
   if (!ACH.levelHooks) ACH.levelHooks = [];
   ACH.levelHooks.push(function () { var G = ACH.G; if (G && SG.world !== ACH.world) reset(G); });

@@ -579,6 +579,7 @@
     k = k > 0 ? Math.min(1, k) : 0; var f = Math.pow(10, -20 * k / 20), up = f > fDuck; if (Math.abs(f - fDuck) < 0.004) return; fDuck = f; if (!A.ctx) return;
     safe(function () { ramp(A.bus.music.gain, vol.music * mDuck * fDuck, up ? 2.2 : 0.7); ramp(nodes.musicSend.gain, vol.music * mDuck * fDuck, up ? 2.2 : 0.7); });
   };
+  A.musicLevel = function () { return vol.music; };   // el volumen de música elegido (0..1), para partitura.js
   A.duckMusic = function (on, db) {
     mDuck = on ? Math.pow(10, -(typeof db === 'number' ? db : 4) / 20) : 1;
     if (!A.ctx) return;
