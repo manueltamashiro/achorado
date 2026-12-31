@@ -408,7 +408,7 @@
         if (ACH.inter) ACH.inter.update(G, dt);
         if (ACH.social) ACH.social.update(G, dt);                 // F7
         ACH.fx.updateShake(G, dt); ACH.fx.update(G, dt);
-        if (G.deadT >= DEATH_T) respawn();
+        if (G.deadT >= DEATH_T + (ACH.terror && ACH.terror.P.on && ACH.primera && ACH.primera.active && ACH.primera.active() ? 1.3 : 0)) respawn();   // TERROR.md: en primera persona, primero se ve quién te come
         break;
       case 'won':
         G.wonT = (G.wonT || 0) + dt;

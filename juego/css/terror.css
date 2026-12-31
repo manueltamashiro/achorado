@@ -20,3 +20,9 @@ body.opt-calma #terUI .tr-zafa b,body.opt-calma #terUI .tr-frio.on{animation:non
 #terNota p{margin:0;text-wrap:pretty}
 #terNota small{display:block;margin-top:1.1em;opacity:.65;font-size:.8em}
 body:has(#terUI .tr-zafa.on) .ag-use,body:has(#terUI .tr-zafa.on) .ag-vit,body:has(#terUI .tr-zafa.on) #tutoHint,body:has(#terUI .tr-frio.on) .ag-use{opacity:0!important}
+/* primera persona: 1,3 s viendo quién te come antes del cartel */
+html.agr #death{animation:trMuerte 2.1s linear both}
+@keyframes trMuerte{0%,60%{opacity:0}100%{opacity:1}}
+body:has(#terUI .tr-zafa.on) #compas,body:has(#terUI .tr-frio.on) #compas,body:has(#terUI .tr-bajo.on) #compas{opacity:0!important}
+body.touch #terUI .tr-zafa{left:41%;bottom:7%}
+body.touch #terUI .tr-zafa i{width:clamp(110px,20vw,190px)}

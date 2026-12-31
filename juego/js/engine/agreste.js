@@ -406,7 +406,7 @@
       'float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);\n' +
       '  return mix(mix(mix(h3(i), h3(i + vec3(1.0, 0.0, 0.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 0.0)), h3(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),\n' +
       '             mix(mix(h3(i + vec3(0.0, 0.0, 1.0)), h3(i + vec3(1.0, 0.0, 1.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 1.0)), h3(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }\n' +
-      'uniform sampler2D u_tex; uniform float u_useTex; uniform float u_cut; uniform float u_alpha; uniform float u_flash; uniform vec4 u_tint; uniform float u_vm; uniform float u_zom; uniform float u_leaf; uniform float u_gen; varying vec3 v_o;\n' +
+      'uniform sampler2D u_tex; uniform float u_useTex; uniform float u_cut; uniform float u_alpha; uniform float u_flash; uniform vec4 u_tint; uniform float u_vm; uniform float u_zom; uniform float u_wnd; uniform float u_leaf; uniform float u_gen; varying vec3 v_o;\n' +
       'varying vec3 v_p; varying vec3 v_n; varying vec2 v_uv; varying vec4 v_col; varying float v_h;\n' + hdFn() + 'uniform float u_rel;\n' +
       'void main() {\n' +
       '  float hk = 0.0; vec4 t = vec4(1.0); if (u_useTex > 0.5) t = hdTex(v_uv, hk); if (t.a < u_cut) discard;\n' +
@@ -452,6 +452,9 @@
       '    float grime = smoothstep(0.42, 0.78, big * 0.7 + md * 0.3) * (0.25 + 0.55 * u_zom) + (0.35 + 0.25 * u_zom) * smoothstep(0.34, 0.0, hi) * (0.5 + md);\n' +
       '    base = mix(base, vec3(0.17, 0.13, 0.09) * (0.7 + 0.6 * fi), clamp(grime, 0.0, 0.8));\n' +
       '    float bl = u_zom * smoothstep(0.665, 0.74, vn3(q * 0.62 + 47.0) * 0.72 + md * 0.28 + 0.045 * smoothstep(0.45, 0.85, hi)); base = mix(base, vec3(0.20, 0.018, 0.012) * (0.55 + 0.7 * fi), bl * 0.92); if (bl > 0.5) mat = 7.0;\n' +
+      // TERROR.md: las heridas se acumulan: a menos vida, más carne abierta y más chorreo hacia abajo
+      '    if (u_wnd > 0.02) { float up = smoothstep(0.22, 0.48, hi), wn = vn3(q * 0.52 + 71.0) * 0.74 + fi * 0.26, wT = 0.27 + 0.24 * u_wnd, wo = smoothstep(wT, wT - 0.06, wn) * up, dr = smoothstep(0.60, 0.70, vn3(vec3(q.xy * 1.5, q.z * 0.22) + 23.0)) * u_wnd * up;\n' +
+      '      base = mix(base, vec3(0.62, 0.040, 0.028) * (0.6 + 0.6 * md), dr * 0.85); base = mix(base, mix(vec3(0.86, 0.085, 0.060), vec3(0.42, 0.020, 0.016), smoothstep(wT - 0.06, wT - 0.18, wn)) * (0.7 + 0.6 * fi), wo * 0.95); if (max(wo, dr) > 0.5) mat = 7.0; }\n' +
       '  } else if (u_useTex > 0.5 && u_vm < 0.5 && u_hd > 0.5) { float a1 = vn3(v_p * 0.55), a2 = vn3(v_p * 2.6), a3 = vn3(v_p * 9.0); base *= 0.84 + 0.16 * a1 + 0.12 * a2 + 0.10 * a3; base = mix(base, vec3(0.24, 0.17, 0.11) * (0.6 + 0.8 * a2), 0.45 * smoothstep(0.60, 0.80, a1 * 0.7 + a2 * 0.3)); }\n' +      // props: polvo, óxido y grano
       '  else if (mat == 2.0 || mat == 0.0) base *= 0.86 + 0.28 * vn3((u_vm > 0.5 ? v_p * 9.0 : v_o * 3.4));\n' +      // trama y polvo de la tela
       '  float ndl = dot(n, u_sunD), sh = u_vm > 0.5 ? u_vm - 1.0 : shadowAt(v_p, n), nv = max(dot(n, V), 0.03);\n' +
@@ -1245,7 +1248,7 @@
         var dx = m.x - X.C.eye[0], dy = m.y - X.C.eye[1], r = Math.max(40, (m.h || 30) * 1.4);
         if (!L.orbit && dx * X.C.f[0] + dy * X.C.f[1] < -r) continue;   // detrás
         if (m.alpha < 0.995) { gl.colorMask(true, true, true, false); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
-        gl.uniform1f(U.u_alpha, Math.min(1, m.alpha)); gl.uniform1f(U.u_flash, m.flash || 0); gl.uniform1f(U.u_zom, m.zom ? 1 : 0); if (m.tint) gl.uniform4f(U.u_tint, m.tint[0], m.tint[1], m.tint[2], m.tint[3]); else gl.uniform4f(U.u_tint, 1, 1, 1, 0);
+        gl.uniform1f(U.u_alpha, Math.min(1, m.alpha)); gl.uniform1f(U.u_flash, m.flash || 0); gl.uniform1f(U.u_zom, m.zom ? 1 : 0); if (U.u_wnd) gl.uniform1f(U.u_wnd, m.wnd || 0); if (m.tint) gl.uniform4f(U.u_tint, m.tint[0], m.tint[1], m.tint[2], m.tint[3]); else gl.uniform4f(U.u_tint, 1, 1, 1, 0);
       }
       if (U.u_gz) gl.uniform1f(U.u_gz, m.gz || 0);
       var mh = m.mesh; if (mh.lods) mh = ACH.gente3d.lod(mh, shadow ? (L.orbit ? 1e4 : 300) : (L.orbit ? 300 : Math.sqrt(dx * dx + dy * dy)));
@@ -1360,7 +1363,7 @@
       // las manos, en su franja de profundidad (nunca se meten en una pared)
       var H = cam.orbit ? [] : handsFor(X, G, cam, L.dt);
       if (H.length) {
-        U = use(X, Q.M); gl.uniform1f(U.u_vm, 1 + cam.lit * 0.72); gl.uniform1f(U.u_zom, 0); if (U.u_shadow) gl.uniform1f(U.u_shadow, 0); gl.uniform1f(U.u_alpha, 1); gl.uniform1f(U.u_flash, 0); gl.uniform4f(U.u_tint, 1, 1, 1, 0); gl.uniform1f(U.u_gz, -100);
+        U = use(X, Q.M); gl.uniform1f(U.u_vm, 1 + cam.lit * 0.72); gl.uniform1f(U.u_zom, 0); if (U.u_wnd) gl.uniform1f(U.u_wnd, 0); if (U.u_shadow) gl.uniform1f(U.u_shadow, 0); gl.uniform1f(U.u_alpha, 1); gl.uniform1f(U.u_flash, 0); gl.uniform4f(U.u_tint, 1, 1, 1, 0); gl.uniform1f(U.u_gz, -100);
         gl.uniform4f(U.u_fl, C.eye[0] + C.f[0] * 4 - C.r[0] * 7, C.eye[1] + C.f[1] * 4 - C.r[1] * 7, C.eye[2] + 6, FL.k * 0.35); gl.uniform4f(U.u_flC, FL.c[0], FL.c[1], FL.c[2], 0);
         X.camMatrix(VMM, C.eye, C.f, C.r, C.u, C.th * 0.94, C.aspect, 0.5, 120); ACH.optica.shift(VMM); gl.uniformMatrix4fv(U.u_mvp, false, VMM);
         gl.depthRange(0, 0.06); for (i = 0; i < H.length; i++) if (!H[i].a) X.drawMM(H[i].mesh, H[i].mats);
@@ -1395,7 +1398,9 @@
     if (on) { FL.p = [E[0] + sy * 5, E[1] - cy * 5, E[2] - 5]; FL.k = 3.4; FL.c = [1.0, 0.90, 0.70]; FL.cone = 1; }
     else if (dark) { FL.p = [E[0] + cy * 9 + sy * 5, E[1] + sy * 9 - cy * 5, E[2] - 1]; FL.k = ss(0.35, 0.8, ENV.nt) * 0.62 * (0.92 + 0.08 * Math.sin(t * 13) * Math.sin(t * 7.3)); FL.c = [1.0, 0.36, 0.09]; FL.cone = 0; }
     else FL.k = 0;
-    if (ACH.terror) { FL.k *= ACH.terror.flMul(); if (!on && FL.k && ACH.terror.close()) { FL.p = [E[0] + sy * 6, E[1] - cy * 6, E[2] - 4]; FL.k *= 1.9; } }   // cara a cara: la llama la alumbra desde abajo
+    var kl = G.player && G.player.hp <= 0 && !cam.cine && !cam.orbit && ACH.terror && ACH.terror.S.kill;   // muerto: el encendedor quedó prendido en el piso y alumbra al que te come
+    if (kl) { FL.p = [E[0] + cy * 5 + sy * 6, E[1] + sy * 5 - cy * 6, E[2] + 1.5]; FL.k = 0.8 * (0.85 + 0.15 * Math.sin(t * 17) * Math.sin(t * 9)); FL.c = [1.0, 0.40, 0.13]; FL.cone = 0; }
+    else if (ACH.terror) { FL.k *= ACH.terror.flMul(); if (!on && FL.k && ACH.terror.close()) { FL.p = [E[0] + sy * 6, E[1] - cy * 6, E[2] - 4]; FL.k *= 1.9; } }   // cara a cara: la llama la alumbra desde abajo
     if (cam.orbit && FL.k) {   // desde afuera: la luz sale de la mano de Alexander, hacia donde mira
       var p = G.player, fa = null; try { fa = ACH.ent.facingAng(p); } catch (e) { fa = null; } if (fa === null) { var dv = (ACH.ent && ACH.ent.DIRV && ACH.ent.DIRV[p.dir]) || [0, 1]; fa = Math.atan2(dv[1], dv[0]); }
       if (cam.fa === undefined) cam.fa = fa; cam.fa += Math.atan2(Math.sin(fa - cam.fa), Math.cos(fa - cam.fa)) * 0.2;
@@ -1431,6 +1436,7 @@
     c.eye = [p.x - cy * bk - sy * bx, p.y - sy * bk + cy * bx, c.zs + eh];
     var tc = ACH.terror && !dead ? ACH.terror.cam(G, c.now) : null;   // forcejeo, susto, bajo el carro
     if (tc && tc.face) { var fx = tc.face[0] - c.eye[0], fy = tc.face[1] - c.eye[1], fz = tc.face[2] - c.eye[2] - tc.z, fk = tc.k; c.yaw += Math.atan2(Math.sin(Math.atan2(fy, fx) - c.yaw), Math.cos(Math.atan2(fy, fx) - c.yaw)) * fk; c.pitch += (Math.atan2(fz, Math.hypot(fx, fy)) - c.pitch) * fk; }
+    var kz = dead && ACH.terror && ACH.terror.S.kill; if (kz && kz.cara) { var kx = kz.cara[0] - c.eye[0], ky = kz.cara[1] - c.eye[1], kh = Math.hypot(kx, ky), kk = ss(0.1, 0.8, c.dead); c.yaw += Math.atan2(Math.sin(Math.atan2(ky, kx) - c.yaw), Math.cos(Math.atan2(ky, kx) - c.yaw)) * kk; c.pitch += (clamp(Math.atan2(kz.cara[2] - c.eye[2], Math.max(3, kh)), -0.2, 1.1) - c.pitch) * kk; c.roll *= 0.55; }   // la cabeza cae de lado, mirándolo
     if (tc) { c.yaw += tc.x; c.pitch += tc.y; c.roll += tc.roll; c.vfov += tc.fov; c.eye[2] += tc.z; if (tc.low) { c.eye[2] = c.zs + 4.2; c.vfov += 10; } }
     return c;
   }

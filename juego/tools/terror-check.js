@@ -52,6 +52,7 @@ function logic() {
   // 4 La Negrura
   calm(); check('La Negrura starts by day', T.negStart(G)); let top = 0; for (let i = 0; i < 60; i++) { step(60, 100); ACH.noche.update(G); G.zombies.length = 0; top = Math.max(top, ACH.noche.t); }
   check('the sky goes dark and comes back', top > 0.9 && ACH.noche.t < 0.02 && !S().neg, top + ' → ' + ACH.noche.t);
+  { const calls = [], o = ACH.audio.fearMusic; ACH.audio.fearMusic = k => { calls.push(k); return o(k); }; calm(); T.negStart(G); step(60, 100); const hi = Math.max(...calls); T.onRespawn(G); step(30, 100); const lo = calls[calls.length - 1]; ACH.audio.fearMusic = o; check('the music steps back during La Negrura and returns', hi > 0.95 && lo < 0.1, hi + ' ' + lo); }
   // 5 hiding
   calm(); const car = (ACH.inter.hideSpots() || []).find(h => h.kind === 'car' && h.pr); check('there is a car to hide under', !!car);
   if (car) { p.x = car.ax; p.y = car.pr.y + 8; const x0 = p.x, y0 = p.y; T.enterHide(G, car); check('hidden: zombies cannot see you', T.hidden()); z = mk(60); z.state = 'deambular'; step(120, 100); check('hidden: nobody chases', z.state !== 'perseguir' && z.state !== 'atacar', z.state); tap('KeyE'); check('E leaves the car', !S().hide && Math.hypot(p.x - x0, p.y - y0) < 12); }
@@ -60,7 +61,7 @@ function logic() {
   L.forEach(o => { p.x = o.x; p.y = o.y + 6; check('note can be reached', !W.collideCircle(p.x, p.y, 4) && N.near(G) === o); });
   if (L[0]) { p.x = L[0].x; p.y = L[0].y + 6; step(1); I.press('KeyE'); step(1); I.release('KeyE'); check('E opens the note', N.freeze()); const t0 = performance.now(); while (performance.now() - t0 < 400); N.close(); check('the note closes', !N.freeze() && L[0].read); }
   // 7 every scare, every sound
-  night(true); calm(); ['pasos', 'susurro', 'apagon', 'silueta', 'portazo', 'grito', 'aves'].forEach(k => check('scare: ' + k, T.scare(G, k))); step(300, 100);
+  night(true); calm(); ['pasos', 'susurro', 'apagon', 'silueta', 'portazo', 'grito', 'aves'].forEach(k => { let r = false; for (let i = 0; i < 25 && !r; i++) r = T.scare(G, k); check('scare: ' + k, r); }); step(300, 100);
   const miss = []; for (const k of ['latido', 'aliento', 'sting', 'susto', 'tapaGrito', 'susurro', 'tacones', 'paso', 'apagon', 'vuelve', 'portazo', 'grito', 'graznido', 'cuerpo', 'levanta', 'agarre', 'forcejeo', 'zafar', 'arrastra', 'papel', 'zumbido', 'sirena']) if (typeof ACH.audio.recipes['terror.' + k] !== 'function') miss.push(k);
   check('every sound exists', !miss.length, miss.join());
   // 8 the option

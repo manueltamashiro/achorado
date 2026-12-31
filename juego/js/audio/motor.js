@@ -60,6 +60,7 @@
   A.occlusion = true;            // muros que tapan (se puede apagar para comparar)
   var voices = [], lastAt = {};
   var loops = [], MAX_LOOPS = 8, LOOP_TTL = 4;   // loops posicionales activos (ver A.loop)
+  var fDuck = 1;                                  // factor de la música cuando manda el miedo (A.fearMusic, TERROR.md)
   var mDuck = 1;                                  // factor de la música mientras alguien habla (A.duckMusic)
   var mood = 'title', intensity = 0, paused = false, night = false, level = 'gambetta';
   var musicOn = false, ambOn = false;
@@ -263,7 +264,7 @@
     if (!A.ctx) return;
     var set = now ? function (p, v) { p.value = v; } : function (p, v) { ramp(p, v, 0.03); };
     set(A.bus.master.gain, isMuted ? 0 : vol.master);
-    set(A.bus.music.gain, vol.music * mDuck); set(nodes.musicSend.gain, vol.music * mDuck);
+    set(A.bus.music.gain, vol.music * mDuck * fDuck); set(nodes.musicSend.gain, vol.music * mDuck * fDuck);
     set(A.bus.voces.gain, vocesOn ? vol.voces : 0);
     set(A.bus.sfx.gain, vol.sfx); set(nodes.sfxSend.gain, vol.sfx);
     set(A.bus.amb.gain, vol.amb);
@@ -573,10 +574,15 @@
   };
 
   // Música −db mientras alguien habla (la usa voces.js). Rampa corta.
+  // TERROR.md: antes del susto, silencio. k 0 = normal, 1 = la música queda a −20 dB, lejos (entra lento y vuelve más lento)
+  A.fearMusic = function (k) {
+    k = k > 0 ? Math.min(1, k) : 0; var f = Math.pow(10, -20 * k / 20), up = f > fDuck; if (Math.abs(f - fDuck) < 0.004) return; fDuck = f; if (!A.ctx) return;
+    safe(function () { ramp(A.bus.music.gain, vol.music * mDuck * fDuck, up ? 2.2 : 0.7); ramp(nodes.musicSend.gain, vol.music * mDuck * fDuck, up ? 2.2 : 0.7); });
+  };
   A.duckMusic = function (on, db) {
     mDuck = on ? Math.pow(10, -(typeof db === 'number' ? db : 4) / 20) : 1;
     if (!A.ctx) return;
-    safe(function () { ramp(A.bus.music.gain, vol.music * mDuck, 0.08); ramp(nodes.musicSend.gain, vol.music * mDuck, 0.08); });
+    safe(function () { ramp(A.bus.music.gain, vol.music * mDuck * fDuck, 0.08); ramp(nodes.musicSend.gain, vol.music * mDuck * fDuck, 0.08); });
   };
 
   function setPaused(on) {

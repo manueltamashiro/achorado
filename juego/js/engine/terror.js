@@ -33,6 +33,7 @@
   function sfx(n, d) { var a = ACH.audio; if (a && a.emit) { try { a.emit(n, d || {}); } catch (e) { /* sin sonido */ } } }
   function toast(t) { if (ACH.hud && ACH.hud.toast) ACH.hud.toast(t); }
   function tip(id, t, k) { try { if (ACH.tuto && ACH.tuto.vez) ACH.tuto.vez(id, t, k); } catch (e) { /* sin pistas */ } }
+  function tipOk(id) { try { if (ACH.tuto && ACH.tuto.hecho) ACH.tuto.hecho(id); } catch (e) { /* sin pistas */ } }   // ya pasó: que no salga tarde
   function opt(k) { try { return ACH.opciones ? ACH.opciones.get(k) : undefined; } catch (e) { return undefined; } }
   function mode() { var m = opt('sustos'); return m === 'off' || m === 'suave' ? m : 'normal'; }
   function soft() { return mode() !== 'normal' || !!opt('calma'); }
@@ -163,7 +164,8 @@
     if (z.alza > 0) { z.alza -= dt; if (z.state !== 'golpeado') { z.alza = 0; return false; } if (z.alza <= 0) { z.alza = 0; sfx('zombie.alert', { x: z.x, y: z.y, type: z.type }); } return false; }
     if (G.state === 'dead' && walker(z)) {   // te comen: los más cercanos se agachan sobre Alexander
       var p = G.player, dx = p.x - z.x, dy = p.y - z.y, d = Math.hypot(dx, dy); if (d > 90) return false;
-      z.come = d < 17; z.moving = !z.come; if (!z.come) ACH.world.moveCircle(z, dx / d * 34 * dt, dy / d * 34 * dt, 5); z.flip = dx < 0; z.animT += z.come ? 0 : dt * 0.2; return true;
+      if (S.killT !== G.time) { S.killT = G.time; S.kill = null; S.killD = 1e9; } if (d < S.killD) { S.killD = d; S.kill = z; if (fp()) ACH.primera.S.yaw += wrapA(Math.atan2(-dy, -dx) - ACH.primera.S.yaw) * Math.min(1, dt * 4); }   // la cabeza cae mirando al que te come
+      var cr = fp() ? 23 : 17; z.come = d < cr; z.moving = !z.come; z.dx = z.dy = 0; if (fp() && d < 20) ACH.world.moveCircle(z, -dx / (d || 1) * 30 * dt, -dy / (d || 1) * 30 * dt, 5); else if (!z.come) ACH.world.moveCircle(z, dx / d * 34 * dt, dy / d * 34 * dt, 5); z.flip = dx < 0; z.animT += z.come ? 0 : dt * 0.2; return true;
     }
     z.come = false; return false;
   }
@@ -182,7 +184,7 @@
     sfx('terror.tacones', { x: s.x, y: s.y, n: 4 }); return true;
   }
   function tapGone(G, hurt) {
-    var T = S.tap; if (!T || T.st !== 'on') return; T.st = 'off'; T.t = 0; S.tapCD = rand(P.tap.again[0], P.tap.again[1]) * (soft() ? 1.6 : 1);
+    var T = S.tap; if (!T || T.st !== 'on') return; T.st = 'off'; T.t = 0; tipOk('ter.tapada'); S.tapCD = rand(P.tap.again[0], P.tap.again[1]) * (soft() ? 1.6 : 1);
     sfx(hurt ? 'terror.tapaGrito' : 'terror.susurro', { x: T.x, y: T.y, soft: soft() });
     if (hurt) { if (G.stats) G.stats.tapadas = (G.stats.tapadas || 0) + 1; if (ACH.objetivo && ACH.objetivo.diario) ACH.objetivo.diario('tapada', 'La Tapada', 'No camina cuando la miro. La luz en la cara la deshace, pero vuelve.'); }
   }
@@ -304,8 +306,17 @@
     if (N.st === 'negra') { S.negK = Math.min(N.k, S.negK + dt / C.up); if (was === 'aviso') { S.darkT = N.dur * 0.75; sfx('terror.apagon', { x: p.x, y: p.y }); S.tapN = Math.max(1, S.tapN); S.tapCD = rand(5, 9); S.next = Math.min(S.next || 9, rand(9, 15)); } }
     if (N.st === 'negra' && !negOk(G) && G.state === 'playing') N.t = C.warn + N.dur;   // llegó la noche de verdad, o empezó un jefe
     if (N.st === 'fin') {
-      if (S.tap && S.tap.st === 'on') tapGone(G); S.neg = null; if (p.hp > 0 && was === 'negra') { sfx('terror.vuelve', { x: p.x, y: p.y }); toast('VOLVIÓ LA LUZ'); if (G.stats) G.stats.negruras = (G.stats.negruras || 0) + 1; try { if (ACH.hab && ACH.hab.addXP) ACH.hab.addXP(C.xp, false); } catch (e) { /* sin XP */ } }
+      if (S.tap && S.tap.st === 'on') tapGone(G); S.neg = null; tipOk('ter.negrura'); if (p.hp > 0 && was === 'negra') { sfx('terror.vuelve', { x: p.x, y: p.y }); toast('VOLVIÓ LA LUZ'); if (G.stats) G.stats.negruras = (G.stats.negruras || 0) + 1; try { if (ACH.hab && ACH.hab.addXP) ACH.hab.addXP(C.xp, false); } catch (e) { /* sin XP */ } }
     }
+  }
+  // el silencio: la música se aleja cuando algo te ronda. Con jefe o en plena persecución de día, suena entera
+  function hush(G, dt) {
+    S.hushT = (S.hushT || 0) - dt; if (S.hushT > 0) return; S.hushT = 0.2; var k = 0, T = S.tap;
+    if (mode() !== 'off' && !inArena(G.player)) {
+      if (S.neg) k = 1; else if (S.grab || S.jump > 0) k = 0.9; else if (T && T.st === 'on') k = clamp(1.25 - (T.d || 200) / 320, 0.45, 1); else if (S.hide) k = 0.8; else if (S.sil || S.steps || S.dark > 0.2) k = 0.7; else if (S.chase < 0.1) k = 0.3 * nt();
+      if (soft()) k *= 0.7;
+    }
+    if (ACH.audio && ACH.audio.fearMusic) ACH.audio.fearMusic(k);
   }
   function negra() { return S.negK; }
 
@@ -325,7 +336,7 @@
     tip('ter.escondite', 'Escondido: espera a que se vayan. Sal con la misma tecla', 'KeyE');
   }
   function leaveHide(G, forced) {
-    var h = S.hide, p = G.player; if (!h) return; S.hide = null; p.x = h.x0; p.y = h.y0; if (ACH.world.collideCircle(p.x, p.y, 5)) ACH.world.moveCircle(p, 0, 1, 5);
+    var h = S.hide, p = G.player; if (!h) return; S.hide = null; tipOk('ter.escondite'); tipOk('ter.carro'); p.x = h.x0; p.y = h.y0; if (ACH.world.collideCircle(p.x, p.y, 5)) ACH.world.moveCircle(p, 0, 1, 5);
     sfx('terror.arrastra', { x: p.x, y: p.y }); if (forced) { p.stunT = 0.35; ACH.ent.hurtPlayer(G, 12, { src: 'saca', from: { x: h.x, y: h.y } }); toast('¡Te sacaron de los pies!'); S.stress = 1; }
   }
   function hideStep(G, dt) {
@@ -366,11 +377,11 @@
   }
   function update(G, dt) {
     if (!P.on) return; wrap(); if (!S.lied && G.time > 0.2) layDown(G);
-    if (S.grabCD > 0) S.grabCD -= dt; negStep(G, dt); tapStep(G, dt); director(G, dt);
+    if (S.grabCD > 0) S.grabCD -= dt; negStep(G, dt); tapStep(G, dt); director(G, dt); hush(G, dt);
     if (ACH.terrorNotas && ACH.terrorNotas.update) ACH.terrorNotas.update(G, dt);
   }
-  function calm0(G) { if (S.grab) { S.grab.z.agarra = false; } S.grab = null; S.hide = null; S.jump = 0; S.tap = null; S.sil = null; S.steps = null; S.dark = S.darkT = 0; S.fl = 1; S.flT = 0; S.tapCD = 45; S.stress *= 0.3; S.grabCD = 14; S.neg = null; S.negK = 0; S.negT = Math.max(S.negT, 60); void G; }
-  (ACH.levelHooks = ACH.levelHooks || []).push(function () { S = T.S = fresh(); });
+  function calm0(G) { if (S.grab) { S.grab.z.agarra = false; } S.grab = null; S.hide = null; S.jump = 0; S.tap = null; S.sil = null; S.steps = null; S.dark = S.darkT = 0; S.fl = 1; S.flT = 0; S.tapCD = 45; S.stress *= 0.3; S.grabCD = 14; if (ACH.audio && ACH.audio.fearMusic) ACH.audio.fearMusic(0); S.neg = null; S.negK = 0; S.negT = Math.max(S.negT, 60); void G; }
+  (ACH.levelHooks = ACH.levelHooks || []).push(function () { S = T.S = fresh(); if (ACH.audio && ACH.audio.fearMusic) ACH.audio.fearMusic(0); });
 
   /* =============== lo que ve el resto =============== */
   function lampMul(l) {   // iso3d/agreste: cada poste. El apagón llega en ola, desde lejos hacia Alexander
@@ -401,8 +412,8 @@
   function sprite(g, x, y, o) {   // 2D: una silueta de saya y manto (o un hombre quieto)
     var W = o.tap; g.save(); g.globalAlpha *= clamp(o.a === undefined ? 1 : o.a, 0, 1);
     var R = function (c, a, b, w, h) { g.fillStyle = c; g.fillRect(x + a, y + b, w, h); };
-    if (W) { R('#0b090e', -6, -10, 12, 10); R('#121017', -5, -20, 10, 11); R('#17131d', -4, -29, 8, 10); R('#0b090e', -5, -26, 1, 12); R('#0b090e', 4, -26, 1, 12); R('#d9d6c4', 0, -25, 2, 1); R('#fff', 1, -25, 1, 1); }
-    else { R('#0d0c10', -3, -10, 2, 10); R('#0d0c10', 1, -10, 2, 10); R('#121116', -4, -20, 8, 11); R('#121116', -2, -26, 5, 6); }
+    if (W) { R('rgba(150,176,214,.42)', -7, -11, 14, 11); R('rgba(150,176,214,.42)', -6, -21, 12, 11); R('rgba(150,176,214,.42)', -5, -30, 10, 11); R('#0b090e', -6, -10, 12, 10); R('#121017', -5, -20, 10, 11); R('#17131d', -4, -29, 8, 10); R('#0b090e', -5, -26, 1, 12); R('#0b090e', 4, -26, 1, 12); R('#d9d6c4', 0, -25, 2, 1); R('#fff', 1, -25, 1, 1); }
+    else { R('rgba(150,176,214,.30)', -5, -27, 10, 27); R('#0d0c10', -3, -10, 2, 10); R('#0d0c10', 1, -10, 2, 10); R('#121116', -4, -20, 8, 11); R('#121116', -2, -26, 5, 6); }
     g.restore();
   }
   var QLOOK = { H: 29, skin: '#4a4c48', hair: { s: 'corto', c: '#0b0b0c' }, top: '#15161a', bot: '#101114', slv: 'long', eyes: 'zombie', mouth: 'closed', rot: 1, thin: 1 };
@@ -436,6 +447,10 @@
   window.requestAnimationFrame(frame);
 
   var DH = ACH.drawHooks = ACH.drawHooks || { ground: [], ysort: [], air: [], screen: [] }; if (!Array.isArray(DH.air)) DH.air = [];
+  DH.air.push(function (g, G, cx, cy) {   // en 2D la oscuridad se la traga: contorno frío y el ojo prendido, por encima del mapa de luz
+    var t = S.tap; if (!t || !P.on || !(t.a > 0) || fp() || (ACH.agrUI && ACH.agrUI.outside && ACH.agrUI.outside()) || (ACH.iso3d && ACH.iso3d.on && ACH.iso3d.on())) return; var x = Math.round(t.x - cx), y = Math.round(t.y - cy);
+    g.save(); g.globalAlpha = t.a * 0.55; sprite(g, x, y, { a: 1, tap: true }); g.globalAlpha = t.a; g.fillStyle = '#fff3c4'; g.fillRect(x, y - 25, 2, 1); g.globalAlpha = t.a * (0.25 + 0.15 * Math.sin(S.t * 6)); g.fillRect(x - 1, y - 26, 4, 3); g.restore();
+  });
   DH.air.push(function (g, G, cx, cy) {   // rótulo de E en las vistas 2D y 3D de siempre
     var l = label(), t; if (!l || !P.on || G.state !== 'playing' || (ACH.touch && ACH.touch.on) || (ACH.agrUI && ACH.agrUI.outside && ACH.agrUI.outside())) return;
     t = ACH.t ? ACH.t(l.p) : l.p; g.font = '8px Silkscreen, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; var x = Math.round(G.player.x - cx), y = Math.round(G.player.y - cy) - 44, w = Math.ceil(g.measureText(t).width) + 6;

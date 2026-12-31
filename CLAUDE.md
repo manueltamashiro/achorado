@@ -19,6 +19,8 @@ The experimental 3D isometric view (every street level, same list; WebGL, `js/en
 Sound acoustics follow the place (`juego/ACUSTICA.md`, `js/audio/motor.js` section «Espacios»): one generated reverb per kind of place chosen from the level and the stretch under Alexander (`LEVEL_SPACE`, `ACH.audio.setSpace`), 3D panning in first person (`setListener(x, y, {yaw, ex, ey})`), walls muffle sounds; the music keeps its own fixed reverb.
 Every music engine (`musica.js`, `rock.js`, `surf.js`, `criolla.js`, `himno.js`) runs through the shared studio in `js/audio/estudio.js` (`ACH.audio.estudio`: real room reverb, instrument bodies such as guitar amp / nylon body / brass bell, final mix with stereo width, air and a −1 dBFS ceiling, no added latency), described in `juego/MUSICA-ESTUDIO.md`; load it before the music scripts. Combat follows the music that is actually playing (`juego/COMPAS.md`, `js/engine/compas.js`: beat, party meter, on-beat bonus; Pause ▸ Options ▸ COMPÁS). Winning a district is graded and achievements are tracked (`juego/CRITICA.md`, `js/engine/critica.js`, `js/engine/logros.js`). The endless wave mode (title menu; one arena on Gambetta, upgrades between waves, never writes the real save) is in `juego/TOCADA.md` (`js/engine/tocada.js`). 3D vehicles are hand-modelled in `js/engine/vehiculos3d.js` (`juego/VEHICULOS.md`). Styles in `css/compas.css`, translations in `js/idiomas/compas.js`.
 
+Survival-horror systems (zombie grabs, corpses that get back up, La Tapada — a veiled stalker that only moves when you are not looking —, La Negrura — daytime blackouts with a siren —, hiding under cars, notes, the scare director, the first-person death view, wounds that build up, eyes that reflect the hand light) are described in `juego/TERROR.md` (`js/engine/terror.js`, `js/engine/terror-notas.js`, `js/audio/terror-sfx.js`, `css/terror.css`, translations in `js/idiomas/terror.js`); Pause ▸ Options ▸ SUSTOS (NORMAL / SUAVE / SIN SUSTOS), `?terror=0` turns it off. The scorecard against AAA horror games is in `juego/REVISION-JUEGO-3.md`.
+
 ## Build
 `dist/` is not tracked. Rebuild all single-file pages with:
 
@@ -42,6 +44,10 @@ Combat style (combo order, thrust push, guard, parry, dodge, slide; `--src` runs
 Rhythm, review, achievements and endless mode (`--src` runs without building):
 
     node juego/tools/tocada-check.js
+
+Horror systems, in every district and with every zombie type (run the three shares at once; `--src` runs without building):
+
+    node juego/tools/terror-check.js 1/3
 
 Per-place acoustics (every level starts its sound, picks its place, never passes −1 dBFS; see `juego/ACUSTICA.md`), and before/after WAV files to listen to:
 

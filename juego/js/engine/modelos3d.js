@@ -1049,6 +1049,7 @@
     var dead = z.state === 'muerto', want = null;
     if (!dead && !z.moving && p && (z.state === 'perseguir' || z.state === 'atacar' || z.state === 'golpeado' || z.pokeT > 0 || z.leap === 1 || z.windT > 0)) want = Math.atan2(p.y - z.y, p.x - z.x);
     if (typeof z.hd === 'number' && /^(bici|moto|skate|silla)$/.test(loco)) want = z.hd;
+    if (!dead && p && (z.come || z.agarra)) want = Math.atan2(p.y - z.y, p.x - z.x);
     if (s.ang === null) s.ang = z.flip ? Math.PI : 0;
     if (dead) want = s.ang;
     track(z, s, dt, want);
@@ -1129,7 +1130,7 @@
       var gt = now * 11; q.aR = [1.12 + Math.sin(gt) * 0.05, 0.16]; q.aL = [1.12 + Math.cos(gt * 0.9) * 0.05, 0.16]; q.eR = q.eL = 0.25; q.lean = 0.10 + Math.sin(gt * 0.7) * 0.03; q.hp = -0.05 + Math.sin(gt * 1.3) * 0.07; q.hr = 0.22 * Math.sin(now * 3.1); q.hy = 0.10 * Math.sin(now * 5.3); q.roll = 0; q.twist = Math.sin(gt * 0.5) * 0.05; q.bob = 0; flash = 0;
     }
     if (z.come) {   // de rodillas sobre Alexander, comiendo
-      var ct = now * 6 + seed; q.kR = q.kL = 1.9; q.lR = q.lL = 0.5; hip = rig.hipZ * 0.46; q.lean = 0.95 + Math.sin(ct) * 0.06; q.hp = 0.25 + Math.sin(ct * 1.7) * 0.22; q.hr = Math.sin(ct * 0.8) * 0.2; q.aR = [1.5 + Math.sin(ct) * 0.2, 0.1]; q.aL = [1.5 - Math.sin(ct) * 0.2, 0.1]; q.eR = q.eL = 0.5; q.bob = 0;
+      var ct = now * 6 + seed; q.kR = q.kL = 1.62; q.lR = 0.02; q.lL = 0.12; hip = rig.hipZ * 0.50; q.lean = 0.72 + Math.sin(ct) * 0.10; q.hp = -0.28 + Math.sin(ct * 1.7) * 0.20; q.hr = Math.sin(ct * 0.8) * 0.25; q.aR = [0.55 + Math.sin(ct) * 0.25, 0.42]; q.aL = [0.55 - Math.sin(ct) * 0.25, 0.42]; q.eR = q.eL = 0.55; q.bob = 0; q.roll = Math.sin(ct * 0.5) * 0.05; q.twist = Math.sin(ct) * 0.10;
     }
     if (z.clangT > 0) { q.lean = -0.35; q.hp = -0.4; flash = Math.max(flash, 0.4); }
     if (z.squash > 0) scale = 1;
@@ -1157,7 +1158,7 @@
       var qx = z.x - p.x, qy = z.y - p.y, qd = Math.hypot(qx, qy) || 1; if (qd < 20) { var qn = 15.5 + 4.5 * qd / 20; vx = p.x + qx / qd * qn; vy = p.y + qy / qd * qn; }
     }
     var out = matsOf(rig), E = ent(vx, vy, zg, s.ang, scale), H = humanMats(rig, E, q, out);
-    if (z.agarra) z.cara = faceAt(rig, H.Mh);   // terror.js: la cámara mira la cara de verdad
+    if (z.agarra || z.come || (p && p.hp <= 0)) z.cara = faceAt(rig, H.Mh);   // terror.js: la cámara mira la cara de verdad
     var fa = [];
     atts.forEach(function (a) {
       switch (a.kind) {
@@ -1293,7 +1294,7 @@
       case 'tree': { var cs = Math.max(s.width, s.height) > 150 ? 3 : 2; return { mesh: inflate(s, { maxT: Math.max(8, s.width * 0.3), q: cs * 1.5, cs: cs, minT: 1 }), m: mI(), tree: 1 }; }
       case 'flat': { var fm = inflate(s, { maxT: 1.2, minT: 0.5 }); return fm && { mesh: fm, m: chain(mT(0, 2, 1.3), mRx(Math.PI / 2), mS(1, 1, 0.85)) }; }
       case 'thin': return { mesh: inflate(s, { maxT: 1.4, minT: 0.6, both: 1 }), m: mI() };
-      default: return { mesh: inflate(s, { maxT: Math.max(4, Math.min(16, s.width * 0.22)), k: 0.9 }), m: mI() };
+      default: return { mesh: inflate(s, { maxT: Math.max(4, Math.min(16, s.width * 0.22)), k: 0.9, both: 1 }), m: mI() };
     }
   }
   function prop(pr, s, solid) {

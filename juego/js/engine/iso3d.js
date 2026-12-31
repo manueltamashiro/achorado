@@ -1815,6 +1815,9 @@
         var za = zc(x - 1), zb2 = zc(x);
         if (has(x - 1) && has(x) && Math.abs(za - zb2) > 0.01 && Math.abs(za - zb2) <= SL) eR[x - 1] = eL[x] = (za + zb2) / 2;
       }
+      // letreros (paradero, quiosco, puestos): por atrás el arte se voltea, si la silueta es pareja, para que se lea de los dos lados
+      var mm = cL + cR + 1, eq = 0, ntot = 0, flip = false;
+      if (!sp.wheels && !sp.axles && !f0 && f1 === undefined) { for (y = r0; y <= r1; y++) for (x = cL; x <= cR; x++) if (op(x, y)) { ntot++; if (op(mm - 1 - x, y)) eq++; } flip = ntot > 60 && eq > ntot * 0.9; }
       function edgeR(xx) { return has(xx) ? eR[xx] : zb; } function edgeL(xx) { return has(xx) ? eL[xx] : zb; }
       for (x = cL; x <= cR;) {   // tramos de igual techo: techo acostado (o en rampa) + frente y fondo parados
         if (top[x] < 0) { x++; continue; }
@@ -1825,7 +1828,7 @@
         else quad([X0, yb, zl], [X1, yb, zr], [X1, yf, zr], [X0, yf, zl], [U_(x), vRoofC, U_(x2 + 1), vRoofC], 1.04);
         if (Math.max(zl, zr) > zb + 0.01) {
           quad([X0, yf, zl], [X1, yf, zr], [X1, yf, zb], [X0, yf, zb], [U_(x), V_(sd[x]), U_(x2 + 1), V_(r1 + 1)], 1);          // frente (el arte)
-          quad([X1, yb, zr], [X0, yb, zl], [X0, yb, zb], [X1, yb, zb], [U_(x2 + 1), V_(sd[x]), U_(x), V_(r1 + 1)], 0.58);       // fondo
+          quad([X1, yb, zr], [X0, yb, zl], [X0, yb, zb], [X1, yb, zb], flip ? [U_(mm - x2 - 1), V_(sd[x]), U_(mm - x), V_(r1 + 1)] : [U_(x2 + 1), V_(sd[x]), U_(x), V_(r1 + 1)], 0.58);       // fondo
         }
         runs.push({ x0: X0, x1: X1, yf: yf, yb: yb, z: Math.max(zl, zr) });
         x = x2 + 1;
@@ -2227,6 +2230,7 @@
     function dist2(e) { var x = exOf(e), y = eyOf(e); if (typeof x !== 'number') return 1e12; return (x - p.x) * (x - p.x) + (y - p.y) * (y - p.y); }
     var flat = [], shadows = [], solids = [], chars = [], models = [], pools = [], M = M3(), frameId = stats.frames + 1;
     var faceA = null; try { faceA = ACH.ent && ACH.ent.facingAng ? ACH.ent.facingAng(p) : null; } catch (eF) { faceA = null; }
+    function wndOf(z) { var mx = z._h0 = Math.max(z._h0 || 0, z.hp); return mx > 0 ? Math.max(z.vuelto ? 0.75 : 0, Math.min(1, 1 - z.hp / mx)) : 0; }   // heridas a la vista (agreste.js)
     function addModel(ps, x, y, zg, ch, extra) {
       var it = { mesh: ps.mesh, mats: ps.mats, atts: ps.atts || [], alpha: ps.alpha === undefined ? 1 : ps.alpha, flash: ps.flash || 0, tint: ps.tint || null,
         char: !!ch, shadow: ps.shadow !== false, gz: zg, x: x, y: y, h: ps.h || ps.mesh.max[2] };
@@ -2302,7 +2306,7 @@
           }
         }
         if (ps) {
-          addModel(ps, ex, ey, zge, true, e.player ? { player: true, hide: !!FP } : e.z && !e.z.social ? { zom: true } : null);
+          addModel(ps, ex, ey, zge, true, e.player ? { player: true, hide: !!FP } : e.z && !e.z.social ? { zom: true, wnd: wndOf(e.z) } : null);
           if (ps.shadow && !(FP && e.player)) shadows.push({ x: ex, y: ey, z: zge, w: e.dog ? 16 : (e.z && e.z.type === 'escolar') ? 11 : 14 });
           continue;
         }
@@ -2327,7 +2331,7 @@
         if (zd.state !== 'muerto' || !(zd.deadT < 10) || !near(zd.x, zd.y)) continue;
         var zgd = RL ? zAt(zd.x, zd.y, zd) : 0, pd = M.zombiePose(zd, G, dt, zgd);
         if (!pd) continue;
-        addModel(pd, zd.x, zd.y, zgd, true, { zom: true }); zd._m3f = frameId;
+        addModel(pd, zd.x, zd.y, zgd, true, { zom: true, wnd: zd.tendido ? 0.3 : 1 }); zd._m3f = frameId;
         if (zd.deadT > 0.25 && !zd.noBlood) pools.push({ x: zd.x - 3, y: zd.y + 1, z: zgd, w: Math.min(22, 6 + zd.deadT * 30), a: 0.62 * pd.alpha });
       }
     }
