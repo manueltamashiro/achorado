@@ -446,11 +446,12 @@
     if (!dead && z.macizo) dd *= opts && opts.push ? 0.6 : CFG.macizoKnock;   // v0.19: el macizo casi no se mueve con el golpe
     var v0 = dd * (1 - Math.exp(-k / 60)) * 60; // suma geométrica a 60 Hz = dd px
     z.kbx = nx * v0; z.kby = ny * v0;
+    if (ACH.animitas) ACH.animitas.onHit(G, opts); if (!dead && ACH.terror) ACH.terror.onHit(G, z, nx, ny, opts, hdmg, false);   // TERROR.md
     if (dead) {
       z.hp = 0; z.state = 'muerto'; z.deadT = 0; z.stunT = CFG.zStun;
       G.fans++;
       if (ACH.compas) ACH.compas.onKill(G, z);
-      if (ACH.terror) ACH.terror.onKill(G, z, opts);
+      if (ACH.terror) { ACH.terror.onKill(G, z, opts); ACH.terror.onHit(G, z, nx, ny, opts, hdmg, true); }
       ACH.hud.toast(PHRASES[Math.floor(Math.random() * PHRASES.length)], { low: true });   // REVISION-JUEGO-2 it. 5: relleno (hud.js)
       if (ACH.inv && ACH.inv.dropFor && !z.vuelto) { try { ACH.inv.dropFor(z); } catch (e) { console.warn('[ACHORADO] inv.dropFor', e); } }
       habCall('onKill', G, z, (opts && opts.src) || (opts && opts.from ? 'stone' : 'guitar'));   // v0.11: XP y sabor
@@ -926,7 +927,7 @@
           z.tell = 0;
           if (pd <= CFG.zAttackRange + CFG.zBiteReach) {
             z.atkCD = CFG.zAttackCD; z.yieldT = CFG.zYieldT; sfx('zombie.bite', { x: z.x, y: z.y, type: z.type });
-            if (!(ACH.terror && ACH.terror.tryGrab(G, z, d))) hurtPlayer(G, d.dmg, { src: 'bite', from: { x: z.x, y: z.y } });   // TERROR.md: a veces te agarra
+            if (!(ACH.terror && ACH.terror.tryGrab(G, z, d))) hurtPlayer(G, z.manco ? d.dmg * 0.7 : d.dmg, { src: 'bite', from: { x: z.x, y: z.y } });   // TERROR.md: a veces te agarra
           } else {   // mordió aire: queda abierto
             z.atkCD = CFG.zWhiffRec; z.whiffT = CFG.zWhiffRec; z.yieldT = CFG.zYieldT;
             sfx('zombie.whiff', { x: z.x, y: z.y, type: z.type });

@@ -1049,8 +1049,9 @@
     var dead = z.state === 'muerto', want = null;
     if (!dead && !z.moving && p && (z.state === 'perseguir' || z.state === 'atacar' || z.state === 'golpeado' || z.pokeT > 0 || z.leap === 1 || z.windT > 0)) want = Math.atan2(p.y - z.y, p.x - z.x);
     if (typeof z.hd === 'number' && /^(bici|moto|skate|silla)$/.test(loco)) want = z.hd;
-    if (!dead && p && (z.come || z.agarra || (z.lisiado && (z.state === 'perseguir' || z.state === 'atacar')))) want = Math.atan2(p.y - z.y, p.x - z.x);
-    if (s.ang === null) s.ang = z.flip ? Math.PI : 0;
+    if (!dead && p && (z.come || z.agarra || z.mira || (z.lisiado && (z.state === 'perseguir' || z.state === 'atacar')))) want = Math.atan2(p.y - z.y, p.x - z.x);
+    if (!dead && p && p.hp > 0 && want === null && (z.state === 'perseguir' || z.state === 'atacar') && /^(camina|cojo|muletas|cuatro)$/.test(loco) && Math.hypot(p.x - z.x, p.y - z.y) < 80) want = Math.atan2(p.y - z.y, p.x - z.x);   // de cerca no te da la espalda aunque ronde de costado
+    if (s.ang === null) s.ang = want !== null ? want : z.flip ? Math.PI : 0;
     if (dead) want = s.ang;
     track(z, s, dt, want);
     var ZT = ACH.ent && ACH.ent.ZT && ACH.ent.ZT[z.type], fps = (ZFPS[loco] || (ZT && ZT.anim) || 6);
@@ -1059,10 +1060,10 @@
     // la base: caminar arrastrando los pies, brazos hacia adelante
     if (mv) walkQ(q, ph, [0.45, 0.12], false);
     if (mdl.gen) {   // gente3d.js: cada uno a su manera — un brazo busca, el otro cuelga; encorvado, la cabeza ladeada, una pierna que arrastra
-      var r1 = hsh(Math.round(seed * 97) + 3, 7), r2 = hsh(Math.round(seed * 89) + 5, 13), r3 = hsh(Math.round(seed * 83) + 9, 19), sR = r1 > 0.5, nr = p ? clamp(1 - (Math.hypot(p.x - z.x, p.y - z.y) - 26) / 60, 0, 1) : 0, hi = 0.80 + 0.55 * r2 + 0.3 * nr, lo = 0.12 + 0.45 * r3 + (0.75 - 0.3 * r3) * nr;
+      var r1 = hsh(Math.round(seed * 97) + 3, 7), r2 = hsh(Math.round(seed * 89) + 5, 13), r3 = hsh(Math.round(seed * 83) + 9, 19), sR = r1 > 0.5, nr = p ? clamp(1 - (Math.hypot(p.x - z.x, p.y - z.y) - 26) / 60, 0, 1) : 0, hi = 0.62 + 0.45 * r2 + (0.62 - 0.38 * r2) * nr, lo = 0.12 + 0.45 * r3 + (0.92 - 0.35 * r3) * nr;   // de cerca, los dos brazos buscan hacia adelante (nunca en alto: parecía un saludo)
       if (dead) hi = lo = 0.3;
       var A1 = sR ? q.aR : q.aL, A2 = sR ? q.aL : q.aR; A1[0] += hi + Math.sin(ph + 1 + seed) * 0.10; A2[0] += lo + Math.sin(ph + seed) * 0.12; A1[1] = 0.02 + 0.16 * r3; A2[1] = 0.12 + 0.12 * r1;
-      var e1 = 0.35 + 0.55 * r1 + Math.sin(now * 2.3 + seed) * 0.08, e2 = 0.55 + 0.8 * r2; q.eR = sR ? e1 : e2; q.eL = sR ? e2 : e1;
+      var e1 = 0.30 + 0.35 * r1 - 0.12 * nr + Math.sin(now * 2.3 + seed) * 0.08, e2 = 0.45 + 0.6 * r2 - 0.25 * nr; q.eR = sR ? e1 : e2; q.eL = sR ? e2 : e1;
       if (mv) { if (sR) q.lR *= 0.55; else q.lL *= 0.55; q.bob += Math.sin(ph) * 0.25; }
       q.kR = Math.max(q.kR || 0, 0.14 + 0.12 * r2); q.kL = Math.max(q.kL || 0, 0.14 + 0.12 * r3); q.bob -= 0.12;
       q.lean += 0.15 + 0.14 * r3; q.hp = -0.10 - 0.10 * r3; q.hr = (r2 - 0.5) * 0.65 + Math.sin(now * 1.1 + seed) * 0.08; q.hy += (r1 - 0.5) * 0.3 + Math.sin(now * 0.7 + seed) * 0.08; q.roll = Math.sin(ph * 0.5) * 0.06 + (r1 - 0.5) * 0.14; q.twist += (sR ? 1 : -1) * -0.16;
@@ -1073,7 +1074,7 @@
     if (!mv) { q.bob = Math.sin(now * 2 + seed) * 0.2; q.aR[0] += Math.sin(now * 1.7 + seed) * 0.08; }
     var type = z.type;
     if (type === 'ciego') { q.aR = [0.5, 1.1 + Math.sin(ph) * 0.15]; q.aL = [0.5, 1.1 - Math.sin(ph) * 0.15]; }
-    else if (type === 'cobrador') { q.aR = [2.9 + Math.sin(now * 5) * 0.1, 0.1]; }
+    else if (type === 'cobrador' && !(p && Math.hypot(p.x - z.x, p.y - z.y) < 60)) { q.aR = [2.9 + Math.sin(now * 5) * 0.1, 0.1]; }
     else if (/^senora|presidenta/.test(type)) {
       q.aR = [0.85, -0.25]; q.aL = [0.85, -0.25];
       var zp = z.zpose, zf = z.zposeF | 0;
@@ -1083,7 +1084,7 @@
       if (pot) atts.push({ kind: 'pot', mesh: pot });
     }
     if (z.sling) { q.aR = [2.8 + Math.sin(now * 16) * 0.3, 0.3 + Math.cos(now * 16) * 0.3]; }
-    if (z.state === 'atacar' || z.lungeT > 0) { var at = Math.sin(now * 14); q.aR[0] = 1.7 + at * 0.35; q.aL[0] = 1.7 - at * 0.35; q.lean = 0.25; }
+    if (z.state === 'atacar' || z.lungeT > 0) { var at = Math.sin(now * 14); q.aR[0] = 1.7 + at * 0.35; q.aL[0] = 1.7 - at * 0.35; q.lean = 0.25; if (mdl.gen) { q.aR[0] = 1.42 + at * 0.24; q.aL[0] = 1.42 - at * 0.24; q.eR = 0.14 + 0.12 * at; q.eL = 0.14 - 0.12 * at; } }   // la gente esculpida suma el codo: sin esto las manos acababan arriba
     // formas de moverse
     switch (loco) {
       case 'cojo':
@@ -1153,6 +1154,11 @@
       if (z.tendido || z.vuelve > 0) { var tw = z.vuelve > 0 && z.vuelve < 1.1 || z.paso ? 1 : 0.25; if (Math.sin(now * 2.3 + seed * 9) > 0.82 - tw * 0.3) { q.hr += Math.sin(now * 31) * 0.12 * tw; q.aR[1] += Math.sin(now * 27) * 0.14 * tw; q.eR = 0.3 + 0.3 * tw * Math.abs(Math.sin(now * 13)); } }   // un temblor: ese no está muerto
       hip = null;
     }
+    // la cabeza te sigue: gira hacia Alexander aunque el cuerpo vaya a otro lado (con retraso y un tirón, como quien huele)
+    if (!dead && p && p.hp > 0 && !z.come && !z.agarra && !(z.alza > 0) && loco !== 'gusano' && (z.mira || z.state === 'perseguir' || z.state === 'atacar')) {
+      var hr0 = wrapA(Math.atan2(p.y - z.y, p.x - z.x) - s.ang - q.twist), hk0 = (z.mira ? 1 : clamp(1.5 - Math.hypot(p.x - z.x, p.y - z.y) / 140, 0, 1)) * (Math.abs(hr0) > 2.2 ? 0 : 1); s.hy = (s.hy || 0) + (clamp(hr0, -1.05, 1.05) * hk0 - (s.hy || 0)) * Math.min(1, dt * 5);
+      q.hy = q.hy * (1 - 0.7 * hk0) + s.hy; q.hp += (-q.lean * 0.7 - 0.02 - q.hp) * 0.7 * hk0; if (Math.sin(now * 1.7 + seed * 5) > 0.985) q.hr += 0.22;
+    }
     q.hip = hip;
     var vx = z.x, vy = z.y;
     if (!dead && !z.agarra && p && ACH.primera && ACH.primera.active && ACH.primera.active()) {   // primera persona: el que muerde se dibuja a un brazo de distancia (si no, solo se ve su pecho)
@@ -1160,7 +1166,7 @@
     }
     var out = matsOf(rig), E = ent(vx, vy, zg, s.ang, scale), H = humanMats(rig, E, q, out);
     if (z.agarra || z.come || (p && p.hp <= 0)) z.cara = faceAt(rig, H.Mh);   // terror.js: la cámara mira la cara de verdad
-    var fa = [];
+    var fa = []; if (z.cortes && z.cortes.length && rig.v2) cut(z, rig, out, mdl.mesh, zg, dt, fa);
     atts.forEach(function (a) {
       switch (a.kind) {
         case 'pot': fa.push({ mesh: a.mesh, m: chain(H.Mt, mT(4.5, 0, rig.torsoH * 0.15)) }); break;
@@ -1172,6 +1178,24 @@
       }
     });
     return { mesh: mdl.mesh, mats: out, nb: rig.v2 ? 11 : 7, atts: fa, alpha: alpha, flash: flash, tint: null, ang: s.ang, shadow: !dead || z.deadT < 0.4, h: rig.H, dead: dead };
+  }
+  // TERROR.md «Los cortes»: el hueso cortado (2 cabeza, 7/8 antebrazos) se encoge en su articulación (queda un muñón rojo) y la pieza suelta es la
+  // MISMA malla con todo lo demás encogido: vuela, rebota y queda en el piso
+  function shrink(M, i, piv) {   // hueso i de M: todo a su pivote (piv = en el espacio de la malla)
+    var o = i * 16, x = M[o] * piv[0] + M[o + 4] * piv[1] + M[o + 8] * piv[2] + M[o + 12], y = M[o + 1] * piv[0] + M[o + 5] * piv[1] + M[o + 9] * piv[2] + M[o + 13], z = M[o + 2] * piv[0] + M[o + 6] * piv[1] + M[o + 10] * piv[2] + M[o + 14], k;
+    for (k = 0; k < 11; k++) M[o + k] *= 0.004; M[o + 12] = x - (M[o] * piv[0] + M[o + 4] * piv[1] + M[o + 8] * piv[2]); M[o + 13] = y - (M[o + 1] * piv[0] + M[o + 5] * piv[1] + M[o + 9] * piv[2]); M[o + 14] = z - (M[o + 2] * piv[0] + M[o + 6] * piv[1] + M[o + 10] * piv[2]); return [x, y, z];
+  }
+  function cut(z, rig, out, mesh, zg, dt, fa) {
+    var ab = rig.abd || 0, H0 = rig.hipZ, ey = rig.shY + rig.ua * Math.sin(ab), eh = H0 + rig.shZ - rig.ua * Math.cos(ab), PV = { 2: [0, 0, H0 + rig.torsoH + rig.H * 0.035], 7: [0, ey, eh - rig.fa * 0.12], 8: [0, -ey, eh - rig.fa * 0.12] };
+    z.cortes.forEach(function (c) {
+      var pv = PV[c.b], w = shrink(out, c.b, pv), r = c.b === 2 ? rig.H * 0.030 : rig.H * 0.019, st = acc('munon', function () { var m = new MB(); m.ell([0, 0, 0], [1, 1, 0.8], 7, [104, 10, 12, 255, -0.7], 0); m.ell([0.1, 0, 0.35], [0.36, 0.36, 0.7], 6, [206, 188, 160, 255], 0); return m.done(); });
+      if (st) fa.push({ mesh: st, m: mMul(mT(w[0], w[1], w[2]), mS(r, r, r)) });
+      if (!c.p) { c.p = [w[0], w[1], w[2]]; c.v = [c.nx * 62 - c.ny * 24 * Math.cos(c.r), c.ny * 62 + c.nx * 24 * Math.cos(c.r), c.b === 2 ? 74 : 58]; c.a = 0; c.w = 9; c.t = 0; }
+      c.t += dt; var g = zg + (c.b === 2 ? rig.H * 0.055 : 1.1);
+      if (c.v) { c.v[2] -= 260 * dt; c.p[0] += c.v[0] * dt; c.p[1] += c.v[1] * dt; c.p[2] += c.v[2] * dt; c.a += c.w * dt; if (c.p[2] < g) { c.p[2] = g; if (Math.abs(c.v[2]) < 34) c.v = null; else { c.v[2] *= -0.32; c.v[0] *= 0.5; c.v[1] *= 0.5; c.w *= 0.45; } } }
+      var M2 = c.m || (c.m = new Float32Array(out.length)), i, F = chain(mT(c.p[0], c.p[1], c.p[2]), mRz(c.r), mRy(c.b === 2 ? c.a : Math.PI / 2 + c.a * (c.v ? 1 : 0)), c.b === 2 ? mRx(0.4) : mRx(c.b === 7 ? -ab : ab), mT(-pv[0], -pv[1], -pv[2]));
+      for (i = 0; i < 11; i++) { M2.set(F, i * 16); if (i !== c.b) shrink(M2, i, pv); } fa.push({ mesh: mesh, mats: M2 });
+    });
   }
   function potFor(type) { return /Balde/.test(type) ? acc('balde', function () { return potMesh([70, 120, 190, 255], true); }) : acc('olla', function () { return potMesh([120, 122, 128, 255], false); }); }
   function bikeFor(z) { var c = [[200, 40, 40, 255], [40, 110, 200, 255], [40, 160, 80, 255], [220, 180, 40, 255]][Math.abs(Math.floor((z.homeY || z.y || 0) / 7)) % 4]; return acc('bike|' + c.join(), function () { return bikeMesh(c); }); }
@@ -1278,10 +1302,50 @@
     if (/carrito$/i.test(k)) return 'shop';
     if (/(^|_)cono$/i.test(k)) return 'cone';
     if (/sillaRuedas$/i.test(k)) return 'chair';
+    if (ACH.mobiliario3d && ACH.mobiliario3d.P.on && ACH.mobiliario3d.has(k) && ACH.iso3d && ACH.iso3d.P && ACH.iso3d.P.real) return 'urb';   // MOBILIARIO.md: faroles, postes, bustos, bancas… modelados
+    if (/arbolito|palmera/i.test(k) && H3() && ACH.paisaje3d) return 'tree';   // sin la marca «tree» en el nivel, pero árboles igual
     if (solid) return null;   // vehículos, puestos, bancas: la ficha sólida de iso3d.js (ya apoyada en el suelo)
     if (pr.tree && !/pergola|arco/i.test(k)) return 'tree';
     if (FLAT.test(k)) return 'flat';
+    if (BOXY.test(k) && ACH.iso3d && ACH.iso3d.P && ACH.iso3d.P.real) return 'boxy';
     return THIN.test(k) ? 'thin' : 'infl';
+  }
+  /* Letreros, banderas, rejas, pizarras: una plancha recortada (el borde lo corta el sombreador, píxel a píxel), no una almohada delgada.
+     Cuatro capas muy juntas le dan canto. Si abajo el sprite es solo un palo, el palo es un tubo de verdad. Por atrás se lee igual. */
+  function plate(I, s) {
+    var w = I.w, h = I.h, d = I.d, x, y, x0 = w, x1 = -1, y0 = h, y1 = -1, R = [];
+    for (y = 0; y < h; y++) { var a = w, b = -1; for (x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] >= 200) { if (x < a) a = x; if (x > b) b = x; } R.push([a, b]); if (b >= 0) { if (y < y0) y0 = y; if (y > y1) y1 = y; if (a < x0) x0 = a; if (b > x1) x1 = b; } }
+    if (x1 < 0) return null; var mb = new MB(), zb = y1 + 1, white = [255, 255, 255, 255, 0], cut = y1 + 1, i;
+    var base = R[y1][1] - R[y1][0] <= 5 ? 1 : 0; for (y = y1; y > y0; y--) { if (R[y][1] < 0 || R[y][1] - R[y][0] > (y1 - y < 2 && base ? 6 : 4)) break; cut = y; } if (y1 + 1 - cut < 7 || cut <= y0 + 3) cut = y1 + 1;
+    function X(q) { return q - I.ax; } function Z(q) { return zb - q; }
+    if (cut <= y1) { var my = Math.min(y1 - 1, cut + 3), cx = (R[my][0] + R[my][1] + 1) / 2 - I.ax, pc = px(I, (R[my][0] + R[my][1]) >> 1, my) || [140, 142, 146, 255], steel = [pc[0], pc[1], pc[2], 255, ACH.agreste ? -1.3 : 0], pr = Math.max(0.55, Math.min(1.1, (R[my][1] - R[my][0] + 1) * 0.35)); mb.tube([cx, -0.9, 0], [cx, -0.9, Z(y0) - 2], pr, 9, steel, 0); mb.box(cx - 2, -2.9, 0, cx + 2, 1.1, 0.7, [120, 116, 108, 255, ACH.agreste ? -1.4 : 0], 0); }
+    // el tubo usa una franja blanca que se agrega debajo del dibujo: así lleva su propio color
+    var c2 = document.createElement('canvas'), h2 = h + 4; c2.width = w; c2.height = h2; var g2 = c2.getContext('2d'); g2.drawImage(s, 0, 0); g2.clearRect(0, h, w, 4); g2.fillStyle = '#fff'; g2.fillRect(0, h, w, 4); for (i = 0; i < mb.a.length; i += FL) { mb.a[i + 6] = 0.5; mb.a[i + 7] = (h + 2.5) / h2; }
+    [0.42, 0.14, -0.14, -0.42].forEach(function (yy, j) { var f = j < 2 ? 1 : -1, u0 = x0 / w, u1 = (x1 + 1) / w, v0 = y0 / h2, v1 = cut / h2, xa = X(x0), xb = X(x1 + 1), za = Z(y0), zc = Z(cut), uv = f > 0 ? [[u0, v0], [u1, v0], [u1, v1], [u0, v1]] : [[u1, v0], [u0, v0], [u0, v1], [u1, v1]]; mb.quad([xa, yy, za], [xb, yy, za], [xb, yy, zc], [xa, yy, zc], [0, f, 0], white, uv, 0); });
+    return mb.done({ tex: c2, cut: 0.5 });
+  }
+  /* Cajeros, quioscos, vitrinas, refrigeradoras, estantes: un cuerpo recto con el dibujo en la cara. El contorno del sprite, fila por fila, es el
+     perfil; los costados llevan el color del borde de su fila y los techos cierran cada escalón. */
+  var BOXY = /cajero|ticker|arcade|vitrina|neon|estante|nevera|kiosko|kiosco|quiosco|hvac|molinete|retablo|mostrador|barricada|casita|rocola|mesaComida|torreSalvavidas|biombo|locker|buzon|surtidor/i;
+  function extrude(I, s, k) {
+    var w = I.w, h = I.h, d = I.d, x, y, i, R = [], x0 = w, x1 = -1, y0 = h, y1 = -1, wood = /estante|quiosco|kiosko|kiosco|mostrador|barricada|casita|mesa|torre|retablo/i.test(k) ? -1.5 : -1.3;
+    for (y = 0; y < h; y++) { var a = w, b = -1; for (x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] >= 200) { if (x < a) a = x; if (x > b) b = x; } R.push([a, b]); if (b >= 0) { if (y < y0) y0 = y; if (y > y1) y1 = y; if (a < x0) x0 = a; if (b > x1) x1 = b; } }
+    if (x1 < 0 || y1 - y0 < 6) return null; var W = x1 - x0 + 1, D = clamp(W * 0.5, 4, 18) / 2, mb = new MB(), G = [], g = null, zb = y1 + 1, h2 = h + 4, wt = [0.5, (h + 2.5) / h2], WU = [wt, wt, wt, wt];
+    function edge(y, q, dir) { for (var n = 0; n < 6; n++) { var c = body(I, q + dir * n, y); if (c) return c; } return px(I, q, y) || [90, 88, 86, 255]; }
+    for (y = y0; y <= y1; y++) {   // filas con el mismo ancho y color parecido = un tramo
+      if (R[y][1] < 0) { g = null; continue; } var cl = edge(y, R[y][0], 1), cr = edge(y, R[y][1], -1);
+      if (g && Math.abs(g.a - R[y][0]) < 1 && Math.abs(g.b - R[y][1]) < 1 && Math.abs(lum(cl[0], cl[1], cl[2]) - lum(g.l[0], g.l[1], g.l[2])) < 26 && Math.abs(lum(cr[0], cr[1], cr[2]) - lum(g.r[0], g.r[1], g.r[2])) < 26) { g.y1 = y; continue; }
+      g = { a: R[y][0], b: R[y][1], l: cl, r: cr, y0: y, y1: y }; G.push(g);
+    }
+    function C(c, q) { return [c[0] * q, c[1] * q, c[2] * q, 255, wood]; }
+    G.forEach(function (g, i) {
+      var xa = g.a - I.ax, xb = g.b + 1 - I.ax, zt = zb - g.y0, z0 = zb - g.y1 - 1, up = G[i - 1], dn = G[i + 1], top = !up || up.a > g.a || up.b < g.b, bot = dn && (dn.a > g.a || dn.b < g.b);
+      mb.quad([xa, -D, zt], [xa, D, zt], [xa, D, z0], [xa, -D, z0], [-1, 0, 0], C(g.l, 0.9), WU, 0); mb.quad([xb, D, zt], [xb, -D, zt], [xb, -D, z0], [xb, D, z0], [1, 0, 0], C(g.r, 0.9), WU, 0);
+      if (top) mb.quad([xa, -D, zt], [xb, -D, zt], [xb, D, zt], [xa, D, zt], [0, 0, 1], C(g.l, 1.0), WU, 0); if (bot) mb.quad([xa, D, z0], [xb, D, z0], [xb, -D, z0], [xa, -D, z0], [0, 0, -1], C(g.l, 0.6), WU, 0);
+    });
+    var c2 = document.createElement('canvas'); c2.width = w; c2.height = h2; var q2 = c2.getContext('2d'); q2.drawImage(s, 0, 0); q2.clearRect(0, h, w, 4); q2.fillStyle = '#fff'; q2.fillRect(0, h, w, 4);
+    [1, -1].forEach(function (f) { var u0 = x0 / w, u1 = (x1 + 1) / w, v0 = y0 / h2, v1 = (y1 + 1) / h2, xa = x0 - I.ax, xb = x1 + 1 - I.ax, za = zb - y0, yy = f * D, cc = f > 0 ? [255, 255, 255, 255, 0] : [150, 148, 146, 255, 0]; if (f > 0) mb.quad([xa, yy, za], [xb, yy, za], [xb, yy, 0], [xa, yy, 0], [0, 1, 0], cc, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], 0); else mb.quad([xb, yy, za], [xa, yy, za], [xa, yy, 0], [xb, yy, 0], [0, -1, 0], cc, [[u1, v0], [u0, v0], [u0, v1], [u1, v1]], 0); });
+    return mb.done({ tex: c2, cut: 0.5 });
   }
   function propMesh(kind, s, k) {
     var I = pixels(s); if (!I) return null;
@@ -1290,11 +1354,14 @@
       case 'bike': { var fc = satColor(I, [200, 40, 40, 255]); return { mesh: acc('pbike|' + fc.join(), function () { return bikeMesh(fc); }), m: mI() }; }
       case 'vcart': return { mesh: vendorCartMesh(I), m: mT(1.5, -1, 0) };
       case 'shop': return { mesh: acc('shop', shopCartMesh), m: mT(1, -1, 0) };
+      case 'urb': { var um = ACH.mobiliario3d.model(k, I, s); return um ? { mesh: um, m: mI() } : { mesh: inflate(s, { maxT: Math.max(4, Math.min(16, s.width * 0.22)), k: 0.9, both: 1 }), m: mI() }; }
       case 'cone': return { mesh: coneMesh(I), m: mT(0, -1, 0) };
       case 'chair': return { mesh: acc('chair', chairMesh), m: mMul(mT(0, -3, 0), mRz(Math.PI)) };
       case 'tree': { var cs = Math.max(s.width, s.height) > 150 ? 3 : 2; return { mesh: inflate(s, { maxT: Math.max(8, s.width * 0.3), q: cs * 1.5, cs: cs, minT: 1 }), m: mI(), tree: 1 }; }
       case 'flat': { var fm = inflate(s, { maxT: 1.2, minT: 0.5 }); return fm && { mesh: fm, m: chain(mT(0, 2, 1.3), mRx(Math.PI / 2), mS(1, 1, 0.85)) }; }
-      case 'thin': return { mesh: inflate(s, { maxT: 1.4, minT: 0.6, both: 1 }), m: mI() };
+      case 'boxy': { var bx = extrude(I, s, k); if (bx) return { mesh: bx, m: mI() }; return { mesh: inflate(s, { maxT: 8, k: 0.9, both: 1 }), m: mI() }; }
+      case 'thin': if (ACH.iso3d && ACH.iso3d.P && ACH.iso3d.P.real) { var pl = plate(I, s); if (pl) return { mesh: pl, m: mI() }; }
+        return { mesh: inflate(s, { maxT: 1.4, minT: 0.6, both: 1 }), m: mI() };
       default: return { mesh: inflate(s, { maxT: Math.max(4, Math.min(16, s.width * 0.22)), k: 0.9, both: 1 }), m: mI() };
     }
   }
@@ -1354,6 +1421,8 @@
     var L = e.loose;
     if (L && L.m3d && typeof L.x === 'number') { var pn = null; try { pn = npcPose(L, L.m3d, G, dt || 0, zg || 0); } catch (en) { warn('npc', en); pn = null; } if (pn) return { pose: pn }; }
     if (L && L.loose && typeof L.loose.x === 'number' && (L.loose.id || L.loose.def)) { var ra = looseArmas(L.loose, G, dt || 0); if (ra !== undefined) return ra; }
+    if (L && L.mob3d && ACH.mobiliario3d) { var mo = ACH.mobiliario3d.propio(L.mob3d); if (mo) STATS.loose++; if (mo) return { mesh: mo, m: mI(), shadow: true }; }
+    if (L && L.ball3d && ACH.mobiliario3d) { STATS.loose++; var bd = L.ball3d, bm = ACH.mobiliario3d.ball(bd.leather ? [150, 92, 52] : null, 2.6); return { mesh: bm, m: mMul(mT(0, 0, 2.6 + (bd.z || 0)), mMul(mRz(bd.dir || 0), mRy((bd.roll || 0) * 1.57))), shadow: true }; }   // una pelota es una esfera, no un sprite inflado
     if (!draw) return null;
     var S = 128, AX = 64, AY = 104;
     if (!lcv) { lcv = document.createElement('canvas'); lcv.width = S; lcv.height = S; lcg = lcv.getContext('2d', { willReadFrequently: true }); }

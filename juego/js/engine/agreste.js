@@ -430,16 +430,42 @@
       '      vec3 ir = v_col.rgb * (0.65 + 0.7 * vn3(vec3(an * 14.0, r * 6.0, 4.0))) * (0.55 + 1.1 * smoothstep(0.15, 0.42, r)); ir *= 1.0 - 0.75 * smoothstep(0.40, 0.49, r);\n' +
       '      base = mix(wh, ir, iris); base = mix(base, vec3(0.012), pup * (1.0 - 0.45 * step(0.6, v_col.g))); base *= 0.75; gA = 0.72 * (1.0 - 0.5 * smoothstep(0.1, 0.55, e.y)); mat = 6.0; eyeS = u_zom * smoothstep(0.62, 0.10, r);\n' +
       '    } else {\n' +
-      '      vec3 q = v_o; float md = vn3(q * 1.7), fi = vn3(q * 6.0); gA = v_uv.y;\n' +
+      '      vec3 q = v_o; float md = vn3(q * 1.7), fi = vn3(q * 6.0); gA = v_uv.y; float pat = floor(v_uv.x * 0.5 + 0.002), bld = mat == 3.0 && v_uv.x > 7.9 ? 0.0 : clamp(v_uv.x - 2.0 * pat, 0.0, 1.0), nF = u_vm > 0.5 ? 1.0 : 1.0 - smoothstep(22.0, 62.0, length(u_eye - v_p));\n' +
       '      if (mat == 1.0) { vec3 pq = q * 30.0; float p0 = vn3(pq); n = normalize(n + (vec3(vn3(pq + 9.0), vn3(pq + 21.0), p0) - 0.5) * 0.34 * nearD + (vec3(vn3(q * 9.0 + 9.0), vn3(q * 9.0 + 21.0), vn3(q * 9.0)) - 0.5) * 0.22 * nearD);\n' +
       '        base *= (0.93 + 0.14 * md) * (1.0 - 0.10 * nearD * p0); base = mix(base, vec3(dot(base, vec3(0.3, 0.6, 0.1))) * vec3(1.0, 0.98, 0.86), 0.42 * u_zom);\n' +
       '        float ve = abs(vn3(q * vec3(1.1, 1.1, 0.8) + 31.0) - 0.5); base = mix(base, base * vec3(0.62, 0.66, 0.72), (0.10 + 0.55 * u_zom) * smoothstep(0.040, 0.008, ve));\n' +
       '        base = mix(base, vec3(0.15, 0.115, 0.08), (0.10 + 0.42 * u_zom) * smoothstep(0.50, 0.80, vn3(q * 0.9 + 5.0) * 0.6 + fi * 0.4));\n' +
-      '      } else if (mat == 2.0) { float wv = sin(q.z * 210.0) * sin((q.x + q.y) * 190.0); base *= 1.0 + 0.10 * nearD * wv; n = normalize(n + (vec3(vn3(q * 11.0 + 4.0), vn3(q * 11.0 + 17.0), vn3(q * 11.0)) - 0.5) * 0.30 * nearD);\n' +
+      '      } else if (mat == 3.0 && v_uv.x > 7.9) {\n' +   // cada cinta de pelo se abre en hebras finas hacia la punta
+      '        float su = (v_uv.x - 8.0) * 2.0, st = clamp((gA - 0.5) * 2.0, 0.0, 1.0), si = floor(su), sd = abs(fract(su) - 0.5) * 2.0, sv = vn3(vec3(si * 7.3 + q.x * 1.3, q.y * 1.3, q.z * 0.25)); if (nF > 0.0 && u_vm < 0.5 && sd > 1.02 - (0.18 + 0.62 * st) * (0.35 + 0.9 * sv) * nF) discard;\n' +
+      '        base *= 0.55 + 0.55 * sv; gA = 0.42 + 0.30 * st; n = normalize(n + 0.5 * (sd - 0.5) * normalize(cross(n, V) + 1e-4));\n' +
+      '      } else if (mat == 2.0) {\n' +
+      // telas (gente3d.js elige cuál): dibujo por píxel pegado al cuerpo en reposo. ar = manga; tu = alrededor, tv = a lo largo
+      '        bool ar = abs(q.y) > 2.95 && q.z > 12.0; float tu = ar ? q.x * 1.2 : atan(q.y, q.x + 0.25) * 2.5, tv = ar ? abs(q.y) * 0.70 - q.z * 0.71 : q.z, lb0 = dot(base, vec3(0.3, 0.6, 0.1)), fr = ar ? 0.0 : step(0.0, q.x);\n' +
+      '        if (pat == 1.0) { float tw = sin((tu + tv) * 46.0); base *= 1.0 + 0.09 * nF * tw; float fd = smoothstep(0.35, 0.75, vn3(q * vec3(0.8, 0.8, 0.35) + 60.0)); base = mix(base, base * 1.30 + 0.035, fd * 0.6);\n' +
+      '          float sm = smoothstep(0.10, 0.03, abs(q.x)) * step(1.2, abs(q.y)); base *= 1.0 - 0.45 * sm; base = mix(base, vec3(0.52, 0.36, 0.16), nF * 0.6 * smoothstep(0.05, 0.02, abs(abs(q.x) - 0.17)) * step(1.2, abs(q.y)) * step(0.0, sin(q.z * 34.0))); }\n' +
+      '        else if (pat == 2.0) { vec3 rn = normalize(cross(dFdx(q), dFdy(q)) + 1e-6), pc = q * 0.95, ic = floor(pc - 0.5); float bd = 0.0; vec3 fc = base;\n' +
+      '          for (int i = 0; i < 8; i++) { float fi2 = float(i); vec3 cc = ic + vec3(mod(fi2, 2.0), mod(floor(fi2 * 0.5), 2.0), floor(fi2 * 0.25)); float h0 = h3(cc + 0.5); if (h0 < 0.30) continue;\n' +
+      '            vec3 dv = pc - (cc + 0.5 + 0.55 * (vec3(h3(cc + 3.1), h3(cc + 7.7), h3(cc + 11.3)) - 0.5)); float off = abs(dot(dv, rn)); dv -= rn * dot(dv, rn); vec3 t1 = normalize(cross(rn, vec3(0.31, 0.22, 0.92))), t2 = cross(rn, t1); float r = length(dv), an = atan(dot(dv, t1), dot(dv, t2)) + h0 * 9.0, R = 0.40 * (0.6 + 0.5 * h0) * (1.0 - smoothstep(0.25, 0.7, off)), pe = R * (0.62 + 0.38 * abs(cos(an * 2.5))), aa = 0.02 + fwidth(r);\n' +
+      '            float m = smoothstep(pe + aa, pe - aa, r); vec3 fco = h0 < 0.53 ? vec3(0.66, 0.16, 0.20) : h0 < 0.76 ? vec3(0.78, 0.58, 0.20) : vec3(0.80, 0.74, 0.66); fco *= 0.75 + 0.5 * smoothstep(0.0, pe, r); fco = mix(fco, vec3(0.55, 0.36, 0.08), smoothstep(R * 0.30, R * 0.22, r)); fc = mix(fc, fco, m);\n' +
+      '            float lf = smoothstep(0.03 + aa, 0.03 - aa, abs(r - R * 1.35) ) * step(0.80, sin(an * 2.0 + h0 * 6.0)); fc = mix(fc, vec3(0.14, 0.26, 0.12), lf * 0.8); }\n' +
+      '          base = mix(base, fc, 0.92); }\n' +
+      '        else if (pat == 3.0) { float sn = 0.5 + 0.5 * sin(tu * 9.0); base *= 1.0 - 0.10 * smoothstep(0.75, 0.95, sn) * nF; }\n' +
+      '        else if (pat == 5.0) { vec2 g = abs(fract(vec2(tu, tv) * 0.42) - 0.5) * 2.0, g2 = abs(fract(vec2(tu, tv) * 0.42 + 0.27) - 0.5) * 2.0; float a = smoothstep(0.42, 0.36, g.x), b = smoothstep(0.42, 0.36, g.y), c1 = smoothstep(0.10, 0.05, g2.x), c2 = smoothstep(0.10, 0.05, g2.y), tl = 0.5 + 0.5 * sin((tu + tv) * 30.0) * nF; vec3 dk = base * 0.34, lt = mix(vec3(lb0), vec3(0.82, 0.77, 0.66), 0.7); base = mix(base, dk, 0.55 * a * (0.8 + 0.2 * tl)); base = mix(base, dk, 0.55 * b * (0.8 + 0.2 * tl)); base = mix(base, lt, 0.55 * max(c1, c2)); }\n' +
+      '        else if (pat == 6.0) { float rb = sin(tu * 17.0), vv = abs(fract(tv * 3.2 + abs(fract(tu * 2.7) - 0.5)) - 0.5) * 2.0; base *= 1.0 + nF * (0.16 * rb + 0.20 * (vv - 0.5)); n = normalize(n + vec3(rb * 0.10, rb * 0.10, (vv - 0.5) * 0.35) * nF); }\n' +
+      '        if (pat == 3.0 || pat == 5.0) { float pl = abs(q.y - 0.02); base *= 1.0 - 0.45 * fr * smoothstep(0.05, 0.02, abs(pl - 0.30)); float bz = (fract(q.z / 1.55) - 0.5) * 1.55, br = length(vec2(q.y - 0.02, bz)), bt = fr * step(9.0, q.z) * smoothstep(0.135, 0.115, br); base *= 1.0 - 0.4 * fr * smoothstep(0.20, 0.13, length(vec2(q.y - 0.02, bz + 0.05))) * (1.0 - bt); base = mix(base, vec3(0.74, 0.70, 0.62) * (0.7 + 0.3 * step(0.045, abs(br - 0.02))), bt); }\n' +
+      '        if (pat == 4.0) { float z0 = fr * smoothstep(0.10, 0.07, abs(q.y)), zt = step(0.5, fract(q.z * 7.0 + step(0.0, q.y) * 0.5)); base = mix(base, mix(vec3(0.10), vec3(0.62, 0.58, 0.50), zt), z0); base *= 1.0 - 0.35 * fr * smoothstep(0.06, 0.02, abs(abs(q.y) - 0.34)); }\n' +
+      '        if (nF > 0.0) { vec3 cq = vec3(q.x * 1.5, q.y * 1.5, q.z * 2.3) + 80.0; float k0 = vn3(cq), k1 = 1.0 - abs(2.0 * k0 - 1.0); k1 *= k1; vec3 kg = vec3(vn3(cq + vec3(0.12, 0.0, 0.0)), vn3(cq + vec3(0.0, 0.12, 0.0)), vn3(cq + vec3(0.0, 0.0, 0.12))) - k0; n = normalize(n + kg * (k0 > 0.5 ? 1.0 : -1.0) * k1 * 4.2 * nF); base *= 1.0 - 0.14 * k1 * k1 * nF; }\n' +   // arrugas finas
+      '        float wv = sin(q.z * 210.0) * sin((q.x + q.y) * 190.0) * (1.0 - smoothstep(12.0, 34.0, length(u_eye - v_p))); base *= 1.0 + 0.10 * wv; n = normalize(n + (vec3(vn3(q * 11.0 + 4.0), vn3(q * 11.0 + 17.0), vn3(q * 11.0)) - 0.5) * 0.30 * nearD);\n' +
       '        base *= 0.80 + 0.26 * md; base = mix(base, vec3(dot(base, vec3(0.34, 0.5, 0.16))) * vec3(0.96, 0.92, 0.82), 0.14 + 0.18 * u_zom); base = mix(base, vec3(0.16, 0.125, 0.085) * (0.7 + 0.6 * fi), (0.12 + 0.5 * u_zom) * smoothstep(0.46, 0.80, vn3(q * 0.6 + 3.0) * 0.65 + md * 0.35));\n' +
       '      } else if (mat == 3.0) base *= 0.75 + 0.5 * vn3(q * vec3(16.0, 16.0, 3.0));\n' +
-      '      float bl = smoothstep(0.40, 0.56, v_uv.x + (vn3(q * 2.6 + 47.0) - 0.5) * 0.42 + (vn3(q * 9.0 + 7.0) - 0.5) * 0.30 * smoothstep(0.02, 0.15, v_uv.x));\n' +
-      '      base = mix(base, mix(vec3(0.115, 0.016, 0.010), vec3(0.20, 0.012, 0.008), smoothstep(0.5, 0.9, v_uv.x)) * (0.6 + 0.6 * fi), bl * 0.90); if (bl > 0.6 && v_uv.x > 0.52) mat = 7.0;\n' +
+      '      float bv = bld + (vn3(q * 2.6 + 47.0) - 0.5) * 0.42 + (vn3(q * 9.0 + 7.0) - 0.5) * 0.30 * smoothstep(0.02, 0.15, bld), bl = smoothstep(0.40, 0.58, bv), hl0 = smoothstep(0.22, 0.46, bv) * smoothstep(0.02, 0.10, bld);\n' +
+      '      base = mix(base, base * vec3(0.78, 0.30, 0.22) + vec3(0.05, 0.004, 0.002), hl0 * (mat == 2.0 ? 0.80 : 0.45));\n' +   // la sangre empapa la tela: primero la mancha aguada, luego el coágulo
+      '      base = mix(base, mix(vec3(0.24, 0.036, 0.022), vec3(0.30, 0.018, 0.012), smoothstep(0.5, 0.9, bld)) * (0.55 + 0.7 * fi), bl * 0.88); if (bl > 0.6 && bld > 0.52) mat = 7.0;\n' +
+      // TERROR.md: las heridas se acumulan también en la gente esculpida: tajos con labio oscuro, carne con fibras y hueso al fondo, y el chorreo
+      '      if (u_wnd > 0.02 && mat != 3.0) { float up = smoothstep(6.0, 11.0, q.z) * (1.0 - 0.75 * smoothstep(25.0, 27.0, q.z)), wn = vn3(q * vec3(0.62, 0.62, 0.40) + 71.0) * 0.80 + md * 0.12 + fi * 0.08, wT = 0.23 + 0.17 * u_wnd, dp = (wT - wn) * 9.0;\n' +
+      '        float dr = smoothstep(0.62, 0.72, vn3(vec3(q.xy * 2.2, q.z * 0.20) + 23.0) * 0.85 + fi * 0.15) * u_wnd * up, rim = smoothstep(-0.32, -0.06, dp) * up, wo = smoothstep(-0.05, 0.05, dp) * up;\n' +
+      '        base = mix(base, base * vec3(0.62, 0.16, 0.12) + vec3(0.08, 0.004, 0.003), max(dr * 0.85, rim * 0.9)); vec3 fl = mix(vec3(0.42, 0.040, 0.028), vec3(0.16, 0.012, 0.010), smoothstep(0.05, 0.55, dp)) * (0.55 + 0.9 * vn3(vec3(q.xy * 9.0, q.z * 3.0)));\n' +
+      '        fl = mix(fl, vec3(0.58, 0.50, 0.36), smoothstep(0.62, 0.80, dp) * 0.8); base = mix(base, fl, wo); n = normalize(n + (vec3(vn3(q * 7.0 + 5.0), vn3(q * 7.0 + 15.0), fi) - 0.5) * 0.7 * wo); gA *= 1.0 - 0.35 * smoothstep(0.0, 0.3, dp) * wo; if (wo > 0.5) mat = 7.0; }\n' +
       '    }\n' +
       '  } else if (u_vm < 0.5 && mat > 0.5 && mat < 4.5) {\n' +
       // gente: pliegues y mugre pegados al cuerpo (v_o = posición en la malla). u_zom = la mancha: piel cadavérica, venas, sangre seca y fresca
@@ -455,14 +481,24 @@
       // TERROR.md: las heridas se acumulan: a menos vida, más carne abierta y más chorreo hacia abajo
       '    if (u_wnd > 0.02) { float up = smoothstep(0.22, 0.48, hi), wn = vn3(q * 0.52 + 71.0) * 0.74 + fi * 0.26, wT = 0.27 + 0.24 * u_wnd, wo = smoothstep(wT, wT - 0.06, wn) * up, dr = smoothstep(0.60, 0.70, vn3(vec3(q.xy * 1.5, q.z * 0.22) + 23.0)) * u_wnd * up;\n' +
       '      base = mix(base, vec3(0.62, 0.040, 0.028) * (0.6 + 0.6 * md), dr * 0.85); base = mix(base, mix(vec3(0.86, 0.085, 0.060), vec3(0.42, 0.020, 0.016), smoothstep(wT - 0.06, wT - 0.18, wn)) * (0.7 + 0.6 * fi), wo * 0.95); if (max(wo, dr) > 0.5) mat = 7.0; }\n' +
+      '  } else if (mat > 15.5) {\n' +   // cortezas (paisaje3d.js): 16 árbol, surcos a lo largo · 17 palmera, anillos y fibras
+      '    vec3 q = v_o; float a1 = vn3(q * 0.35), a3 = vn3(q * 4.5 + 9.0), an = atan(q.y, q.x), h0, h1b; vec3 dw = vec3(vn3(q * 0.9), vn3(q * 0.9 + 21.0), 0.0) - vec3(0.5, 0.5, 0.0);\n' +
+      '    if (mat == 16.0) { vec3 s1 = vec3((q.xy + dw.xy * 0.7) * 1.9, q.z * 0.30); h0 = 1.0 - abs(2.0 * vn3(s1) - 1.0); h1b = 1.0 - abs(2.0 * vn3(s1 * 2.3 + 5.0) - 1.0); h0 = h0 * 0.65 + h1b * 0.35; base *= mix(1.15, 0.46, smoothstep(0.55, 0.95, h0)); n = normalize(n + (vec3(vn3(s1 + vec3(0.25, 0.0, 0.0)) - vn3(s1 - vec3(0.25, 0.0, 0.0)), vn3(s1 + vec3(0.0, 0.25, 0.0)) - vn3(s1 - vec3(0.0, 0.25, 0.0)), 0.0)) * 1.6 * nearD); base = mix(base, vec3(0.30, 0.34, 0.20) * (0.6 + 0.6 * a3), 0.55 * smoothstep(0.55, 0.75, a1)); }\n' +
+      '    else { float rz = q.z * 0.62 + (vn3(q * 0.7) - 0.5) * 0.7 + 0.12 * sin(an * 3.0), rf = fract(rz), rg = smoothstep(0.0, 0.10, rf) * smoothstep(1.0, 0.72, rf), fb = vn3(vec3(q.xy * 7.0, q.z * 0.7)); base = mix(base, vec3(0.40, 0.33, 0.25), 0.35) * (0.40 + 0.72 * rg) * (0.68 + 0.6 * fb); base *= 1.0 - 0.4 * smoothstep(0.62, 0.80, vn3(vec3(q.xy * 2.5, q.z * 0.25) + 40.0)); n = normalize(n + vec3((fb - 0.5) * 0.5, (vn3(vec3(q.xy * 7.0, q.z * 0.7) + 31.0) - 0.5) * 0.5, (0.45 - rf) * 0.75) * nearD); }\n' +
+      '    base *= 0.85 + 0.3 * a3;\n' +
+      '  } else if (mat > 12.5) {\n' +   // mobiliario3d.js: 13 metal pintado con óxido · 14 concreto y piedra · 15 madera
+      '    vec3 q = v_p; float a1 = vn3(q * 0.35), a2 = vn3(q * 1.3 + 9.0), a3 = vn3(q * 5.0), lowg = 1.0 - smoothstep(0.0, 9.0, v_h);\n' +
+      '    if (mat == 13.0) { float ru = smoothstep(0.60, 0.74, a1 * 0.45 + a2 * 0.40 + a3 * 0.15 + 0.13 * lowg), dr = smoothstep(0.62, 0.80, vn3(vec3(q.xy * 1.8, q.z * 0.16)) * 0.8 + a2 * 0.2); base *= 0.86 + 0.26 * a2; base = mix(base, base * vec3(0.80, 0.62, 0.46), dr * 0.6); base = mix(base, vec3(0.30, 0.145, 0.065) * (0.6 + 0.8 * a3), ru * 0.88); n = normalize(n + (vec3(a3, vn3(q * 5.0 + 17.0), a2) - 0.5) * 0.5 * ru); if (ru > 0.45) mat = 0.0; }\n' +
+      '    else if (mat == 14.0) { float st = smoothstep(0.50, 0.80, vn3(vec3(q.xy * 1.4, q.z * 0.13) + 5.0)), pit = smoothstep(0.70, 0.86, vn3(q * 3.1 + 31.0)); base *= 0.80 + 0.28 * a1 + 0.14 * a3; base *= 1.0 - 0.30 * st - 0.35 * pit * nearD; base = mix(base, vec3(0.20, 0.22, 0.13) * (0.6 + 0.8 * a2), 0.45 * lowg * smoothstep(0.35, 0.7, a2)); float crk = 1.0 - smoothstep(0.0, 0.035, abs(vn3(q * 0.42 + 77.0) - 0.5)); base *= 1.0 - 0.55 * crk * smoothstep(0.45, 0.65, a1) * nearD; n = normalize(n + (vec3(a3, vn3(q * 5.0 + 17.0), vn3(q * 5.0 + 41.0)) - 0.5) * 0.34 * nearD); }\n' +
+      '    else { float gr = vn3(vec3(v_o.x * 0.35, v_o.y * 5.5, v_o.z * 5.5)), g2 = vn3(vec3(v_o.x * 1.1, v_o.y * 15.0, v_o.z * 15.0)); base *= 0.66 + 0.42 * gr + 0.22 * g2 * nearD; base = mix(base, vec3(LUM(base)) * vec3(1.0, 0.95, 0.88), 0.35 * smoothstep(0.45, 0.75, a1)); base *= 1.0 - 0.35 * lowg * a2; n = normalize(n + vec3(0.0, gr - 0.5, g2 - 0.5) * 0.4 * nearD); }\n' +
       '  } else if (u_useTex > 0.5 && u_vm < 0.5 && u_hd > 0.5) { float a1 = vn3(v_p * 0.55), a2 = vn3(v_p * 2.6), a3 = vn3(v_p * 9.0); base *= 0.84 + 0.16 * a1 + 0.12 * a2 + 0.10 * a3; base = mix(base, vec3(0.24, 0.17, 0.11) * (0.6 + 0.8 * a2), 0.45 * smoothstep(0.60, 0.80, a1 * 0.7 + a2 * 0.3)); }\n' +      // props: polvo, óxido y grano
       '  else if (mat == 2.0 || mat == 0.0) base *= 0.86 + 0.28 * vn3((u_vm > 0.5 ? v_p * 9.0 : v_o * 3.4));\n' +      // trama y polvo de la tela
       '  float ndl = dot(n, u_sunD), sh = u_vm > 0.5 ? u_vm - 1.0 : shadowAt(v_p, n), nv = max(dot(n, V), 0.03);\n' +
       '  float ao = u_vm > 0.5 ? 1.0 : mix(0.6, 1.0, smoothstep(0.0, 8.0, v_h)); ao *= gA; if (u_gen > 0.5) sh *= mix(0.35, 1.0, smoothstep(0.10, 0.62, gA));\n' +
       '  vec3 B = lin(base), F0 = vec3(0.04), wr = vec3(0.03); float ro = 0.82, cc = 0.0;\n' +
       '  if (mat == 1.0) { ro = 0.47; F0 = vec3(0.028); wr = vec3(0.46, 0.20, 0.11); }\n' +   // piel: la luz entra y sale roja
-      '  else if (mat == 2.0) { ro = 0.88; wr = vec3(0.14); } else if (mat == 3.0) { ro = 0.40; F0 = vec3(0.046); wr = vec3(0.26); } else if (mat == 4.0) ro = 0.48; else if (mat == 5.0) { ro = 0.30; F0 = B * 0.9 + 0.05; }\n' +
-      '  else if (mat == 6.0) ro = 0.09; else if (mat == 7.0) ro = 0.16; else if (fol) { ro = 0.55; wr = vec3(0.42, 0.50, 0.34); } else if (mat == 10.0) { ro = u_vm > 0.5 ? 0.34 : 0.5; cc = 1.0; }\n' +
+      '  else if (mat == 2.0) { ro = 0.88; wr = vec3(0.14); } else if (mat == 3.0) { ro = 0.40; F0 = vec3(0.046); wr = vec3(0.26); } else if (mat == 4.0) ro = 0.48; else if (mat == 5.0) { ro = 0.30; F0 = B * 0.9 + 0.05; } else if (mat == 13.0) { ro = 0.42; F0 = vec3(0.05); } else if (mat == 14.0) ro = 0.92; else if (mat >= 15.0) ro = mat > 15.5 ? 0.92 : 0.66;\n' +
+      '  else if (mat == 6.0) ro = 0.09; else if (mat == 7.0) ro = u_gen > 0.5 ? 0.30 : 0.16; else if (fol) { ro = 0.55; wr = vec3(0.42, 0.50, 0.34); } else if (mat == 10.0) { ro = u_vm > 0.5 ? 0.34 : 0.5; cc = 1.0; }\n' +
       '  float dust = 0.0; if (mat == 10.0 && u_vm < 0.5) { dust = smoothstep(0.35, 0.78, vn3(v_p * 0.35) * 0.55 + vn3(v_p * 1.7) * 0.3 + vn3(v_p * 7.0) * 0.15) * mix(0.75, 0.45, smoothstep(4.0, 26.0, v_h)); B = mix(B, vec3(0.115, 0.088, 0.062), dust * 0.8); }\n' +   // carro: polvo sobre la laca
       '  if (mat == 12.0) { dust = smoothstep(0.40, 0.85, vn3(v_p * 0.5) * 0.6 + vn3(v_p * 2.1) * 0.4) * 0.5; B = mix(B * 0.35, vec3(0.115, 0.088, 0.062), dust); ro = mix(0.05, 0.6, dust); }\n' +
       '  vec3 dif = max(vec3(0.0), (vec3(ndl) + wr) / ((1.0 + wr) * (1.0 + wr))), hd; float hkk = handK(v_p, hd), wm = wr.g;\n' +
@@ -476,6 +512,8 @@
       '    vec3 sp = ggx(n, V, u_sunD, ro, F0) * u_sunC * sh * smoothstep(0.0, 0.08, ndl) + ggx(n, V, hd, ro, F0) * u_flC.rgb * u_fl.w * hkk; vec3 ev = envF(F0, ro, nv) * envMap(R, ro) * oc;\n' +
       '    if (mat == 1.0) sp = sp * 0.75 + ggx(n, V, u_sunD, 0.30, F0) * u_sunC * sh * 0.25;\n' +   // la grasa de la piel
       '    if (cc > 0.0) { float f = (0.04 + 0.96 * pow(1.0 - nv, 5.0)) * (1.0 - 0.85 * dust); sp += ggx(n, V, u_sunD, 0.13, F0) * u_sunC * sh * (1.0 - dust) * (u_vm > 0.5 ? 0.35 : 1.0); ev = ev * 0.5 + envMap(R, 0.06) * f * oc * (u_vm > 0.5 ? 0.6 : 1.0); }\n' +
+      '    if (mat == 7.0 && u_gen > 0.5) { sp *= 0.40 / (1.0 + LUM(sp) * 3.0); ev *= 0.45; }\n' +
+      '    if (mat == 3.0) { float hs = vn3(v_o * vec3(22.0, 22.0, 2.5)); float hg = 0.10 + 0.45 * hs * hs; sp = sp * hg / (1.0 + LUM(sp) * 2.5); ev *= 0.55 * (0.5 + hs); }\n' +   // el pelo brilla por hebras, nunca una cinta entera
       '    if (u_vm > 0.5) sp = sp * 0.45 / (1.0 + LUM(sp) * 1.8);\n' +   // lo que lleva en la mano está a un palmo: un brillo entero lo borraría
       '    c += sp + ev;\n' +
       '  }\n' +
@@ -1387,6 +1425,7 @@
   function lampsIn(X, cam) {
     var L = [], A = cam.orbit ? cam.at : X.C.eye, t = ENV.t, all = ACH.render.iso.lights() || [], nt = ENV.nt;
     if (nt > 0.05) for (var i = 0; i < all.length && L.length < 40; i++) { var l = all[i]; if (l.k !== 'lampLight') continue; var dx = l.x - A[0], dy = l.y - A[1]; if (dx * dx + dy * dy > 620 * 620) continue; var fk = 1; try { fk = ACH.render.iso.flick(l, t); } catch (e) { fk = 1; } if (ACH.terror) fk *= ACH.terror.lampMul(l); L.push([l.x, l.y, X.zAt(l.x, l.y), (l.s === undefined ? 1 : l.s) * nt * fk]); }
+    if (ACH.animitas) ACH.animitas.lamps().forEach(function (v) { L.unshift([v.x, v.y, X.zAt(v.x, v.y), v.s * (0.35 + 0.65 * nt)]); });   // la vela de una animita
     X._lights = L;
   }
   function handLamp(G, cam) {

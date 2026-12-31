@@ -34,3 +34,24 @@ Todo es sintetizado y dibujado aquí: sin archivos de audio ni de imagen. Funcio
     node juego/tools/terror-check.js [1/3] [--src] [--only=logic,lince]
 
 Revisa las reglas de cada sistema y, en los 12 distritos, cada tipo de zombie (agarra, se zafa, muere, se para), las notas y la Negrura.
+
+## Las animitas (`js/engine/animitas.js`, `ACH.animitas`)
+El «cuarto seguro» del género, a la limeña: una casita con cruz, retrato, flores y velas al borde de la pista. Dos o tres por distrito, repartidas a lo
+largo del camino, siempre en el mismo sitio, lejos de los papeles y del jefe.
+- **E prende la vela** (45 s). Mientras arda, dentro de su luz (58 px): los muertos no cruzan —se quedan en el borde, meciéndose, mirándote—, la Tapada se
+  deshace, el director no suelta sustos, el pulso baja, sanas 2,4/s hasta el 60 % y la partida queda guardada. Suena su **cajita de música** y la del barrio se aleja.
+- **La regla**: si golpeas a alguien (o le tiras una piedra) desde adentro, la vela se apaga y tarda más en volver. No es una torre: es un respiro.
+- Al consumirse descansa 110 s (154 s si se apagó por pelear). En los distritos sin puntos de descanso, si mueres despiertas junto a la última que prendiste.
+- Alumbra de verdad en la vista realista (`lamps()` → `lampsIn` de agreste.js); en 2D es un círculo de luz cálida. Los jefes no la respetan.
+
+## Los cortes (`onHit` en terror.js, `cut` en modelos3d.js)
+Un golpe pesado (machete, comba, fierro, katana, golpes cargados) a veces **arranca un antebrazo**: el manco ya no agarra y muerde 30 % menos. Si el golpe lo
+mata puede **volarle la cabeza**: ese no vuelve a pararse. La pieza suelta es la misma malla con los demás huesos encogidos en la articulación: vuela, rebota y
+queda en el piso; en el cuerpo queda el muñón. Solo con SUSTOS en NORMAL. Botella, piedra o puño no cortan. `P.cut` = multiplicador (0 lo apaga).
+
+## Sustos nuevos del director
+- **La quietud**: tres o más muertos a la vista se detienen a la vez y voltean a mirarte, sin música, 3–4 s. De noche, la mitad de las veces, después corren todos.
+  Pegarle a uno la rompe.
+- **El celular**: suena en el bolsillo de un muerto cercano. Deja de sonar cuando te acercas; un segundo después, alguien te habla al oído por el otro lado.
+- **El que cruza**: una silueta corre delante de ti, de un lado al otro, con sus pasos, y ya no está.
+- **El tarareo**: una canción de cuna detrás, cada vez más cerca. Se calla si volteas. La Tapada también tararea cuando no la miras: se la ubica de oído.

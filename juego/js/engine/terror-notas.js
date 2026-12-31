@@ -46,19 +46,25 @@
   function sfx(n, d) { var a = ACH.audio; if (a && a.emit) { try { a.emit(n, d || {}); } catch (e) { /* nada */ } } }
   function on() { return !!(ACH.terror && ACH.terror.P.on) && !(ACH.tocada && ACH.tocada.on && ACH.tocada.on()); }
   function free(x, y, r) { var W = ACH.world; return x > 24 && y > 24 && x < W.W - 24 && y < W.H - 24 && !W.collideCircle(x, y, r); }
-  function place() {   // junto a una pared, a la vista de un punto del camino: siempre el mismo sitio en el mismo mapa
-    var W = ACH.world, id = levelId(), L = NOTAS[id]; S.id = id; S.list = []; if (!L || !on()) return;
-    var base = (W.restPoints || []).concat(W.checkpoints || []); if (base.length < 3) base = base.concat((W.spawns || []).filter(function (s, i) { return i % 5 === 0; }));
+  function bases() {   // puntos del camino del nivel
+    var W = ACH.world, base = (W.restPoints || []).concat(W.checkpoints || []); if (base.length < 3) base = base.concat((W.spawns || []).filter(function (s, i) { return i % 5 === 0; }));
     if (base.length < 3) Object.keys(W.places || {}).forEach(function (k) { var o = W.places[k]; if (o && isFinite(o.x) && isFinite(o.y) && !/salida|entrada/i.test(k)) base.push(o); });   // Miraflores no tiene descansos ni rondas: sus lugares
+    return base;
+  }
+  function sitio(b, i, rad) {   // junto a una pared, a la vista de un punto del camino
+    var W = ACH.world, a, r, x, y;
+    for (r = 44; r <= 120; r += 12) for (a = 0; a < 16; a++) {
+      x = Math.round(b.x + Math.cos(a * 0.3927 + i) * r); y = Math.round(b.y + Math.sin(a * 0.3927 + i) * r);
+      if (free(x, y, rad || 6) && (W.collideCircle(x, y - 14, 4) || W.collideCircle(x + 14, y, 4) || W.collideCircle(x - 14, y, 4)) && W.los(b.x, b.y - 4, x, y)) return { x: x, y: y };
+    }
+    return null;
+  }
+  function place() {   // siempre el mismo sitio en el mismo mapa
+    var W = ACH.world, id = levelId(), L = NOTAS[id]; S.id = id; S.list = []; if (!L || !on()) return; var base = bases();
     L.forEach(function (n, i) {
       for (var q = 0; q < base.length; q++) {
-        var b = base[(Math.floor((i + 0.6) / L.length * base.length) + q) % base.length], best = null, a, r, x, y;
-        if (!b || Math.hypot(b.x - W.start.x, b.y - W.start.y) < 120) continue;
-        for (r = 44; r <= 120 && !best; r += 12) for (a = 0; a < 16; a++) {
-          x = Math.round(b.x + Math.cos(a * 0.3927 + i) * r); y = Math.round(b.y + Math.sin(a * 0.3927 + i) * r);
-          if (free(x, y, 6) && (W.collideCircle(x, y - 14, 4) || W.collideCircle(x + 14, y, 4) || W.collideCircle(x - 14, y, 4)) && W.los(b.x, b.y - 4, x, y)) { best = { x: x, y: y }; break; }
-        }
-        if (!best || S.list.some(function (o) { return Math.hypot(o.x - best.x, o.y - best.y) < 90; })) continue;
+        var b = base[(Math.floor((i + 0.6) / L.length * base.length) + q) % base.length]; if (!b || Math.hypot(b.x - W.start.x, b.y - W.start.y) < 120) continue;
+        var best = sitio(b, i); if (!best || S.list.some(function (o) { return Math.hypot(o.x - best.x, o.y - best.y) < 90; })) continue;
         S.list.push({ id: 'papel-' + id + i, x: best.x, y: best.y, t: n[0], tx: n[1], read: false }); break;
       }
     });
@@ -84,5 +90,5 @@
   }
   function drawables(G) { if (S.id === null) place(); var p = G.player; return S.list.filter(function (n) { return Math.abs(n.x - p.x) < 520 && Math.abs(n.y - p.y) < 420; }).map(function (n) { return { x: n.x, y: n.y, draw: function (g, cx, cy) { draw(g, Math.round(n.x - cx), Math.round(n.y - cy), n); } }; }); }
   (ACH.levelHooks = ACH.levelHooks || []).push(function () { S.id = null; S.list = []; });
-  ACH.terrorNotas = { NOTAS: NOTAS, near: near, open: open, close: close, freeze: freeze, drawables: drawables, list: function () { if (S.id === null) place(); return S.list; } };
+  ACH.terrorNotas = { NOTAS: NOTAS, base: bases, sitio: sitio, near: near, open: open, close: close, freeze: freeze, drawables: drawables, list: function () { if (S.id === null) place(); return S.list; } };
 })();

@@ -49,7 +49,7 @@
     this.v.push(p[0], p[1], p[2], n[0], n[1], n[2], wet, ao, c[0] / 255, c[1] / 255, c[2] / 255, -m / 10, b1 + 16 * b2 + 256 * wq); return this.n++;
   };
   // f = campo, B = caja [x0,y0,z0,x1,y1,z1], h = celda, attr(p, n) → [color, material, b1, b2, w, sangre] o null (tapado: no se dibuja), slack = cuánto puede mentir el campo
-  function net(O, f, B, h, attr, slack) {
+  function net(O, f, B, h, attr, slack, tela) {
     var nx = Math.ceil((B[3] - B[0]) / h) + 1, ny = Math.ceil((B[4] - B[1]) / h) + 1, nz = Math.ceil((B[5] - B[2]) / h) + 1, F = new Float32Array(nx * ny * nz), i, j, k, a, b, c, d, lim = 4.6 * h + (slack || 0.012);
     for (k = 0; k < nz; k += 4) for (j = 0; j < ny; j += 4) for (i = 0; i < nx; i += 4) {
       d = f(B[0] + (i + 1.5) * h, B[1] + (j + 1.5) * h, B[2] + (k + 1.5) * h); var far = Math.abs(d) > lim;
@@ -71,11 +71,11 @@
       id[o] = VP.length; var p = [X, Y, Z], nn = [gx, gy, gz]; VP.push(p); VN.push(nn); VA.push(attr(p, nn));
     }
     var map = new Int32Array(VP.length).fill(-1);
-    function vert(r) { if (map[r] >= 0) return map[r]; var A = VA[r] || VA0, p = VP[r], n = VN[r]; return (map[r] = O.put(p, n, A[0], A[1], A[2], A[3], A[4], A[5] || 0, ao(f, p, n) * (A[6] === undefined ? 1 : A[6]))); }
-    var VA0 = [[60, 45, 38], 1, 0, 0, 0, 0];
+    function vert(r) { if (map[r] >= 0) return map[r]; var A = VA[r] || VA0, p = VP[r], n = VN[r]; return (map[r] = O.put(p, n, A[0], A[1], A[2], A[3], A[4], (A[5] || 0) + 2 * (tela || 0), ao(f, p, n) * (A[6] === undefined ? 1 : A[6]))); }
+    var VA0 = [[60, 45, 38], 1, 0, 0, 0, 0], VIS = VA.map(function (a) { return !!a; });   // lo visible se decide antes de prestar datos: si no, la piel se derramaba por debajo de la ropa con el hueso de otro (láminas colgando del cuello)
     function quad(a, b, c, d, fl) {
-      if (a < 0 || b < 0 || c < 0 || d < 0 || !(VA[a] || VA[b] || VA[c] || VA[d])) return;
-      [a, b, c, d].forEach(function (r) { if (!VA[r]) VA[r] = VA[a] || VA[b] || VA[c] || VA[d]; });
+      if (a < 0 || b < 0 || c < 0 || d < 0 || !(VIS[a] || VIS[b] || VIS[c] || VIS[d])) return;
+      [a, b, c, d].forEach(function (r) { if (!VA[r]) VA[r] = VIS[a] ? VA[a] : VIS[b] ? VA[b] : VIS[c] ? VA[c] : VA[d]; });
       a = vert(a); b = vert(b); c = vert(c); d = vert(d); if (fl) O.i.push(a, b, c, a, c, d); else O.i.push(a, c, b, a, d, c);
     }
     for (k = 1; k < nz - 1; k++) for (j = 1; j < ny - 1; j++) for (i = 1; i < nx - 1; i++) {
@@ -263,7 +263,7 @@
         var pr = Math.sqrt((x + 0.004) * (x + 0.004) * 0.92 + y * y), nk = jacket || L.trim || L.stripes2 || (sd0 & 3) === 0 ? 0.015 : 0.006, cz = Z(1.487) - 0.30 * x + (nk > 0.01 ? 0.008 : 0);
         f = mn(f, Math.max(Math.abs(pr - 0.074 - (z - cz) * -0.25) - 0.0042, Math.abs(z - cz) - nk), 0.007);
       }
-      if (torn > 0.72) { var hr = ns(x * 17 + S1, y * 17, z * 22) + 0.10 * ns(x * 60, y * 60, z * 60); f = Math.max(f, (hr - 0.93) * 0.055); }   // huecos
+      if (torn > 0.72) { var hr = ns(x * 23 + S1, y * 23, z * 27) + 0.10 * ns(x * 60, y * 60, z * 60); f = Math.max(f, (hr - 0.93) * 0.055); }   // huecos
       return f;
     }
     function pantsF(x, y, z) {
@@ -304,6 +304,13 @@
       return Math.min(f, Math.max(ft, Math.min(Math.abs(X - 0.075 - Y * 0.25) - 0.018, Math.max(Math.abs(X - 0.005) - 0.011, 0.03 - z)), -z + 0.004));
     }
     var hasShirt = true, hasPants = !L.skirt, longP = hasPants && L.legs !== 'short' && L.legs !== 'capri';
+
+    /* ---- telas: el dibujo lo hace el sombreador por píxel (agreste.js, «telas»); aquí solo cuál. Viaja en la sangre: u = sangre + 2 × tela ----
+       0 jersey · 1 mezclilla · 2 floreada · 3 camisa con botones · 4 buzo con cierre · 5 a cuadros · 6 tejido a palito · 7 paño */
+    var rT = R(40), plain = !deco || /^(short|enfermera|cocinero|normal|liso)$/.test(deco), tela = L.stripes2 || deco === 'stripes' || deco === 'vstripe' || deco === 'seleccion' || deco === 'logo' || deco === 'overol' ? 0 :
+      deco === 'floreada' ? 2 : deco === 'buzo' ? 4 : deco === 'terno' || deco === 'casaca' || deco === 'jacket' ? 7 : deco === 'cocinero' || deco === 'enfermera' ? 3 : vest || fem && rT < 0.35 ? 0 : (plain || !fem) ? (rT < 0.30 ? 5 : rT < 0.58 ? 3 : rT < 0.78 ? 6 : 0) : 0;
+    if (L.pat !== undefined) tela = L.pat;
+    var bc0 = pal.bot, telaP = L.legs === 'short' ? 0 : deco === 'terno' ? 7 : deco === 'buzo' || deco === 'seleccion' ? 0 : (bc0[2] >= bc0[0] - 6 || R(41) > 0.6) ? 1 : 0;
 
     /* ---- sangre, mugre y color ---- */
     var bA = L.blood ? Math.min(2, L.blood) * 0.5 : (zom ? 0.25 + 0.3 * R(13) : 0), fb = L.faceBlood ? 1 : (zom ? R(14) * 0.8 : 0);
@@ -360,11 +367,11 @@
       var x = p[0], y = p[1], z = p[2], b = bones(x, y, z), l = AL[0], o = AL[1], arm = l > 0.055 && o > -0.075, th = arm ? Math.atan2(o, x) : Math.atan2(y, x), zt = cl((z - waistZ) / (nz1 - waistZ), 0, 1), t, C0;
       if (z < hem + 0.03 && n[2] < -0.75) return [shc(pal.top, 0.35), M.CLOTH, b[0], b[1], b[2], 0, 0.5];
       if (arm && l > slv - 0.012 && n[1] * (y > 0 ? sa : -sa) - n[2] * ca > 0.75) return [shc(pal.slv, 0.3), M.CLOTH, b[0], b[1], b[2], 0, 0.4];
-      t = topAt(L, pal, arm ? 'arm' : 'torso', th, zt, p, y > 0 ? 1 : -1); C0 = t[0];
+      t = topAt(L, pal, arm ? 'arm' : 'torso', th, zt, p, y > 0 ? 1 : -1); C0 = tela === 2 ? pal.top : t[0];
       if (arm && L.slv !== 'none' && l > slv - 0.022) C0 = shc(C0, 0.86);
       C0 = mixc(shc(C0, 0.90 + 0.16 * ns(x * 9, y * 9, z * 9)), [104, 92, 72], (zom ? 0.42 : 0.06) * ss(0.42, 0.85, ns(x * 6 + 9, y * 6, z * 5 + S1)) + (zom ? 0.16 : 0.03));
       return [C0, M.CLOTH, b[0], b[1], b[2], wet(x, y, z, arm ? 'arm' : '')];
-    }, 0.022);
+    }, 0.022, tela);
     if (hasPants) net(O, pantsF, [-0.19, -0.26 * wK, pantH - 0.06, 0.20 + bel, 0.26 * wK, waistZ + 0.02], 0.0155 * hs, function (p, n) {
       var x = p[0], y = p[1], z = p[2]; if (shirtF(x, y, z) < -0.012) return null;
       var b = bonesL(x, y, z), C0 = pal.bot, m = M.CLOTH, yy = Math.abs(y) - leg;
@@ -374,7 +381,7 @@
       if (Math.abs(z - pantH - 0.02) < 0.006 && !zom) C0 = shc(C0, 0.8);
       C0 = mixc(C0, [96, 84, 64], (zom ? 0.5 : 0.10) * ss(0.4, 0.85, ns(x * 6, y * 6 + S1, z * 5)) + (zom ? 0.45 : 0.18) * ss(az + 0.28, az, z));
       return [C0, m, b[0], b[1], b[2], wet(x, y, z, '') * 0.8];
-    }, 0.022);
+    }, 0.022, telaP);
     // pies
     [1, -1].forEach(function (sd) {
       var BX = [-0.09, sd * fy - 0.075, -0.01, 0.215, sd * fy + 0.085, bare ? az + 0.05 : 0.125], bc = sd > 0 ? 9 : 10; if (sd < 0) { BX[1] = -fy - 0.085; BX[4] = -fy + 0.075; }
@@ -428,7 +435,7 @@
       for (k = 0; k <= seg; k++) {
         var t = k / seg; if (len > 0.1 && p[2] < 0.055 && p[0] > 0.004) off = 1; var wdt = (off ? 0 : 1) * wd * (k === seg ? 0.12 : (0.75 + 0.5 * Math.sin(t * 3.1) * (1 - t * 0.5))), sx = v[1] * sN[2] - v[2] * sN[1], sy = v[2] * sN[0] - v[0] * sN[2], sz = v[0] * sN[1] - v[1] * sN[0], sl = Math.sqrt(sx * sx + sy * sy + sz * sz) || 1, B = toB(p), nn = [sN[0], sN[1], sN[2]], cc = shc(col, 0.62 + 0.5 * t), bw = bone;
         sx *= wdt / sl * 0.5 * hk; sy *= wdt / sl * 0.5 * hk; sz *= wdt / sl * 0.5 * hk;
-        O.put([B[0] - sx, B[1] - sy, B[2] - sz], nn, cc, M.HAIR, bw, 1, p[2] < 0 ? 0.35 : 0, 0, 0.5 + 0.5 * t); O.put([B[0] + sx, B[1] + sy, B[2] + sz], nn, cc, M.HAIR, bw, 1, p[2] < 0 ? 0.35 : 0, 0, 0.5 + 0.5 * t);
+        O.put([B[0] - sx, B[1] - sy, B[2] - sz], nn, cc, M.HAIR, bw, 1, p[2] < 0 ? 0.35 : 0, 8, 0.5 + 0.5 * t); O.put([B[0] + sx, B[1] + sy, B[2] + sz], nn, cc, M.HAIR, bw, 1, p[2] < 0 ? 0.35 : 0, 10, 0.5 + 0.5 * t);   // 8..10 = de un borde al otro: agreste.js parte la cinta en pelos
         if (k) { var q = O.n - 4; O.i.push(q, q + 1, q + 3, q, q + 3, q + 2); }
         if (off) continue; p[0] += v[0] * st; p[1] += v[1] * st; p[2] += v[2] * st;
         v[2] -= grav * st * 30; if (p[2] < 0.06 && p[0] > -0.03) v[0] -= 0.45; if (curl) { v[0] += Math.sin(p[2] * 210 + wav) * curl; v[1] += Math.cos(p[2] * 190 + wav * 1.7) * curl; }
@@ -475,7 +482,7 @@
     if (L.backpack) lib.backpack(G2, L, d, pal, lib.colOf(L.backpack, [60, 60, 120]));
     if (L.bag) lib.ellipsoid(G2, 12, 10, [0.02, d.hipW + 0.075, Z(0.95)], [0.075, 0.035, 0.085], function () { return [lib.colOf(L.bag, [90, 60, 40]), M.LEATHER, 0, 0, 0]; });
     if (L.fanny) lib.ellipsoid(G2, 12, 8, [0.115, 0, waistZ + 0.01], [0.04, 0.09, 0.035], function () { return [lib.colOf(L.fanny, [60, 40, 26]), M.LEATHER, 0, 0, 0]; });
-    var base2 = O.n, vv = G2.v, r2; for (r2 = 0; r2 < vv.length; r2 += 13) { var mm = Math.round(-vv[r2 + 11] * 10), px = vv[r2], py = vv[r2 + 1], pz = vv[r2 + 2]; for (var c2 = 0; c2 < 13; c2++) O.v.push(vv[r2 + c2]); O.v[O.v.length - 7] = zom && mm === 2 ? 0.45 * wet(px, py, pz, '') : 0; O.v[O.v.length - 6] = mm === 2 ? 0.75 + 0.25 * ns(px * 30, py * 30, pz * 12) : 1; O.n++; }
+    var base2 = O.n, vv = G2.v, r2; for (r2 = 0; r2 < vv.length; r2 += 13) { var mm = Math.round(-vv[r2 + 11] * 10), px = vv[r2], py = vv[r2 + 1], pz = vv[r2 + 2]; for (var c2 = 0; c2 < 13; c2++) O.v.push(vv[r2 + c2]); O.v[O.v.length - 7] = (zom && mm === 2 ? 0.45 * wet(px, py, pz, '') : 0) + (mm === 2 && L.skirt && pz < waistZ + 0.04 && tela === 2 ? 4 : 0); O.v[O.v.length - 6] = mm === 2 ? 0.75 + 0.25 * ns(px * 30, py * 30, pz * 12) : 1; O.n++; }
     for (r2 = 0; r2 < G2.i.length; r2++) O.i.push(G2.i[r2] + base2);
 
     AOF = null;

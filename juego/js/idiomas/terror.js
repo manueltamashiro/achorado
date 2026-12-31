@@ -4,6 +4,16 @@
   var ACH = window.ACH = window.ACH || {};
   if (!ACH.i18n || typeof ACH.i18n.add !== 'function') return;
   ACH.i18n.add('en', {
+    "Tienes un punto de regalo: abre el árbol de melodías": "You have a free point: open the melody tree",
+    "PRENDER LA VELA": "LIGHT THE CANDLE",
+    "E prender la vela": "E light the candle",
+    "La vela te cuida. Partida guardada": "The candle watches over you. Game saved",
+    "Mientras arda no cruzan su luz. Si peleas aquí, se apaga": "While it burns they won't cross its light. If you fight here, it goes out",
+    "La vela se apagó: aquí no se pelea": "The candle went out: no fighting here",
+    "¡MANCO!": "ARM OFF!",
+    "¡SIN CABEZA!": "HEADLESS!",
+    "Los golpes pesados arrancan brazos: un manco ya no te agarra": "Heavy blows tear arms off: a one-armed one can't grab you",
+    "Prende la vela de una animita: mientras arda, los muertos no cruzan su luz.": "Light the candle at a roadside shrine: while it burns, the dead won't cross its light.",
     "¡ZÁFATE!": "BREAK FREE!",
     "¡ZAFASTE!": "BROKE FREE!",
     "¡REMATADO!": "FINISHED OFF!",
@@ -63,6 +73,16 @@
     "Nota en el Olivar": "Note in El Olivar", "Creo que ya entendí. No nos persigue. Nos acompaña hasta que nos cansamos de mirarla.": "I think I understand now. She isn't chasing us. She keeps us company until we get tired of looking at her."
   });
   ACH.i18n.add('ja', {
+    "Tienes un punto de regalo: abre el árbol de melodías": "ポイントが1つある。メロディツリーを開こう",
+    "PRENDER LA VELA": "ろうそくをともす",
+    "E prender la vela": "E ろうそくをともす",
+    "La vela te cuida. Partida guardada": "ろうそくが守ってくれる。セーブしました",
+    "Mientras arda no cruzan su luz. Si peleas aquí, se apaga": "燃えている間、やつらは光に入れない。ここで戦うと消える",
+    "La vela se apagó: aquí no se pelea": "ろうそくが消えた。ここで戦ってはいけない",
+    "¡MANCO!": "腕がもげた!",
+    "¡SIN CABEZA!": "首なし!",
+    "Los golpes pesados arrancan brazos: un manco ya no te agarra": "重い一撃は腕をもぐ。片腕のやつはもうつかめない",
+    "Prende la vela de una animita: mientras arda, los muertos no cruzan su luz.": "道端の祠のろうそくをともせ。燃えている間、死者はその光を越えられない。",
     "¡ZÁFATE!": "振りほどけ！",
     "¡ZAFASTE!": "振りほどいた！",
     "¡REMATADO!": "とどめ！",

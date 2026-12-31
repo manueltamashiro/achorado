@@ -162,7 +162,9 @@
     var pts = 0; try { pts = ACH.hab && ACH.hab.info ? (ACH.hab.info().points | 0) : 0; } catch (e) { pts = 0; }
     var tree = false; try { tree = !!(ACH.hab && ACH.hab.treeOpen && ACH.hab.treeOpen()); } catch (e) { tree = false; }
     if (tree || In.pressed('KeyK')) hecho('arbol');
-    else if (!es('arbol') && pts > 0) gv('arbol', '¡Subiste de nivel! Abre el árbol de melodías', 'KeyK');
+    else if (!es('arbol') && pts > 0 && !nearZ(G, 170, true)) {   // al empezar hay un punto de regalo: primero se aprende a caminar y a pegar (antes esta era la PRIMERA pista del juego)
+      var lv1 = !(ACH.hab.info().state.nivel > 1); if (!lv1 || (es('mover') && es('golpe') && G.time > 40)) gv('arbol', lv1 ? 'Tienes un punto de regalo: abre el árbol de melodías' : '¡Subiste de nivel! Abre el árbol de melodías', 'KeyK');
+    }
     // comer con poca vida
     var C = ACH.ent && ACH.ent.CFG, low = C ? p.hp < C.hpMax * 0.35 : false;
     if (S.lowSeen && pressedAny(['Digit1', 'Digit2', 'Digit3', 'Digit4'])) hecho('comer');

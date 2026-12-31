@@ -88,4 +88,26 @@
     var b = rr(40, 46); [b, b * 1.013, b * 1.498, b * 2.12].forEach(function (f, i) { var s = ctx.createOscillator(), v = ctx.createGain(); s.type = i > 1 ? 'triangle' : 'sine'; s.frequency.setValueAtTime(f, t); s.frequency.linearRampToValueAtTime(f * rr(0.97, 1.03), t + D); v.gain.value = [0.6, 0.6, 0.16, 0.09 * k][i]; s.connect(v); v.connect(g); s.start(t); s.stop(t + D + 0.1); });
     if (k > 0.35) modal(L, ctx, g, t + rr(2, 5), { modes: [[rr(210, 260), 1.6, 0.4], [rr(520, 610), 1.2, 0.25], [rr(1180, 1300), 0.8, 0.12]], gain: 0.25 * k });
   }, { cooldown: 5, dur: 9.2, priority: 3 });
+  /* ---- animitas, la quietud, el celular, el tarareo y los cortes ---- */
+  def('terror.vela', function (ctx, out, d, L) { var t = T0(ctx), o = L.bus(ctx, out, 0.26); L.noiseHit(ctx, o, t, { type: 'highpass', f: 2600, a: 0.002, d: 0.16, gain: 0.5 }); L.noiseHit(ctx, o, t + 0.16, { kind: 'pink', type: 'bandpass', f: 900, f1: 420, q: 0.7, a: 0.03, d: 0.5, gain: 0.5 }); modal(L, ctx, o, t + 0.35, { modes: [[523, 1.8, 0.3], [784, 1.4, 0.2], [1568, 0.8, 0.08]], gain: 0.35 }); }, { cooldown: 0.5, dur: 2.4, priority: 5 });
+  def('terror.apagaVela', function (ctx, out, d, L) { var t = T0(ctx), o = L.bus(ctx, out, 0.3); L.noiseHit(ctx, o, t, { kind: 'pink', type: 'bandpass', f: 1300, f1: 500, q: 0.7, a: 0.02, d: 0.22, gain: 0.8 }); L.noiseHit(ctx, o, t + 0.2, { type: 'highpass', f: 5200, a: 0.05, d: 0.6, gain: 0.12 }); }, { cooldown: 0.5, dur: 1.2, priority: 5 });
+  // la cajita de música de la animita: en la menor, la última nota siempre llega tarde
+  def('terror.cajita', function (ctx, out, d, L) {
+    var t = T0(ctx), o = L.bus(ctx, out, 0.20), M = [[0, 69], [0.8, 72], [1.6, 76], [2.4, 74], [3.2, 72], [4.0, 71], [4.8, 72], [5.6, 69], [7.3, 64]];
+    M.forEach(function (n, i) { var f = 440 * Math.pow(2, (n[1] + 12 - 69) / 12) * (1 + rr(-0.002, 0.002)); modal(L, ctx, o, t + n[0] + rr(0, 0.02), { modes: [[f, 1.5, 0.5], [f * 3.01, 0.35, 0.13], [f * 5.4, 0.12, 0.06]], gain: i === 8 ? 0.34 : 0.45 }); if (i % 2 === 0) modal(L, ctx, o, t + n[0], { modes: [[f / 4, 1.9, 0.3], [f / 2, 1.0, 0.12]], gain: 0.4 }); });
+  }, { cooldown: 5, dur: 9.4, priority: 4 });
+  // la quietud: el aire se va hacia adentro y queda un silbido
+  def('terror.quietud', function (ctx, out, d, L) { var t = T0(ctx), o = L.bus(ctx, out, 0.30); L.noiseHit(ctx, o, t, { kind: 'pink', type: 'bandpass', f: 300, f1: 1700, q: 0.8, a: 0.55, d: 0.05, gain: 0.7 }); L.tone(ctx, o, t + 0.6, { f0: 3130, f1: 3105, d: 2.6, a: 0.5, gain: 0.035 }); L.tone(ctx, o, t + 0.6, { f0: 48, f1: 41, d: 2.8, a: 0.3, gain: 0.7 }); }, { cooldown: 3, dur: 3.8, priority: 6 });
+  def('terror.celular', function (ctx, out, d, L) {   // parlantito de celular viejo, bajo una casaca
+    var t = T0(ctx), o = L.bus(ctx, out, 0.42), f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 0.9; f.connect(o);
+    [88, 85, 88, 85, 81, 83, 85, 78].forEach(function (n, i) { var s = ctx.createOscillator(), g = ctx.createGain(), q = t + i * 0.15; s.type = 'square'; s.frequency.value = 440 * Math.pow(2, (n - 69) / 12); g.gain.setValueAtTime(0.0001, q); g.gain.linearRampToValueAtTime(0.16, q + 0.008); g.gain.setValueAtTime(0.16, q + 0.10); g.gain.linearRampToValueAtTime(0.0001, q + 0.135); s.connect(g); g.connect(f); s.start(q); s.stop(q + 0.15); });
+    for (var i = 0; i < 2; i++) L.noiseHit(ctx, o, t + 1.35 + i * 0.4, { kind: 'pink', type: 'bandpass', f: 170, q: 3, a: 0.02, d: 0.26, gain: 0.7 });   // vibra contra el cemento
+  }, { cooldown: 1, dur: 2.4, priority: 4 });
+  def('terror.contesta', function (ctx, out, d, L) { var t = T0(ctx), o = L.bus(ctx, out, 0.3); L.noiseHit(ctx, o, t, { type: 'bandpass', f: 2200, q: 4, a: 0.001, d: 0.03, gain: 0.7 }); L.noiseHit(ctx, o, t + 0.08, { type: 'bandpass', f: 1700, q: 1.4, a: 0.1, d: 0.9, gain: 0.22 }); }, { cooldown: 1, dur: 1.2, priority: 4 });
+  // canción de cuna a boca cerrada (la Tapada, o quien sea): tres frases que no terminan
+  def('terror.tarareo', function (ctx, out, d, L) {
+    var t = T0(ctx), o = L.bus(ctx, out, 0.34), F = [[64, 67, 69, 67, 64], [64, 67, 71, 69, 67], [69, 67, 64, 62, 60], [64, 63, 64, 60]][(d.n || 0) % 4], q = t;
+    F.forEach(function (n, i) { var f = 440 * Math.pow(2, (n - 69) / 12) * (1 + rr(-0.012, 0.008)), l = i === F.length - 1 ? 1.1 : 0.52; L.voice(ctx, o, q, { dur: l, f0: [[0, f * 0.97], [0.2, f], [1, f * (i === F.length - 1 ? 0.95 : 1)]], vowels: [[0, 'u'], [1, 'uh']], amp: [[0, 0], [0.18, 0.8], [0.75, 0.7], [1, 0]], fscale: 1.14, bw: 1.6, breath: 0.7, rasp: 0.03, vib: 0.018, vibHz: 5.2, gain: 0.9 }); q += l * 0.93; });
+  }, { cooldown: 2, dur: 3.6, priority: 4 });
+  def('terror.corte', function (ctx, out, d, L) { var t = T0(ctx), o = L.bus(ctx, out, 0.5); L.noiseHit(ctx, o, t, { type: 'bandpass', f: 1700, q: 4, a: 0.0006, d: 0.03, gain: 0.9 }); L.noiseHit(ctx, o, t + 0.02, { type: 'bandpass', f: 2600, q: 6, a: 0.0006, d: 0.02, gain: 0.7 }); L.noiseHit(ctx, o, t + 0.03, { kind: 'pink', type: 'bandpass', f: 620, f1: 260, q: 0.9, a: 0.01, d: 0.26, gain: 1 }); L.noiseHit(ctx, o, t + 0.42, { kind: 'pink', type: 'lowpass', f: 420, a: 0.004, d: 0.1, gain: 0.8 }); }, { cooldown: 0.15, dur: 0.8, priority: 5 });
 })();

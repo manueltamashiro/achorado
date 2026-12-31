@@ -1047,7 +1047,7 @@
     var i;
     for (i = 0; i < balls.length; i++) (function (b) {
       if (!inView(G, b.x, b.y, 20)) return;
-      out.push({ y: b.y, x: b.x, draw: function (g, cx, cy) { shadow(g, b.x - cx, b.y - cy + 1, 6); blit(g, ballSpr(b), b.x - cx, b.y - cy - b.z); } });
+      out.push({ y: b.y, x: b.x, ball3d: { leather: b.leather, z: b.z, roll: b.roll, dir: Math.atan2(b.vy || 0, b.vx || 1) }, draw: function (g, cx, cy) { shadow(g, b.x - cx, b.y - cy + 1, 6); blit(g, ballSpr(b), b.x - cx, b.y - cy - b.z); } });
     })(balls[i]);
     for (i = 0; i < dogs.length; i++) (function (d) {
       if (d.state === 'gone' || !inView(G, d.x, d.y, 30)) return;

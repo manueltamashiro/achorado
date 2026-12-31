@@ -15,7 +15,7 @@
   'use strict';
   var ACH = window.ACH = window.ACH || {};
   var STATS = { trees: 0, palms: 0, fails: 0, ms: 0 };
-  var FOL = 8, FROND = 9, BARK = 2;
+  var FOL = 8, FROND = 9, BARK = 16, PALM = 17;   // cortezas de agreste.js
 
   function H() { return ACH.humanos3d && ACH.humanos3d.lib; }
   function rnd(seed, k) { var x = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }
@@ -196,7 +196,7 @@
     }, 12, function (u, v, p) {
       var z = p[2], ring = Math.pow(Math.max(0, Math.sin(z * 1.35)), 6), c = barkAt(A, z, defBark);
       if (z > A.trunkH * 0.9) c = defBark;
-      return [L.shc(c, 0.9 - 0.22 * ring + 0.12 * L.vnoise(u * 9, z * 0.3, seed)), BARK, 0, 0, 0];
+      return [L.shc(c, 0.9 - 0.22 * ring + 0.12 * L.vnoise(u * 9, z * 0.3, seed)), PALM, 0, 0, 0];
     });
     var T = tp[18];
     // capitel: el abultado verde bajo las pencas

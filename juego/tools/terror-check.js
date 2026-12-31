@@ -22,11 +22,11 @@ function setup() {   // the frame loop is parked; the simulation advances with A
   K.check = (name, cond, info) => K.ok.push({ name, ok: !!cond, info });
   K.step = (n, hp) => { for (let i = 0; i < n; i++) { if (hp) p.hp = hp; ACH.game.step(1); } };
   K.tap = c => { I.press(c); K.step(2, 100); I.release(c); K.step(1, 100); };
-  K.calm = () => { I.reset(); G.zombies.length = 0; G.safeT = 0; T.onRespawn(G); T.S.grabCD = 0; T.S.stress = 0; T.S.negT = 1e6; T.S.next = 1e6; T.S.tapCD = 1e6; p.hp = 100; p.stunT = 0; p.mercyT = 0; p.kbx = p.kby = 0; G.state = 'playing'; };
+  K.calm = () => { I.reset(); G.zombies.length = 0; G.safeT = 0; T.onRespawn(G); T.S.grabCD = 0; T.S.stress = 0; T.S.negT = 1e6; T.S.next = 1e6; T.S.tapCD = 1e6; T.P.cut = 0; p.hp = 100; p.stunT = 0; p.mercyT = 0; p.kbx = p.kby = 0; G.state = 'playing'; };
 }
 function logic() {
   const { G, T, p, check, step, tap, calm, I } = window.__K, E = ACH.ent, S = () => ACH.terror.S, W = ACH.world;
-  for (let t = 0; t < 80 && W.collideCircle(p.x, p.y, 40); t++) p.x += 16;
+  for (let t = 0; t < 80 && W.collideCircle(p.x, p.y, 40); t++) p.x += 16; const X0 = p.x, Y0 = p.y;
   const mk = d => { const z = E.makeZombie('caminante', p.x + d, p.y, { loco: 'camina', noMacizo: true }); z.hp = z.hpMax = 4; z.difHp = 1; G.zombies.push(z); return z; };
   // 1 grab
   calm(); let z = mk(12); T.startGrab(G, z, { dmg: 10 }); let x = p.x; I.press('KeyD'); step(20); I.release('KeyD'); check('grabbed: cannot walk away', Math.abs(p.x - x) < 0.5 && S().grab);
@@ -62,9 +62,22 @@ function logic() {
   calm(); const N = ACH.terrorNotas, L = N.list(); check('two notes in the level', L.length === 2, L.length);
   L.forEach(o => { p.x = o.x; p.y = o.y + 6; check('note can be reached', !W.collideCircle(p.x, p.y, 4) && N.near(G) === o); });
   if (L[0]) { p.x = L[0].x; p.y = L[0].y + 6; step(1); I.press('KeyE'); step(1); I.release('KeyE'); check('E opens the note', N.freeze()); const t0 = performance.now(); while (performance.now() - t0 < 400); N.close(); check('the note closes', !N.freeze() && L[0].read); }
+  // 6b shrines: the lit candle keeps the dead out, heals, saves; fighting inside blows it out
+  const A = ACH.animitas, V = A.list(); check('shrines in the level', V.length >= 2, V.length);
+  if (V[0]) {
+    calm(); const a = V[0]; p.x = a.x; p.y = a.y + 14; check('shrine can be reached', !W.collideCircle(p.x, p.y, 4)); p.hp = 20; step(1); I.press('KeyE'); step(1); I.release('KeyE'); check('E lights the candle', a.t > 0);
+    z = mk(75); z.state = 'perseguir'; const h0 = p.hp; let near = 1e9; for (let i = 0; i < 480; i++) { step(1); near = Math.min(near, Math.hypot(z.x - a.x, z.y - a.y)); } check('the dead stop at the light', near > 45 && p.hp > h0 + 10, near + ' hp ' + p.hp);
+    night(true); check('La Tapada does not come', !!T.calm()); night(false); E.hitZombie(G, z, 1, 0, { dmg: 1, src: 'guitar' }); check('fighting inside blows it out', !(a.t > 0) && a.rest > 0); step(5); check('and it needs a rest', A.near(G) === null);
+  }
+  // 6c limbs: an armless one cannot grab, a headless one never comes back
+  calm(); T.P.cut = 1e3; z = mk(20); E.hitZombie(G, z, 1, 0, { dmg: 1, src: 'comba' }); check('heavy blow takes an arm', z.manco && z.cortes.length === 1); { const r = Math.random; Math.random = () => 0; check('and it cannot grab', !T.tryGrab(G, z, { dmg: 10 })); Math.random = r; }
+  E.hitZombie(G, z, 1, 0, { dmg: 99, src: 'comba' }); T.rise(G, z); check('headless never rises', z.state === 'muerto' && z.cortes.length === 2);
   // 7 every scare, every sound
+  p.x = X0; p.y = Y0;
+  { night(true); calm(); [60, 80, 100].forEach(d => { const q = mk(d); q.state = 'deambular'; }); check('scare: quietud', T.scare(G, 'quietud')); step(60, 100); check('they all stand still and stare', G.zombies.every(q => q.mira && !q.moving)); step(300, 100); check('the stillness ends', !S().still && G.zombies.every(q => !q.mira)); }
+  ['celular', 'cruza', 'tarareo'].forEach(k => { calm(); let r = false; for (let i = 0; i < 25 && !r; i++) { p.faceAng = i; r = T.scare(G, k); } check('scare: ' + k, r); step(90, 100); });
   night(true); calm(); ['pasos', 'susurro', 'apagon', 'silueta', 'portazo', 'grito', 'aves'].forEach(k => { let r = false; for (let i = 0; i < 25 && !r; i++) r = T.scare(G, k); check('scare: ' + k, r); }); step(300, 100);
-  const miss = []; for (const k of ['latido', 'aliento', 'sting', 'susto', 'tapaGrito', 'susurro', 'tacones', 'paso', 'apagon', 'vuelve', 'portazo', 'grito', 'graznido', 'cuerpo', 'levanta', 'agarre', 'forcejeo', 'zafar', 'arrastra', 'papel', 'zumbido', 'sirena']) if (typeof ACH.audio.recipes['terror.' + k] !== 'function') miss.push(k);
+  const miss = []; for (const k of ['vela', 'apagaVela', 'cajita', 'quietud', 'celular', 'contesta', 'tarareo', 'corte', 'latido', 'aliento', 'sting', 'susto', 'tapaGrito', 'susurro', 'tacones', 'paso', 'apagon', 'vuelve', 'portazo', 'grito', 'graznido', 'cuerpo', 'levanta', 'agarre', 'forcejeo', 'zafar', 'arrastra', 'papel', 'zumbido', 'sirena']) if (typeof ACH.audio.recipes['terror.' + k] !== 'function') miss.push(k);
   check('every sound exists', !miss.length, miss.join());
   // 8 the option
   ACH.opciones.set('sustos', 'off'); calm(); const sc = S().scares; S().tapCD = 0; S().negT = 0.01; S().next = 0.01; night(false); step(200, 100); check('SIN SUSTOS: nothing appears', !S().tap && !S().neg && !S().sil && S().scares === sc, JSON.stringify(ACH.debug.terror())); ACH.opciones.set('sustos', 'normal');
@@ -77,7 +90,7 @@ function types() {
     E.hitZombie(G, z, 1, 0, { dmg: 99, src: 'bat' }); check(z.type + ': dies', z.state === 'muerto'); if (z.state !== 'muerto') continue;
     z.x = p.x + 40; z.y = p.y; z.vuelto = false; T.rise(G, z); z.hp = 1e3; /* Barranco's dogs may bite it as it gets up */ step(100, 100); check(z.type + ': gets up', z.state !== 'muerto' && z.hp > 0 && isFinite(z.x), z.state);
   }
-  calm(); const N = ACH.terrorNotas.list(); check('two notes placed', N.length === 2, N.length);
+  calm(); const N = ACH.terrorNotas.list(); check('two notes placed', N.length === 2, N.length); const V = ACH.animitas.list(); check('shrines placed', V.length >= 2, V.length);
   T.negStart(G); step(60 * 12, 100); ACH.noche.update(G); check('dark during La Negrura', ACH.noche.isNight() || ACH.noche.t > 0.9, ACH.noche.t);
 }
 (async () => {

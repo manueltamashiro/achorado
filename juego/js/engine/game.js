@@ -25,7 +25,8 @@
     'Un muerto que cruje se está parando: golpéalo en el piso.',
     'Cuando suena la sirena el cielo se apaga. Ten pilas para la linterna.',
     'A la Tapada no le des la espalda: mírala y alúmbrala.',
-    'Debajo de un carro no te ven, si nadie te vio entrar.'
+    'Debajo de un carro no te ven, si nadie te vio entrar.',
+    'Prende la vela de una animita: mientras arda, los muertos no cruzan su luz.'
   ], deathTipI = Math.floor(Math.random() * 9);
   function deathCard(bag) {
     var box = document.getElementById('death'); if (!box) return;
@@ -270,7 +271,7 @@
   }
 
   function respawn() {
-    var p = G.player, RP = ACH.world.restPoints, s = (RP && RP.length && RP[G.restIdx | 0]) || ACH.world.start;   // v0.9: en el Cerro, el último punto de descanso
+    var p = G.player, RP = ACH.world.restPoints, s = (RP && RP.length && RP[G.restIdx | 0]) || (ACH.animitas && ACH.animitas.respawnAt()) || ACH.world.start;   // v0.9: en el Cerro, el último punto de descanso
     p.x = s.x; p.y = s.y; p.z = 0; p.jumpT = -1; p.jumpCD = 0; p.kbx = 0; p.kby = 0; p.stunT = 0; p.hp = ACH.ent.CFG.hpMax; p.stamina = ACH.ent.CFG.staminaMax;
     p.exhausted = false; p.dir = 'right'; p.atkT = -1; p.atkCD = 0; p.hurtT = 0; p.bird = true; p.atkBuf = 0; p.qBuf = 0;
     if (ACH.armas && ACH.armas.onRespawn) ACH.armas.onRespawn(G);   // v0.8: guitarra de repuesto (cuarto de la azotea)
