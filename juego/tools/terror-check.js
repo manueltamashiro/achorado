@@ -1,0 +1,99 @@
+// Horror check (TERROR.md): grab, corpses that get back up, La Tapada, La Negrura, hiding under cars, notes, scares, SUSTOS option,
+// and every zombie type of every district (grabs, can be escaped, dies, gets up, dies again).
+// Usage:  node juego/tools/terror-check.js [n/m] [--src] [--only=logic,miraflores]     (n/m: one share, to run several at once; --src: the sources, no build needed)
+const http = require('http'), fs = require('fs'), path = require('path');
+const { chromium } = require('playwright');
+const root = path.join(__dirname, '..', process.argv.includes('--src') ? '' : 'dist');
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
+const server = http.createServer((q, r) => {
+  const f = path.join(root, decodeURIComponent(q.url.split('?')[0]));
+  if (!f.startsWith(path.resolve(root)) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+});
+const page0 = 'index.html';
+const LEVELS = { gambetta: page0, cerro: page0 + '?nivel=cerro', miraflores: 'miraflores.html', costaverde: 'costaverde.html', barranco: 'barranco.html', jesusmaria: 'jesusmaria.html', sanfelipe: 'sanfelipe.html',
+  pueblolibre: 'pueblolibre.html', loreto: 'loreto.html', galeon: 'galeon.html', lince: 'lince.html', sanisidro: 'sanisidro.html' };
+
+function setup() {   // the frame loop is parked; the simulation advances with ACH.game.step
+  window.requestAnimationFrame = () => 0;
+  const G = ACH.G, T = ACH.terror, I = ACH.input, p = G.player;
+  try { ACH.dialogo.close(); } catch (e) { /* nada */ } ACH.dialogo.play = () => {}; G.time = Math.max(G.time, 90);
+  const K = window.__K = { ok: [], G, T, I, p };
+  K.check = (name, cond, info) => K.ok.push({ name, ok: !!cond, info });
+  K.step = (n, hp) => { for (let i = 0; i < n; i++) { if (hp) p.hp = hp; ACH.game.step(1); } };
+  K.tap = c => { I.press(c); K.step(2, 100); I.release(c); K.step(1, 100); };
+  K.calm = () => { I.reset(); G.zombies.length = 0; G.safeT = 0; T.onRespawn(G); T.S.grabCD = 0; T.S.stress = 0; T.S.negT = 1e6; T.S.next = 1e6; T.S.tapCD = 1e6; p.hp = 100; p.stunT = 0; p.mercyT = 0; p.kbx = p.kby = 0; G.state = 'playing'; };
+}
+function logic() {
+  const { G, T, p, check, step, tap, calm, I } = window.__K, E = ACH.ent, S = () => ACH.terror.S, W = ACH.world;
+  for (let t = 0; t < 80 && W.collideCircle(p.x, p.y, 40); t++) p.x += 16;
+  const mk = d => { const z = E.makeZombie('caminante', p.x + d, p.y, { loco: 'camina', noMacizo: true }); z.hp = z.hpMax = 4; z.difHp = 1; G.zombies.push(z); return z; };
+  // 1 grab
+  calm(); let z = mk(12); T.startGrab(G, z, { dmg: 10 }); let x = p.x; I.press('KeyD'); step(20); I.release('KeyD'); check('grabbed: cannot walk away', Math.abs(p.x - x) < 0.5 && S().grab);
+  let n = 0; while (S().grab && n++ < 30) tap('KeyE'); check('grab: mashing E escapes', !S().grab && p.hp > 0 && z.state !== 'atacar', n);
+  calm(); z = mk(12); T.startGrab(G, z, { dmg: 10 }); I.press('KeyE'); n = 0; while (S().grab && n++ < 400) step(1); I.release('KeyE'); check('grab: holding E also escapes (accessibility)', n > 60 && n < 200, n);
+  calm(); z = mk(12); T.startGrab(G, z, { dmg: 10 }); step(240); check('grab: doing nothing costs health but does not kill from full', !S().grab && p.hp < 85 && p.hp > 40, p.hp);
+  calm(); z = mk(12); p.guard = 1; const rnd = Math.random; Math.random = () => 0; check('grab: guarding prevents it', !T.tryGrab(G, z, { dmg: 10 })); p.guard = 0; Math.random = rnd;
+  // 2 corpses that get up
+  calm(); z = mk(30); E.hitZombie(G, z, 1, 0, { dmg: 99, src: 'bat' }); z.vuelve = 0.4; step(60); check('corpse gets up', z.state !== 'muerto' && z.vuelto && z.hp > 0, z.state);
+  E.hitZombie(G, z, 1, 0, { dmg: 99, src: 'bat' }); step(400); check('it does not get up twice', z.state === 'muerto');
+  calm(); z = mk(16); E.hitZombie(G, z, 1, 0, { dmg: 99, src: 'bat', knock: 0 }); z.vuelve = 5; step(40, 100); T.onSwing(G, p.x, p.y, Math.atan2(z.y - p.y, z.x - p.x), 40, 1.5); step(400); check('finishing it on the ground keeps it down', z.state === 'muerto' && !z.vuelve);
+  // 3 La Tapada
+  const night = on => { ACH.noche.force(on); ACH.noche.update(G); };
+  night(true); calm(); check('La Tapada appears', T.tapSpawn(G, 120) && S().tap); let t = S().tap;
+  if (t) {
+    const look = a => { p.faceAng = a; p.dir = Math.abs(Math.cos(a)) > Math.abs(Math.sin(a)) ? (Math.cos(a) > 0 ? 'right' : 'left') : (Math.sin(a) > 0 ? 'down' : 'up'); };
+    const d0 = Math.hypot(t.x - p.x, t.y - p.y); for (let i = 0; i < 150; i++) { look(Math.atan2(t.y - p.y, t.x - p.x)); step(1, 100); }
+    check('she stands still while you look', S().tap === t && Math.abs(Math.hypot(t.x - p.x, t.y - p.y) - d0) < 2);
+    n = 0; while (S().tap === t && !(S().jump > 0) && n++ < 1500) { look(Math.atan2(t.y - p.y, t.x - p.x) + Math.PI); step(1, 100); }
+    check('she reaches you when you do not', S().jump > 0, n / 60); const h = p.hp; step(120); check('her hit hurts, then she leaves', p.hp < h && p.hp > 0 && !(S().tap && S().tap.st === 'on'), p.hp);
+  }
+  night(false); calm(); S().tapCD = 0; step(120, 100); check('no Tapada by day', !S().tap);
+  // 4 La Negrura
+  calm(); check('La Negrura starts by day', T.negStart(G)); let top = 0; for (let i = 0; i < 60; i++) { step(60, 100); ACH.noche.update(G); G.zombies.length = 0; top = Math.max(top, ACH.noche.t); }
+  check('the sky goes dark and comes back', top > 0.9 && ACH.noche.t < 0.02 && !S().neg, top + ' → ' + ACH.noche.t);
+  // 5 hiding
+  calm(); const car = (ACH.inter.hideSpots() || []).find(h => h.kind === 'car' && h.pr); check('there is a car to hide under', !!car);
+  if (car) { p.x = car.ax; p.y = car.pr.y + 8; const x0 = p.x, y0 = p.y; T.enterHide(G, car); check('hidden: zombies cannot see you', T.hidden()); z = mk(60); z.state = 'deambular'; step(120, 100); check('hidden: nobody chases', z.state !== 'perseguir' && z.state !== 'atacar', z.state); tap('KeyE'); check('E leaves the car', !S().hide && Math.hypot(p.x - x0, p.y - y0) < 12); }
+  // 6 notes
+  calm(); const N = ACH.terrorNotas, L = N.list(); check('two notes in the level', L.length === 2, L.length);
+  L.forEach(o => { p.x = o.x; p.y = o.y + 6; check('note can be reached', !W.collideCircle(p.x, p.y, 4) && N.near(G) === o); });
+  if (L[0]) { p.x = L[0].x; p.y = L[0].y + 6; step(1); I.press('KeyE'); step(1); I.release('KeyE'); check('E opens the note', N.freeze()); const t0 = performance.now(); while (performance.now() - t0 < 400); N.close(); check('the note closes', !N.freeze() && L[0].read); }
+  // 7 every scare, every sound
+  night(true); calm(); ['pasos', 'susurro', 'apagon', 'silueta', 'portazo', 'grito', 'aves'].forEach(k => check('scare: ' + k, T.scare(G, k))); step(300, 100);
+  const miss = []; for (const k of ['latido', 'aliento', 'sting', 'susto', 'tapaGrito', 'susurro', 'tacones', 'paso', 'apagon', 'vuelve', 'portazo', 'grito', 'graznido', 'cuerpo', 'levanta', 'agarre', 'forcejeo', 'zafar', 'arrastra', 'papel', 'zumbido', 'sirena']) if (typeof ACH.audio.recipes['terror.' + k] !== 'function') miss.push(k);
+  check('every sound exists', !miss.length, miss.join());
+  // 8 the option
+  ACH.opciones.set('sustos', 'off'); calm(); const sc = S().scares; S().tapCD = 0; S().negT = 0.01; S().next = 0.01; night(false); step(200, 100); check('SIN SUSTOS: nothing appears', !S().tap && !S().neg && !S().sil && S().scares === sc, JSON.stringify(ACH.debug.terror())); ACH.opciones.set('sustos', 'normal');
+}
+function types() {
+  const { G, T, p, check, step, tap, calm } = window.__K, E = ACH.ent, seen = {};
+  const list = G.zombies.filter(z => !z.social && !z.soc && !z.boss && !z.jefe && !z.presi && !z.macizo && (!z.loco || z.loco === 'camina') && !seen[z.type] && (seen[z.type] = 1));
+  for (const z of list) {
+    calm(); G.zombies.push(z); z.difHp = 1; z.x = p.x + 12; z.y = p.y; z.state = 'perseguir'; T.startGrab(G, z, { dmg: 10 }); step(10, 100); let n = 0; while (T.S.grab && n++ < 40) tap('KeyE'); check(z.type + ': escaped', !T.S.grab);
+    E.hitZombie(G, z, 1, 0, { dmg: 99, src: 'bat' }); check(z.type + ': dies', z.state === 'muerto'); if (z.state !== 'muerto') continue;
+    z.x = p.x + 40; z.y = p.y; z.vuelto = false; T.rise(G, z); step(100, 100); check(z.type + ': gets up', z.state !== 'muerto' && z.hp > 0 && isFinite(z.x), z.state);
+  }
+  calm(); const N = ACH.terrorNotas.list(); check('two notes placed', N.length === 2, N.length);
+  T.negStart(G); step(60 * 12, 100); ACH.noche.update(G); check('dark during La Negrura', ACH.noche.isNight() || ACH.noche.t > 0.9, ACH.noche.t);
+}
+(async () => {
+  await new Promise(r => server.listen(0, r)); const url = 'http://127.0.0.1:' + server.address().port + '/';
+  const jobs = [['logic', 'gambetta', logic]].concat(Object.keys(LEVELS).map(l => ['types', l, types]));
+  const only = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7); if (only) for (let i = jobs.length - 1; i >= 0; i--) if (!only.split(',').includes(jobs[i][0] === 'logic' ? 'logic' : jobs[i][1])) jobs.splice(i, 1);
+  const sh = (process.argv.find(a => /^\d+\/\d+$/.test(a)) || '1/1').split('/').map(Number), mine = jobs.filter((j, i) => i % sh[1] === sh[0] - 1);
+  const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); let bad = 0, total = 0;
+  for (const [kind, lv, fn] of mine) {
+    const c = await b.newContext({ viewport: { width: 480, height: 270 } }), p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+    try {
+      await p.goto(url + LEVELS[lv] + (LEVELS[lv].includes('?') ? '&' : '?') + 'gfx=clasico&vista=0&realista=0&webgl=1'); await p.waitForFunction(() => window.ACH && ACH.G && ACH.G.player && ['title', 'intro', 'playing'].includes(ACH.G.state), null, { timeout: 40000 });
+      await p.evaluate(l => { if (l === 'gambetta' || l === 'cerro') { try { ACH.debug.start(); if (l === 'cerro') ACH.debug.level('cerro'); } catch (e) { /* ya */ } } }, lv);
+      await p.waitForFunction(() => { if (ACH.G.state === 'title' && ACH.debug.start) ACH.debug.start(); return ACH.G.state === 'playing'; }, null, { timeout: 40000 }); await p.waitForTimeout(400);
+      await p.evaluate(setup); await p.evaluate(fn); const r = await p.evaluate(() => window.__K.ok); total += r.length;
+      const f = r.filter(x => !x.ok); bad += f.length + errs.length; console.log((f.length || errs.length ? 'FAIL ' : 'ok   ') + kind + ' ' + lv + '  ' + (r.length - f.length) + '/' + r.length);
+      f.forEach(x => console.log('     ✗ ' + x.name + '  (' + x.info + ')')); errs.slice(0, 4).forEach(e => console.log('     JS: ' + e));
+    } catch (e) { bad++; console.log('FAIL ' + kind + ' ' + lv + '  ' + e.message.split('\n')[0]); }
+    await c.close();
+  }
+  await b.close(); server.close(); console.log((bad ? 'FAILED: ' + bad : 'ALL OK') + ' of ' + total); process.exit(bad ? 1 : 0);
+})();

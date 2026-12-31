@@ -895,6 +895,7 @@
     return { Mp: Mp, Mt: Mt, Mh: Mh, Ma: Ma, Mb: Mb, v2: true,
       hand: function (side) { return chain(side < 0 ? Mb0 : Ma0, mT(0, 0, -rig.fa - rig.hand * 0.45)); } };
   }
+  function faceAt(rig, m) { var h = (rig.H - rig.hipZ - rig.torsoH) * 0.52, f = rig.H * 0.05; return [m[0] * f + m[8] * h + m[12], m[1] * f + m[9] * h + m[13], m[2] * f + m[10] * h + m[14]]; }
   function matsOf(rig) { return new Float32Array(16 * (rig.v2 ? 11 : 7)); }
   function ent(x, y, z, ang, s) { var E = mMul(mT(x, y, z), mRz(ang)); return s && s !== 1 ? mMul(E, mS(s, s, s)) : E; }
   function walkQ(q, ph, A, run) {
@@ -1124,9 +1125,19 @@
       var hold = z.state === 'golpeado' ? 1 : 0, A = Math.min(1, 0.45 + hage * 11) * Math.exp(-Math.max(0, hage - 0.10) * (hold ? 3.2 : 8));
       hitPose(q, rig, s, rk, A, stand); if (q.sit && hip === null) hip = rig.hipZ * q.sit; flash = 0.85 * Math.exp(-hage * 16);
     }
+    if (z.agarra) {   // te tiene agarrado (terror.js): brazos a los hombros, la cara encima, sacudiéndose
+      var gt = now * 11; q.aR = [1.12 + Math.sin(gt) * 0.05, 0.16]; q.aL = [1.12 + Math.cos(gt * 0.9) * 0.05, 0.16]; q.eR = q.eL = 0.25; q.lean = 0.10 + Math.sin(gt * 0.7) * 0.03; q.hp = -0.05 + Math.sin(gt * 1.3) * 0.07; q.hr = 0.22 * Math.sin(now * 3.1); q.hy = 0.10 * Math.sin(now * 5.3); q.roll = 0; q.twist = Math.sin(gt * 0.5) * 0.05; q.bob = 0; flash = 0;
+    }
+    if (z.come) {   // de rodillas sobre Alexander, comiendo
+      var ct = now * 6 + seed; q.kR = q.kL = 1.9; q.lR = q.lL = 0.5; hip = rig.hipZ * 0.46; q.lean = 0.95 + Math.sin(ct) * 0.06; q.hp = 0.25 + Math.sin(ct * 1.7) * 0.22; q.hr = Math.sin(ct * 0.8) * 0.2; q.aR = [1.5 + Math.sin(ct) * 0.2, 0.1]; q.aL = [1.5 - Math.sin(ct) * 0.2, 0.1]; q.eR = q.eL = 0.5; q.bob = 0;
+    }
     if (z.clangT > 0) { q.lean = -0.35; q.hp = -0.4; flash = Math.max(flash, 0.4); }
     if (z.squash > 0) scale = 1;
     var alpha = 1;
+    if (z.alza > 0) {   // se levanta: primero el torso, de golpe, después las piernas (terror.js)
+      var au = 1 - z.alza / (z.alzaM || 1.25), a1 = clamp(au / 0.45, 0, 1), a2 = clamp((au - 0.4) / 0.6, 0, 1), lie = 1 - a2 * a2 * (3 - 2 * a2), sitU = a1 * a1 * (3 - 2 * a1), jt = Math.sin(now * 38) * 0.05 * (1 - au);
+      q.root = chain(mT(-lie * 1.5, 0, lie * 2.4), mRy(-lie * (Math.PI / 2) * (1 - 0.0 * sitU))); q.lean = 1.25 * sitU * lie + 0.25 * (1 - lie); q.lR = q.lL = 1.1 * sitU * lie; q.kR = 1.4 * sitU * lie; q.kL = 0.9 * sitU * lie; q.hr = 0.6 * lie + jt * 4; q.hp = -0.2 + jt * 3; q.aR = [0.5 + 0.9 * a2, 0.5 * lie + 0.1]; q.aL = [0.3 + 0.7 * a2, 0.7 * lie + 0.1]; q.twist = jt; q.roll = 0; q.bob = 0; hip = null; flash = 0;
+    }
     if (dead) {
       if (z.deadT < ((ACH.ent && ACH.ent.CFG.fx.killFlashT) || 0.05)) flash = 1;
       var kat = rk && rk.mv === 'katana', ft = clamp((z.deadT - (kat ? 0.10 : 0)) / (kat ? 0.5 : 0.42), 0, 1), fe = ft * ft * (2.6 - 1.6 * ft);   // cae con peso (acelera), no de un tirón
@@ -1137,10 +1148,16 @@
       q.twist = rk && rk.mv === 'bat' ? -rk.side * 0.5 * (1 - fe * 0.4) : 0; q.roll = 0; q.hp = 0; q.aR = [0.4 + fe * 2.2, 0.5]; q.aL = [0.4 + fe * 2.0, 0.6]; q.lR = 0.2; q.lL = -0.1; q.hr = 0.5 * fe; q.lean = 0; q.bob = 0;
       atts = atts.filter(function (a) { return a.kind === 'chair' || a.kind === 'bici' || a.kind === 'moto' || a.kind === 'skate' || a.kind === 'cart'; });
       if (z.deadT > 9) alpha = Math.max(0, 10 - z.deadT);
+      if (z.tendido || z.vuelve > 0) { var tw = z.vuelve > 0 && z.vuelve < 1.1 || z.paso ? 1 : 0.25; if (Math.sin(now * 2.3 + seed * 9) > 0.82 - tw * 0.3) { q.hr += Math.sin(now * 31) * 0.12 * tw; q.aR[1] += Math.sin(now * 27) * 0.14 * tw; q.eR = 0.3 + 0.3 * tw * Math.abs(Math.sin(now * 13)); } }   // un temblor: ese no está muerto
       hip = null;
     }
     q.hip = hip;
-    var out = matsOf(rig), E = ent(z.x, z.y, zg, s.ang, scale), H = humanMats(rig, E, q, out);
+    var vx = z.x, vy = z.y;
+    if (!dead && !z.agarra && p && ACH.primera && ACH.primera.active && ACH.primera.active()) {   // primera persona: el que muerde se dibuja a un brazo de distancia (si no, solo se ve su pecho)
+      var qx = z.x - p.x, qy = z.y - p.y, qd = Math.hypot(qx, qy) || 1; if (qd < 20) { var qn = 15.5 + 4.5 * qd / 20; vx = p.x + qx / qd * qn; vy = p.y + qy / qd * qn; }
+    }
+    var out = matsOf(rig), E = ent(vx, vy, zg, s.ang, scale), H = humanMats(rig, E, q, out);
+    if (z.agarra) z.cara = faceAt(rig, H.Mh);   // terror.js: la cámara mira la cara de verdad
     var fa = [];
     atts.forEach(function (a) {
       switch (a.kind) {
@@ -1420,8 +1437,8 @@
     if (m.zombie && anim !== 'zombie') { q.aR[0] += P.zReach * 0.9; q.aL[0] += P.zReach * 0.9; q.lean += 0.08; }
     if (m.dead > 0) { var fe = clamp(m.dead, 0, 1); q.root = mMul(mT(-fe * 1.5, 0, fe * 2.4), mRy(-fe * Math.PI / 2)); q.aR = [0.4 + fe * 2.2, 0.5]; q.aL = [0.4 + fe * 2, 0.6]; q.bob = 0; q.hip = null; }
     var out = matsOf(rig), E = ent(D.x, D.y, zg + (m.z || 0), s.ang, m.scale || 1);
-    humanMats(rig, E, q, out);
-    return { mesh: mdl.mesh, mats: out, nb: 11, atts: [], alpha: m.alpha === undefined ? 1 : m.alpha, flash: m.hurt ? 0.5 : (m.flash || 0), tint: null, ang: s.ang, shadow: !(m.dead > 0.5), h: rig.H * (m.scale || 1) };
+    var Hn = humanMats(rig, E, q, out); if (m.cara) who.cara = faceAt(rig, Hn.Mh);
+    return { mesh: mdl.mesh, mats: out, nb: 11, atts: [], alpha: m.alpha === undefined ? 1 : m.alpha, flash: m.hurt ? 0.5 : (m.flash || 0), tint: null, ang: s.ang, shadow: !(m.dead > 0.5), h: rig.H * (m.scale || 1), zom: !!m.zombie };
   }
   // cadáveres 3D: los muertos se tumban con zombiePose; render.js deja de pintarlos en el suelo mientras esto esté prendido
   function corpses() { return !!P.on; }

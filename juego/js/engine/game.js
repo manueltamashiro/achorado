@@ -20,7 +20,12 @@
     'Con poca vida y el sabor lleno, G toca El Último Rasgueo.',
     'Arma casco y chaleco en la mesa de tu cuarto (H): aguantan golpes por ti.',
     'Come algo de la mochila (1-4) antes de meterte a la mancha.',
-    'Al del casco amarillo no lo paras a golpes: esquiva su mordida y pégale cuando muerda aire.'
+    'Al del casco amarillo no lo paras a golpes: esquiva su mordida y pégale cuando muerda aire.',
+    'Si te agarran, machaca E: mientras más rápido, menos te muerden.',
+    'Un muerto que cruje se está parando: golpéalo en el piso.',
+    'Cuando suena la sirena el cielo se apaga. Ten pilas para la linterna.',
+    'A la Tapada no le des la espalda: mírala y alúmbrala.',
+    'Debajo de un carro no te ven, si nadie te vio entrar.'
   ], deathTipI = Math.floor(Math.random() * 9);
   function deathCard(bag) {
     var box = document.getElementById('death'); if (!box) return;
@@ -269,7 +274,7 @@
     p.x = s.x; p.y = s.y; p.z = 0; p.jumpT = -1; p.jumpCD = 0; p.kbx = 0; p.kby = 0; p.stunT = 0; p.hp = ACH.ent.CFG.hpMax; p.stamina = ACH.ent.CFG.staminaMax;
     p.exhausted = false; p.dir = 'right'; p.atkT = -1; p.atkCD = 0; p.hurtT = 0; p.bird = true; p.atkBuf = 0; p.qBuf = 0;
     if (ACH.armas && ACH.armas.onRespawn) ACH.armas.onRespawn(G);   // v0.8: guitarra de repuesto (cuarto de la azotea)
-    G.titina.state = 'hombro';
+    G.titina.state = 'hombro'; if (ACH.terror) ACH.terror.onRespawn(G);
     // que nadie lo siga persiguiendo hasta el inicio
     for (var i = 0; i < G.zombies.length; i++) {
       var z = G.zombies[i];
@@ -350,10 +355,12 @@
         if (G.hitstop > STEP / 2) {      // hitstop: la simulación se congela; las pulsaciones esperan al siguiente paso
           G.hitstop -= dt; G.holdInput = true; break;
         }
+        if (ACH.terrorNotas && ACH.terrorNotas.freeze(G)) break;   // leyendo un papel (TERROR.md)
         G.hitstop = 0;
         G.time += dt;
         ACH.input.setCam(Math.round(G.cam.x), Math.round(G.cam.y));
         tryCall(ACH.primera, 'step', G, dt);                      // vista en primera persona: la mirada manda (PRIMERA-PERSONA.md)
+        tryCall(ACH.terror, 'pre', G, dt);                        // TERROR.md: E lee papeles y mete a Alexander bajo un carro
         ACH.ent.updatePlayer(G, dt);
         if (ACH.armas) ACH.armas.update(G, dt);                   // v0.8: E / F, objetos sueltos y lanzados, temporizadores
         tryCall(ACH.equipo, 'update', G, dt);                     // v0.17: linterna, correa de armas, remate y planchazo
@@ -364,6 +371,7 @@
         tickLevel(G, dt);                                         // v0.9: carretillas, gallinazos, fuego, descansos, noche por altura
         ACH.ent.updateNPCs(G, dt);
         ACH.ent.updateRespawn(G, dt);
+        tryCall(ACH.terror, 'update', G, dt);                     // la Tapada y el director del miedo
         ACH.ent.updateNoises(G, dt);
         if (ACH.inter) ACH.inter.update(G, dt);
         if (ACH.social) ACH.social.update(G, dt);                 // F7

@@ -215,6 +215,10 @@
     }
     function vistaStep(d) { var i = vistas.indexOf(vistaCur()); vistaSet(vistas[((i < 0 ? 0 : i) + (d < 0 ? -1 : 1) + vistas.length) % vistas.length]); render(); }
     if (I3 || FP) optRow('VISTA', vistas.length < 2 ? '2D (NO DISPONIBLE AQUÍ)' : VNAME[vistaCur()], function () { vistaStep(1); }, function (d) { vistaStep(d); });
+    // SUSTOS (TERROR.md): va después de VISTA
+    var tMode = ACH.terror ? ACH.terror.mode() : null, tIdx = rows.length, TM = ['normal', 'suave', 'off'];
+    function sustos(d) { OP().set('sustos', TM[(TM.indexOf(tMode) + d + 3) % 3]); render(); }
+    if (tMode) optRow('SUSTOS', { normal: 'NORMAL', suave: 'SUAVE', off: 'SIN SUSTOS' }[tMode], function () { sustos(1); }, sustos);
     if (ACH.compas) btn('COMPÁS ▸', function () { cIdx = rows.length - 2; go('compas'); }, true);   // COMPAS.md: ayuda de ritmo y sincronía
     btn('◀ VOLVER', function () { go('menu', backSel()); }, true, 'alt');
     var f = rows[sel] && rows[sel].b; el('p', 'pz-note pz-msg', box, '');
@@ -227,6 +231,7 @@
       msgSoft(vistas.length < 2 ? 'Aquí solo se ve desde arriba.' : vc === '1p' ? (ACH.agreste && ACH.agreste.want() ? 'Realista, desde los ojos de Alexander. Tecla J.' : 'Desde los ojos de Alexander. Tecla J.')
         : vc === '3d' ? 'Cámara 3D como en los juegos de antes. Coma y punto giran; menos e igual acercan.' : 'Prueba la cámara 3D isométrica (F4) o la primera persona (J).');
     }
+    if (tMode && sel === tIdx) msgSoft({ normal: 'Con todo: la Tapada, los apagones y los gritos.', suave: 'Menos seguido y sin golpes de volumen.', off: 'Sin apariciones ni sobresaltos. El agarre queda, más fácil.' }[tMode]);
     void f;
   }
   function msgSoft(t) { var m = box && box.querySelector('.pz-msg'); if (m) m.textContent = t || ''; }

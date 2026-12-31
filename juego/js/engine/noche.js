@@ -135,6 +135,8 @@
     if (!S.started && !S.hold && st === 'playing' && (tm >= CFG.atTime || (CFG.triggerX != null && G.player.x > CFG.triggerX) ||
         (CFG.triggerY != null && G.player.y < CFG.triggerY))) start(G, false);
     if (S.started) N.t = S.t = clamp01((tm - S.startAt) / CFG.trans);
+    var ng = ACH.terror && ACH.terror.negra ? ACH.terror.negra() : 0;   // TERROR.md: la Negrura oscurece el día un rato (solo la vista: S.t sigue mandando en la velocidad)
+    if (ng > 0 || S.negra) { S.negra = ng > 0; N.t = Math.max(S.t, ng); }
     if (S.bannerAt >= 0 && tm - S.bannerAt > CFG.bannerT + 0.5) hideBanner();
     S.lastTime = tm; S.lastState = st;
   }

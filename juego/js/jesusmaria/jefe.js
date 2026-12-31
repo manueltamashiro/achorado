@@ -74,6 +74,8 @@
     return gate;
   }
   function closeGate(on) { var g = ensureGate(); if (g) g.off = !on; }
+  // Alexander todavía está cruzando la reja: la pelea espera a que termine de entrar (si no, la reja se cerraba encima y lo dejaba atrapado)
+  function atGate(p) { var A = W().arena, g = A && A.gate, m = 8; return !!g && p.x > g.x0 - m && p.x < g.x1 + m && p.y > g.y0 - m && p.y < g.y1 + m; }
 
   /* ---------------- Barra (HTML chicha) ---------------- */
   var UI = { bar: null, fill: null };
@@ -179,7 +181,7 @@
     if (p.jmSlowT > 0) p.jmSlowT -= dt;
     if (J.state === 'espera') {
       if (JM.flag && JM.flag('jefe')) { J.state = 'vencido'; return; }
-      if (inArena(p.x, p.y) && p.hp > 0) start();
+      if (inArena(p.x, p.y) && !atGate(p) && p.hp > 0) start();
       return;
     }
     if (J.state !== 'pelea') return;

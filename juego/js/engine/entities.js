@@ -360,6 +360,7 @@
       } catch (eA) { hookWarn('aves.hitCircle', eA); }
       if (nb > 0) { hits += nb; sfx(w.hitSfx || HIT_SFX[kind] || 'hit', { x: p.x, y: p.y, combo: hits }); }
     }
+    if (ACH.terror) { var nt = ACH.terror.onSwing(G, p.x, p.y, facing, range, arcW); if (nt > 0) hits += nt; }   // rematar en el piso y la Tapada
     var NV = ACH.nivel, nh = NV && NV.onSwing ? NV.onSwing(G, { x: p.x, y: p.y, ang: facing, range: range, arc: arcW, dmg: w.dmg !== undefined ? w.dmg : CFG.atkDmg, knock: w.push ? Math.min(w.knock, 80) : w.knock, kind: kind === 'guitar' || kind === 'punch' ? kind : 'held:' + kind, bees: w.bees !== undefined ? w.bees : (kind === 'punch' ? 0.5 : undefined) }) : 0;   // Miraflores: jefa y abejas
     if (nh > 0) { hits += nh; G.hitstop = Math.max(G.hitstop || 0, CFG.fx.hitstopHit); sfx(w.hitSfx || HIT_SFX[kind] || 'hit', { x: p.x, y: p.y, combo: hits }); } else if (nh < 0) { blocked++; hard++; }
     if (ACH.armas && ACH.armas.afterSwing) ACH.armas.afterSwing(G, { kind: kind, hits: hits, blocked: blocked, props: propsN, hard: hard });
@@ -449,8 +450,9 @@
       z.hp = 0; z.state = 'muerto'; z.deadT = 0; z.stunT = CFG.zStun;
       G.fans++;
       if (ACH.compas) ACH.compas.onKill(G, z);
+      if (ACH.terror) ACH.terror.onKill(G, z, opts);
       ACH.hud.toast(PHRASES[Math.floor(Math.random() * PHRASES.length)], { low: true });   // REVISION-JUEGO-2 it. 5: relleno (hud.js)
-      if (ACH.inv && ACH.inv.dropFor) { try { ACH.inv.dropFor(z); } catch (e) { console.warn('[ACHORADO] inv.dropFor', e); } }
+      if (ACH.inv && ACH.inv.dropFor && !z.vuelto) { try { ACH.inv.dropFor(z); } catch (e) { console.warn('[ACHORADO] inv.dropFor', e); } }
       habCall('onKill', G, z, (opts && opts.src) || (opts && opts.from ? 'stone' : 'guitar'));   // v0.11: XP y sabor
     } else {
       if (!armored) { z.state = 'golpeado'; z.stunT = (counter ? CFG.counterStun : CFG.zStun) * (z.macizo && !counter && !guardBreak ? CFG.macizoStun : 1); if (opts && opts.stun > z.stunT) z.stunT = opts.stun; }   // v0.19: al macizo solo el ¡CONTRA! lo aturde bien; amagando ni se inmuta
@@ -493,7 +495,7 @@
     if (opts && opts.stun > 0) p.stunT = Math.max(p.stunT || 0, opts.stun);
     if (ACH.compas && dmg >= CFG.mercyMinDmg) ACH.compas.onHurt(dmg);
     ACH.hud.flashHurt();
-    if (p.hp > 0) say(before >= 30 && p.hp < 30 ? 'lowhp' : 'hurt', p.x, p.y);
+    if (p.hp > 0 && !(opts && opts.src === 'grab')) say(before >= 30 && p.hp < 30 ? 'lowhp' : 'hurt', p.x, p.y);
     sfx('player.hurt', { x: p.x, y: p.y, hp: p.hp }); if (p.hp > 0) stinger('hurt');
     if (p.bird) launchTitina(G, { z: curZ, from: opts && opts.from });
     return true;
@@ -576,6 +578,7 @@
     if (p.z === undefined) { p.z = 0; p.jumpT = -1; p.jumpCD = 0; p.jumpBuf = 0; p.kbx = 0; p.kby = 0; p.stunT = 0; p.airborne = airborne; }
     if (p.kbx || p.kby) applyPlayerKnock(p, dt);
     if (p.stunT > 0) { p.stunT -= dt; len = 0; ax = { x: 0, y: 0 }; }   // aturdido (ollazo): no camina ni golpea
+    if (ACH.terror && ACH.terror.playerStep(G, p, dt)) return;   // agarrado, escondido o con la Tapada encima (TERROR.md)
     if (ACH.compas) ACH.compas.step(G, p, dt, I);
     var ES = ACH.esgrima; if (ES) ES.step(G, p, dt, I);   // guardia, parada y bolos
     if (ACH.equipo && ACH.equipo.playerStep) { var eqs = false; try { eqs = ACH.equipo.playerStep(G, p, dt, I, ax, len); } catch (eE) { hookWarn('equipo.playerStep', eE); } if (eqs) return; }   // v0.17: el quite (V017.md)
@@ -818,6 +821,7 @@
 
   function canSee(G, z) {
     var p = G.player, d = ZT[z.type];
+    if (ACH.terror && ACH.terror.hidden()) return false;   // bajo un carro
     if (p.invisT > 0) return false;   // v0.8: Cola Inglesa: no lo ven ni lo huelen
     var range = ((z.state === 'perseguir' || z.state === 'atacar') ? d.sight * 1.8 : d.sight) * sightMul() * (p.agacha && ACH.agrUI ? ACH.agrUI.seeMul(p) : 1);   // de noche ven 20 % menos; agachado, menos (AGRESTE.md)
     var dd = dist(z.x, z.y, p.x, p.y);
@@ -850,6 +854,7 @@
   function updateZombie(G, z, dt) {
     var p = G.player, d = ZT[z.type], pd;
     if (!z.difHp) difHp(z);
+    if (ACH.terror) { if (z.state === 'muerto') { if (ACH.terror.deadStep(G, z, dt)) return; } else if (ACH.terror.zUpdate(G, z, dt)) return; }   // TERROR.md: agarre, tendidos, los que vuelven
     z.animT += dt;
     if (z.hurtT > 0) z.hurtT -= dt;
     if (z.squash > 0) z.squash--;
@@ -921,7 +926,7 @@
           z.tell = 0;
           if (pd <= CFG.zAttackRange + CFG.zBiteReach) {
             z.atkCD = CFG.zAttackCD; z.yieldT = CFG.zYieldT; sfx('zombie.bite', { x: z.x, y: z.y, type: z.type });
-            hurtPlayer(G, d.dmg, { src: 'bite', from: { x: z.x, y: z.y } });
+            if (!(ACH.terror && ACH.terror.tryGrab(G, z, d))) hurtPlayer(G, d.dmg, { src: 'bite', from: { x: z.x, y: z.y } });   // TERROR.md: a veces te agarra
           } else {   // mordió aire: queda abierto
             z.atkCD = CFG.zWhiffRec; z.whiffT = CFG.zWhiffRec; z.yieldT = CFG.zYieldT;
             sfx('zombie.whiff', { x: z.x, y: z.y, type: z.type });

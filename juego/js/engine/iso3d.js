@@ -2293,7 +2293,7 @@
           var zgl0 = RL ? zAt(ex, ey, null) : 0;
           var lr = M.loose(e, G, dt, (function (e2) { return function (g, cx, cy) { ISO.draw(g, e2, G, cx, cy); }; })(e), frameId, zgl0);
           if (lr && lr.none) continue;
-          if (lr && lr.pose) { addModel(lr.pose, ex, ey, zgl0, true); if (lr.pose.shadow) shadows.push({ x: ex, y: ey, z: zgl0, w: 14 }); continue; }   // v6: NPC con etiqueta m3d
+          if (lr && lr.pose) { addModel(lr.pose, ex, ey, zgl0, true, lr.pose.zom ? { zom: true } : null); if (lr.pose.shadow) shadows.push({ x: ex, y: ey, z: zgl0, w: 14 }); continue; }   // v6: NPC con etiqueta m3d
           if (lr && lr.mesh) {
             var zgl = RL ? zAt(ex, ey, null) : 0, lm = lr.face ? mulM(rotZ(Math.atan2(C.r[1], C.r[0])), lr.m) : lr.m;
             addModel({ mesh: lr.mesh, mats: wmat(ex, ey, zgl, lm), shadow: lr.shadow }, ex, ey, zgl, true);

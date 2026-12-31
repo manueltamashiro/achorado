@@ -592,6 +592,14 @@
       dome(0.175, 0.016, null, 0.025);
     } else if (k === 'vincha') {
       dome(0.17, 0.006, function (u, v) { return v < 0.25 ? c : pal.hair; });
+    } else if (k === 'manto' || k === 'mantoAbierto') { var gap = k === 'manto' ? 0 : 0.72;   // la Tapada (terror.js): el manto cubre la cabeza y la cara y deja ver un solo ojo
+      dome(0.172, 0.024, function (u, v, p) { return shc(c, 0.75 + 0.5 * vnoise(p[0] * 260, p[1] * 260, p[2] * 40)); }, 0.012);
+      surf(G, 72, 44, function (u, v, o) {   // la tela: de la frente al pecho, por delante y por detrás
+        v = 1 - v; var a = gap + u * (Math.PI * 2 - gap * 2), z = v < 0.5 ? mix(0.19, 0.04, v * 2) : mix(0.04, -0.80, v * 2 - 1), s0 = R.hp(a, clamp(z, 0.02, top - 0.02)), r = Math.hypot(s0[0], s0[1]) + 0.022 + 0.13 * smooth(0.02, -0.40, z) + 0.03 * smooth(-0.4, -0.8, z) + 0.008 * Math.sin(a * 9 + z * 14) * smooth(0.12, -0.2, z);
+        var f = Math.cos(a), ez = z - 0.128, ey = Math.sin(a) * r + 0.034, hole = f > 0.4 ? smooth(1.0, 0.55, Math.hypot(ez / 0.028, ey / 0.038)) : 0;
+        r -= hole * 0.085; r = Math.max(r, 0.03);
+        o.p = R.H([0.008 + Math.cos(a) * r * (z < 0 ? 0.92 : 1), Math.sin(a) * r * (z < 0 ? 1.18 : 1), z]); o.c = R.H([0.008, 0, z - 0.05]);
+      }, function (u, v, p) { v = 1 - v; var w = clamp((v - 0.53) / 0.08, 0, 1); return [shc(c, 0.7 + 0.55 * vnoise(p[0] * 220, p[1] * 220, p[2] * 30)), M.CLOTH, 2, 1, w]; }, gap > 0);
     } else if (k === 'capucha') {
       dome(0.06, 0.03, null, 0.01);
     } else if (k === 'tiara' || k === 'corona' || k === 'aureola') {

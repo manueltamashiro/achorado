@@ -355,8 +355,9 @@
     var ad = S.fr & 1 ? PP.a1 : PP.a0, ao = S.fr & 1 ? PP.a0 : PP.a1; U = prog(X, Q.ad, ['u_src', 'u_his']); gl.uniform1f(U.u_k, S.ad ? 1 - Math.exp(-o.dt * P.speed) : 1); pass(X, Q.ad, ad, [B[4].t, ao.t]); S.ad = true;
     if (hdrOk) { U = prog(X, Q.up, ['u_src']); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (i = 4; i > 0; i--) { gl.uniform2f(U.u_ts, 1 / B[i].w, 1 / B[i].h); pass(X, Q.up, B[i - 1], [B[i].t]); } gl.disable(gl.BLEND); }
     U = prog(X, Q.co, ['u_col', 'u_bl', 'u_ad']); var bk = P.bloom * (1 + 0.9 * o.nt);
-    gl.uniform4f(U.u_ex, P.expo * (1 + 0.15 * o.nt), P.key, 2.0 + 3.4 * o.nt, P.adapt); gl.uniform1f(U.u_bk, bk); gl.uniform1f(U.u_bn, hdrOk ? 0.2 : 1); gl.uniform1f(U.u_sat, P.sat); gl.uniform1f(U.u_ca, o.orbit ? 0 : P.ca); gl.uniform1f(U.u_hurt, cam.hurt || 0);
-    gl.uniform1f(U.u_time, o.now % 100); gl.uniform1f(U.u_grain, o.calm ? 0 : P.grain); gl.uniform1f(U.u_vig, P.vign); gl.uniform1f(U.u_nt, o.nt);
+    var te = ACH.terror && !(cam && cam.cine) ? ACH.terror.env() : { sat: 1, vig: 0, ca: 0, grain: 0, expo: 1 };   // TERROR.md
+    gl.uniform4f(U.u_ex, P.expo * te.expo * (1 + 0.15 * o.nt), P.key, 2.0 + 3.4 * o.nt, P.adapt); gl.uniform1f(U.u_bk, bk); gl.uniform1f(U.u_bn, hdrOk ? 0.2 : 1); gl.uniform1f(U.u_sat, P.sat * te.sat); gl.uniform1f(U.u_ca, o.orbit ? 0 : P.ca + te.ca); gl.uniform1f(U.u_hurt, cam.hurt || 0);
+    gl.uniform1f(U.u_time, o.now % 100); gl.uniform1f(U.u_grain, o.calm ? 0 : P.grain + te.grain); gl.uniform1f(U.u_vig, P.vign + te.vig); gl.uniform1f(U.u_nt, o.nt);
     pass(X, Q.co, PP.out, [img.t, B[0].t, ad.t]);
     if (S.taa) { U = prog(X, Q.sh, ['u_src']); gl.uniform2f(U.u_ts, 1 / PP.w, 1 / PP.h); gl.uniform1f(U.u_k, P.sharp); pass(X, Q.sh, null, [PP.out.t]); }
     else { U = prog(X, Q.fx, ['u_src']); gl.uniform2f(U.u_ts, 1 / PP.w, 1 / PP.h); gl.uniform1f(U.u_vig, 0); pass(X, Q.fx, null, [PP.out.t]); }

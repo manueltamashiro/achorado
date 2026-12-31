@@ -39,7 +39,7 @@
   function oWrite() {
     try { var cur = JSON.parse(window.localStorage.getItem(OKEY) || '{}') || {}; for (var k in omem) cur[k] = omem[k]; window.localStorage.setItem(OKEY, JSON.stringify(cur)); } catch (e) { /* memoria */ }
   }
-  var ODEF = { pausaP: true, calma: false, texto: 'normal', contraste: false, compas: 'normal', compasMs: 0 };
+  var ODEF = { pausaP: true, calma: false, texto: 'normal', contraste: false, compas: 'normal', compasMs: 0, sustos: 'normal' };
   function oGet(k) { var o = oRead(); return o[k] === undefined ? ODEF[k] : o[k]; }
   function physOf(a) { var t = oRead().teclas; return t[a.id] || a.def; }
   function rebuild() {
@@ -147,7 +147,7 @@
   ACH.input = {
     down: function (code) { return !!down[code]; },
     pressed: function (code) { return !!pressed[code]; },
-    any: any, anyPressed: anyPressed,
+    any: any, anyPressed: anyPressed, consume: function (code) { delete pressed[code]; },
     mouse: mouse,
     // Eje de movimiento (-1..1) en x/y.
     axis: function () {

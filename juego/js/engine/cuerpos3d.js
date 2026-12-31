@@ -1077,6 +1077,7 @@
     }
     inst.dead = false; inst.alpha = 1;
     poseZombie(inst, z, cam);
+    if (z.alza > 0) { var al = z.alza / (z.alzaM || 1.25); al = al * al * (3 - 2 * al); S(inst.pose, HB.base, 0, -al * 1.52, 0); T(inst.pose, HB.base, 0, 0, al * (M.d.td * 0.5)); }   // terror.js: se levanta
     var zp = ZPOSE[z.type];   // la acción propia del tipo (declamar, tocar, lanzar…), después de la animación de zombie
     if (typeof zp === 'function') { try { zp(inst.pose, HB, st.t, st, inst, z); } catch (e2) { warnOnce('pose ' + z.type, e2); } }
     if ((z.state === 'golpeado' || z.clangT > 0) && z.stunT > 0.16) inst.flash = clamp((z.stunT - 0.16) * 7, 0, 0.6);
