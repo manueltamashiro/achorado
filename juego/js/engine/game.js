@@ -361,6 +361,7 @@
         }
         if (ACH.baules && ACH.baules.freeze(G)) break;   // girando el candado de un baúl
         if (ACH.terrorNotas && ACH.terrorNotas.freeze(G)) break;   // leyendo un papel (TERROR.md)
+        if (ACH.encargos && ACH.encargos.freeze()) break;         // conversando con quien pide un encargo (HISTORIA.md)
         G.hitstop = 0;
         G.time += dt;
         ACH.input.setCam(Math.round(G.cam.x), Math.round(G.cam.y));
@@ -590,7 +591,7 @@
     if (G.state !== 'title') return false;
     if (mode) tryCall(ACH.dif, 'set', mode);
     tryCall(ACH.dif, 'resetRun');   // A2: las camas vuelven a curar
-    tryCall(ACH.objetivo, 'nuevaPartida'); tryCall(ACH.concierto, 'nuevaPartida'); tryCall(ACH.baules, 'nuevaPartida');   // v0.13 T2 (U): diario y piezas del concierto de cero
+    tryCall(ACH.objetivo, 'nuevaPartida'); tryCall(ACH.concierto, 'nuevaPartida'); tryCall(ACH.historia, 'nuevaPartida'); tryCall(ACH.baules, 'nuevaPartida');   // v0.13 T2 (U): diario y piezas del concierto de cero
     try { if (ACH.audio && ACH.audio.unlock) ACH.audio.unlock(); } catch (e) { /* nada */ }
     sfx('ui.ok');
     if (tryCall(ACH.prologo, 'play', function () { startIntro('gambetta'); }) === true) return true;   // v0.13 T2 (B3): primero el prólogo en la combi

@@ -81,3 +81,6 @@ Un baúl con candado de tres ruedas por distrito. La combinación está a lápiz
 - Adentro: 2 curitas, 2 pilas, 12 piedras, 15 sencillos, 1 uhu y algo del distrito (`EXTRA`). Lo que no entra en la mochila cae al piso. Se abre una vez por partida.
 - El sitio lo busca solo (`place`): junto a una pared, se puede llegar, y la E no es de un carro ni de un vendedor.
 - Guarda en `achorado.baules`: semilla, lo leído y lo abierto.
+
+Ni papeles, ni velas, ni baúles van donde pararse dispara una escena (`ACH.terrorNotas.jefeCerca`: la puerta de la jefa, el chifa del chef, el ascensor de la Torre Lucro).
+Pegado a un baúl, la E es del baúl, aunque haya al lado un gato o algo que se agarra.

@@ -797,7 +797,7 @@ var A = ACH.audio = ACH.audio || {};
   };
   /* --- v0.10: diálogo con retrato (dialogo.js). dlg.blip cada 2 letras: voz suave y corta (Alexander más grave; Titina, un arrullo); dlg.next al pasar de lámina --- */
   var DLG_BLIP = {   // [Hz base, vocales posibles]
-    alexander: [150, ['a', 'o', 'e']], titina: [430, ['u', 'o']], otro: [210, ['a', 'e', 'o']]
+    alexander: [150, ['a', 'o', 'e']], titina: [430, ['u', 'o']], otro: [210, ['a', 'e', 'o']], mama: [205, ['a', 'e', 'o']], radio: [165, ['a', 'e', 'o']]   // HISTORIA.md: las notas de voz y la radio
   };
   var DLG_CARA = { risa: 1.12, feliz: 1.06, sorpresa: 1.15, miedo: 1.1, cansado: 0.9, triste: 0.9, serio: 0.96, molesta: 0.94 };
   R['dlg.blip'] = function (ctx, out, d, L) {

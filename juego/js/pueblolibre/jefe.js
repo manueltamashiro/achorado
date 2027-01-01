@@ -52,7 +52,8 @@
   };
 
   var J = { state: 'espera', x: 0, y: 0, hp: FICHA.hp, hpMax: FICHA.hp, flip: false, atk: null, cd: 2, hurtT: 0, dizzyT: 0, summoned: 0, slowT: 0, contactCD: 0, t: 0, dead: false };
-  JM.jefe = J;
+  J.id = FICHA.id; JM.jefe = J;
+  var JX = ACH.jefes;   // lo que comparten los jefes, y la regla propia de cada uno (js/engine/jefes.js)
   function W() { return ACH.world || {}; }
   function dist(ax, ay, bx, by) { var dx = bx - ax, dy = by - ay; return Math.sqrt(dx * dx + dy * dy); }
   function rand(a, b) { return a + Math.random() * (b - a); }
@@ -89,7 +90,7 @@
       '#plBossBar.hit .jb i{background:#fff6b0}#plBossBar.dizzy .jn{color:#3ad6ff}';
     document.head.appendChild(st);
     var d = document.createElement('div'); d.id = 'plBossBar'; d.setAttribute('data-ui', '');
-    d.innerHTML = '<span class="jn">' + FICHA.name + '</span><div class="jb"><i></i></div>';
+    d.innerHTML = '<span class="jn">' + FICHA.name + '</span><div class="jb"><i></i><u style="left:66%"></u><u style="left:33%"></u></div>';
     s.appendChild(d); UI.bar = d; UI.fill = d.querySelector('i');
     return d;
   }
@@ -101,14 +102,14 @@
   /* ---------------- Ciclo ---------------- */
   function home() { var P = W().places || {}; return P.jefeAt || P.jefe || { x: 0, y: 0 }; }
   function resetBoss() {
-    var h = home(); J.x = h.x; J.y = h.y; J.hp = J.hpMax = FICHA.hp; J.atk = null; J.cd = 2.2; J.hurtT = 0; J.dizzyT = 0; J.summoned = 0; J.slowT = 0; J.dead = false;
-    shots.length = 0; parts.length = 0; texts.length = 0;
+    var h = home(); J.x = h.x; J.y = h.y; J.hp = J.hpMax = JX.vida(FICHA.hp); J.dev = 0; J.swT = 0; J.pararT = 0; J.ciego = 0; J.pac = null; J.pacN = 14; J.ofrecio = false; J.heli = 0; JX.calma(); J.atk = null; J.cd = 2.2; J.hurtT = 0; J.dizzyT = 0; J.summoned = 0; J.slowT = 0; J.dead = false;
+    shots.length = 0; parts.length = 0; texts.length = 0; charcos.length = 0;
   }
   function start() {
     var G = ACH.G; if (!G || J.state === 'pelea' || J.state === 'entrada' || J.state === 'vencido') return J.state;
     resetBoss(); J.state = 'entrada'; closeGate(true);
     sfx('boss.intro', { x: J.x, y: J.y });
-    var go = function () { J.state = 'pelea'; showBar(true); toast(FICHA.name); };
+    var go = function () { J.state = 'pelea'; showBar(true); };
     if (FICHA.id === 'general') { J.summoned = -1; }
     if (JM.talk) JM.talk(FICHA.entrada, go, { id: 'pl.' + FICHA.id }); else go();
     return J.state;
@@ -128,7 +129,8 @@
   function begin(G, k) {
     var p = G.player;
     J.atk = { k: k, t: 0, wind: k === 'shot' ? 0.6 : k === 'dash' ? 0.75 : k === 'slam' ? 0.85 : 0.9, tx: p.x, ty: p.y, done: false };
-    if (k === 'dash') { var a = Math.atan2(p.y - J.y, p.x - J.x); J.atk.dx = Math.cos(a); J.atk.dy = Math.sin(a); sayLine(FICHA.lines.dash); }
+    if (k === 'dash') { var a = Math.atan2(p.y - J.y, p.x - J.x); if (J.ciego > 0) { a += rand(0.45, 0.95) * (Math.random() < 0.5 ? -1 : 1); J.ciego = 0; }
+      J.atk.dx = Math.cos(a); J.atk.dy = Math.sin(a); J.atk.salta = charcos.filter(function (c) { return dist(c.x, c.y, J.x, J.y) < 34; }); sayLine(FICHA.lines.dash); }
     else if (k === 'slam') sayLine(FICHA.lines.slam);
     else if (k === 'summon') sayLine(FICHA.lines.summon);
     else if (Math.random() < 0.5) sayLine(FICHA.lines.wind[Math.floor(Math.random() * FICHA.lines.wind.length)]);
@@ -152,18 +154,23 @@
       var fx = p.x < (A.x0 + A.x1) / 2 ? A.x1 - 40 : A.x0 + 40, fy = rand(A.y0 + 50, A.y1 - 50), dir = fx > p.x ? 1 : -1;
       for (var j = 0; j < 4; j++) {
         var z = Z.spawn('pl_recluta', fx + dir * j * 18, fy);
-        if (z) { z.plFila = filaN; z.plN = j; z.plDelGeneral = true; z.state = 'perseguir'; z.lastX = p.x; z.lastY = p.y; parts.push({ x: z.x, y: z.y - 10, t: 0, ring: 1 }); }
+        if (z) { z._jefe = 1; z.plFila = filaN; z.plN = j; z.plDelGeneral = true; z.state = 'perseguir'; z.lastX = p.x; z.lastY = p.y; parts.push({ x: z.x, y: z.y - 10, t: 0, ring: 1 }); }
       }
       return;
     }
     for (var i = 0; i < 3; i++) {
       var type = FICHA.summon[i === 2 ? 1 : 0], x = rand(A.x0 + 30, A.x1 - 30), y = rand(A.y0 + 30, A.y1 - 30);
       for (var k = 0; k < 10 && dist(x, y, p.x, p.y) < 80; k++) { x = rand(A.x0 + 30, A.x1 - 30); y = rand(A.y0 + 30, A.y1 - 30); }
-      var z2 = Z.spawn(type, x, y); if (z2) { z2.state = 'perseguir'; z2.lastX = p.x; z2.lastY = p.y; parts.push({ x: x, y: y - 10, t: 0, ring: 1 }); }
+      var z2 = Z.spawn(type, x, y); if (z2) { z2._jefe = 1; z2.state = 'perseguir'; z2.lastX = p.x; z2.lastY = p.y; parts.push({ x: x, y: y - 10, t: 0, ring: 1 }); }
     }
   }
   function reclutasVivos(G) { var n = 0; (G.zombies || []).forEach(function (z) { if (z.plDelGeneral && z.state !== 'muerto') n++; }); return n; }
   var charcos = [];
+  function rompe(s) {   // una barrica rota a golpes: queda el charco
+    J.rotas = (J.rotas || 0) + 1; charcos.push({ x: s.x, y: s.y + 8, t: 0 }); if (charcos.length > 5) charcos.shift();
+    parts.push({ x: s.x, y: s.y + 6, t: 0, ring: 20 }); addText('¡BARRICA ROTA!', s.x, s.y - 14, '#ffb0a0'); sfx('boss.slam', { x: s.x, y: s.y });
+    if (ACH.fx && ACH.fx.burst) { try { ACH.fx.burst(s.x, s.y, '#8e2a1e', 10); } catch (e) { /* nada */ } }
+  }
   function slam(G) {
     var p = G.player, R = 62;
     parts.push({ x: J.x, y: J.y, t: 0, ring: R });
@@ -186,6 +193,9 @@
       var sp = 190 * dt, hit = W().moveCircle(J, a.dx * sp, a.dy * sp, 10);
       J.flip = a.dx < 0;
       if (p.hp > 0 && !a.hitP && dist(J.x, J.y, p.x, p.y) < 20) { a.hitP = true; hurtP(G, 13, J.x - a.dx * 20, J.y - a.dy * 20, 70); }
+      if (FICHA.id === 'tinajon' && JX.resbalon(J, a, charcos, sayLine)) return;
+      if (FICHA.id === 'general') JX.fuego(G, J, a);
+      if ((hit || a.t > a.wind + 1.4) && JX.embestidaFin(J, a, sayLine)) return;
       if (hit) { J.atk = null; J.dizzyT = 2.2; sayLine(FICHA.lines.dizzy); sfx('jm.choque', { x: J.x, y: J.y }); if (ACH.fx && ACH.fx.shake) { try { ACH.fx.shake(3, 0.2); } catch (e) { /* nada */ } } }
       else if (a.t > a.wind + 1.4) J.atk = null;
     }
@@ -196,7 +206,7 @@
     for (i = parts.length - 1; i >= 0; i--) { parts[i].t += dt; if (parts[i].t > 0.5) parts.splice(i, 1); }
     var p = G.player; if (!p) return;
     if (p.jmSlowT > 0) p.jmSlowT -= dt;
-    for (i = charcos.length - 1; i >= 0; i--) { charcos[i].t += dt; if (charcos[i].t > 8) charcos.splice(i, 1); else if (dist(charcos[i].x, charcos[i].y, p.x, p.y) < 26) p.plCharco = 0.2; }
+    for (i = charcos.length - 1; i >= 0; i--) { charcos[i].t += dt; if (charcos[i].t > 11) charcos.splice(i, 1); else if (dist(charcos[i].x, charcos[i].y, p.x, p.y) < 26) p.plCharco = 0.2; }
     if (p.plCharco > 0) p.plCharco -= dt;
     if (J.state === 'espera') {
       if (JM.flag && JM.flag('jefe')) { J.state = 'vencido'; return; }
@@ -206,11 +216,15 @@
     if (J.state !== 'pelea') return;
     if (J.hurtT > 0) J.hurtT -= dt;
     if (J.contactCD > 0) J.contactCD -= dt;
+    if (J.pararT > 0) J.pararT -= dt;
+    JX.sigue(G, J, dt, shots, FICHA.shot === 'barrica' ? rompe : null);
     // proyectiles
     for (i = shots.length - 1; i >= 0; i--) {
       var s = shots[i]; s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt;
+      if (JX.vuela(G, J, s, damage, sayLine)) { if (J.state !== 'pelea') return; shots.splice(i, 1); continue; }   // si ese golpe lo tumbó, la lista ya está vacía
+      if (J.state !== 'pelea') return;
       var gone = s.t > (FICHA.shot === 'barrica' ? 3 : 2) || (W().isSolidTile && W().isSolidTile(Math.floor(s.x / 16), Math.floor(s.y / 16)));
-      if (!gone && p.hp > 0 && dist(s.x, s.y, p.x, p.y - 8) < (FICHA.shot === 'barrica' ? 13 : 9) && (p.z || 0) < 6) { hurtP(G, FICHA.shotDmg, s.x, s.y, FICHA.shot === 'barrica' ? 40 : 20); gone = true; }
+      if (!gone && !s.dev && p.hp > 0 && dist(s.x, s.y, p.x, p.y - 8) < (FICHA.shot === 'barrica' ? 13 : 9) && (p.z || 0) < 6) { hurtP(G, FICHA.shotDmg, s.x, s.y, FICHA.shot === 'barrica' ? 40 : 20); gone = !JX.rebota(G, J, s); }
       if (gone) shots.splice(i, 1);
     }
     if (J.dizzyT > 0) { J.dizzyT -= dt; syncBar(); return; }
@@ -241,11 +255,12 @@
   }
   function onSwing(G, sw) {
     if (!sw || !hittable()) return 0;
+    var nd = JX.golpe(G, J, sw, shots, FICHA.shot === 'barrica' ? rompe : null);
     var cx = J.x, cy = J.y - 22, d = dist(sw.x, sw.y, cx, cy), dd = dist(sw.x, sw.y, J.x, J.y), R = (sw.range || 24) + 18;
     var full = (sw.arc || 0) >= 6;
     var ang = Math.abs(wrapA(Math.atan2(cy - sw.y, cx - sw.x) - (sw.ang || 0)));
     if (dd < 22 || (Math.min(d, dd) < R && (full || ang < (sw.arc || Math.PI / 2) / 2 + 0.45))) return damage(G, sw.dmg !== undefined ? sw.dmg : 1, sw.x, sw.y, sw.kind);
-    return 0;
+    return nd;
   }
   function onProjectile(G, pr) {
     if (!pr || !hittable()) return false;
@@ -504,7 +519,8 @@
     onRespawn: function () {
       if (J.state === 'pelea' || J.state === 'entrada') {
         resetBoss(); J.state = 'espera'; closeGate(false); showBar(false);
-        var G = ACH.G; (G ? G.zombies : []).forEach(function (z) { if (z.state !== 'muerto' && inArena(z.x, z.y)) { z.x = z.homeX || z.x; } });
+        var G = ACH.G; (G ? G.zombies : []).forEach(function (z) { if (z.state !== 'muerto' && !z._jefe && inArena(z.x, z.y)) { z.x = z.homeX || z.x; } });
+        if (G) for (var iz = G.zombies.length - 1; iz >= 0; iz--) if (G.zombies[iz]._jefe) G.zombies.splice(iz, 1);   // a los que él llamó, los manda a su casa
         toast('¡' + FICHA.name.split(' · ')[0] + ' te espera de nuevo!');
       }
     },
@@ -513,7 +529,7 @@
     mood: function () { return J.state === 'pelea' ? { m: 'horde' } : null; },
     onSwing: onSwing, onProjectile: onProjectile, drawables: drawables, drawTop: drawTop
   });
-  J.start = start;
+  J.start = start; J.charcos = function () { return charcos; };
   J.win = function () { var G = ACH.G; if (!G) return null; if (J.state === 'vencido' || J.state === 'muriendo') return J.state; if (J.state !== 'pelea') { resetBoss(); J.state = 'pelea'; closeGate(true); showBar(true); } die(G); return 'win'; };
   J.info = function () { return { state: J.state, hp: Math.round(J.hp * 10) / 10, hpMax: J.hpMax, atk: J.atk ? J.atk.k : null, dizzy: J.dizzyT > 0, summoned: J.summoned, x: Math.round(J.x), y: Math.round(J.y) }; };
   ACH.debug = ACH.debug || {};

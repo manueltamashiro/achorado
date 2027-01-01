@@ -16,7 +16,7 @@
     [380, 220].forEach(function (sep) { for (k = S.list.length; k < 3; k++) for (q = 0; q < B.length; q++) {
       var b = B[(Math.floor((k + 0.35) / 3 * B.length) + q) % B.length]; if (!b || Math.hypot(b.x - W.start.x, b.y - W.start.y) < 160) continue;
       var c = null; [2.1, 3.4, 4.7, 5.9].some(function (o) {   // varias vueltas: el primer sitio puede ser el de un papel
-        var t = N.sitio(b, k + o, 10); if (!t || (A && A.x0 !== undefined && t.x > A.x0 - 80 && t.x < A.x1 + 80 && t.y > A.y0 - 80 && t.y < A.y1 + 80)) return false;
+        var t = N.sitio(b, k + o, 10); if (!t || N.jefeCerca(t) || (A && A.x0 !== undefined && t.x > A.x0 - 80 && t.x < A.x1 + 80 && t.y > A.y0 - 80 && t.y < A.y1 + 80)) return false;
         if (S.list.some(function (o) { return Math.hypot(o.x - t.x, o.y - t.y) < sep; }) || notes.some(function (o) { return Math.hypot(o.x - t.x, o.y - t.y) < 46; })) return false; c = t; return true;
       }); if (!c) continue;
       S.list.push({ id: k, x: c.x, y: c.y, t: 0, rest: 0, used: 0 }); break;

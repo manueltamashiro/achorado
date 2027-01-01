@@ -274,6 +274,7 @@
   function addXP(n, silent) {
     if (!S.despierta || !(n > 0)) return 0;
     var ups = 0;
+    if (ACH.recuerdos) n *= 1 + ACH.recuerdos.mod('xp');   // recuerdos.js
     S.xp += n;
     while (S.nivel < MAXL && S.xp >= need(S.nivel)) { S.xp -= need(S.nivel); S.nivel++; ups++; }
     if (S.nivel >= MAXL) S.xp = 0;
@@ -323,8 +324,8 @@
     var C = ACH.ent && ACH.ent.CFG; if (!C) return null;
     if (!BASE) BASE = { hpMax: C.hpMax, staminaMax: C.staminaMax, atkDmg: C.atkDmg, atkCD: C.atkCD };
     var rv = rank('vida'), ra = rank('aliento'), rf = rank('fuerza');
-    var hp = BASE.hpMax + (rv ? PDEF.vida.v[rv - 1] : 0), st = BASE.staminaMax + (ra ? PDEF.aliento.v[ra - 1] : 0);
-    var dmg = Math.round((BASE.atkDmg * (rf ? PDEF.fuerza.v[rf - 1] : 1) + (tallerHas('acero') ? 0.25 : 0)) * 100) / 100;
+    var RC = ACH.recuerdos, hp = BASE.hpMax + (rv ? PDEF.vida.v[rv - 1] : 0) + (RC ? RC.mod('hp') : 0), st = BASE.staminaMax + (ra ? PDEF.aliento.v[ra - 1] : 0) + (RC ? RC.mod('sta') : 0);   // recuerdos.js
+    var dmg = Math.round((BASE.atkDmg * (rf ? PDEF.fuerza.v[rf - 1] : 1) + (tallerHas('acero') ? 0.25 : 0)) * (RC ? RC.fuerza() : 1) * 100) / 100;
     var cd = Math.round(BASE.atkCD * (tallerHas('correa') ? 0.85 : 1) * 1000) / 1000;
     var G = G0(), p = G && G.player;
     if (p) {   // subir da la diferencia ya; bajar (devolver puntos) recorta
@@ -358,7 +359,7 @@
     addXP(xp || 8);
     addSabor(src === 'guitar' || src === 'lamento' || src === 'rasgueo' ? 10 : 3);
   }
-  function onHit(G, z) { if (S.despierta) addSabor(4); try { metroHit(G, z); } catch (e) { warn('metro', e); } }
+  function onHit(G, z) { if (S.despierta) addSabor(4 * (1 + (ACH.recuerdos ? ACH.recuerdos.mod('sabor') : 0))); try { metroHit(G, z); } catch (e) { warn('metro', e); } }
 
   /* ---------------- Melodías ---------------- */
   function say(msg) { var G = G0(), now = G ? G.clock : 0, last = R.msgAt[msg]; if (last !== undefined && now - last < 1 && now >= last) return; R.msgAt[msg] = now; toast(msg); }   // throttle por texto

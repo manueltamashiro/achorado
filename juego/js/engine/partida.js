@@ -13,8 +13,8 @@
   var ACH = window.ACH = window.ACH || {};
 
   var KEY = 'achorado.partida.v1', AUTO_EVERY = 30;
-  var NAMES = { gambetta: 'La Gambetta', cerro: 'El Cerro', mapa: 'Mapa de Lima', miraflores: 'Parque Kennedy', costaverde: 'Costa Verde', barranco: 'Barranco', jesusmaria: 'Jesús María', sanfelipe: 'San Felipe', pueblolibre: 'Pueblo Libre', loreto: 'Calle Loreto', viaexpresa: 'Vía Expresa', lince: 'Lince', galeon: 'El Galeón', lancha: 'La Lancha', sanisidro: 'San Isidro' };
-  var PAGEOF = { gambetta: 'main', cerro: 'main', mapa: 'main', miraflores: 'miraflores', costaverde: 'costaverde', barranco: 'barranco', jesusmaria: 'jesusmaria', sanfelipe: 'sanfelipe', pueblolibre: 'pueblolibre', loreto: 'loreto', viaexpresa: 'viaexpresa', lince: 'lince', galeon: 'galeon', lancha: 'lancha', sanisidro: 'sanisidro' };   // Barranco (QA): CONTINUAR vuelve a barranco.html, en su punto de control
+  var NAMES = { gambetta: 'La Gambetta', cerro: 'El Cerro', mapa: 'Mapa de Lima', miraflores: 'Parque Kennedy', costaverde: 'Costa Verde', barranco: 'Barranco', jesusmaria: 'Jesús María', sanfelipe: 'San Felipe', pueblolibre: 'Pueblo Libre', loreto: 'Calle Loreto', viaexpresa: 'Vía Expresa', lince: 'Lince', galeon: 'El Galeón', lancha: 'La Lancha', sanisidro: 'San Isidro', concierto: 'El gran concierto' };
+  var PAGEOF = { gambetta: 'main', cerro: 'main', mapa: 'main', miraflores: 'miraflores', costaverde: 'costaverde', barranco: 'barranco', jesusmaria: 'jesusmaria', sanfelipe: 'sanfelipe', pueblolibre: 'pueblolibre', loreto: 'loreto', viaexpresa: 'viaexpresa', lince: 'lince', galeon: 'galeon', lancha: 'lancha', sanisidro: 'sanisidro', concierto: 'concierto' };   // Barranco (QA): CONTINUAR vuelve a barranco.html, en su punto de control
   var mem = null, autoT = 0;
 
   function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }

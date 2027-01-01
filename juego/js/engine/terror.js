@@ -428,7 +428,7 @@
     var N = ACH.terrorNotas, n = N && N.near ? N.near(G) : null;
     var v = ACH.animitas ? ACH.animitas.near(G) : null;
     if (n) S.near = { k: 'nota', n: n }; else if (v) S.near = { k: 'vela', a: v }; else if (ACH.baules && (v = ACH.baules.near(G))) S.near = { k: 'baul', b: v }; else if (!p.held && !(p.z > 0)) { var c = carNear(p); if (c) S.near = { k: 'carro', h: c }; }
-    if (S.near && ctxOther()) S.near = null;
+    if (S.near && S.near.k !== 'baul' && ctxOther()) S.near = null;   // pegado al baúl, la E es del baúl (aunque haya un gato o una escoba al lado)
     if (S.near && I.pressed('KeyE')) { if (I.consume) I.consume('KeyE'); if (S.near.k === 'nota') N.open(S.near.n); else if (S.near.k === 'vela') ACH.animitas.light(G, S.near.a); else if (S.near.k === 'baul') ACH.baules.open(S.near.b); else enterHide(G, S.near.h); S.near = null; }
     else if (S.near && S.near.k === 'carro' && S.chase > 0.2) tip('ter.carro', 'Métete debajo del carro: ahí no te ven', 'KeyE');
   }
@@ -438,8 +438,8 @@
   function label() { var n = S.near; return S.hide ? { l: 'SALIR', p: 'E salir' } : !n ? null : n.k === 'nota' ? { l: 'LEER', p: 'E leer el papel' } : n.k === 'vela' ? { l: 'PRENDER LA VELA', p: 'E prender la vela' } : n.k === 'baul' ? { l: 'VER EL CANDADO', p: 'E ver el candado' } : { l: 'ESCONDERSE', p: 'E meterse debajo' }; }
   function wrap() {
     var A = ACH.armas; if (!A || origCtx || typeof A.context !== 'function') return; origCtx = A.context; origPrompt = A.prompt;
-    A.context = function () { if (S.grab && !mute) return { label: 'ZAFARSE', code: 'KeyE' }; var o = origCtx.apply(this, arguments); if (o || mute) return o; var l = label(); return l ? { label: l.l, code: 'KeyE' } : o; };
-    A.prompt = function () { if (S.grab || S.jump > 0) return ''; var o = origPrompt ? origPrompt.apply(this, arguments) : ''; if (o) return o; var l = label(); return l ? l.p : o; };
+    A.context = function () { if (S.grab && !mute) return { label: 'ZAFARSE', code: 'KeyE' }; var o = origCtx.apply(this, arguments); if ((o && !(S.near && S.near.k === 'baul')) || mute) return o; var l = label(); return l ? { label: l.l, code: 'KeyE' } : o; };
+    A.prompt = function () { if (S.grab || S.jump > 0) return ''; var o = origPrompt ? origPrompt.apply(this, arguments) : ''; if (o && !(S.near && S.near.k === 'baul')) return o; var l = label(); return l ? l.p : o; };
   }
   function playerStep(G, p, dt) {   // true: Alexander no se mueve solo este paso
     if (!P.on) return false; var r = jumpStep(G, dt) || grabStep(G, dt) || hideStep(G, dt);

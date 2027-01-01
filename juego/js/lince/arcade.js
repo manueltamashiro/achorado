@@ -196,7 +196,7 @@
       { quien: 'titina', cara: 'feliz', texto: '¡Gurú-gurú!' }
     ];
     var done = function () { if (M.finish) M.finish({ torre: TW.bar + '/' + TW.max }); };
-    if (M.talk) M.talk(lines, done, { id: 'ln-combi' }); else done();
+    if (M.talk) M.talk(ACH.historia ? ACH.historia.quispe(lines) : lines, done, { id: 'ln-combi', onElige: function (op) { if (ACH.historia) ACH.historia.quispeDice(op); } }); else done();
   }
 
   /* =============================== MÁQUINAS DE ARCADE (§6.3) =============================== */

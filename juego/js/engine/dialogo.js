@@ -4,6 +4,8 @@
                         v0.13: opts.id (p. ej. 'intro.gambetta'): la primera vez, línea por línea; si ya se vio entero, ESC o SALTAR lo
                         cierran todo (onDone igual). opts.saltable: true = saltable siempre. Línea {nombre: 'Doña Charo'} para el rótulo.
      skip() · seen(id) · markSeen(id) · canSkip()
+     elección (HISTORIA.md): línea {…, elige: [{id, t, sub, tono, lineas: [...]}]}: al terminar de escribirse salen los botones (1/2/3, ↑↓←→ + ENTER, clic
+                        o toque). opts.onElige(id, linea) al escoger; `lineas` se dice enseguida. Saltar un diálogo ya visto se detiene en la elección.
      active() · advance() (= ENTER: completa la línea o pasa a la siguiente) · close()
    Retrato 96×96 a escala entera abajo a la izquierda (ACH.retratos.draw; si falta, un recuadro gris con iniciales), caja chicha,
    máquina de escribir a ~40 letras/s con pausas, boca según la letra, parpadeo cada 2–4 s y ▼ cuando la línea está completa.
@@ -34,7 +36,7 @@
     var q = l.quien === undefined ? 'alexander' : l.quien;
     var c = l.cara || 'habla';
     if (q === 'titina' && !TITINA_CARAS[c]) c = 'habla';
-    return { quien: q, cara: c, texto: tr(String(l.texto == null ? '' : l.texto)), nombre: l.nombre ? tr(l.nombre) : null };
+    return { quien: q, cara: c, texto: tr(String(l.texto == null ? '' : l.texto)), nombre: l.nombre ? tr(l.nombre) : null, elige: Array.isArray(l.elige) && l.elige.length ? l.elige : null };
   }
 
   // v0.13: nombre de quien habla: línea {nombre}, los de siempre, ACH.retratos.NOMBRES (si un agente los pone) o el id en mayúsculas
@@ -67,14 +69,15 @@
       '<button type="button" tabindex="-1" class="dlgx-skip" data-ui="" aria-label="Saltar el diálogo">SALTAR ⏭</button></div>' +
       '</div>';
     parent.appendChild(root);
+    var op = document.createElement('div'); op.className = 'dlgx-op'; op.setAttribute('role', 'group'); root.appendChild(op);
     var q = function (s) { return root.querySelector(s); };
     D = { root: root, por: q('.dlgx-por'), frame: q('.dlgx-frame'), cv: q('canvas'), name: q('.dlgx-name'), box: q('.dlgx-box'),
-      a: q('.dlgx-a'), b: q('.dlgx-b'), sr: q('.dlgx-sr'), next: q('.dlgx-next'), skip: q('.dlgx-skip'), k: 0 };
+      a: q('.dlgx-a'), b: q('.dlgx-b'), sr: q('.dlgx-sr'), next: q('.dlgx-next'), skip: q('.dlgx-skip'), op: op, k: 0 };
     D.skip.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); if (S && !paused()) skip(); });
     D.ctx = D.cv.getContext('2d'); D.ctx.imageSmoothingEnabled = false;
     root.addEventListener('pointerdown', function (e) {
       if (!S || paused()) return;
-      if (e.target && e.target.closest && e.target.closest('.dlgx-skip')) return;
+      if (e.target && e.target.closest && (e.target.closest('.dlgx-skip') || e.target.closest('.dlgx-op'))) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       e.preventDefault();   // sin stopPropagation: tactil.js y motor.js (desbloqueo de audio) también lo ven
       advance();
@@ -131,7 +134,7 @@
     D.name.textContent = nameOf(L);
     D.a.textContent = ''; D.b.textContent = L.texto;   // b: lo que falta, invisible (la caja no cambia de alto mientras escribe)
     D.sr.textContent = (nameOf(L) ? nameOf(L) + ': ' : '') + L.texto;
-    D.next.classList.remove('on');
+    D.next.classList.remove('on'); hideOps();
     if (S.opts.voz && ACH.audio && ACH.audio.say) { try { ACH.audio.say(L.texto, { force: true }); } catch (e) { /* nada */ } }
     drawPortrait(0);
   }
@@ -139,7 +142,32 @@
     if (!S) return;
     S.n = S.line.texto.length; S.done = true; S.mouth = restMouth(S.line);
     D.a.textContent = S.line.texto; D.b.textContent = '';
-    D.next.classList.add('on');
+    if (S.line.elige) showOps(); else D.next.classList.add('on');
+  }
+  /* ---- la elección ---- */
+  function hideOps() { if (D && D.op) { D.op.innerHTML = ''; D.op.classList.remove('on'); D.root.classList.remove('eligiendo'); } if (S) S.sel = -1; }
+  function showOps() {
+    var L = S.line; D.op.innerHTML = ''; S.opAt = now();
+    L.elige.forEach(function (o, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'dlgx-o' + (o.tono ? ' t-' + o.tono : ''); b.setAttribute('data-ui', '');
+      var k = document.createElement('kbd'); k.textContent = String(i + 1); b.appendChild(k);
+      var d = document.createElement('div'), t = document.createElement('b'); t.textContent = tr(o.t); d.appendChild(t); if (o.sub) { var s = document.createElement('small'); s.textContent = tr(o.sub); d.appendChild(s); } b.appendChild(d);
+      b.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'touch') selOp(i); });
+      b.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); if (S && !paused()) { selOp(i); choose(i); } });
+      D.op.appendChild(b);
+    });
+    D.op.classList.add('on'); D.root.classList.add('eligiendo'); selOp(0); sfx('ui.ok');
+  }
+  function selOp(i) { if (!S || !S.line.elige) return; var n = S.line.elige.length; S.sel = (i + n) % n; for (var k = 0; k < D.op.children.length; k++) D.op.children[k].classList.toggle('f', k === S.sel); }
+  function choose(i) {
+    if (!S || !S.line.elige || !S.done || now() - S.opAt < 0.45) return false;   // el ENTER que venía pasando líneas no escoge solo
+    var L = S.line, o = L.elige[i]; if (!o) return false;
+    sfx('dlg.next'); L.elige = null; S.elegido = true;
+    var more = (o.lineas || []).map(norm).filter(function (l) { return l && l.texto; }); S.lines = S.lines.slice(0, S.i + 1).concat(more, S.lines.slice(S.i + 1));
+    if (typeof S.opts.onElige === 'function') { try { S.opts.onElige(o.id, o); } catch (e) { console.warn('[dialogo] onElige', e); } }
+    if (!S) return true; hideOps();
+    if (S.i + 1 < S.lines.length) startLine(S.i + 1); else { markSeen(S.opts.id); close(false); }
+    return true;
   }
   function pauseAfter(txt, i) {   // pausa (s) después de la letra i
     var c = txt.charAt(i), nx = txt.charAt(i + 1);
@@ -208,16 +236,19 @@
   function advance() {
     if (!S) return;
     if (!S.done) { finishLine(); return; }
+    if (S.line.elige) { choose(S.sel < 0 ? 0 : S.sel); return; }
     sfx('dlg.next');
     if (S.i + 1 < S.lines.length) startLine(S.i + 1);
     else { markSeen(S.opts.id); close(false); }
   }
-  function skip() { if (!S || !S.canSkip) return false; sfx('ui.back'); markSeen(S.opts.id); close(false); return true; }
+  function skip() { if (!S || !S.canSkip) return false;
+    for (var j = S.i; j < S.lines.length; j++) if (S.lines[j].elige) { if (j === S.i) { if (!S.done) finishLine(); return false; } sfx('ui.back'); startLine(j); finishLine(); return true; }   // una decisión no se salta
+ sfx('ui.back'); markSeen(S.opts.id); close(false); return true; }
   function close(silent) {
     if (!S) return;
     var o = S.opts; S = null;
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    if (D) { D.root.classList.remove('on'); D.next.classList.remove('on'); D.sr.textContent = ''; }
+    if (D) { D.root.classList.remove('on'); D.next.classList.remove('on'); D.sr.textContent = ''; hideOps(); }
     document.body.classList.remove('dlg-on');
     try { if (ACH.input && ACH.input.reset) ACH.input.reset(); } catch (e) { /* nada */ }
     if (!silent && o && typeof o.onDone === 'function') { try { o.onDone(); } catch (e) { console.warn('[dialogo] onDone', e); } }
@@ -227,6 +258,12 @@
   window.addEventListener('keydown', function (e) {
     if (!S || paused() || e.ctrlKey || e.metaKey || e.altKey) return;
     var c = e.code || e.key;
+    if (S.line.elige && S.done) {   // eligiendo
+      var nO = S.line.elige.length, dg = /^(?:Digit|Numpad)([1-9])$/.exec(c);
+      if (dg && +dg[1] <= nO) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) { selOp(+dg[1] - 1); choose(+dg[1] - 1); } return; }
+      if (/^(ArrowUp|ArrowLeft|KeyW|KeyA)$/.test(c)) { e.preventDefault(); e.stopImmediatePropagation(); selOp(S.sel - 1); sfx('dlg.blip', { quien: 'alexander' }); return; }
+      if (/^(ArrowDown|ArrowRight|KeyS|KeyD)$/.test(c)) { e.preventDefault(); e.stopImmediatePropagation(); selOp(S.sel + 1); sfx('dlg.blip', { quien: 'alexander' }); return; }
+    }
     if (c === 'Enter' || c === 'NumpadEnter' || c === 'Space' || e.key === ' ') {
       e.preventDefault(); e.stopImmediatePropagation();
       if (!e.repeat) advance();
@@ -241,6 +278,7 @@
     advance: advance,
     close: function () { close(false); },
     skip: skip, seen: wasSeen, markSeen: markSeen, canSkip: function () { return !!(S && S.canSkip); },
+    choose: choose, choosing: function () { return S && S.line.elige && S.done ? S.line.elige.map(function (o) { return o.id; }) : null; },
     state: function () { return S ? { i: S.i, n: S.n, len: S.line.texto.length, done: S.done, quien: S.line.quien, cara: S.line.cara, texto: S.line.texto, mouth: S.mouth, eyes: S.eyes, lines: S.lines.length, k: D ? D.k : 0, art: !!ACH.retratos && !S.badArt } : null; }
   };
 })();

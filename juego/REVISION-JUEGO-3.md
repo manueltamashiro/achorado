@@ -53,6 +53,9 @@ Todavía faltan: munición realmente escasa, más tipos de acertijo, voces actua
 - **Cinco distritos, el comienzo te mataba (vuelta 3):** quieto, te pegaban al segundo 1–2 y morías al 9–13 en Lince, Barranco, galeón, San Felipe y Costa Verde. Ahora hay un respiro.
 - **Gambetta, Don Lucho «moría» solo (vuelta 3):** en más o menos 1 de cada 10 partidas nuevas el sistema de muertos tendidos lo elegía a él, y soltaba las llaves al empezar. Lo causé yo con ese sistema.
 - **Pista de cómo moverse (vuelta 3):** se gastaba detrás del diálogo inicial. Ahora espera a que se cierre.
+- **Papeles y velas que disparaban escenas (vuelta 3):** una animita de Miraflores despertaba a la jefa, un papel de la Costa Verde al chef, y uno de San Isidro estaba en la puerta del ascensor. Ya no se ponen ahí (`jefeCerca`), y `terror-check.js` lo vigila en los 12 distritos.
+- **El de la carretilla, invencible si te tocaba (vuelta 3):** la carretilla tapa de frente, y pegado a ti no hay cómo rodearla. Ahora a menos de 9 px no tapa.
+- **San Isidro, Jesús María y Pueblo Libre, error al ganar (vuelta 3):** si el golpe final era un tiro devuelto, el jefe vaciaba la lista de tiros mientras se recorría.
 - **Resto (Cerro, Costa Verde, Barranco, San Felipe, Loreto, Lince, lancha, Vía Expresa, cima):** no apareció ningún error propio del nivel.
 
 ## Qué se jugó de verdad
@@ -65,7 +68,7 @@ Lo jugó un programa con las teclas del juego; las capturas se miraron una por u
 - `tools/recorrido-check.js` repite todos estos recorridos, de corrido, en los 12 niveles de calle y las dos persecuciones (vuelta 3). El duelo en parapente lo vuela el bot del nivel.
 
 ## Pruebas (vuelta 2)
-- Sobre las páginas construidas, sin fallas: `smoke-test` (8 partes), `i18n-check`, `terror-check` (3 partes, 307 revisiones), `pelea-check`, `tocada-check`, `acustica-check`, `motion-lab`, `musica-render`, `combat-lab` y `recorrido-check` (6 niveles).
+- Sobre las páginas construidas, sin fallas: `smoke-test` (8 partes), `i18n-check`, `terror-check` (3 partes, 307 revisiones), `historia-check`, `pelea-check`, `tocada-check`, `acustica-check`, `motion-lab`, `musica-render`, `combat-lab` y `recorrido-check` (6 niveles).
 - `recorrido-check` falló una vez en la cuerda final del galeón: el programa se soltaba al azar y se le acabó el tiempo. Ahora se suelta con la marca verde, y pasó 3 de 3.
 - `combat-lab --seeds=8`: a ciegas contra 4 macizos, 25 de daño (vuelta 1: 34); de noche contra 6 bravazos, 1 muerte de 8 a ciegas y 0 leyendo el «!».
 

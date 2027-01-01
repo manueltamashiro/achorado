@@ -1448,7 +1448,7 @@
     var D = ACH.dialogo, withP = false;
     try { withP = installPortrait(); } catch (e) { withP = false; }
     if (D && typeof D.play === 'function') {
-      try { D.play(lines(withP), { id: 'barranco.final', onDone: function () { beginEnd(); } }); return; } catch (e) { warn('dialogo.play', e); }
+      try { D.play(ACH.historia ? ACH.historia.despedir('jaranon', lines(withP)) : lines(withP), { id: 'barranco.final', onElige: function (op) { if (ACH.historia) ACH.historia.decidido('jaranon', op); }, onDone: function () { beginEnd(); } }); return; } catch (e) { warn('dialogo.play', e); }
     }
     setTimeout(beginEnd, 1500);   // sin motor de diálogo: pausa corta y sigue
   }

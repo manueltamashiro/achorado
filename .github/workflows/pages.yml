@@ -32,6 +32,7 @@ jobs:
           sh build-jesusmaria.sh
           sh build-pueblolibre.sh
           sh build-sanisidro.sh
+          sh build-concierto.sh
           sh build-cima.sh
           sh build-viaexpresa.sh
           sh build-chorrillos.sh

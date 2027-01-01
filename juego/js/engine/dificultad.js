@@ -131,6 +131,7 @@
       if (ps && (ps.st === 'dialogo' || ps.st === 'pelea' || ps.st === 'muriendo')) return 'presidenta';
       var B = ACH.gambetta, gi = B && typeof B.info === 'function' ? B.info() : null;          // v0.13 T2: El Chofer (Gambetta)
       if (gi && gi.choferOn && !gi.choferDone) return 'chofer';
+      if (ACH.jefes && ACH.jefes.on(true)) return 'jefe';                                          // Jesús María, Pueblo Libre, Lince, el galeón, San Isidro
     } catch (e) { /* nada */ }
     return '';
   }

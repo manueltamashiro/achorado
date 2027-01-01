@@ -44,6 +44,7 @@
     });
   }
   function ocupado(c) {   // ¿se puede llegar, y la E no es de otra cosa (un carro, una puerta, un vendedor)?
+    if (ACH.terrorNotas.jefeCerca(c)) return true;
     var W = ACH.world, H = ACH.inter && ACH.inter.hideSpots ? ACH.inter.hideSpots() || [] : [], i, a, x, y, ok = false;
     for (a = 0; a < 16 && !ok; a++) { x = c.x + Math.cos(a / 2.55) * 16; y = c.y + Math.sin(a / 2.55) * 16; ok = !W.collideCircle(x, y, 5); } if (!ok) return true;
     for (i = 0; i < H.length; i++) if (Math.hypot(H[i].x - c.x, H[i].y - c.y) < 40) return true;

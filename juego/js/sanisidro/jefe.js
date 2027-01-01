@@ -34,7 +34,8 @@
   };
 
   var J = { state: 'espera', x: 0, y: 0, hp: FICHA.hp, hpMax: FICHA.hp, flip: false, atk: null, cd: 2, hurtT: 0, dizzyT: 0, summoned: 0, contactCD: 0, t: 0, dead: false, waitT: 0 };
-  JM.jefe = J;
+  J.id = FICHA.id; JM.jefe = J;
+  var JX = ACH.jefes;   // lo que comparten los jefes, y la regla propia de cada uno (js/engine/jefes.js)
   function W() { return ACH.world || {}; }
   function dist(ax, ay, bx, by) { var dx = bx - ax, dy = by - ay; return Math.sqrt(dx * dx + dy * dy); }
   function rand(a, b) { return a + Math.random() * (b - a); }
@@ -71,7 +72,7 @@
       '#siBossBar.hit .jb i{background:#fff6b0}#siBossBar.dizzy .jn{color:#3ad6ff}#siBossBar.junta .jb i{background:#8ac8e8}';
     document.head.appendChild(st);
     var d = document.createElement('div'); d.id = 'siBossBar'; d.setAttribute('data-ui', '');
-    d.innerHTML = '<span class="jn">' + FICHA.name + '</span><div class="jb"><i></i></div>';
+    d.innerHTML = '<span class="jn">' + FICHA.name + '</span><div class="jb"><i></i><u style="left:66%"></u><u style="left:33%"></u><u style="left:50%;background:#ffe9a0"></u></div>';
     s.appendChild(d); UI.bar = d; UI.fill = d.querySelector('i');
     return d;
   }
@@ -83,14 +84,14 @@
   /* ---------------- Ciclo ---------------- */
   function home() { var P = W().places || {}; return P.jefeAt || P.jefe || { x: 0, y: 0 }; }
   function resetBoss() {
-    var h = home(); J.x = h.x; J.y = h.y; J.hp = J.hpMax = FICHA.hp; J.atk = null; J.cd = 2.2; J.hurtT = 0; J.dizzyT = 0; J.summoned = 0; J.dead = false; J.waitT = 0;
+    var h = home(); J.x = h.x; J.y = h.y; J.hp = J.hpMax = JX.vida(FICHA.hp); J.dev = 0; J.swT = 0; J.pararT = 0; J.ciego = 0; J.pac = null; J.pacN = 14; J.ofrecio = false; J.heli = 0; JX.calma(); J.atk = null; J.cd = 2.2; J.hurtT = 0; J.dizzyT = 0; J.summoned = 0; J.dead = false; J.waitT = 0;
     shots.length = 0; parts.length = 0; texts.length = 0; papeles.length = 0;
   }
   function start() {
     var G = ACH.G; if (!G || J.state === 'pelea' || J.state === 'entrada' || J.state === 'vencido') return J.state;
     resetBoss(); J.state = 'entrada'; closeGate(true);
     sfx('boss.intro', { x: J.x, y: J.y });
-    var go = function () { J.state = 'pelea'; J.summoned = -1; showBar(true); toast(FICHA.name); };
+    var go = function () { J.state = 'pelea'; J.summoned = -1; showBar(true); };
     if (JM.talk) JM.talk(FICHA.entrada, go, { id: 'si.' + FICHA.id }); else go();
     return J.state;
   }
@@ -98,6 +99,8 @@
   function pick(G) {
     var p = G.player, d = dist(J.x, J.y, p.x, p.y), ph = J.hp / J.hpMax;
     if (J.summoned < 0) return 'summon';
+    if (!J.ofrecio && ph < 0.5) return 'oferta';
+    if (J.heli && --J.heli <= 0) { J.heli = 4; return 'rotor'; }
     if (J.summoned < 1 && ph < 0.66 || J.summoned < 2 && ph < 0.33) return 'summon';
     var r = Math.random();
     if (d < 56) return r < 0.6 ? 'slam' : 'shot';
@@ -106,10 +109,12 @@
   }
   function begin(G, k) {
     var p = G.player;
+    if (k === 'oferta') { JX.oferta(J); return; }
     J.atk = { k: k, t: 0, wind: k === 'shot' ? 0.65 : k === 'dash' ? 0.75 : k === 'slam' ? 0.85 : 0.9, tx: p.x, ty: p.y, done: 0 };
     if (k === 'dash') { var a = Math.atan2(p.y - J.y, p.x - J.x); J.atk.dx = Math.cos(a); J.atk.dy = Math.sin(a); sayLine(FICHA.lines.dash); }
     else if (k === 'slam') sayLine(FICHA.lines.slam);
     else if (k === 'summon') sayLine(FICHA.lines.summon);
+    else if (k === 'rotor') { J.atk.wind = 1.3; sayLine('¡Piloto! ¡Hágame espacio!'); toast('¡EL HELICÓPTERO! Cúbrete o agáchate para que no te arrastre'); }
     else sayLine(FICHA.lines.wind[Math.floor(Math.random() * FICHA.lines.wind.length)]);
     sfx('boss.wind', { x: J.x, y: J.y });
   }
@@ -126,9 +131,13 @@
     J.summoned = Math.max(0, J.summoned) + 1;
     var Z = JM.zombis; if (!Z || !Z.spawn) return;
     var A = W().arena, p = G.player; juntaN++;
-    for (var i = 0; i < 3; i++) {
+    // lo que hiciste en los otros barrios llega hasta la azotea: por cada tres jefes que dejaste dormir, uno de la junta renuncia; si fuiste desplumando, viene uno más (HISTORIA.md)
+    var H = ACH.historia, si = H ? H.perdonados() : 0, no = H ? H.duros() : 0, van = no - si >= 3 ? 4 : 3, fuera = Math.min(3, Math.floor(si / 3)); J.renuncian = fuera;
+    if (van > 3) sayLine('¿Ve? Nadie le debe nada a usted, joven. ¡Horas extras!'); else if (fuera === 3) { ACH.jefes.abre(J, 3, '¿Nadie? …¿Nadie?', sayLine); } else if (fuera) sayLine('¿Renuncia? ¿Con qué permiso?');
+    for (var i = 0; i < van; i++) {
       var x = rand(A.x0 + 40, A.x1 - 40), y = rand(A.y0 + 30, A.y1 - 36);
       for (var k = 0; k < 12 && dist(x, y, p.x, p.y) < 90; k++) { x = rand(A.x0 + 40, A.x1 - 40); y = rand(A.y0 + 30, A.y1 - 36); }
+      if (i < fuera) { if (ACH.fx && ACH.fx.text) ACH.fx.text(x, y - 34, '¡RENUNCIO!', '#1fe07a'); for (var h = 0; h < 5; h++) papeles.push({ x: x, y: y - 20, vx: rand(-40, 40), vy: rand(-50, -20), t: 0, r: rand(0, 6) }); continue; }
       var z = Z.spawn('si_ejecutivo', x, y);
       if (z) { z.siJunta = juntaN; z.siDelCeo = true; z.state = 'perseguir'; z.lastX = p.x; z.lastY = p.y; parts.push({ x: x, y: y - 10, t: 0, ring: 1 }); }
     }
@@ -154,6 +163,7 @@
     if (a.k === 'shot') { if (a.done < 1) { a.done = 1; fire(G, 0); } else if (a.done < 2 && a.t > a.wind + 0.3) { a.done = 2; fire(G, 1); } if (a.t > a.wind + 0.6) J.atk = null; return; }
     if (a.k === 'slam') { if (!a.done) { a.done = 1; slam(G); } if (a.t > a.wind + 0.4) J.atk = null; return; }
     if (a.k === 'summon') { if (!a.done) { a.done = 1; summon(G); } if (a.t > a.wind + 0.3) J.atk = null; return; }
+    if (a.k === 'rotor') { J.flip = p.x < J.x; JX.rotor(G, J, dt, 42 * 16, 9 * 16, function (d) { hurtP(G, d, 42 * 16, 9 * 16, 20); }); return; }
     if (a.k === 'dash') {
       var sp = 195 * dt, hit = W().moveCircle(J, a.dx * sp, a.dy * sp, 10);
       J.flip = a.dx < 0;
@@ -179,11 +189,15 @@
     if (J.state !== 'pelea') return;
     if (J.hurtT > 0) J.hurtT -= dt;
     if (J.contactCD > 0) J.contactCD -= dt;
+    if (J.pararT > 0) J.pararT -= dt;
+    JX.sigue(G, J, dt, shots);
     // las pelotas de golf
     for (i = shots.length - 1; i >= 0; i--) {
       var s = shots[i]; s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt;
+      if (JX.vuela(G, J, s, damage, sayLine)) { if (J.state !== 'pelea') return; shots.splice(i, 1); continue; }   // si ese golpe lo tumbó, la lista ya está vacía
+      if (J.state !== 'pelea') return;
       var gone = s.t > 1.8 || (W().isSolidTile && W().isSolidTile(Math.floor(s.x / 16), Math.floor(s.y / 16)));
-      if (!gone && p.hp > 0 && dist(s.x, s.y, p.x, p.y - 8) < 8 && (p.z || 0) < 6) { hurtP(G, FICHA.shotDmg, s.x, s.y, 18); gone = true; }
+      if (!gone && !s.dev && p.hp > 0 && dist(s.x, s.y, p.x, p.y - 8) < 8 && (p.z || 0) < 6) { hurtP(G, FICHA.shotDmg, s.x, s.y, 18); gone = !JX.rebota(G, J, s); }
       if (gone) { if (s.t <= 1.8) parts.push({ x: s.x, y: s.y, t: 0.3, ring: 2 }); shots.splice(i, 1); }
     }
     if (J.dizzyT > 0) { J.dizzyT -= dt; syncBar(); return; }
@@ -214,11 +228,12 @@
   }
   function onSwing(G, sw) {
     if (!sw || !hittable()) return 0;
+    var nd = JX.golpe(G, J, sw, shots);
     var cx = J.x, cy = J.y - 22, d = dist(sw.x, sw.y, cx, cy), dd = dist(sw.x, sw.y, J.x, J.y), R = (sw.range || 24) + 18;
     var full = (sw.arc || 0) >= 6;
     var ang = Math.abs(wrapA(Math.atan2(cy - sw.y, cx - sw.x) - (sw.ang || 0)));
     if (dd < 22 || (Math.min(d, dd) < R && (full || ang < (sw.arc || Math.PI / 2) / 2 + 0.45))) return damage(G, sw.dmg !== undefined ? sw.dmg : 1);
-    return 0;
+    return nd;
   }
   function onProjectile(G, pr) {
     if (!pr || !hittable()) return false;
@@ -294,8 +309,8 @@
     if (J.state === 'muriendo') return { k: 'muere', u: C3J.deadAt >= 0 ? Math.min(1, (J.t - C3J.deadAt) / 0.6) : 0 };
     if (J.dizzyT > 0) return { k: 'mareo', u: J.dizzyT };
     var a = J.atk; if (!a) return { k: 'idle', u: 0 };
-    if (a.t < a.wind) return { k: 'aviso-' + a.k, u: a.t / a.wind };
-    return { k: a.k, u: a.t - a.wind };
+    if (a.t < a.wind) return { k: 'aviso-' + (a.k === 'rotor' ? 'summon' : a.k), u: a.t / a.wind };
+    return { k: a.k === 'rotor' ? 'summon' : a.k, u: a.t - a.wind };
   }
   function c3animate(inst, p, t, st, cam) {
     var C3 = ACH.cuerpos3d, HB = C3.HB, S = C3.setP, T = C3.setT, A = C3.addP, d = inst.model.d, f = c3fase(), k = f.u;

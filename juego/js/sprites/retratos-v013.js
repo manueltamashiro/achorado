@@ -170,6 +170,25 @@
         P.line(16, 7, 21, 5, light(o.cap, 0.22));
         if (o.capMark) { P.rect(21, 8, 5, 3, o.capMark); P.set(22, 9, dark(o.capMark, 0.7)); }
         break;
+      case 'corto':   // v0.20 (encargos, vecinos): pelo corto, entradas con las canas
+        P.rect(12, 13, 3, 7, hr); P.rect(33, 13, 3, 7, hD);
+        P.ell(24, 11, 12, 6.6, hr, function (x, y) { return y <= (o.old ? 11 : 13) + (Math.abs(x - 24) > 8 ? 2 : 0); });
+        P.tint(hr, hD, function (x) { return x > 31; }); P.line(15, 9, 20, 6, h2); P.line(23, 6, 27, 6, h2);
+        if (!o.old) for (x = 15; x < 33; x += 3) P.set(x, 14, hr);
+        break;
+      case 'largo':   // suelto, hasta los hombros
+        P.ell(24, 12, 12.6, 8, hr, function (x, y) { return y <= 14; });
+        P.rect(10, 12, 4, 24, hr); P.rect(34, 12, 4, 24, hD); P.rect(11, 35, 4, 4, hr); P.rect(33, 35, 4, 4, hD);
+        P.line(17, 14, 23, 9, hD); P.line(15, 9, 20, 6, h2); P.line(11, 18, 11, 28, h2);
+        break;
+      case 'tonsura':   // fraile: coronilla pelada y corona de pelo
+        P.rect(11, 14, 4, 8, hr); P.rect(33, 14, 4, 8, hD); P.ell(13, 13, 3, 4, hr); P.ell(35, 13, 3, 4, hD); P.line(20, 10, 25, 9, skL);
+        break;
+      case 'gorro':   // gorro tejido
+        P.rect(12, 15, 3, 6, hr); P.rect(33, 15, 3, 6, hD);
+        P.ell(24, 11, 12.4, 8, o.hat, function (x, y) { return y <= 13; }); P.tint(o.hat, dark(o.hat, 0.82), function (x) { return x > 30; });
+        P.rect(11, 12, 26, 4, light(o.hat, 0.14)); for (x = 12; x < 37; x += 2) P.rect(x, 12, 1, 4, dark(o.hat, 0.84)); P.line(17, 8, 21, 6, light(o.hat, 0.3));
+        break;
       case 'sombrero':   // sombrero de paja de ala ancha
         P.rect(12, 14, 3, 6, hr); P.rect(33, 14, 3, 6, hD);
         P.ell(24, 9, 9, 6, o.hat, function (x, y) { return y <= 12; });

@@ -7,9 +7,9 @@
   var ACH = window.ACH = window.ACH || {};
 
   var KEY = 'achorado.viaje.v1', PKEY = 'achorado.progreso.v1', DKEY = 'achorado.distritos.v1';
-  var PAGES = { main: 'index.html', miraflores: 'miraflores.html', costaverde: 'costaverde.html', barranco: 'barranco.html', jesusmaria: 'jesusmaria.html', sanfelipe: 'sanfelipe.html', pueblolibre: 'pueblolibre.html', loreto: 'loreto.html', viaexpresa: 'viaexpresa.html', lince: 'lince.html', galeon: 'galeon.html', lancha: 'lancha.html', sanisidro: 'sanisidro.html' };   // SANISIDRO.md   // CHORRILLOS.md   // VIAEXPRESA.md   // PUEBLOLIBRE.md: dos subniveles   // JESUSMARIA.md: dos subniveles   // costaverde: COSTAVERDE.md · barranco: BARRANCO.md (§7.3)
+  var PAGES = { main: 'index.html', miraflores: 'miraflores.html', costaverde: 'costaverde.html', barranco: 'barranco.html', jesusmaria: 'jesusmaria.html', sanfelipe: 'sanfelipe.html', pueblolibre: 'pueblolibre.html', loreto: 'loreto.html', viaexpresa: 'viaexpresa.html', lince: 'lince.html', galeon: 'galeon.html', lancha: 'lancha.html', sanisidro: 'sanisidro.html', concierto: 'concierto.html' };   // SANISIDRO.md   // CHORRILLOS.md   // VIAEXPRESA.md   // PUEBLOLIBRE.md: dos subniveles   // JESUSMARIA.md: dos subniveles   // costaverde: COSTAVERDE.md · barranco: BARRANCO.md (§7.3)
   var MAX_AGE = 10 * 60 * 1000, MAX_HASH = 6000;
-  var NAMES = { main: 'el mapa', miraflores: 'Miraflores', costaverde: 'el Malecón', barranco: 'Barranco', jesusmaria: 'Jesús María', sanfelipe: 'San Felipe', pueblolibre: 'Pueblo Libre', loreto: 'la Calle Loreto', viaexpresa: 'la Vía Expresa', lince: 'Lince', galeon: 'el galeón', lancha: 'la lancha', sanisidro: 'San Isidro', gambetta: 'la Gambetta', cerro: 'el Cerro' };
+  var NAMES = { main: 'el mapa', miraflores: 'Miraflores', costaverde: 'el Malecón', barranco: 'Barranco', jesusmaria: 'Jesús María', sanfelipe: 'San Felipe', pueblolibre: 'Pueblo Libre', loreto: 'la Calle Loreto', viaexpresa: 'la Vía Expresa', lince: 'Lince', galeon: 'el galeón', lancha: 'la lancha', sanisidro: 'San Isidro', concierto: 'el gran concierto', gambetta: 'la Gambetta', cerro: 'el Cerro' };
   var memProg = null, going = false, lastRec = null;   // v0.13: lastRec = el viaje que llegó a esta página (game.js lo lee para {continuar})
 
   function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
@@ -41,7 +41,7 @@
     if (going) return false;
     var page = PAGES[to]; if (!page) { try { console.warn('[viaje] página desconocida: ' + to); } catch (e) { /* nada */ } return false; }
     going = true;
-    var rec = { to: to, from: here(), carry: carry || null, extra: extra || {}, t: Date.now(), prog: progSnap(), dist: distSnap() };   // v0.12: el progreso también viaja (iOS sin almacenamiento)
+    var rec = { to: to, from: here(), carry: carry || null, extra: extra || {}, t: Date.now(), prog: progSnap(), dist: distSnap(), hist: histSnap() };   // v0.12: el progreso también viaja (iOS sin almacenamiento)
     var json = '';
     try { json = JSON.stringify(rec); } catch (e) { rec.carry = null; try { json = JSON.stringify(rec); } catch (e2) { json = ''; } }
     if (json) lsSet(KEY, json);
@@ -70,7 +70,7 @@
     if (!valid(rec, me)) rec = valid(st, me) ? st : null;
     if (st && (valid(st, me) || !valid(st, st && st.to))) lsDel(KEY);   // el de esta página o uno vencido
     if (!rec) return null;
-    mergeProg(rec.prog); mergeDist(rec.dist);   // v0.12
+    mergeProg(rec.prog); mergeDist(rec.dist); mergeHist(rec.hist);   // v0.12
     lastRec = { from: rec.from || null, carry: rec.carry || null, extra: rec.extra || {} };
     return { from: lastRec.from, carry: lastRec.carry, extra: lastRec.extra };
   }
@@ -97,6 +97,10 @@
     try { if (ACH.cima && typeof ACH.cima.progress === 'function') { var c = ACH.cima.progress(true); return { visited: c.visited, unlocked: c.unlocked }; } } catch (e) { /* respaldo */ }
     var d = parse(lsGet(DKEY)); return (d && typeof d === 'object') ? { visited: Array.isArray(d.visited) ? d.visited : [], unlocked: Array.isArray(d.unlocked) ? d.unlocked : [] } : null;
   }
+  // HISTORIA.md: lo decidido también viaja (las páginas sin historia.js lo pasan tal cual)
+  var HKEY = 'achorado.historia.v1';
+  function histSnap() { return ACH.historia ? ACH.historia.snap() : parse(lsGet(HKEY)); }
+  function mergeHist(o) { if (!o) return; if (ACH.historia) ACH.historia.merge(o); else if (!lsGet(HKEY)) lsSet(HKEY, JSON.stringify(o)); }
   function mergeProg(o) {
     if (!o || typeof o !== 'object') return;
     var p = loadProg(), ch = false;

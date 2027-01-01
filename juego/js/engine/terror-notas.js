@@ -30,7 +30,7 @@
       ['Etiqueta del museo', 'Manto de seda, siglo XVIII. Procedencia: tumba sin nombre. PIEZA AUSENTE. La vitrina se rompió desde adentro.'],
       ['Diario de un guardia', 'Le puse la linterna en la cara y tembló como papel quemado. Se deshizo. Gritó con mi voz.']],
     loreto: [
-      ['Apuntes de una enfermera', 'Los que mordieron en el puerto llegaron primero. Les tomamos el pulso: nada. Y nos agarraban la mano para que no la soltáramos.'],
+      ['Apuntes de una enfermera', 'Los que mordieron en el puerto llegaron primero. Les dimos algo para dormir: nada. Y nos agarraban la mano para que no la soltáramos.'],
       ['Pared de una bodega', 'Pilas. Compra pilas. No arroz, no agua: pilas.']],
     galeon: [
       ['Bitácora', 'Noche nueve. Falta un hombre y sobra una pasajera. Va cubierta y no come. La tripulación ha dejado de dormir para poder vigilarla.'],
@@ -59,12 +59,20 @@
     }
     return null;
   }
+  // Sitios donde pararse dispara una escena (la jefa de las Pizzas, el chifa del chef, el ascensor de la Torre Lucro): ahí ni papeles, ni velas, ni baúles
+  function jefeCerca(c) {
+    var W = ACH.world, P = W.places || {}, T = W.TILE || 16, e = P.pizzasEntrada, a = P.ascensor, D = W.terr || [], i;
+    if (e && Math.hypot(e.x - c.x, e.y - c.y) < 200) return true;
+    if (a && Math.hypot(a.x - c.x, a.y - c.y) < 56) return true;
+    for (i = 0; i < D.length; i++) if (/^(d|arena)$/i.test(String(D[i].id)) && c.x > (D[i].c0 - 2) * T && c.x < (D[i].c1 + 3) * T && c.y > (D[i].r0 - 1) * T && c.y < (D[i].r1 + 2) * T) return true;
+    return false;
+  }
   function place() {   // siempre el mismo sitio en el mismo mapa
     var W = ACH.world, id = levelId(), L = NOTAS[id]; S.id = id; S.list = []; if (!L || !on()) return; var base = bases();
     L.forEach(function (n, i) {
       for (var q = 0; q < base.length; q++) {
         var b = base[(Math.floor((i + 0.6) / L.length * base.length) + q) % base.length]; if (!b || Math.hypot(b.x - W.start.x, b.y - W.start.y) < 120) continue;
-        var best = sitio(b, i); if (!best || S.list.some(function (o) { return Math.hypot(o.x - best.x, o.y - best.y) < 90; })) continue;
+        var best = sitio(b, i); if (!best || jefeCerca(best) || S.list.some(function (o) { return Math.hypot(o.x - best.x, o.y - best.y) < 90; })) continue;
         S.list.push({ id: 'papel-' + id + i, x: best.x, y: best.y, t: n[0], tx: n[1], i: i, read: false }); break;
       }
     });
@@ -90,5 +98,5 @@
   }
   function drawables(G) { if (S.id === null) place(); var p = G.player; return S.list.filter(function (n) { return Math.abs(n.x - p.x) < 520 && Math.abs(n.y - p.y) < 420; }).map(function (n) { return { x: n.x, y: n.y, draw: function (g, cx, cy) { draw(g, Math.round(n.x - cx), Math.round(n.y - cy), n); } }; }); }
   (ACH.levelHooks = ACH.levelHooks || []).push(function () { S.id = null; S.list = []; });
-  ACH.terrorNotas = { NOTAS: NOTAS, base: bases, sitio: sitio, near: near, open: open, close: close, freeze: freeze, drawables: drawables, list: function () { if (S.id === null) place(); return S.list; } };
+  ACH.terrorNotas = { NOTAS: NOTAS, base: bases, sitio: sitio, jefeCerca: jefeCerca, near: near, open: open, close: close, freeze: freeze, drawables: drawables, list: function () { if (S.id === null) place(); return S.list; } };
 })();

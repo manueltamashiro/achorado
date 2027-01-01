@@ -20,6 +20,8 @@ Sound acoustics follow the place (`juego/ACUSTICA.md`, `js/audio/motor.js` secti
 Every music engine (`musica.js`, `rock.js`, `surf.js`, `criolla.js`, `himno.js`) runs through the shared studio in `js/audio/estudio.js` (`ACH.audio.estudio`: real room reverb, instrument bodies such as guitar amp / nylon body / brass bell, final mix with stereo width, air and a −1 dBFS ceiling, no added latency), described in `juego/MUSICA-ESTUDIO.md`; load it before the music scripts. Combat follows the music that is actually playing (`juego/COMPAS.md`, `js/engine/compas.js`: beat, party meter, on-beat bonus; Pause ▸ Options ▸ COMPÁS). Winning a district is graded and achievements are tracked (`juego/CRITICA.md`, `js/engine/critica.js`, `js/engine/logros.js`). The endless wave mode (title menu; one arena on Gambetta, upgrades between waves, never writes the real save) is in `juego/TOCADA.md` (`js/engine/tocada.js`). 3D vehicles are hand-modelled in `js/engine/vehiculos3d.js` (`juego/VEHICULOS.md`); street furniture (lamps, poles, busts, benches, pots, tables, signs, balls), per-pixel garment fabrics and hair are in `js/engine/mobiliario3d.js` / `gente3d.js` (`juego/MOBILIARIO.md`); market stalls, food carts, fountains and the vendors' stands in `js/engine/puestos3d.js`, bosses and the zombie band in `js/engine/jefes3d.js`, each district's own landmarks, playground and indoor pieces in `js/engine/lugares3d.js` (same doc). Styles in `css/compas.css`, translations in `js/idiomas/compas.js`.
 
 The horror score (an original waltz: whole at the shrines, a broken music box when something is near, low strings when hunted) is `js/audio/partitura.js`, driven by `hush` in `terror.js` (`juego/TERROR.md`, «La partitura»).
+The story thread across districts (choices with every fallen boss, keepsakes, borrowed boss moves — guard + E —, named side quests in six play styles, boss rules and name cards, neighbours that react to what you did, mum's voice notes, and the playable finale `concierto.html` with three endings) is described in `juego/HISTORIA.md` (`js/engine/historia.js`, `recuerdos.js`, `manas.js`, `encargos*.js`, `jefes.js`, `js/concierto/`). Scorecard against award-winning games: `juego/REVISION-JUEGO-4.md`.
+
 Survival-horror systems (zombie grabs, corpses that get back up, La Tapada — a veiled stalker that only moves when you are not looking —, La Negrura — daytime blackouts with a siren —, hiding under cars, notes, the scare director, the first-person death view, wounds that build up, eyes that reflect the hand light, candle-lit roadside shrines that work as safe rooms — `js/engine/animitas.js` —, limbs that come off under heavy blows, a quiet first 9 seconds at every start, a padlocked trunk per district whose combination is on the back of the notes — `js/engine/baules.js`) are described in `juego/TERROR.md` (`js/engine/terror.js`, `js/engine/terror-notas.js`, `js/audio/terror-sfx.js`, `css/terror.css`, translations in `js/idiomas/terror.js`); Pause ▸ Options ▸ SUSTOS (NORMAL / SUAVE / SIN SUSTOS), `?terror=0` turns it off. The scorecard against AAA horror games is in `juego/REVISION-JUEGO-3.md`.
 
 ## Build
@@ -37,6 +39,10 @@ After building, run the headless smoke test (loads every page, fails on JS error
 Translation coverage (English / Japanese, see `juego/IDIOMAS.md`; exits 1 if any Spanish string is left untranslated):
 
     node juego/tools/i18n-check.js
+
+Story from end to end (the 12 farewells with both choices, side quests played with real keys, boss rules, borrowed moves, three endings; `--src` runs without building, `--only=jefes|finales|radio|encargos|peleas|manas` runs one part):
+
+    node juego/tools/historia-check.js
 
 Combat style (combo order, thrust push, guard, parry, dodge, slide; `--src` runs without building):
 

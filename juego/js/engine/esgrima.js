@@ -112,6 +112,7 @@
   }
   // entities.js, al empezar el paso de Alexander
   function step(G, p, dt, I) {
+    if (ACH.manas) ACH.manas.step(dt);
     if (S.lock > 0) S.lock -= dt;
     if (p.parryT > 0) p.parryT -= dt;
     if (p.blk > 0) p.blk = Math.max(0, p.blk - dt * 4);
@@ -124,6 +125,7 @@
       }
       p.guard += dt; S.lastGuard = now; p.agacha = false;
       if (I.pressed('KeyC')) { I.consume('KeyC'); call(ACH.equipo, 'dash'); }   // guardia + salto = quite
+      if (I.pressed('KeyE') && ACH.manas && ACH.manas.usa(G)) I.consume('KeyE');   // guardia + E = la maña que te enseñó un jefe (HISTORIA.md)
       if (p.guard > 0.6) call(ACH.tuto, 'hecho', 'esg.guardia');
     } else { p.guard = 0; if (!want) p.parryT = 0; }
   }
@@ -147,6 +149,7 @@
       var R = P.parry; p.parryT = 0; p.parryAt = now; S.riposte = now + R.riposte; S.lastGuard = -9;
       p.stamina = Math.min(ACH.ent.CFG.staminaMax, p.stamina + R.air); p.mercyT = Math.max(p.mercyT || 0, 0.35);
       if (z && common) { z.tell = 0; z.state = 'golpeado'; z.stunT = R.stun; z.whiffT = R.open; z.kbx = Math.cos(a) * R.push * 16; z.kby = Math.sin(a) * R.push * 16; z.rk = { mv: 'bat', side: 1, ang: a, t: now }; }
+      if (!z && ACH.jefes) call(ACH.jefes, 'parada', G);   // el golpe de un jefe: lo deja abierto
       text(p.x, p.y - 32, '¡PARADA!', '#3ad6ff'); sfx('shield.clang', { x: fx, y: fy });
       G.hitstop = Math.max(G.hitstop || 0, 0.07); if (ACH.fx && ACH.fx.shake) ACH.fx.shake(2, 0.12);
       if (G.stats) G.stats.paradas = (st.paradas || 0) + 1;
