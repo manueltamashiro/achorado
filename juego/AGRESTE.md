@@ -126,7 +126,8 @@ En la pared (`fsWorld` de `agreste.js`), a menos de unos 720 px (45 m) y con dib
 - **Ladrillo**: algún texel de alrededor es rojo anaranjado de saturación media (`brickW()`), el promedio de los vecinos es rojizo apagado
   (`brickL()`: un marco de ventana o un letrero no se vuelven ladrillo) y la saturación o la luz cambian hacia arriba y hacia abajo (o a los dos lados) a 1, 3 y 6 texeles
   (hilada y junta: una pared pintada de naranja, pareja, se queda de tarrajeo, también en su borde); si es pareja pero rojo oscuro, también
-  es ladrillo: hay paredes cuyo dibujo llega a media resolución y las juntas se borran. **Suposición**: el naranja claro es pintura, el rojo oscuro, ladrillo. El color de fondo es el promedio del dibujo; el ladrillo pone las hiladas, el mortero gris, el tono de cada pieza y su relieve.
+  es ladrillo: hay paredes cuyo dibujo llega a media resolución y las juntas se borran. Esa regla no vale en los ~35 px de abajo (el zócalo mide 20 texeles, y la textura de la pared se estira al alto real),
+  donde `paintWall()` pinta el zócalo (rojo oscuro parejo, pero es pintura). **Suposición**: el naranja claro es pintura, el rojo oscuro, ladrillo. El color de fondo es el promedio del dibujo; el ladrillo pone las hiladas, el mortero gris, el tono de cada pieza y su relieve.
   No se le cae el revoque (ya está a la vista).
 - **Metal**: la cortina metálica de `paintWall()` (listones de 3 texeles: claro, medio, oscuro). Brilla (aspereza ~0,36), los rayones son metal de
   verdad (F0 = su color) y el óxido sube desde abajo y sigue las chorreras. Solo en computadora con más de 8 unidades de textura (son 11 lecturas más; la textura va en la unidad 8).
