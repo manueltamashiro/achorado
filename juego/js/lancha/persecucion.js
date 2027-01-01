@@ -1455,7 +1455,7 @@
     rapido: function (n) { SPEEDUP = Math.max(1, Math.min(8, n | 0)); return SPEEDUP; },
     god: function (on) { G.god = on === undefined ? !G.god : !!on; return G.god; },
     boss: function () { ACH.debug.lx.tp(S_BOSS - 60); update(0.016); update(0.016); return G.boss ? 'jefes' : 'nada'; },
-    fin: function () { G.nado = null; G.meta = null; G.fase = null; outro(); return '[lx] llegó a la playa'; },   // el final, sin neveras ni playa
+    fin: function () { G.nado = null; G.meta = null; G.fase = null; outro(); return '[lx] fin'; },   // el final, sin neveras ni playa
     win: function () { if (!G.boss) { ACH.debug.lx.tp(S_BOSS + 10); update(0.016); } if (G.boss) { G.boss.act = 'pausa'; bossHurt(9999); } return '[lx] boss down'; },
     skip: function () {
       if (G.state === 'title') { startGame(); return 'intro'; }
