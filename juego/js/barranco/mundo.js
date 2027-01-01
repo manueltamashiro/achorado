@@ -429,7 +429,7 @@
     for (var rr = r0; rr <= r1; rr++) for (var cc = c0; cc <= c1; cc++) if (solidL(cc, rr, up) && circleRect(x, y, rad, cc * T, rr * T, cc * T + T, rr * T + T)) return true;
     // los props y sólidos de la capa baja no estorban arriba del puente (y viceversa: el puente no tiene props)
     if (up && touchesOZ(x, y, rad) && x > OZPX.x0 && x < OZPX.x1) return false;
-    for (n = 0; n < props.length; n++) { p = props[n]; if (p.fw > 0 && p.fh > 0 && circleRect(x, y, rad, p.x0, p.y0, p.x1, p.y1)) return true; }
+    var PC = ACH.cerca(props, x, y, rad); for (n = 0; n < PC.length; n++) { p = PC[n]; if (p.fw > 0 && p.fh > 0 && circleRect(x, y, rad, p.x0, p.y0, p.x1, p.y1)) return true; }
     for (n = 0; n < dynSolids.length; n++) { p = dynSolids[n]; if (!dynSkip(p) && circleRect(x, y, rad, p.x0, p.y0, p.x1, p.y1)) return true; }
     return false;
   }
@@ -437,11 +437,11 @@
   function pointBlocked(x, y) {
     if (solidL(Math.floor(x / T), Math.floor(y / T), false)) return true;
     var n, p;
-    for (n = 0; n < props.length; n++) { p = props[n]; if (p.fw > 0 && x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1) return true; }
+    var PC = ACH.cerca(props, x, y, 0); for (n = 0; n < PC.length; n++) { p = PC[n]; if (p.fw > 0 && x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1) return true; }
     for (n = 0; n < dynSolids.length; n++) { p = dynSolids[n]; if (p && !p.off && x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1) return true; }
     return false;
   }
-  function propAt(x, y) { for (var n = 0; n < props.length; n++) { var p = props[n]; if (p.fw > 0 && x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1) return p; } return null; }
+  function propAt(x, y) { for (var n = 0, PC = ACH.cerca(props, x, y, 0); n < PC.length; n++) { var p = PC[n]; if (p.fw > 0 && x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1) return p; } return null; }
   // línea de mira: el mar, el muro bajo de la playa, la pista y los muros de la Bajada no tapan (son bajos)
   var LOW = { V: 1, w: 1, C: 1, M: 1 };
   function los(x0, y0, x1, y1) {

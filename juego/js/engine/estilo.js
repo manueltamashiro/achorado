@@ -1,6 +1,6 @@
 /* ACHORADO — js/engine/estilo.js → ACH.estilo (MUNDO-ABIERTO.md, «Aire de mundo abierto»).
    1) NOMBRES abajo a la derecha: el distrito al llegar, el vehículo al subirse. Salen, se quedan un rato y se van.
-   2) RUEDA DE ARMAS: mantener O. El mundo va en cámara lenta; se escoge con el mouse (o WASD) y al soltar queda en la mano.
+   2) RUEDA DE ARMAS: mantener O. El mundo va en cámara lenta; se escoge con el mouse (o las flechas; en el celular, tocando) y al soltar queda en la mano.
       Un toque corto de O sigue cambiando a la siguiente, como siempre.
    API: ACH.estilo = { nombre(txt, clase), rueda: { on(), paso(G, I) } } */
 (function () {
@@ -30,7 +30,7 @@
     var R = W.ui; if (!R) { R = W.ui = document.createElement('div'); R.id = 'ruedaArmas'; stage().appendChild(R); }
     R.innerHTML = ''; var n = W.L.length; W.L.forEach(function (q, i) {
       var a = -Math.PI / 2 + i / n * TAU, d = document.createElement('div'); d.className = 'ra' + (q.mano ? ' mano' : ''); d.style.left = (50 + Math.cos(a) * 36) + '%'; d.style.top = (50 + Math.sin(a) * 36) + '%';
-      if (q.icon) { var c = document.createElement('canvas'); c.width = q.icon.width; c.height = q.icon.height; c.getContext('2d').drawImage(q.icon, 0, 0); d.appendChild(c); } R.appendChild(d); q.el = d;
+      if (q.icon) { var c = document.createElement('canvas'); c.width = q.icon.width; c.height = q.icon.height; c.getContext('2d').drawImage(q.icon, 0, 0); d.appendChild(c); } d.addEventListener('pointerdown', function (e) { if (!W.dedo) return; e.preventDefault(); e.stopPropagation(); W.i = i; cierra(true); }); R.appendChild(d); q.el = d;
     });
     var m = document.createElement('div'); m.className = 'ra-txt'; m.innerHTML = '<b></b><span></span>'; R.appendChild(m); W.txt = m; marca();
   }
@@ -43,7 +43,7 @@
     if (ACH.primera && ACH.primera.S) ACH.primera.S.rueda = true; pinta(); W.ui.classList.add('on'); call(ACH.audio, 'emit', 'ui.move'); return true;
   }
   function cierra(usa) {
-    if (!W.on) return; W.on = false; if (ACH.primera && ACH.primera.S) ACH.primera.S.rueda = false; if (W.ui) W.ui.classList.remove('on'); var q = W.L[W.i]; if (usa && q && !q.mano) call(ACH.equipo, 'elige', q.pos);
+    W.dedo = false; if (!W.on) return; W.on = false; if (ACH.primera && ACH.primera.S) ACH.primera.S.rueda = false; if (W.ui) W.ui.classList.remove('on'); var q = W.L[W.i]; if (usa && q && !q.mano) call(ACH.equipo, 'elige', q.pos);
   }
   function apunta(x, y) { if (Math.hypot(x, y) < 0.35) return; var n = W.L.length, a = Math.atan2(y, x) + Math.PI / 2, i = ((Math.round(a / TAU * n) % n) + n) % n; if (i !== W.i) { W.i = i; marca(); call(ACH.audio, 'emit', 'ui.move'); } }
   window.addEventListener('mousemove', function (e) {
@@ -52,16 +52,20 @@
   });
   // cada paso del juego, desde equipo.js. Devuelve 'toque' si fue un toque corto
   function paso(G, I, key, dt) {
+    if (W.dedo) { if (W.on) call(ACH.compas, 'slowmo', 0.12, 0.22); return null; }
     if (I.pressed(key)) { W.t = 0.0001; return null; }
     if (W.t > 0 && !I.down(key)) { var corto = !W.on && W.t < 0.24; W.t = 0; if (W.on) cierra(true); return corto ? 'toque' : null; }
     if (W.t > 0) { W.t += W.on ? 0 : dt; if (!W.on && W.t >= 0.24 && !abre()) W.t = 0; }
     if (W.on) {
-      call(ACH.compas, 'slowmo', 0.12, 0.22); var x = (I.down('KeyD') || I.down('ArrowRight') ? 1 : 0) - (I.down('KeyA') || I.down('ArrowLeft') ? 1 : 0), y = (I.down('KeyS') || I.down('ArrowDown') ? 1 : 0) - (I.down('KeyW') || I.down('ArrowUp') ? 1 : 0); if (x || y) apunta(x, y);
+      call(ACH.compas, 'slowmo', 0.12, 0.22); var x = (I.down('ArrowRight') ? 1 : 0) - (I.down('ArrowLeft') ? 1 : 0), y = (I.down('ArrowDown') ? 1 : 0) - (I.down('ArrowUp') ? 1 : 0); if (x || y) apunta(x, y);
     }
     return null;
   }
   setInterval(function () { if (W.on && (!ACH.G || ACH.G.state !== 'playing')) { W.t = 0; cierra(false); } }, 200);
   window.addEventListener('blur', function () { W.t = 0; cierra(false); });
 
-  ACH.estilo = { nombre: nombre, rueda: { on: function () { return W.on; }, paso: paso, W: W } };
+  // En el celular: el botón ARMA (equipo.js) abre la rueda; se toca un arma para tomarla (la que ya tienes, para cerrar)
+  function dedo() { if (W.on) { cierra(false); return true; } W.dedo = true; if (!abre()) { W.dedo = false; return false; } return true; }
+
+  ACH.estilo = { nombre: nombre, rueda: { on: function () { return W.on; }, paso: paso, dedo: dedo, W: W } };
 })();

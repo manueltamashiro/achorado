@@ -47,8 +47,9 @@ sueltas (`LEAVES` en `paisaje3d.js`).
 | aire con luz (`vol`) | 0 a 4 | 0 y 1 |
 | reflejos en lo mojado (`ssr`) | 0 a 3 | no |
 
-- **Baja** con más de 25 ms de promedio y **sube** tras 6 s sobrados. Si la subida no aguanta, vuelve y ese escalón queda vedado; máximo tres intentos.
+- La meta es 60 cuadros por segundo: **baja** con más de 18.4 ms de promedio (en ULTRA, 23) y **sube** tras 6 s sobrados (menos de 17.4 ms y, si la tarjeta deja medir, menos de 10 ms suyos). Si la subida no aguanta, vuelve y ese escalón queda vedado; máximo tres intentos.
 - Si cuatro bajadas seguidas no mejoran el ritmo (pantalla a 30 Hz, ahorro de batería, procesador), devuelve la calidad y se acostumbra a ese ritmo.
+- Lo que se ahorra siempre, sin que se note: no se dibuja lo que cae fuera del campo de la cámara (`costados`) ni de la caja del sol (`caja`); el mapa de sombras lejano se guarda y se rehace al moverse o cada 20 cuadros; el cielo va después de los edificios; las capas pegadas al suelo se repintan cuadro por medio y, vacías, no se suben (`testigo`, iso3d.js); del atlas solo suben las filas usadas; los sprites sueltos se vuelven a leer cada 5 cuadros (`dueno`, modelos3d.js); los choques miran solo los props de su casilla (`js/engine/cerca.js`).
 - El escalón pasa al distrito siguiente (`sessionStorage['ach.agreste.q']`).
 - **Según la tarjeta** (`gpuClass()`, del nombre que da `WEBGL_debug_renderer_info`; `?gpu=fuerte|media|base` lo fuerza): en una computadora sin escalón
   guardado, una tarjeta fuerte (Apple M2 en adelante y los M1 Pro/Max/Ultra, RTX, GTX 1060+, Radeon RX/Pro, Arc) empieza en el escalón 0 y una media

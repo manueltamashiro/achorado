@@ -333,7 +333,7 @@
   function collideCircle(x, y, rad) {
     var c0 = Math.floor((x - rad) / T), c1 = Math.floor((x + rad) / T), r0 = Math.floor((y - rad) / T), r1 = Math.floor((y + rad) / T), n, p;
     for (var rr = r0; rr <= r1; rr++) for (var cc = c0; cc <= c1; cc++) if (isSolidTile(cc, rr) && circleRect(x, y, rad, cc * T, rr * T, cc * T + T, rr * T + T)) return true;
-    for (n = 0; n < props.length; n++) { p = props[n]; if (p.fw > 0 && p.fh > 0 && circleRect(x, y, rad, p.x0, p.y0, p.x1, p.y1)) return true; }
+    var PC = ACH.cerca(props, x, y, rad); for (n = 0; n < PC.length; n++) { p = PC[n]; if (p.fw > 0 && p.fh > 0 && circleRect(x, y, rad, p.x0, p.y0, p.x1, p.y1)) return true; }
     for (n = 0; n < dynSolids.length; n++) { p = dynSolids[n]; if (p && !p.off && !(routeMode && p.jmGate) && circleRect(x, y, rad, p.x0, p.y0, p.x1, p.y1)) return true; }
     return false;
   }
@@ -346,10 +346,10 @@
   function pointBlocked(x, y) {
     var ch = tileAt(Math.floor(x / T), Math.floor(y / T));
     if (ch === null || (SOLID[ch] && !LOW[ch])) return true;
-    for (var n = 0; n < props.length; n++) { var p = props[n]; if (p.fw > 0 && p.tall && x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1) return true; }
+    for (var n = 0, PC = ACH.cerca(props, x, y, 0); n < PC.length; n++) { var p = PC[n]; if (p.fw > 0 && p.tall && x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1) return true; }
     return false;
   }
-  function propAt(x, y) { for (var n = 0; n < props.length; n++) { var p = props[n]; if (p.fw > 0 && x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1) return p; } return null; }
+  function propAt(x, y) { for (var n = 0, PC = ACH.cerca(props, x, y, 0); n < PC.length; n++) { var p = PC[n]; if (p.fw > 0 && x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1) return p; } return null; }
   function los(x0, y0, x1, y1) {
     var dx = x1 - x0, dy = y1 - y0, d = Math.sqrt(dx * dx + dy * dy), n = Math.ceil(d / 6);
     for (var k = 1; k < n; k++) {

@@ -588,8 +588,8 @@
     for (var rr = r0; rr <= r1; rr++) for (var cc = c0; cc <= c1; cc++) {
       if (isSolidTile(cc, rr) && circleRect(x, y, rad, cc * T, rr * T, cc * T + T, rr * T + T)) return true;
     }
-    for (var n = 0; n < props.length; n++) {
-      var p = props[n];
+    for (var n = 0, PC = ACH.cerca(props, x, y, rad); n < PC.length; n++) {
+      var p = PC[n];
       if (p.fw > 0 && p.fh > 0 && circleRect(x, y, rad, p.x0, p.y0, p.x1, p.y1)) return true;
     }
     return false;
@@ -597,8 +597,8 @@
 
   function pointBlocked(x, y) {
     if (isSolidTile(Math.floor(x / T), Math.floor(y / T))) return true;
-    for (var n = 0; n < props.length; n++) {
-      var p = props[n];
+    for (var n = 0, PC = ACH.cerca(props, x, y, 0); n < PC.length; n++) {
+      var p = PC[n];
       if (p.fw > 0 && x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1) return true;
     }
     return false;
@@ -606,8 +606,8 @@
 
   // v0.6: el prop cuya huella contiene el punto (o null). Lo usan las piedras (interaccion.js).
   function propAt(x, y) {
-    for (var n = 0; n < props.length; n++) {
-      var p = props[n];
+    for (var n = 0, PC = ACH.cerca(props, x, y, 0); n < PC.length; n++) {
+      var p = PC[n];
       if (p.fw > 0 && x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1) return p;
     }
     return null;

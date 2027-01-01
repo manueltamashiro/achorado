@@ -288,7 +288,7 @@
       S.yaw += t * P.turn * dt;
       var va = I && I.vaxis ? I.vaxis() : null;
       if (va && va.x && !lookDrag()) S.yaw += va.x * Math.abs(va.x) * P.turnTouch * dt;
-      if (S.rueda) { S.mdx = 0; S.mdy = 0; }   // la rueda de armas usa el mouse
+      if (S.rueda) { S.mdx = 0; S.mdy = 0; S.yaw -= t * P.turn * dt; }   // la rueda de armas usa el mouse y las flechas
       S.yaw += S.mdx * P.sens;
       S.pitch = Math.max(-P.pitchMax, Math.min(P.pitchMax, S.pitch - S.mdy * P.sensY));
     }

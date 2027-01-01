@@ -82,6 +82,8 @@
     ['DESTINO: SALIDA A BARRANCO', 'DESTINATION: BARRANCO EXIT', '目的地：バランコ出口'], ['SUBE A LA COMBI', 'GET IN THE COMBI', 'コンビに乗れ'], ['SALE POR LA ESCALERA', 'LEAVE BY THE STAIRS', '階段から出ろ'],
     ['CUÁDRATE EN LA SALIDA', 'PARK AT THE EXIT', '出口に停めろ'], ['TUMBA AL ARTICULADO', 'TAKE DOWN THE BENDY BUS', '連節バスを倒せ'], ['SUBE A UN CARRO', 'GET IN A CAR', '車に乗れ'],
     ['DESTINO: BARRANCO', 'DESTINATION: BARRANCO', '目的地：バランコ'], ['SALIDA BARRANCO', 'BARRANCO EXIT', 'バランコ出口'], ['{x} km', '{x} km', '{x} km'], ['LLAVES', 'WRENCHES', 'レンチ'], ['ALEXANDER', 'ALEXANDER', 'アレクサンダー'],
+    // rueda de armas
+    ['PUÑOS', 'FISTS', '素手'], ['O o la rueda del mouse: cambias de arma. Mantén O: la rueda para escoger.', 'O or the mouse wheel: switch weapon. Hold O: the wheel to choose.', 'Oかマウスホイール：武器を切り替える。O長押し：ホイールで選ぶ。'],
     // galeón y lancha
     ['A LA BODEGA', 'TO THE HOLD', '船倉へ'], ['A CUBIERTA', 'TO THE DECK', '甲板へ'], ['Trabada: sal por la batería', 'Jammed: leave through the gun deck', '開かない：砲列甲板から出ろ'], ['A LA BATERÍA', 'TO THE GUN DECK', '砲列甲板へ'],
     ['Primero hunde las chalanas', 'Sink the barges first', 'まず小舟を沈めろ'], ['Primero, los jefes', 'The bosses first', 'まずボスを倒せ'], ['AL MUELLE', 'TO THE PIER', '桟橋へ'], ['El galeón se hunde', 'The galleon is sinking', 'ガレオン船が沈んでいく'],

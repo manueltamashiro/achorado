@@ -463,7 +463,7 @@
     } else toast(p.guitar && p.guitar.dur > 0 ? 'LA GUITARRA EN LA MANO' : 'A PUÑO LIMPIO');
     S.cur = pos;
     sfx('grab', { x: p.x, y: p.y });
-    hint('arma', 'O o la rueda del mouse: cambias entre la guitarra y las armas de tu correa.');
+    hint('arma', 'O o la rueda del mouse: cambias de arma. Mantén O: la rueda para escoger.');
     hudDirty();
     return true;
   }
@@ -480,7 +480,7 @@
   // la rueda de armas: lo de la mano, la guitarra y lo de la correa. pos: -1 la mano, 0 la guitarra, 1… la correa
   function opciones() {
     var G = G0(), p = G && G.player, hi = heldInfo(), L = []; if (!p || (p.held && p.held.mode !== 'hand')) return L;
-    L.push({ pos: 0, id: 'guitarra', n: p.guitar && p.guitar.dur > 0 ? 'guitarra' : 'puños', icon: guitarIcon(), dur: p.guitar ? p.guitar.dur : 0, max: p.guitar && p.guitar.max, mano: !hi });
+    L.push({ pos: 0, id: 'guitarra', n: p.guitar && p.guitar.dur > 0 ? 'GUITARRA' : 'PUÑOS', icon: guitarIcon(), dur: p.guitar ? p.guitar.dur : 0, max: p.guitar && p.guitar.max, mano: !hi });
     if (hi) L.push({ pos: -1, id: hi.id, n: nameOf(hi.id), icon: itemIcon(hi.id), dur: hi.dur, max: hi.max, mano: true });
     S.belt.forEach(function (b, i) { if (b) L.push({ pos: i + 1, id: b.id, n: nameOf(b.id), icon: itemIcon(b.id), dur: b.dur, max: b.max }); }); return L;
   }
@@ -966,7 +966,7 @@
     if (!host) return;
     injectCss();
     tcBtns = {};
-    [['tcDash', 'QUITE', function () { R.rmb = true; }], ['tcLuz', 'LUZ', function () { toggleLuz(false); }], ['tcArma', 'ARMA', function () { swapWeapon(1); }], ['tcGuardia', 'GUARDIA', function () { ACH.input.press('KeyN'); }, function () { ACH.input.release('KeyN'); }]].forEach(function (d) {
+    [['tcDash', 'QUITE', function () { R.rmb = true; }], ['tcLuz', 'LUZ', function () { toggleLuz(false); }], ['tcArma', 'ARMA', function () { if (!ACH.estilo || !ACH.estilo.rueda.dedo()) swapWeapon(1); }], ['tcGuardia', 'GUARDIA', function () { ACH.input.press('KeyN'); }, function () { ACH.input.release('KeyN'); }]].forEach(function (d) {
       var b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.id = d[0]; b.className = 'tcb' + (d[0] === 'tcDash' || d[3] ? '' : ' hide'); b.textContent = d[1];
       b.addEventListener('touchstart', function (e) { e.preventDefault(); e.stopPropagation(); if (playing()) { d[2](); if (d[3]) b.classList.add('on'); } }, { passive: false });
       if (d[3]) ['touchend', 'touchcancel'].forEach(function (n) { b.addEventListener(n, function (e) { e.preventDefault(); e.stopPropagation(); d[3](); b.classList.remove('on'); }, { passive: false }); });

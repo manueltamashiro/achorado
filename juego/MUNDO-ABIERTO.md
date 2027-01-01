@@ -24,6 +24,13 @@ Opciones ▸ GUÍA: MAPA Y RUTA / SOLO MAPA / APAGADA. Otros módulos suman sign
 ## Primera ↔ tercera persona
 J (o LB + ✚ ↑ en el mando, o el botón en el celular) cambia al instante. Las dos son el mismo dibujo realista: la tercera solo aleja la cámara detrás de Alexander (`ACH.agreste.TP`, `ACH.agreste.tp()` = 0 en sus ojos, 1 detrás).
 
+La cámara va sobre el hombro derecho y lo sigue con un poco de retraso. Si detrás no hay sitio prueba el otro hombro y desde más arriba, y se queda donde mejor se vea (`prueba`, en `tercera()`); los letreros, postes y troncos que quedan entre ella y él no se dibujan.
+
+## Aire de mundo abierto (`js/engine/estilo.js`, `ACH.estilo`)
+- **Nombres** abajo a la derecha: el distrito al llegar, el vehículo al subirse.
+- **Rueda de armas**: mantener **O**; el mundo va en cámara lenta, se escoge con el mouse o las flechas y al soltar queda en la mano. Un toque corto de O pasa a la siguiente. En el celular la abre ARMA y se toca el arma.
+- De día, sol más alto y fuerte, cielo más azul y menos bruma (`KEYS[0]`, `P.fogD` en agreste.js; color y grano en `P` de optica.js).
+
 ## Traducciones
 Todo lo de este documento, los vehículos y las armas está en `js/idiomas/mundo.js` (una fila por texto: español, inglés, japonés).
 
