@@ -19,6 +19,21 @@ Mamá habla por notas de voz; el camino termina en **El Gran Concierto**, donde 
   ninguno sale y el CEO queda abierto); si abandonaste a tres más de los que escuchaste, vienen cuatro.
 - **Yesenia**: confesarle que dejaste despierta a su mamá no la duerme, pero cambia cómo queda en «Así quedaron».
 
+## La huella (`js/engine/huella.js`) — lo que tus decisiones dejan en la calle
+- **El sueño se contagia**: por cada jefe que dejaste dormir, más gente amanece dormida en las veredas, tapada con una frazada (5,5 % por jefe, tope 50 %).
+  No pelean y no se les puede pegar. Correr al lado, pisarlos o hacer bulla los despierta de mal humor; pasar callado da +3 XP.
+  Son zombies con `state: 'muerto'` y `duerme: true`; a cada uno se le pregunta una sola vez (`z.hv`).
+- **La deuda**: a los del jefe que desplumaste los encuentras (una vez) en el barrio siguiente (`DEUDA`). Al tumbarlos eliges: devolver los S/ 15
+  (`data().paz[jefe] = 1`: cambia su línea en «Así quedaron», quita un callo y cuenta como perdón para el final, **hasta tres**: pagar no reemplaza
+  haberte quedado) o quedártelos (`-1`). Si no te alcanza, sigues debiendo y vuelven.
+- Nunca se duermen los zombies de un encargo (el poeta del cuaderno, los novios de la mano). El jefe robado sigue **despierto**: los textos no lo muestran tirado.
+
+## Las vidas (`js/engine/vidas.js`) — los vecinos como personas
+En el menú de 26 vecinos hay una pregunta más: **«¿Y USTED, CÓMO ESTÁ?»**. Cuentan lo suyo, no el dato del distrito. La primera vez siempre cuentan lo suyo; en qué quedó, si les vuelves
+a preguntar. Si no, en el barrio siguiente llaman por radio (`s` = cómo saludan)
+con el final, que cambia según lo que hiciste con el jefe de su barrio (los de Chorrillos, según cómo vienes tratando a todos). Los de San Isidro lo cuentan
+en «Así quedaron» (los cuatro a los que les preguntaste). `data().vidas[id]`: 1 = te contó, 2 = supiste en qué quedó. Textos en español en `vidas.js`, traducciones en `js/idiomas/vidas.js`.
+
 ## Recuerdos (`js/engine/recuerdos.js`) — pasivos
 Tres puestos a la vez (cuatro al terminar la historia). Pausa ▸ RECUERDOS.
 
@@ -44,6 +59,18 @@ parada que los deja abiertos y objetos que se devuelven de un batazo. La regla p
 | General | carga a través de su propia fila; con una olla en la cabeza, a ciegas |
 | CEO | te ofrece un contrato al 50 %; después, el viento del helicóptero (guardia o agacharse) |
 
+**La coreografía**: los cinco de la plantilla ya no caminan ni pelean igual. Cada uno tiene su paso (`camina`) y un ataque que solo es suyo (`FIRMA`, cada
+cuatro turnos al empezar, cada dos en la última parte). Los avisos del piso salen en las dos vistas (`drawHooks.ground`) y dan tiempo de salir caminando
+(la prueba `coreo` lo comprueba con el jugador ya en movimiento, no con reflejos de una persona):
+
+| Jefe | Cómo camina | Su ataque | Cómo se esquiva | Última parte |
+|---|---|---|---|---|
+| Doña Caserita | retrocede, te mantiene lejos | LLUVIA de fruta | sal de las sombras | nueve frutas en vez de seis |
+| Dr. Guardia | te da vueltas | CAMILLA por toda la sala | sal de la franja (también atropella zombies) | dos camillas en cruz |
+| Tinajón | borracho, a tirones | SALTO de panza y onda | aléjate de la sombra y salta la onda | dos saltos seguidos |
+| General | marcha en línea recta, se cuadra | DESCARGA por filas angostas | la fila verde, siempre al lado de la anterior | dos descargas |
+| CEO | se pasea a distancia | FOCO del helicóptero | no te quedes en la luz 1,15 s | más rápido y más largo |
+
 ## El final (`concierto.html`, `js/concierto/`)
 Tres canciones a cuatro cuerdas (D F J K, flechas, 1–4, mando o dedos). No se pierde. Según `ACH.historia.final()`:
 `completo`, `bueno` o `solo`; luego «Así quedaron» (una línea por cada uno que trataste) y créditos.
@@ -51,4 +78,4 @@ Pruebas: `?salta=1|2|3|fin`, `?auto=1`, `?rapido=1`, `?fin=…`.
 
 ## Prueba
 
-    node juego/tools/historia-check.js [--src] [--only=jefes|finales|radio|encargos|peleas|manas]
+    node juego/tools/historia-check.js [--src] [--only=jefes|finales|radio|encargos|peleas|manas|coreo|huella|vidas]

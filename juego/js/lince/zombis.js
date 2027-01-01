@@ -387,7 +387,7 @@
     var Z = G.zombies;
     for (var i = 0; i < Z.length; i++) {
       var z = Z[i];
-      if (z.state === 'muerto' && !z._jmXp) { z._jmXp = true; var xp = XP[z.type]; if (xp && xp > 8 && ACH.hab && ACH.hab.addXP) { try { ACH.hab.addXP(xp - 8, true); } catch (e) { /* nada */ } } }
+      if (z.state === 'muerto' && !z.duerme && !z._jmXp) { z._jmXp = true; var xp = XP[z.type]; if (xp && xp > 8 && ACH.hab && ACH.hab.addXP) { try { ACH.hab.addXP(xp - 8, true); } catch (e) { /* nada */ } } }
     }
   }
   // respawn: en la isla donde está Alexander, nunca en la arena del jefe

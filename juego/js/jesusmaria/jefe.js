@@ -102,7 +102,7 @@
   /* ---------------- Ciclo ---------------- */
   function home() { var P = W().places || {}; return P.jefeAt || P.jefe || { x: 0, y: 0 }; }
   function resetBoss() {
-    var h = home(); J.x = h.x; J.y = h.y; J.hp = J.hpMax = JX.vida(FICHA.hp); J.dev = 0; J.swT = 0; J.pararT = 0; J.ciego = 0; J.pac = null; J.pacN = 14; J.ofrecio = false; J.heli = 0; JX.calma(); J.atk = null; J.cd = 2.2; J.hurtT = 0; J.dizzyT = 0; J.summoned = 0; J.slowT = 0; J.dead = false;
+    var h = home(); J.x = h.x; J.y = h.y; J.hp = J.hpMax = JX.vida(FICHA.hp); J.dev = 0; J.fn = undefined; J.alto = 0; J.swT = 0; J.pararT = 0; J.ciego = 0; J.pac = null; J.pacN = 14; J.ofrecio = false; J.heli = 0; JX.calma(); J.atk = null; J.cd = 2.2; J.hurtT = 0; J.dizzyT = 0; J.summoned = 0; J.slowT = 0; J.dead = false;
     shots.length = 0; parts.length = 0; texts.length = 0;
   }
   function start() {
@@ -117,6 +117,7 @@
   function pick(G) {
     var p = G.player, d = dist(J.x, J.y, p.x, p.y), ph = J.hp / J.hpMax;
     if (J.summoned < 1 && ph < 0.66 || J.summoned < 2 && ph < 0.33) return 'summon';
+    var fk = JX.firma(J); if (fk) return fk;
     var r = Math.random();
     if (d < 56) return r < 0.6 ? 'slam' : 'shot';
     if (d > 150) return r < 0.6 ? 'dash' : 'shot';
@@ -126,6 +127,7 @@
     var p = G.player;
     J.atk = { k: k, t: 0, wind: k === 'shot' ? 0.6 : k === 'dash' ? 0.75 : k === 'slam' ? 0.85 : 0.9, tx: p.x, ty: p.y, done: false };
     if (k === 'dash') { var a = Math.atan2(p.y - J.y, p.x - J.x); J.atk.dx = Math.cos(a); J.atk.dy = Math.sin(a); sayLine(FICHA.lines.dash); }
+    else if (JX.avisa(J, J.atk, sayLine)) { /* su propio ataque (jefes.js «La coreografía») */ }
     else if (k === 'slam') sayLine(FICHA.lines.slam);
     else if (k === 'summon') sayLine(FICHA.lines.summon);
     else if (Math.random() < 0.5) sayLine(FICHA.lines.wind[Math.floor(Math.random() * FICHA.lines.wind.length)]);
@@ -163,6 +165,7 @@
     var a = J.atk; a.t += dt;
     var p = G.player;
     if (a.t < a.wind) { if (a.k !== 'dash') J.flip = p.x < J.x; return; }
+    if (JX.firmaPaso(G, J, a, dt, W().arena, null, slam)) return;
     if (a.k === 'shot') { if (!a.done) { a.done = true; fire(G); } if (a.t > a.wind + 0.35) J.atk = null; return; }
     if (a.k === 'slam') { if (!a.done) { a.done = true; slam(G); } if (a.t > a.wind + 0.4) J.atk = null; return; }
     if (a.k === 'summon') { if (!a.done) { a.done = true; summon(G); } if (a.t > a.wind + 0.3) J.atk = null; return; }
@@ -190,6 +193,7 @@
     if (J.contactCD > 0) J.contactCD -= dt;
     if (J.pararT > 0) J.pararT -= dt;
     JX.sigue(G, J, dt, shots);
+    JX.riesgos(G, J, dt, function (dm, x, y) { hurtP(G, dm, x, y, 40); });
     // proyectiles
     for (i = shots.length - 1; i >= 0; i--) {
       var s = shots[i]; s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt;
@@ -208,7 +212,7 @@
     else {
       J.cd -= dt;
       var d = dist(J.x, J.y, p.x, p.y);
-      if (d > 46 && !J.pac) { var sp = FICHA.speed * (J.hp / J.hpMax < 0.33 ? 1.25 : 1) * dt; W().moveCircle(J, (p.x - J.x) / d * sp, (p.y - J.y) / d * sp, 10); }
+      if (!J.pac) { var sp = FICHA.speed * (J.hp / J.hpMax < 0.33 ? 1.25 : 1) * dt; if (!JX.camina(G, J, dt, sp, W()) && d > 46) W().moveCircle(J, (p.x - J.x) / d * sp, (p.y - J.y) / d * sp, 10); }
       J.flip = p.x < J.x;
       if (J.cd <= 0 && p.hp > 0) { var ak = pick(G); begin(G, J.pac && ak === 'dash' ? 'shot' : ak); J.cd = rand(1.1, 1.9) * (J.hp / J.hpMax < 0.33 ? 0.75 : 1); }
     }
@@ -251,7 +255,7 @@
     return true;
   }
   function die(G) {
-    J.dead = true; J.hp = 0; J.state = 'muriendo'; J.atk = null; shots.length = 0; syncBar();
+    J.dead = true; J.hp = 0; J.state = 'muriendo'; J.atk = null; J.alto = 0; JX.calma(); shots.length = 0; syncBar();
     sfx('boss.die', { x: J.x, y: J.y });
     // los convocados que queden también descansan
     (G.zombies || []).forEach(function (z) { if (z.state !== 'muerto' && inArena(z.x, z.y) && ACH.ent && ACH.ent.hitZombie) { try { ACH.ent.hitZombie(G, z, 0, 0, { dmg: 99, src: 'jefe' }); } catch (e) { /* nada */ } } });
@@ -375,8 +379,8 @@
     if (J.state === 'muriendo') return { k: 'muere', u: C3J.deadAt >= 0 ? Math.min(1, (J.t - C3J.deadAt) / 0.6) : 0 };
     if (J.dizzyT > 0) return { k: 'mareo', u: J.dizzyT };
     var a = J.atk; if (!a) return { k: 'idle', u: 0 };
-    if (a.t < a.wind) return { k: 'aviso-' + a.k, u: a.t / a.wind };
-    return { k: a.k, u: a.t - a.wind };
+    if (a.t < a.wind) return { k: 'aviso-' + (a.pose || a.k), u: a.t / a.wind };
+    return { k: a.pose || a.k, u: a.t - a.wind };
   }
   function c3animate(inst, p, t, st, cam) {
     var C3 = ACH.cuerpos3d, HB = C3.HB, S = C3.setP, T = C3.setT, A = C3.addP, M = inst.model, d = M.d, f = c3fase(), cas = FICHA.id === 'caserita';

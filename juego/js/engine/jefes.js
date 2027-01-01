@@ -93,7 +93,7 @@
   function sigue(G, J, dt, shots, pesada) {
     if (U.v && !(J.atk && J.atk.k === 'rotor')) viento(false);
     if (J.swT > 0) { J.swT -= dt; swing(G, J, J.sw, shots, pesada); } }
-  function abre(J, t, s, quien) { J.atk = null; J.dizzyT = Math.max(J.dizzyT || 0, t); if (s && quien) quien(s); sfx('jm.choque', { x: J.x, y: J.y }); shake(3, 0.2); try { if (ACH.compas) ACH.compas.slowmo(0.25, 0.4); } catch (e) { /* nada */ } }
+  function abre(J, t, s, quien) { if (J.atk && J.atk.k === 'salto' && J.alto > 0) { J.x = J.atk.x1; J.y = J.atk.y1; } J.atk = null; J.dizzyT = Math.max(J.dizzyT || 0, t); if (s && quien) quien(s); sfx('jm.choque', { x: J.x, y: J.y }); shake(3, 0.2); try { if (ACH.compas) ACH.compas.slowmo(0.25, 0.4); } catch (e) { /* nada */ } }
   // lo devuelto le llegó. pega(d) = damage del nivel, di(s) = su globo
   var PRECIO = ['¡Ya, a ocho!', '¡Cinco, y me arruinas!', '¡Uno! ¡Llévatelo, llévatelo!'];
   function devuelta(G, J, pega, di) {
@@ -184,7 +184,84 @@
       ACH.world.moveCircle(p, dx * k * dt, dy * k * dt, 6); a.pared = (a.pared || 0) + (k > 60 && dist(x0, y0, p.x, p.y) < k * dt * 0.3 ? dt : -a.pared); if (a.pared > 0.5) { a.pared = -0.6; pega(6); } }
     if (u > 2.6) { J.atk = null; viento(false); J.dizzyT = 0; return true; } return false;
   }
-  function calma() { viento(false); }
 
-  ACH.jefes = ACH.jefeUI = { abre: abre, on: on, F: F, veces: veces, carta: carta, tick: tick, vida: vida, golpe: golpe, sigue: sigue, vuela: vuela, rebota: rebota, parada: parada, paciente: paciente, cita: cita, fuego: fuego, embestidaFin: embestidaFin, resbalon: resbalon, oferta: oferta, rotor: rotor, calma: calma };
+  /* =====================================================================================================
+   *  LA COREOGRAFÍA (HISTORIA.md «Jefes»): cada jefe de la plantilla camina distinto y tiene un ataque que solo es suyo.
+   *    Caserita   retrocede y te mantiene lejos        LLUVIA   fruta al aire: sal de las sombras
+   *    Guardia    te da vueltas                        CAMILLA  una camilla cruza toda la sala por una franja
+   *    Tinajón    camina borracho, a tirones           SALTO    cae de panza y la onda se salta
+   *    General    marcha en línea recta y se cuadra    DESCARGA todas las filas disparan menos una
+   *    Lucro      se pasea al otro lado de la mesa     FOCO     el reflector del helicóptero te busca: no te quedes en la luz
+   *  Los avisos del piso se dibujan con ACH.drawHooks.ground, así que salen en las dos vistas.
+   * ===================================================================================================== */
+  var FIRMA = { caserita: ['lluvia', 'summon', 0.7, '¡Agárrese, casero, que va surtido!'], guardia: ['camilla', 'shot', 0.5, '¡Paso a la camilla! ¡Emergencia!'], tinajon: ['salto', 'slam', 0.55, '¡Abran cancha, compadres!'], general: ['descarga', 'summon', 0.6, '¡Pelotón! ¡Apunten!'], ceo: ['foco', 'summon', 0.6, '¡Ilumínenlo! ¡Que se vea quién no trabaja!'] };
+  var Z = [], FJ = null;   // lo que está por caer
+  function firma(J) {   // ¿le toca su ataque? al principio cada cuatro, en la última parte casi la mitad
+    var f = FIRMA[J.id]; if (!f || Z.length) return null; var ph = J.hp / J.hpMax; J.fn = (J.fn === undefined ? 2 : J.fn) - 1; if (J.fn > 0) return null; J.fn = ph < 0.34 ? 2 : ph < 0.67 ? 3 : 4; return f[0];
+  }
+  function esFirma(k) { for (var i in FIRMA) if (FIRMA[i][0] === k) return FIRMA[i]; return null; }
+  function avisa(J, a, di) { var f = esFirma(a.k); if (!f) return false; a.pose = f[1]; a.wind = f[2]; di(f[3]); return true; }
+  // dentro de updateAtk, ya pasado el aviso. true = era de los suyos
+  function firmaPaso(G, J, a, dt, A, pega, cae) {
+    if (!esFirma(a.k)) return false; var p = G.player, ph = J.hp / J.hpMax, i, u = a.t - a.wind; FJ = J;
+    if (a.k === 'salto') {
+      if (!a.done) { a.done = 1; var d = dist(J.x, J.y, p.x, p.y) || 1, k = Math.min(1, 190 / d); a.x0 = J.x; a.y0 = J.y; a.x1 = J.x + (p.x - J.x) * k; a.y1 = J.y + (p.y - J.y) * k;
+        for (i = 0; i < 8 && ACH.world.collideCircle(a.x1, a.y1, 10); i++) { a.x1 += (a.x0 - a.x1) * 0.25; a.y1 += (a.y0 - a.y1) * 0.25; }
+        Z.push({ k: 'sombra', x: a.x1, y: a.y1, r: 60, t: 0, w: 0.8 }); sfx('boss.wind', { x: J.x, y: J.y }); }
+      var q = Math.min(1, u / 0.8); J.x = a.x0 + (a.x1 - a.x0) * q; J.y = a.y0 + (a.y1 - a.y0) * q; J.alto = Math.sin(q * Math.PI) * 46;
+      if (q >= 1) { J.alto = 0; cae(G); Z.push({ k: 'onda', x: J.x, y: J.y, r: 62, t: 0, w: 1.1, d: 11 }); if (ph < 0.34 && !a.otra) { a.otra = 1; a.done = 0; a.t = a.wind - 0.35; } else { J.atk = null; J.cd = Math.max(J.cd, 1.2); } }
+      return true;
+    }
+    if (!a.done) { a.done = 1;
+      if (a.k === 'lluvia') { var n = ph < 0.34 ? 9 : 6; for (i = 0; i < n; i++) { var an = i * 2.4, rr = i ? 26 + (i % 4) * 17 : 0, x = Math.max(A.x0 + 14, Math.min(A.x1 - 14, p.x + Math.cos(an) * rr)), y = Math.max(A.y0 + 14, Math.min(A.y1 - 14, p.y + Math.sin(an) * rr * 0.8)); Z.push({ k: 'fruta', x: x, y: y, r: 19, t: -i * 0.13, w: 0.95, d: 9, c: i }); } }
+      else if (a.k === 'camilla') { Z.push(franja(A, p, Math.abs(p.x - J.x) > Math.abs(p.y - J.y), 0)); if (ph < 0.5) Z.push(franja(A, p, Math.abs(p.x - J.x) <= Math.abs(p.y - J.y), -0.55)); }
+      else if (a.k === 'descarga') { var F = Math.max(7, Math.round((A.y1 - A.y0) / 60)), h = (A.y1 - A.y0) / F,   // filas angostas y la libre siempre al lado: se llega caminando
+        L0 = Math.max(0, Math.min(F - 1, Math.floor((p.y - A.y0) / h))), lib = L0 < 1 ? 1 : L0 > F - 2 ? F - 2 : L0 + (Math.random() < 0.5 ? 1 : -1);
+        for (var v = 0; v < (ph < 0.34 ? 2 : 1); v++) { for (i = 0; i < F; i++) if (i !== lib) Z.push({ k: 'fila', x0: A.x0, x1: A.x1, y: A.y0 + h * (i + 0.5), h: h, t: -v * 1.15, w: 1.25, d: 11, n: i }); else Z.push({ k: 'libre', x0: A.x0, x1: A.x1, y: A.y0 + h * (i + 0.5), h: h, t: -v * 1.15, w: 1.25 }); lib = lib + (lib > 2 ? -1 : 1); } }
+      else if (a.k === 'foco') Z.push({ k: 'foco', x: J.x, y: J.y, r: 30, t: 0, w: ph < 0.34 ? 5 : 3.8, v: ph < 0.34 ? 84 : 70, luz: 0, d: 12 }); }
+    if (u > 0.5) J.atk = null; return true;
+  }
+  function franja(A, p, hor, t) { var s = Math.random() < 0.5 ? 1 : -1; return hor ? { k: 'camilla', hor: 1, s: s, x: s > 0 ? A.x0 : A.x1, y: Math.max(A.y0 + 14, Math.min(A.y1 - 14, p.y)), a: A.x0, b: A.x1, r: 15, t: t, w: 0.95, d: 13 } : { k: 'camilla', s: s, x: Math.max(A.x0 + 14, Math.min(A.x1 - 14, p.x)), y: s > 0 ? A.y0 : A.y1, a: A.y0, b: A.y1, r: 15, t: t, w: 0.95, d: 13 }; }
+  function riesgos(G, J, dt, pega) {
+    if (J.alto > 0 && !(J.atk && J.atk.k === 'salto')) J.alto = Math.max(0, J.alto - 220 * dt);   // lo pararon en el aire: cae
+    var p = G.player, aire = (p.z || 0) >= 6; FJ = J; for (var i = Z.length - 1; i >= 0; i--) {
+      var z = Z[i], antes = z.t; z.t += dt; var toca = false;
+      if (z.k === 'sombra' || z.k === 'libre') { if (z.t > z.w) Z.splice(i, 1); continue; }
+      if (z.k === 'fruta') { if (z.t >= z.w) { if (antes < z.w) { sfx('jm.choque', { x: z.x, y: z.y }); try { ACH.fx.sparks(z.x, z.y, 6); } catch (e) { /* nada */ } toca = dist(z.x, z.y, p.x, p.y) < z.r; } if (z.t > z.w + 0.25) { Z.splice(i, 1); } } }
+      else if (z.k === 'onda') { var r0 = z.r; z.r = 62 + 90 * (z.t / z.w); if (!z.dio) toca = !aire && Math.abs(dist(p.x, p.y, z.x, z.y) - (r0 + z.r) / 2) < 7 + (z.r - r0); if (z.t > z.w) Z.splice(i, 1); }
+      else if (z.k === 'camilla') { if (z.t > z.w) { if (antes <= z.w) sfx('gb.freno', { x: z.x, y: z.y }); var m = z.s * 300 * dt; if (z.hor) z.x += m; else z.y += m; toca = !z.dio && dist(z.x, z.y, p.x, p.y) < z.r + 5 && !aire; G.zombies.forEach(function (q) { if (q.state !== 'muerto' && dist(q.x, q.y, z.x, z.y) < z.r + 4) try { ACH.ent.hitZombie(G, q, z.hor ? z.s : 0, z.hor ? 0 : z.s, { dmg: 3, knock: 40, src: 'jefe', from: { x: z.x - (z.hor ? z.s * 20 : 0), y: z.y - (z.hor ? 0 : z.s * 20) } }); } catch (e) { /* nada */ } }); var c = z.hor ? z.x : z.y; if (c < z.a - 10 || c > z.b + 10) { Z.splice(i, 1); } } }
+      else if (z.k === 'fila') { if (z.t >= z.w) { if (antes < z.w) { if (z.n === 0 || z.n === 1) { sfx('boss.shot', { x: p.x, y: p.y }); shake(3, 0.15); } toca = Math.abs(p.y - z.y) <= z.h / 2; } if (z.t > z.w + 0.2) Z.splice(i, 1); } }
+      else if (z.k === 'foco') { var d = dist(z.x, z.y, p.x, p.y); if (d > 2) { var s = Math.min(d, z.v * dt); z.x += (p.x - z.x) / d * s; z.y += (p.y - z.y) / d * s; } z.luz = Math.max(0, z.luz + (d < z.r ? dt : -dt * 1.6)); if (z.luz > 1.15) { z.luz = -0.9; toca = true; text(p.x, p.y - 40, '¡TE VIERON!', '#ffe9a0'); sfx('boss.shot', { x: z.x, y: z.y }); } if (z.t > z.w) Z.splice(i, 1); }
+      if (toca && p.hp > 0) { z.dio = 1; if (p.guard > 0 && z.k === 'fruta') pega(Math.round(z.d / 2), z.x, z.y); else pega(z.d, z.k === 'fila' ? p.x - 20 : z.x, z.k === 'fila' ? p.y : z.y); }
+    }
+  }
+  // cómo camina cada uno. true = ya se movió (si no, el nivel lo acerca como siempre)
+  function camina(G, J, dt, sp, W) {
+    var p = G.player, d = dist(J.x, J.y, p.x, p.y) || 1, ux = (p.x - J.x) / d, uy = (p.y - J.y) / d, x0 = J.x, y0 = J.y, mv = function (vx, vy) { W.moveCircle(J, vx * sp, vy * sp, 10); }; J.mt = (J.mt || 0) + dt; if (!J.gir) J.gir = 1;
+    if (J.id === 'caserita') { if (d < 92) mv(-ux * 1.15 - uy * 0.5 * J.gir, -uy * 1.15 + ux * 0.5 * J.gir); else if (d > 150) mv(ux, uy); else mv(-uy * 0.7 * J.gir, ux * 0.7 * J.gir); }
+    else if (J.id === 'guardia') { var k = (d - 84) / 60; mv(-uy * 1.3 * J.gir + ux * k, ux * 1.3 * J.gir + uy * k); if (J.mt > 3.4) { J.mt = 0; J.gir = -J.gir; } }
+    else if (J.id === 'tinajon') { var w = Math.sin(J.t * 1.9) * 1.15, paso = Math.max(0, Math.sin(J.t * 3.3) + 0.35) * 1.5; if (d > 40) mv((ux * Math.cos(w) - uy * Math.sin(w)) * paso, (ux * Math.sin(w) + uy * Math.cos(w)) * paso); }
+    else if (J.id === 'general') { if (!(J.pa > 0)) { J.pa = 1.25; J.px = Math.abs(p.x - J.x) > Math.abs(p.y - J.y) ? 1 : 0; } J.pa -= dt; if (J.pa > 0.35 && d > 40) { if (J.px) mv(ux < 0 ? -1.35 : 1.35, 0); else mv(0, uy < 0 ? -1.35 : 1.35); } return true; }
+    else if (J.id === 'ceo') { if (d < 70) mv(-ux, -uy); else if (d > 130) mv(ux, uy); else mv(-uy * 0.8 * J.gir, ux * 0.8 * J.gir); }
+    else return false;
+    if (dist(x0, y0, J.x, J.y) < sp * 0.3) { J.pegado = (J.pegado || 0) + dt; if (J.pegado > 0.25) { J.gir = -J.gir; J.pegado = 0; } } else J.pegado = 0;   // contra la pared, da la vuelta
+    return true;
+  }
+  function pinta(g, G, cx, cy) {
+    if (!Z.length || !FJ || FJ.state !== 'pelea') return; var now = (G && G.clock) || 0, i, X = function (v) { return Math.round(v - cx); }, Y = function (v) { return Math.round(v - cy); }, el = function (x, y, r) { g.beginPath(); g.ellipse(X(x), Y(y), Math.max(0.5, r), Math.max(0.5, r), 0, 0, 6.2832); };
+    for (i = 0; i < Z.length; i++) { var z = Z[i], u = Math.max(0, Math.min(1, z.t / z.w)); if (z.t < 0) continue; g.globalAlpha = 1;
+      if (z.k === 'fruta' || z.k === 'sombra') { var cae = z.t >= z.w; g.globalAlpha = 0.3; g.fillStyle = '#ff2e3a'; el(z.x, z.y, z.r); g.fill(); g.globalAlpha = cae ? 0.9 : 0.55; g.fillStyle = cae ? ['#f08a1c', '#e8c22a', '#c8202c', '#7ab04a'][(z.c || 0) % 4] : '#3a0a10'; el(z.x, z.y, z.r * (cae ? 0.9 : u)); g.fill(); g.globalAlpha = 0.9; g.strokeStyle = '#ff5a4a'; g.lineWidth = 1.5; el(z.x, z.y, z.r); g.stroke(); }
+      else if (z.k === 'onda') { g.globalAlpha = 1 - u * 0.6; g.strokeStyle = '#ffd06a'; g.lineWidth = 5; el(z.x, z.y, z.r); g.stroke(); g.strokeStyle = '#fff6d0'; g.lineWidth = 1.5; el(z.x, z.y, z.r + 2); g.stroke(); }
+      else if (z.k === 'camilla') { var va = z.t > z.w; if (!va) { g.globalAlpha = 0.2 + 0.3 * u * (Math.floor(now * 10) % 2 ? 1 : 0.6); g.fillStyle = '#ff2e3a'; if (z.hor) g.fillRect(X(z.a), Y(z.y) - 13, z.b - z.a, 26); else g.fillRect(X(z.x) - 13, Y(z.a), 26, z.b - z.a); } else { g.globalAlpha = 0.35; g.fillStyle = '#141018'; el(z.x, z.y, z.r + 3); g.fill(); } }
+      else if (z.k === 'fila') { if (z.t < z.w) { g.globalAlpha = 0.14 + 0.3 * u * (Math.floor(now * 10) % 2 ? 1 : 0.7); g.fillStyle = '#ff2e3a'; g.fillRect(X(z.x0), Y(z.y - z.h / 2) + 1, z.x1 - z.x0, z.h - 2); } else { g.globalAlpha = 0.95; g.fillStyle = '#fff0b0'; g.fillRect(X(z.x0), Y(z.y) - 2, z.x1 - z.x0, 4); } }
+      else if (z.k === 'libre') { g.globalAlpha = 0.16; g.fillStyle = '#1fe07a'; g.fillRect(X(z.x0), Y(z.y - z.h / 2), z.x1 - z.x0, z.h); g.globalAlpha = 0.8; g.fillRect(X(z.x0), Y(z.y - z.h / 2), z.x1 - z.x0, 2); g.fillRect(X(z.x0), Y(z.y + z.h / 2) - 2, z.x1 - z.x0, 2); }
+      else if (z.k === 'foco') { var l = Math.max(0, z.luz) / 1.15; g.globalAlpha = 0.22; g.fillStyle = '#fff6c8'; el(z.x, z.y, z.r * 1.35); g.fill(); g.globalAlpha = 0.45; el(z.x, z.y, z.r); g.fill(); g.globalAlpha = 0.5 + 0.4 * l; g.fillStyle = '#ff5a3a'; el(z.x, z.y, z.r * l); g.fill(); g.strokeStyle = '#fffbe6'; g.lineWidth = 2; el(z.x, z.y, z.r); g.stroke(); } }
+    g.globalAlpha = 1; g.lineWidth = 1;
+  }
+  // la camilla es una cosa de verdad: va parada, con su orden por y
+  function camillas(G, out) { var L = []; Z.forEach(function (z) { if (z.k !== 'camilla' || z.t <= z.w) return; L.push({ x: z.x, y: z.y, draw: function (g, cx, cy) { var x = Math.round(z.x - cx), y = Math.round(z.y - cy), w = z.hor ? 15 : 8; g.fillStyle = '#141018'; g.fillRect(x - w + 1, y - 3, 3, 4); g.fillRect(x + w - 4, y - 3, 3, 4); g.fillStyle = '#8a94a0'; g.fillRect(x - w, y - 10, w * 2, 7); g.fillStyle = '#eef4f6'; g.fillRect(x - w + 1, y - 15, w * 2 - 2, 6); g.fillStyle = '#7ad2e0'; g.fillRect(x - w + 1, y - 11, w * 2 - 2, 2); g.fillStyle = '#c8202c'; g.fillRect(x - 1, y - 15, 3, 5); g.fillRect(x - 3, y - 14, 7, 2); } }); }); return L; }
+  (function () { var DH = ACH.drawHooks = ACH.drawHooks || { ground: [], ysort: [], air: [], screen: [] }; ['ground', 'ysort'].forEach(function (k) { if (!Array.isArray(DH[k])) DH[k] = []; }); DH.ground.push(pinta); DH.ysort.push(camillas); })();
+  function calma() { viento(false); Z.length = 0; }
+
+  ACH.jefes = ACH.jefeUI = { abre: abre, on: on, F: F, veces: veces, carta: carta, tick: tick, vida: vida, golpe: golpe, sigue: sigue, vuela: vuela, rebota: rebota, parada: parada, paciente: paciente, cita: cita, fuego: fuego, embestidaFin: embestidaFin, resbalon: resbalon, oferta: oferta, rotor: rotor, calma: calma, firma: firma, avisa: avisa, firmaPaso: firmaPaso, riesgos: riesgos, camina: camina, FIRMA: FIRMA, Z: Z };
 })();

@@ -27,7 +27,7 @@ Todo es sintetizado y dibujado aquí: sin archivos de audio ni de imagen. Funcio
 - **Ojos que brillan:** el fondo del ojo de los infectados devuelve la luz de la mano (`eyeS` en el sombreador de `agreste.js`).
 
 ## Opción SUSTOS (Pausa ▸ OPCIONES)
-`NORMAL` · `SUAVE` (menos seguido, sin golpes de volumen, forcejeo más fácil) · `SIN SUSTOS` (sin apariciones, sobresaltos ni Negrura; el agarre queda). MOVIMIENTO CALMO también suaviza la cámara. `?terror=0` apaga todo.
+`NORMAL` · `CRUDO` (igual que NORMAL, más los cortes) · `SUAVE` (menos seguido, sin golpes de volumen, forcejeo más fácil) · `SIN SUSTOS` (sin apariciones, sobresaltos ni Negrura; el agarre queda). MOVIMIENTO CALMO también suaviza la cámara. `?terror=0` apaga todo.
 
 ## API
 `pre`, `update`, `playerStep`, `tryGrab`, `startGrab`, `zUpdate`, `deadStep`, `onKill`, `onSwing`, `hidden()`, `lampMul(l)`, `flMul()`, `env()`, `cam(G, t)`, `negra()`, `negStart(G)`, `scare(G, id)`, `S`, `P`. Un nivel puede poner `ACH.nivel.sinNegrura = true`. Estado: `ACH.debug.terror()`.
@@ -47,9 +47,12 @@ largo del camino, siempre en el mismo sitio, lejos de los papeles y del jefe.
 - Alumbra de verdad en la vista realista (`lamps()` → `lampsIn` de agreste.js); en la 3D clásica es un círculo de luz cálida. Los jefes no la respetan.
 
 ## Los cortes (`onHit` en terror.js, `cut` en modelos3d.js)
+**De fábrica nadie pierde un brazo**: la gente está despierta, no muerta (`HISTORIA.md`). El golpe pesado le **duerme** el brazo («¡BRAZO DORMIDO!»): cuelga, ya no
+agarra y muerde 30 % menos. Lo que sigue es solo con SUSTOS en **CRUDO**.
+
 Un golpe pesado (machete, comba, fierro, katana, golpes cargados) a veces **arranca un antebrazo**: el manco ya no agarra y muerde 30 % menos. Si el golpe lo
 mata puede **volarle la cabeza**: ese no vuelve a pararse. La pieza suelta es la misma malla con los demás huesos encogidos en la articulación: vuela, rebota y
-queda en el piso; en el cuerpo queda el muñón. Solo con SUSTOS en NORMAL. Botella, piedra o puño no cortan. `P.cut` = multiplicador (0 lo apaga).
+queda en el piso; en el cuerpo queda el muñón. Botella, piedra o puño no cortan. `P.cut` = multiplicador (0 lo apaga).
 
 ## Sustos nuevos del director
 - **La quietud**: tres o más muertos a la vista se detienen a la vez y voltean a mirarte, sin música, 3–4 s. De noche, la mitad de las veces, después corren todos.

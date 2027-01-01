@@ -209,9 +209,9 @@
     function vistaStep(d) { FP.vista(d || 1); render(); }
     if (FP && FP.levelOk()) { vIdx = rows.length; optRow('VISTA', { '1p': 'PRIMERA PERSONA', '3p': 'TERCERA PERSONA', '3d': '3D (EXPERIMENTO)' }[FP.vista()], function () { vistaStep(1); }, vistaStep); }
     // SUSTOS (TERROR.md): va después de VISTA
-    var tMode = ACH.terror ? ACH.terror.mode() : null, tIdx = rows.length, TM = ['normal', 'suave', 'off'];
-    function sustos(d) { OP().set('sustos', TM[(TM.indexOf(tMode) + d + 3) % 3]); render(); }
-    if (tMode) optRow('SUSTOS', { normal: 'NORMAL', suave: 'SUAVE', off: 'SIN SUSTOS' }[tMode], function () { sustos(1); }, sustos);
+    var tMode = ACH.terror ? (ACH.terror.crudo() ? 'crudo' : ACH.terror.mode()) : null, tIdx = rows.length, TM = ['normal', 'suave', 'off', 'crudo'];
+    function sustos(d) { OP().set('sustos', TM[(TM.indexOf(tMode) + d + 4) % 4]); render(); }
+    if (tMode) optRow('SUSTOS', { normal: 'NORMAL', suave: 'SUAVE', off: 'SIN SUSTOS', crudo: 'CRUDO (CORTES)' }[tMode], function () { sustos(1); }, sustos);
     var gIdx = rows.length, GM = ['si', 'mapa', 'no'];   // rumbo.js: mapita, ruta y rombo del destino
     function guia(d) { ACH.rumbo.set(GM[(GM.indexOf(ACH.rumbo.mode()) + d + 3) % 3]); render(); }
     if (ACH.rumbo) optRow('GUÍA', { si: 'MAPA Y RUTA', mapa: 'SOLO MAPA', no: 'APAGADA' }[ACH.rumbo.mode()], function () { guia(1); }, guia);

@@ -30,6 +30,27 @@ gráficos, interfaz, personajes, vecinos, jefes) y repetir hasta llegar a 10 o h
   Lo sano es leer el resultado como **entre 6,9 y 7,4**, no como 7,4.
 - **No se llegó a 10.** Se paró porque se cumplieron las 4 vueltas.
 
+## Vuelta 5 (el dueño pidió seguir mejorando)
+
+| Criterio | Tras la vuelta 4 | Tras la vuelta 5 | Tercer lector, a ciegas |
+|---|---|---|---|
+| Historia y final | 7,3 | 7,4 | 7,5 |
+| Decisiones y consecuencias | 6,3 | 6,8 | 6,5 |
+| Progresión de Alexander | 7,2 | 7,2 | 6,0 |
+| Encargos | 6,8 | 6,8 | 6,5 |
+| Personajes y vecinos | 6,5 | 7,1 | 7,5 |
+| Jefes | 7,0 | 7,2 | 6,5 |
+| Gráficos · Interfaz · Pelea · Miedo | 7,8 · 7,8 · 8,6 · 8,4 | igual | no los miró |
+| **Promedio** | **7,4** | **7,5** | **6,8** (solo los seis primeros) |
+
+- El tercer lector es otro Claude: leyó el código y los textos sin ver puntajes, **antes** de los arreglos que pidió. No jugó ni vio capturas.
+  En esos mismos seis criterios el segundo lector daba 7,0: de afuera **no se nota una subida**. Lo que sí sube con los dos es vecinos.
+- Qué se hizo: la huella (gente dormida en la calle, los que vienen a cobrar lo robado), las vidas de 26 vecinos con su desenlace, un paso y un ataque
+  propio para cada jefe de la plantilla, y los golpes fuertes ahora duermen el brazo en vez de cortarlo (los cortes quedan en SUSTOS: CRUDO).
+- Lo que encontró y se arregló: vecinos que contaban el desenlace antes que su historia; jefes robados que unos textos mostraban tirados y otros despiertos;
+  zombies de encargos que se podían quedar dormidos; deudas que se pagaban sin plata; una descarga del General a la que a veces no se llegaba;
+  Tinajón que se quedaba en el aire; sangre bajo los dormidos; nombres traducidos de dos maneras.
+
 ## Por qué esos puntajes (la foto de partida)
 - **Historia.** La voz y el humor son muy buenos, pero la cura cambia de sitio unas diez veces y **el juego no termina**: después de San Isidro
   sale el cartel de siempre y el mapa. La cura no se acaba, no hay epílogo ni créditos. «El gran concierto» se anuncia desde la Gambetta,
@@ -53,13 +74,17 @@ gráficos, interfaz, personajes, vecinos, jefes) y repetir hasta llegar a 10 o h
 
 ## Lo que falta para un juego premiado, en orden
 1. **Que alguien lo juegue.** Ningún puntaje de aquí vale lo que una tarde con cinco personas que no lo conozcan.
-2. **Las decisiones casi no cambian los barrios.** Cambian tu poder, los precios, los rumores, la junta del CEO y el final; no los niveles.
-3. **Los jefes de la mitad comparten esqueleto** (disparo, embestida, salto, llamada). Cada uno tiene su regla, no su coreografía.
-4. **La violencia contradice el tema**: las víctimas están despiertas, no muertas, y a los golpes fuertes se les sale un brazo. O se explica o se suaviza.
+2. **Las decisiones cambian la calle, no el camino.** Hay dormidos, cobradores, precios, rumores y final; las rutas y las misiones son las mismas.
+3. **Los jefes de la mitad comparten esqueleto.** Ya tienen regla, paso y un ataque propio; los otros tres ataques siguen siendo los mismos.
+4. **La violencia todavía roza el tema**: los cortes ya no salen por defecto, pero a gente enferma se le sigue pegando con un bate, y hay sangre.
 5. **Las personas 3D no sostienen una escena emotiva**, y no hay voces grabadas. Eso pide artistas y actores, no más código.
-6. **Muchos vecinos viejos siguen siendo enciclopedias**: dicen el dato del distrito, no lo que les pasa.
+6. **Los vecinos tienen vida, pero contada.** Lo suyo se oye en un menú y por radio; casi nada se ve ni se juega.
 
 ## Pruebas
-Las 26 partes de la batería pasaron sobre la versión final: humo (8), niveles enteros con teclas de verdad (3), historia (6), miedo (3), pelea, tocada,
+Tras la vuelta 5 pasaron todas las partes (humo 8, niveles enteros 3, historia 9, miedo 3, pelea, tocada, traducciones, acústica, movimiento; la música
+no se volvió a renderizar: no cambió). Cuatro fallaron con la máquina cargada y pasaron al repetirlas solas: tocada, los finales, la acústica y el galeón
+(ahí las chalanas eligen cañón al azar: 57, 131 y 203 s en tres corridas; se subió el límite de 300 a 600 s, y el de los finales de 100 a 240 s).
+
+Tras la vuelta 4, las 26 partes de la batería pasaron sobre la versión final: humo (8), niveles enteros con teclas de verdad (3), historia (6), miedo (3), pelea, tocada,
 traducciones, acústica, música y movimiento. Prueban que funciona, no que sea divertido. `recorrido-check` no juega enteros Cerro, Costa Verde, Barranco,
 Jesús María, San Felipe, Pueblo Libre, Loreto ni San Isidro.

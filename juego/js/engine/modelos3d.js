@@ -702,6 +702,13 @@
     [-2.6, 2.6].forEach(function (y) { mb.tube([0, y * 1.2, 7.2], [13, y * 0.4, 2.6], 0.4, 4, w, 0); mb.tube([5, y, 3], [5, y, 0], 0.35, 4, w, 0); });
     return mb.done();
   }
+  // la frazada de los que duermen de verdad (huella.js): de la clavícula a los pies, con sus franjas; envuelve el cuerpo, así sirve echado de cualquier lado
+  var MANTA = [[[138, 47, 60], [216, 166, 58], [47, 106, 112]], [[47, 79, 122], [216, 208, 184], [168, 68, 58]], [[90, 63, 106], [224, 138, 58], [63, 122, 90]]];
+  function mantaMesh(c, top, bot) {
+    var mb = new MB(), R = 22, N = 14, i, j, P0 = function (i, j) { var z = top + (bot - top) * i / R, a = j / N * 6.28318, f = 1 + 0.07 * Math.sin(i * 1.3 + j * 2.1) + 0.05 * Math.sin(j * 5 + i * 0.4), k = i === 0 ? 0.86 : 1, t = i / R; return [Math.sin(a) * (3.7 - t * 0.7) * f * k, Math.cos(a) * (6.1 - t * 0.9 + (i === R ? 0.5 : 0)) * f * k, z]; }, n = function (j) { var a = j / N * 6.28318; return norm([Math.sin(a) * 1.6, Math.cos(a), 0]); };
+    for (i = 0; i < R; i++) { var b = i % 11, col = (b === 2 || b === 8 ? c[1] : b > 3 && b < 7 ? c[2] : c[0]).concat(255); for (j = 0; j < N; j++) { var A = P0(i, j), B = P0(i, j + 1), C = P0(i + 1, j + 1), D = P0(i + 1, j), na = n(j), nb = n(j + 1); mb.v(A, na, null, col, 0); mb.v(B, nb, null, col, 0); mb.v(C, nb, null, col, 0); mb.v(A, na, null, col, 0); mb.v(C, nb, null, col, 0); mb.v(D, na, null, col, 0); mb.v(A, na, null, col, 0); mb.v(C, nb, null, col, 0); mb.v(B, nb, null, col, 0); mb.v(A, na, null, col, 0); mb.v(D, na, null, col, 0); mb.v(C, nb, null, col, 0); } }
+    return mb.done();
+  }
   function crutchMesh() {   // origen en la axila, cae a −Z
     var mb = new MB(), m = [160, 160, 150, 255], rub = [40, 40, 40, 255];
     mb.box(-1.5, -0.4, -0.2, 1.5, 0.4, 0.4, rub, 0); mb.tube([-1.2, 0, 0], [0, 0, -5], 0.3, 4, m, 0); mb.tube([1.2, 0, 0], [0, 0, -5], 0.3, 4, m, 0);
@@ -1200,7 +1207,8 @@
       atts = atts.filter(function (a) { return a.kind === 'chair' || a.kind === 'bici' || a.kind === 'moto' || a.kind === 'skate' || a.kind === 'cart'; });
       if (z.deadT > 9) alpha = Math.max(0, 10 - z.deadT);
       if (z.tendido || z.vuelve > 0) { var tw = z.vuelve > 0 && z.vuelve < 1.1 || z.paso ? 1 : 0.25; if (Math.sin(now * 2.3 + seed * 9) > 0.82 - tw * 0.3) { q.hr += Math.sin(now * 31) * 0.12 * tw; q.aR[1] += Math.sin(now * 27) * 0.14 * tw; q.eR = 0.3 + 0.3 * tw * Math.abs(Math.sin(now * 13)); } }   // un temblor: ese no está muerto
-      if (z.gira && z.gx !== undefined) {   // el muerto que te mira (terror.js, «miran»): la dirección hacia Alexander, llevada al cuerpo tendido
+      if (z.duerme) { var br = Math.sin(now * 1.5 + seed * 9); q.hr = 0.55 + br * 0.03; q.twist = 0.25 + br * 0.035; q.aR = [0.08, 0]; q.aL = [0.05, 0]; q.eR = 0.3; q.eL = 0.25; q.lR = 0.12; q.lL = 0; q.kR = 0.15; q.kL = 0.05; }   // dormido de verdad: respira
+      if (z.gira && !z.duerme && z.gx !== undefined) {   // el muerto que te mira (terror.js, «miran»): la dirección hacia Alexander, llevada al cuerpo tendido
         var gd = Math.hypot(z.gx - z.x, z.gy - z.y) || 1, g0 = Math.atan2(z.gy - z.y, z.gx - z.x) - s.ang - fa0, gz = 22 / gd, gX = -gz, gY = Math.sin(g0), gZ = Math.cos(g0), gc = Math.cos(fa0), gs = Math.sin(fa0), ux = gX * gc - gY * gs, uy = gX * gs + gY * gc;
         q.hy = clamp(Math.atan2(uy, Math.hypot(ux, gZ)) * (ux < -0.3 ? 1.4 : 1), -1.25, 1.25); q.hp = clamp(-Math.atan2(gZ, Math.max(0.2, ux)), -0.70, 0.70); q.hr = 0;
       }
@@ -1222,9 +1230,11 @@
     if (!dead && !z.agarra && p && ACH.primera && ACH.primera.active && ACH.primera.active() && !(ACH.primera.tp && ACH.primera.tp())) {   // primera persona: el que muerde se dibuja a un brazo de distancia (si no, solo se ve su pecho)
       var qx = z.x - p.x, qy = z.y - p.y, qd = Math.hypot(qx, qy) || 1; if (loco === 'gusano' ? qd < 56 : qd < 20) { var qn = loco === 'gusano' ? 44 + 12 * qd / 56 : 15.5 + 4.5 * qd / 20; vx = p.x + qx / qd * qn; vy = p.y + qy / qd * qn; }
     }
+    if (z.brazoMal && !dead) { var bm = Math.sin(now * 5 + seed) * 0.06; if (z.brazoMal === 7) { q.aL = [0.05 + bm, 0.08]; } else { q.aR = [0.05 + bm, 0.08]; } }   // un brazo que no responde (terror.js «Los cortes»): cuelga
     var out = matsOf(rig), E = ent(vx, vy, zg, s.ang, scale), H = humanMats(rig, E, q, out);
     if (z.agarra || z.come || (p && p.hp <= 0)) z.cara = faceAt(rig, H.Mh);   // terror.js: la cámara mira la cara de verdad
     var fa = []; if (z.cortes && z.cortes.length && rig.v2) cut(z, rig, out, mdl.mesh, zg, dt, fa);
+    if (z.duerme) { var mk = Math.abs(Math.round(z.x * 7 + z.y)) % 3, mt = Math.round(rig.torsoH * 0.82 * 2) / 2, mb0 = -Math.round(rig.hipZ * 2) / 2 - 0.5, mm = acc('manta|' + mk + '|' + mt + '|' + mb0, function () { return mantaMesh(MANTA[mk], mt, mb0); }); if (mm) fa.push({ mesh: mm, m: H.Mp }); }
     atts.forEach(function (a) {
       switch (a.kind) {
         case 'pot': fa.push({ mesh: a.mesh, m: chain(H.Mt, mT(4.5, 0, rig.torsoH * 0.15)) }); break;

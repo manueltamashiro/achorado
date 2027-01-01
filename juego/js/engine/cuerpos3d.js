@@ -1044,15 +1044,22 @@
     else if (loco === 'silla') addChair(M, M.d);
     else if (loco === 'carretilla') addCart(M, v.load || 'frutas');
     else if (loco === 'muletas') addCrutches(M, M.d);
+    else if (/^manta/.test(loco || '')) addManta(M, +loco.slice(5));
     MODELS[key] = M;
     return M;
+  }
+  // la frazada de los dormidos (huella.js): del pecho a los pies, con franjas; los brazos quedan adentro
+  function addManta(M, k) {
+    var d = M.d, c = ((ACH.huella && ACH.huella.MANTA) || [['#8a2f3c', '#d8a63a', '#2f6a70']])[k] || ['#8a2f3c', '#d8a63a', '#2f6a70'], w = d.tw + d.at * 2 + 0.8, q = d.td + 1.6, l = d.thigh + d.shin - 1, r = R4(c[0]);
+    var fr = function (t, f) { if (f < 4) for (var y = 0; y < t.h; y++) { var m = y % 7; if (m === 2 || m === 5) hline(t, y, C(c[1])); else if (m > 2 && m < 5) hline(t, y, C(c[2])); } };
+    M.cbox(HB.torso, -w / 2, -q / 2, -0.4, w, q, d.torso * 0.84, r, 311 + k, 0.1, fr, 'manta'); M.cbox(HB.hips, -w / 2, -q / 2, -l, w, q, l + 0.2, r, 317 + k, 0.1, fr, 'manta');
   }
   function forZombie(z, spr, cam) {
     if (!P.on) return null;
     if (z.soc || z.social) return null;   // músicos y bailarines del concierto (social.js): su sprite
     var L = null; try { L = zombieLook(z, spr); } catch (e) { warnOnce('look', e); L = null; }
     if (!L) return null;
-    var M = modelFor(L, z.loco);
+    var M = modelFor(L, z.duerme ? 'manta' + Math.abs(Math.round(z.x * 7 + z.y)) % 3 : z.loco);
     var st = stOf(z), dt = cam.dt || 0.016;
     var hint = z.face !== undefined ? z.face : (z.state === 'perseguir' || z.state === 'atacar' ? Math.atan2(cam.ppy - z.y, cam.ppx - z.x) : undefined);
     var ox = st.x, oy = st.y;
@@ -1070,6 +1077,7 @@
       var lyingFwd = z.loco === 'gusano';
       if (!lyingFwd) { S(inst.pose, HB.base, 0, e * 1.52, 0); T(inst.pose, HB.base, 0, 0, e * (M.d.td * 0.5)); }
       S(inst.pose, HB.uaR, 0, 2.6 * e, -0.6 * e); S(inst.pose, HB.uaL, 0, 2.2 * e, 0.7 * e); S(inst.pose, HB.head, 0.5 * e, 0.3 * e, 0);
+      if (z.duerme) { [HB.uaR, HB.faR, HB.uaL, HB.faL, HB.thR, HB.shR, HB.thL, HB.shL, HB.torso, HB.hips].forEach(function (b) { S(inst.pose, b, 0, 0, 0); }); S(inst.pose, HB.head, 0.4 + Math.sin(st.t * 1.5) * 0.03, 0.05, 0); }   // dormido: bien arropado
       if (z.deadT < 0.08) inst.flash = 0.7;
       inst.alpha = z.deadT > 9 ? Math.max(0, 10 - z.deadT) : 1;
       inst.dead = true;

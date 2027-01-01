@@ -2516,7 +2516,7 @@
         if (zd.state !== 'muerto' || !(zd.deadT < 10) || !near(zd.x, zd.y)) continue;
         var zgd = RL ? zAt(zd.x, zd.y, zd) : 0, pd = M.zombiePose(zd, G, dt, zgd);
         if (!pd) continue;
-        addModel(pd, zd.x, zd.y, zgd, true, { zom: true, wnd: zd.tendido ? 0.3 : 1 }); zd._m3f = frameId;
+        addModel(pd, zd.x, zd.y, zgd, true, { zom: true, wnd: zd.duerme ? 0 : zd.tendido ? 0.3 : 1 }); zd._m3f = frameId;
         if (zd.deadT > 0.25 && !zd.noBlood) pools.push({ x: zd.x - 3, y: zd.y + 1, z: zgd, w: Math.min(22, 6 + zd.deadT * 30), a: 0.62 * pd.alpha });
       }
     }

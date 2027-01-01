@@ -56,8 +56,11 @@
   var TITULO = { completo: 'TODO LIMA DUERME', bueno: 'LA PRIMERA NOCHE', solo: 'FALTA GENTE' };
   function epilogo(h, fin) {
     var d = h.data(), o = []; Object.keys(EPI).forEach(function (k) { var v = k === 'quispe' ? d.quispe : d.perdon[k]; if (v) o.push([NOM[k], EPI[k][v === 1 ? 0 : 1], v === 1, k]); });
+    o.forEach(function (e) { if (d.paz && d.paz[e[3]] === 1 && !e[2]) e[1] = 'Le devolviste lo suyo. No es lo mismo que una canción, pero por fin se sentó.'; });
     if (d.enc && d.enc.yesenia === 'si') o.forEach(function (e) { if (e[3] === 'caserita') e[1] = e[2] ? 'Encontró a su hija. Ahora es ella la que dice: «una venta más, mamá, y nos vamos».' : 'Fue la primera a la que le cantaste al bajar del cerro, como prometiste. Yesenia le sostuvo la mano.'; });
     if (ACH.encargos && ACH.encargos.epilogo) ACH.encargos.epilogo(d.enc || {}).forEach(function (e) { o.push(e); });
+    if (ACH.vidas) ACH.vidas.epilogo(d).forEach(function (e) { o.push(e); });
+    var vd = Object.keys(d.vidas || {}).filter(function (k) { return d.vidas[k] === 2; }).length; if (vd >= 4) o.push(['LOS VECINOS', vd >= 14 ? 'Bajaron sillas a la vereda. Nadie contó el dato del distrito: contaron cómo estaban.' : 'A los que les preguntaste cómo estaban, ahora le preguntan al de al lado.', true, 'vecinos']);
     o.push(['ZOILA', ZOILA[fin], true, 'mama']); o.push(['TITINA', 'Grrú.', true, 'titina']); return o;
   }
   CN.textos = { NOM: NOM, intro: intro, entre1: entre1, entre2: entre2, FIN: FIN, EPI: EPI, epilogo: epilogo, TITULO: TITULO };

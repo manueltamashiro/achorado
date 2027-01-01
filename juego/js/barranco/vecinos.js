@@ -254,7 +254,7 @@
     o.push({ k: 'cuenta', t: 'CUÉNTAME DE BARRANCO', s: n >= 6 ? 'YA TE LO CONTÓ TODO' : n + '/6' });
     if (v.shop) o.push({ k: 'compra', t: 'COMPRAR', s: '' });
     o.push({ k: 'chau', t: 'CHAU', s: '' });
-    return o;
+    return ACH.vidas ? ACH.vidas.opt(v, o) : o;
   }
   function renderMenu() {
     if (!menu) return;
@@ -290,11 +290,13 @@
     try { if (ACH.input && ACH.input.reset) ACH.input.reset(); } catch (e) { /* nada */ }
     if (!silent) sfx('ui.back');
   }
+  function reopen(v) { setTimeout(function () { var G = ACH.G; if (G && G.state === 'playing' && !(ACH.dialogo && ACH.dialogo.active()) && near === v) openMenu(v); }, 60); }
   function choose(i) {
     if (!menu) return;
     var o = menu.opts[i], v = menu.v; if (!o) return;
     closeMenu(true);
     if (o.k === 'cuenta') tell(v);
+    else if (o.k === 'vida') { busy = true; ACH.vidas.cuenta(v, talk, function () { busy = false; reopen(v); }); }   // lo suyo (js/engine/vidas.js)
     else if (o.k === 'compra') { var O = BR.objetos, ok = O && O.openShop ? O.openShop(v.shop, { x: v.x, y: v.y }) : false; if (!ok) toast(v.name + ': «Ahorita no tengo nada, compadre.»'); }
     else { sfx('ui.back'); }
   }
