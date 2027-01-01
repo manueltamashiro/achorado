@@ -112,6 +112,8 @@ server.listen(0, async () => {
       }
       await page.evaluate(() => { try { ACH.debug.vx.win(); } catch (e) { /* no debug API */ } });
       await page.waitForTimeout(800);
+      await page.evaluate(() => { try { ACH.debug.vx.fin(); } catch (e) { /* no debug API */ } });   // past the drive to the exit: the ending
+      await page.waitForTimeout(800);
     }
     // El galeón (CHORRILLOS.md): walk the ship (pier, deck, hold, gun deck, stern), fight both bosses, retreat, rigging
     if (p.split('?')[0] === 'galeon.html') {
@@ -135,6 +137,8 @@ server.listen(0, async () => {
         await page.waitForTimeout(900);
       }
       await page.evaluate(() => { try { ACH.debug.lx.win(); } catch (e) { /* no debug API */ } });
+      await page.waitForTimeout(800);
+      await page.evaluate(() => { try { ACH.debug.lx.fin(); } catch (e) { /* no debug API */ } });   // past the fridges and the beach: the ending
       await page.waitForTimeout(800);
     }
     // First-person view of the Gambetta (js/engine/primera.js): play it, look around, walk, swing, go east into the night, use Q
@@ -284,7 +288,7 @@ server.listen(0, async () => {
           F.force(true);
           const who = id === '@jarana' ? ACH.br.final : id === '@aterrizaje' ? ACH.cv.chorrillos : ACH.despedida;
           if (id === '@prologo') ACH.debug.prologo();
-          else if (id === '@lancha') { ACH.debug.lx.boss(); ACH.debug.lx.win(); for (let i = 0; i < 60 && !F.isOpen(); i++) { await nap(200); ACH.debug.lx.skip(); } }
+          else if (id === '@lancha') { ACH.debug.lx.boss(); ACH.debug.lx.win(); await nap(400); ACH.debug.lx.fin(); for (let i = 0; i < 60 && !F.isOpen(); i++) { await nap(200); ACH.debug.lx.skip(); } }
           else if (id[0] === '@') who.play({ freeze: true, t: 2 });
           else who.play(id, { freeze: true, t: 2 });
           if (!F.isOpen()) return 'the 3D film did not open';

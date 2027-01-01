@@ -473,6 +473,10 @@
     var got = call(ACH.armas, 'stow'); if (!got) return false;
     S.belt[i] = { id: got.id, dur: got.dur, max: got.max }; S.cur = 0; hudDirty(); return true;
   }
+  function saca(id) {   // de la correa a la mano, esa misma (al bajar de un carro)
+    for (var i = 0; i < S.belt.length; i++) { var b = S.belt[i]; if (b && b.id === id) { S.belt[i] = null; if (!call(ACH.armas, 'equip', b.id, b.dur)) { S.belt[i] = b; return false; } S.cur = i + 1; hudDirty(); return true; } }
+    return false;
+  }
   function nameOf(id) {
     if (WEAPONS[id]) return WEAPONS[id].name;
     if (ARMOR[id]) return ARMOR[id].name;
@@ -1044,7 +1048,7 @@
     });
   })();
 
-  ACH.equipo = { guarda: guarda, correa: function () { return S.belt; },
+  ACH.equipo = { guarda: guarda, saca: saca, correa: function () { return S.belt; },
     CFG: CFG, WEAPONS: WEAPONS, ARMOR: ARMOR, SLOTS: SLOTS, KEYS: KEYS,
     playerStep: playerStep, filterHurt: filterHurt, update: update, carry: carry, restore: restore, reset: reset,
     swapWeapon: swapWeapon, giveWeapon: giveWeapon, equipArmor: equipArmor, unequipArmor: unequipArmor, armorDef: armorDef,

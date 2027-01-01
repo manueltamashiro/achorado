@@ -37,6 +37,7 @@
     ['E — QUEDARME EN EL BARRIO', 'E — STAY IN THE NEIGHBOURHOOD', 'E — この地区に残る'],
     ['PORTAL', 'PORTAL', 'ポータル'], ['E usar el portal', 'E use the portal', 'E ポータルを使う'], ['E salir del distrito', 'E leave the district', 'E 地区を出る'],
     // vehículos y nado
+    ['REPARAR:', 'REPAIR:', '修理：'], ['BAJAR', 'GET OUT', '降りる'], ['SUBIR', 'GET IN', '乗る'], ['FRENANDO…', 'BRAKING…', '減速中…'], ['IGLESIA', 'CHURCH', '教会'],
     ['MOTOTAXI', 'MOTOTAXI', 'モトタクシー'], ['TICO', 'TICO', 'ティコ'], ['CARRO', 'CAR', '車'], ['COMBI', 'COMBI', 'コンビ'], ['BOTE', 'ROWBOAT', 'ボート'], ['LANCHA', 'MOTORBOAT', 'モーターボート'],
     ['Estás al timón: W y S empujan, A y D giran. E para tirarte al agua o bajar en la orilla', 'You are at the helm: W and S push, A and D turn. E to dive in or step off at the shore', '操縦中：W・Sで前後、A・Dで旋回。Eで水に飛び込む、岸なら降りる'],
     ['Estás al volante: W acelera, S frena, A y D giran, ESPACIO freno de mano, F claxon. E para bajar', 'You are driving: W accelerates, S brakes, A and D steer, SPACE handbrake, F horn. E to get out', '運転中：Wで加速、Sでブレーキ、A・Dでハンドル、スペースでサイドブレーキ、Fでクラクション。Eで降りる'],
@@ -66,7 +67,9 @@
     ['Arma en la mano: dispara como golpeas, apunta con la guardia (N o clic derecho) y R recarga. La bulla los llama a todos', 'Gun in hand: shoot the way you attack, aim with guard (N or right click) and R reloads. The noise calls all of them', '銃を装備：攻撃と同じ操作で撃ち、ガード（Nか右クリック）で狙い、Rで装填。銃声は全員を呼び寄せる'],
     ['Cuchillo: rápido y callado. Por la espalda, al que no te ha visto, pega el triple. F lo lanza', 'Knife: fast and quiet. From behind, on one that has not seen you, it hits three times as hard. F throws it', 'ナイフ：速くて静か。気づいていない敵を背後から刺すと三倍。Fで投げる'],
     ['Sin munición: a culatazos. Busca más o cambia de arma (O)', 'Out of ammo: use the gun butt. Find more or switch weapon (O)', '弾切れ：銃床で殴れ。弾を探すか武器を替えろ（O）'],
-    ['No te queda munición', 'You have no ammo left', '弾薬が残っていない'], ['¡EN LA CABEZA!', 'HEADSHOT!', 'ヘッドショット！'], ['DISPARAR', 'FIRE', '撃つ'],
+    ['No te queda munición', 'You have no ammo left', '弾薬が残っていない'], ['¡EN LA CABEZA!', 'HEADSHOT!', 'ヘッドショット！'], ['DISPARAR', 'FIRE', '撃つ'], ['DISPA-', 'OPEN', '射'], ['RAR', 'FIRE', '撃'], ['FRENO', 'BRAKE', 'ブレーキ'],
+    ['Estás al volante: el joystick maneja, FRENO es el freno de mano y BAJAR te saca', 'You are driving: the joystick steers, BRAKE is the handbrake and GET OUT lets you out', '運転中：スティックで運転、ブレーキはサイドブレーキ、「降りる」で降車'],
+    ['Estás al timón: el joystick maneja y BAJAR te saca', 'You are at the helm: the joystick steers and GET OUT lets you out', '操縦中：スティックで操縦、「降りる」で下船'],
     // Vía Expresa: a pie y al volante
     ['A pie: WASD caminar, ESPACIO guitarrazo, E subir a un carro', 'On foot: WASD walk, SPACE guitar smash, E get into a car', '徒歩：WASDで移動、スペースでギター打ち、Eで車に乗る'],
     ['SIN CAÑÓN: TIRAS PIEDRAS', 'NO CANNON: YOU THROW STONES', '大砲なし：石を投げる'],

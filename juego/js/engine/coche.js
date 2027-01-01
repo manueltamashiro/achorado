@@ -91,7 +91,8 @@
   function enter(G, v) {
     var p = G.player; S.v = v; v.sp = 0; S.near = null; S.nada = false; p.nada = false; p.atkT = -1; p.moving = false; p.running = false; p.agacha = false; p.x = v.x; p.y = v.y; if (G.sling) G.sling.charging = false; sync(v);
     if (fp()) { ACH.primera.S.yaw = v.ang; ACH.primera.S.pitch = 0; } S.look = 0; sfx('door', { x: v.x, y: v.y }); motor(true);
-    call(ACH.tuto, 'vez', TY[v.t].agua ? 'coche.bote' : 'coche.manejar', TY[v.t].agua ? 'Estás al timón: W y S empujan, A y D giran. E para tirarte al agua o bajar en la orilla' : 'Estás al volante: W acelera, S frena, A y D giran, ESPACIO freno de mano, F claxon. E para bajar', 'KeyE');
+    if (ACH.touch && ACH.touch.on) call(ACH.tuto, 'vez', TY[v.t].agua ? 'coche.bote' : 'coche.manejar', TY[v.t].agua ? 'Estás al timón: el joystick maneja y BAJAR te saca' : 'Estás al volante: el joystick maneja, FRENO es el freno de mano y BAJAR te saca', 'KeyE');
+    else call(ACH.tuto, 'vez', TY[v.t].agua ? 'coche.bote' : 'coche.manejar', TY[v.t].agua ? 'Estás al timón: W y S empujan, A y D giran. E para tirarte al agua o bajar en la orilla' : 'Estás al volante: W acelera, S frena, A y D giran, ESPACIO freno de mano, F claxon. E para bajar', 'KeyE');
   }
   function exit(G, forced) {
     var v = S.v, p = G.player, W = ACH.world, t, i, L, ok = null; if (!v) return false; t = TY[v.t]; if (!forced && Math.abs(v.sp) > 70) { v.sp *= 0.6; return false; }
@@ -99,12 +100,18 @@
     for (var k = 1; k < 2.6 && !ok; k += 0.5) for (i = 0; i < 4 && !ok; i++) { var x = v.x + L[i][0] * k, y = v.y + L[i][1] * k; if (!W.collideCircle(x, y, 5) && !(W.los && !t.agua && !W.los(v.x, v.y, x, y) && k > 1)) ok = [x, y]; }
     if (!ok && t.agua) { ok = [v.x + L[0][0], v.y + L[0][1]]; if (!sea(ok[0], ok[1])) ok = [v.x + L[1][0], v.y + L[1][1]]; S.nada = true; }
     if (!ok) { S.v = v; sync(v); if (!forced) { toast('Aquí no hay sitio para bajar'); return false; } S.v = null; ok = [v.x, v.y]; v.pr.fw = 0; }
-    p.x = ok[0]; p.y = ok[1]; p.nada = S.nada; motor(false); sfx('door', { x: v.x, y: v.y }); S.out = 0.4; return true;
+    p.x = ok[0]; p.y = ok[1]; p.nada = S.nada; motor(false); sfx('door', { x: v.x, y: v.y }); S.out = 0.4; saca(G); return true;
   }
   function missing(v) { var n = TY[v.t].need, o = []; for (var k in n) { var h = ACH.inv ? ACH.inv.count(k) : 0; if (h < n[k]) o.push((n[k] - h) + ' ' + tr(ACH.inv.name(k))); } return o; }
   function needTxt(v) { var n = TY[v.t].need, o = []; for (var k in n) o.push(Math.min(n[k], ACH.inv ? ACH.inv.count(k) : 0) + '/' + n[k] + ' ' + tr(ACH.inv.name(k))); return o.join(' · '); }
+  // lo de la mano va a la correa (con la correa llena, al suelo) y al bajar vuelve a la mano
+  function manos(G) {
+    var h = G.player.held; if (!h) return; var id = h.id; S.mano = null;
+    if (h.mode === 'hand' && call(ACH.equipo, 'guarda') === true) S.mano = id; else call(ACH.armas, 'drop', G);
+  }
+  function saca(G) { var id = S.mano; S.mano = null; if (id && !S.nada && !G.player.held) call(ACH.equipo, 'saca', id); }
   function use(G, v) {
-    if (!v.roto) { enter(G, v); return; }
+    if (!v.roto) { manos(G); enter(G, v); return; }
     var m = missing(v); if (m.length) { toast(tr('Está malogrado. Te falta:') + ' ' + m.join(' · ')); sfx('ui.back'); return; }
     S.fix = { v: v, t: 0, hp: G.player.hp }; sfx('ui.ok');
   }
@@ -122,9 +129,9 @@
     if (S.v) { if (p.hp <= 0) { exit(G, true); return; } if (Math.hypot(p.x - S.v.x, p.y - S.v.y) > 40) { var b = S.v; S.v = null; b.sp = 0; sync(b); motor(false); return; } return; }   // una escena lo movió: el carro se queda
     if (S.fix || p.hp <= 0 || (ACH.terror && ACH.terror.S && (ACH.terror.S.grab || ACH.terror.S.hide))) return;
     var bd = 30; for (i = 0; i < S.list.length; i++) { v = S.list[i]; var t = TY[v.t], c = Math.cos(v.ang), s = Math.sin(v.ang), dx = p.x - v.x, dy = p.y - v.y, a = Math.max(0, Math.abs(dx * c + dy * s) - t.L / 2), e = Math.max(0, Math.abs(-dx * s + dy * c) - t.W2 / 2), d = Math.hypot(a, e); if (d < (t.agua ? 34 : 20) && d < bd) { bd = d; S.near = v; } }
-    if (S.near && !p.held && I.pressed('KeyE') && S.out <= 0) { if (I.consume) I.consume('KeyE'); use(G, S.near); return; }
+    if (S.near && !(p.held && p.held.mode !== 'hand') && I.pressed('KeyE') && S.out <= 0) { if (I.consume) I.consume('KeyE'); use(G, S.near); return; }
     if (hasSea() && !S.nada && p.moving !== undefined) {   // caminar contra el mar: se mete a nadar
-      var ax = I.axis(), l = Math.hypot(ax.x, ax.y); if (l > 0.3 && sea(p.x + ax.x / l * 11, p.y + ax.y / l * 11) && !sea(p.x, p.y)) { S.wet += dt; if (S.wet > 0.3) { S.wet = 0; S.nada = true; p.nada = true; p.x += ax.x / l * 13; p.y += ax.y / l * 13; p.atkT = -1; if (p.held) call(ACH.armas, 'dropHeld', G); sfx('water.splash', { x: p.x, y: p.y }); splash(p.x, p.y, 8); call(ACH.tuto, 'vez', 'coche.nadar', 'Nadas: se gasta el aliento. Llega a un bote (signo azul) y súbete con E', 'KeyE'); } } else S.wet = 0;
+      var ax = I.axis(), l = Math.hypot(ax.x, ax.y); if (l > 0.3 && sea(p.x + ax.x / l * 11, p.y + ax.y / l * 11) && !sea(p.x, p.y)) { S.wet += dt; if (S.wet > 0.3) { S.wet = 0; S.nada = true; p.nada = true; p.x += ax.x / l * 13; p.y += ax.y / l * 13; p.atkT = -1; manos(G); sfx('water.splash', { x: p.x, y: p.y }); splash(p.x, p.y, 8); call(ACH.tuto, 'vez', 'coche.nadar', 'Nadas: se gasta el aliento. Llega a un bote (signo azul) y súbete con E', 'KeyE'); } } else S.wet = 0;
     }
   }
   function splash(x, y, n) { if (ACH.fx && ACH.fx.dust) ACH.fx.dust(x, y, n); }
@@ -142,7 +149,7 @@
       if (free(p.x + vx, p.y)) p.x += vx; if (free(p.x, p.y + vy)) p.y += vy; p.dir = call(ACH.ent, 'dirFromVec', ax.x, ax.y) || p.dir; p.faceAng = Math.atan2(ax.y, ax.x); p.animT = (p.animT || 0) + dt * 5; S.st = (S.st || 0) + dt; if (S.st > 0.55) { S.st = 0; sfx('water.step', { x: p.x, y: p.y }); splash(p.x, p.y + 2, 2); }
     }
     p.stamina = Math.max(0, p.stamina - (run ? 13 : p.moving ? 3.2 : 0.8) * dt); p.restT = 0; if (p.stamina <= 0) { S.cold = (S.cold || 0) + dt; if (S.cold > 1) { S.cold = 0; p.hp = Math.max(0, p.hp - 4); call(ACH.hud, 'toast', 'Te estás cansando: ¡sal del agua!'); } }
-    if (!sea(p.x, p.y) && !W.collideCircle(p.x, p.y, 5)) { S.nada = false; p.nada = false; p.wetT = Math.max(p.wetT || 0, 3); splash(p.x, p.y, 5); }
+    if (!sea(p.x, p.y) && !W.collideCircle(p.x, p.y, 5)) { S.nada = false; p.nada = false; p.wetT = Math.max(p.wetT || 0, 3); splash(p.x, p.y, 5); saca(G); }
   }
   function drive(G, p, v, dt) {
     var t = TY[v.t], I = ACH.input, thr = 0, st = 0, hb = I.down('Space'), raw = fp() && !(I.analog && I.analog()); p.moving = false; v.ang0 = v.ang;
@@ -231,7 +238,7 @@
   function ready() { setTimeout(wrap, 0); } if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
   var hud = null, hs = '';
   function board() {
-    var G = ACH.G, v = S.v, on = !!(v && G && G.state === 'playing'); if (!hud) { if (!on) return; hud = document.createElement('div'); hud.id = 'cocheHud'; hud.innerHTML = '<b></b><span></span><i><u></u></i>'; document.getElementById('stage').appendChild(hud); } hud.classList.toggle('on', on); if (!on) return;
+    var G = ACH.G, v = S.v, on = !!(v && G && G.state === 'playing'); if (document.body.classList.contains('al-volante') !== on) document.body.classList.toggle('al-volante', on); if (!hud) { if (!on) return; hud = document.createElement('div'); hud.id = 'cocheHud'; hud.innerHTML = '<b></b><span></span><i><u></u></i>'; document.getElementById('stage').appendChild(hud); } hud.classList.toggle('on', on); if (!on) return;
     var s = Math.round(Math.abs(v.sp) * 0.31) + ' km/h'; if (s !== hs) { hs = s; hud.children[1].textContent = s; } var n = tr(TY[v.t].n); if (hud.firstChild.textContent !== n) hud.firstChild.textContent = n; hud.lastChild.firstChild.style.width = Math.round(v.hp) + '%'; hud.classList.toggle('low', v.hp < 35);
   }
   setInterval(board, 90);

@@ -1197,6 +1197,7 @@
     },
     rapido: function (n) { SPEEDUP = Math.max(1, Math.min(8, n | 0)); return SPEEDUP; },
     god: function (on) { G.god = on === undefined ? !G.god : !!on; return G.god; },
+    fin: function () { G.meta = null; outro(); return 'llegó a la escalera'; },   // el final, sin cuadrarse en la salida
     win: function () { if (!G.boss) { ACH.debug.vx.tp('jefe'); G.p.x = LEN; update(0.016); } if (G.boss) { G.boss.act = 'pausa'; bossHurt(999); } return 'jefe vencido'; },
     give: function (k, n) { if (!G.p) return; if (k === 'botella') G.p.bot += n || 5; if (k === 'llanta') G.p.llan += n || 5; if (k === 'vida') G.p.hp = G.p.max; return { bot: G.p.bot, llan: G.p.llan, hp: G.p.hp }; },
     dif: function (m) { if (m && DIFS[m]) { try { if (ACH.dif && ACH.dif.set) ACH.dif.set(m); else { var o = JSON.parse(window.localStorage.getItem('achorado.opciones.v1') || '{}'); o.dif = m; window.localStorage.setItem('achorado.opciones.v1', JSON.stringify(o)); } } catch (e) { /* nada */ } } readDif(); return difId(); },
