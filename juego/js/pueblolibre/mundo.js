@@ -478,8 +478,17 @@
     tramos: [], vendorSpots: VENDOR_SPOTS, goals: [], ballSpots: [], shops: [], rooms: [], roomAt: function () { return null; },
     tramoAt: tramoAt, terraceAt: function () { return null; }, isStairs: isStairs, inLarco: function () { return false; }, respawnOk: respawnOk, progress: progress,
     bakeExtra: bakeExtra, camUp: 0,
-    id: ID, sub: SUB, zona: zona, arena: ARENA, inArena: inArena, regions: REG, interiors: INTERIORS, fixLayer: function () { }, layerAt: function () { return 'abajo'; }
+    id: ID, sub: SUB, zona: zona, arena: ARENA, inArena: inArena, regions: REG, interiors: INTERIORS, casas: INTERIORS.map(casa3d), fixLayer: function () { }, layerAt: function () { return 'abajo'; }
   };
+
+  // para la 3D y la primera persona (iso3d.js casasBuild): el mismo edificio, con paredes, techo y la puerta abierta de verdad
+  function casa3d(B) {
+    var o = { id: B.id, c0: B.c0, r0: B.r0, c1: B.c1, r1: B.r1, arte: function () { return bakeTecho(B); } };
+    if (B.kind === 'iglesia') { o.puerta = 44; o.techo = 'NS'; o.muro = [240, 234, 220]; o.dentro = [226, 216, 194]; o.cruz = true; var w = (B.c1 - B.c0 + 1) * T; o.torres = [[18, 30, 44], [w - 48, 30, 44]]; }
+    if (B.kind === 'taberna') { o.puerta = 46; o.techo = 'EO'; o.muro = [200, 132, 74]; o.dentro = [214, 178, 122]; o.tabiques = 'I'; o.letrero = function (c, w2) { var n = brand('queirolo'), tw = Math.min(w2 - 20, (PL.measure ? PL.measure(n, 'a5') : n.length * 5) + 26); return [((w2 - tw) >> 1) - 1, 21, tw + 2, 17]; }; }
+    if (B.kind === 'mercado') { o.puerta = 48; o.alto = 74; o.techo = 'plano'; o.muro = [196, 178, 140]; o.dentro = [200, 196, 180]; o.cielo = [120, 126, 132]; }
+    return o;
+  }
 
   /* ---------------- Techos con fachada (capa alta): se ven desde afuera y se apartan al entrar ---------------- */
   ACH.drawHooks = ACH.drawHooks || { ground: [], ysort: [], air: [], screen: [] };
@@ -505,7 +514,7 @@
       if (B.a <= 0.01) return;
       var x0 = B.c0 * T, y0 = B.r0 * T, w = (B.c1 - B.c0 + 1) * T, h = (B.r1 - B.r0 + 1) * T;
       if (x0 - cam.x > Vw.w + 40 || x0 + w - cam.x < -40 || y0 - 80 - cam.y > Vw.h || y0 + h - cam.y < -40) return;
-      out.push({ y: y0 + h - 1, x: x0 + w / 2, draw: function (ctx, cx, cy) {
+      out.push({ casa3d: true, y: y0 + h - 1, x: x0 + w / 2, draw: function (ctx, cx, cy) {
         if (!B.cv) { try { B.cv = bakeTecho(B); } catch (e) { B.cv = null; console.warn('[ACHORADO pl] techo ' + B.id, e); } }
         if (!B.cv) return;
         ctx.globalAlpha = B.a; ctx.drawImage(B.cv, Math.round(x0 - cx), Math.round(y0 - (B.cv.extra || 0) - cy)); ctx.globalAlpha = 1;

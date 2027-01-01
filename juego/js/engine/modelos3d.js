@@ -1172,7 +1172,7 @@
     }
     q.hip = hip;
     var vx = z.x, vy = z.y;
-    if (!dead && !z.agarra && p && ACH.primera && ACH.primera.active && ACH.primera.active()) {   // primera persona: el que muerde se dibuja a un brazo de distancia (si no, solo se ve su pecho)
+    if (!dead && !z.agarra && p && ACH.primera && ACH.primera.active && ACH.primera.active() && !(ACH.primera.tp && ACH.primera.tp())) {   // primera persona: el que muerde se dibuja a un brazo de distancia (si no, solo se ve su pecho)
       var qx = z.x - p.x, qy = z.y - p.y, qd = Math.hypot(qx, qy) || 1; if (loco === 'gusano' ? qd < 56 : qd < 20) { var qn = loco === 'gusano' ? 44 + 12 * qd / 56 : 15.5 + 4.5 * qd / 20; vx = p.x + qx / qd * qn; vy = p.y + qy / qd * qn; }
     }
     var out = matsOf(rig), E = ent(vx, vy, zg, s.ang, scale), H = humanMats(rig, E, q, out);

@@ -106,7 +106,7 @@
   // al sur de Manuel Segura
   casona(145, 156, 51, 60); casona(157, 168, 51, 60); casona(169, 180, 51, 60); casona(181, 192, 51, 60); casona(193, 204, 51, 60); casona(205, 213, 51, 60);
   // la peña del jefe: fachada en la fila 40–45 (portón en las columnas 228–232, que se caminan)
-  fach('ultimaJarana', 214, 246, 40, 45, { face: 6, pena: true });
+  fach('ultimaJarana', 214, 246, 40, 45, { face: 6, pena: true, paso: { c0: PENA.door.c0, c1: PENA.door.c1, h: 52 } });
   function brandName(id) { return BR.brandName ? BR.brandName(id) : String(id).toUpperCase(); }
   LOTS.forEach(function (f) { if (f.brand && !f.name) f.name = brandName(f.brand); f.name = f.name || ''; f.damage = 0; f.roof = []; f.front = []; });
   (function () {   // semilla, cara visible y vecinos (como world.js)
@@ -878,7 +878,8 @@
   });
   ACH.drawHooks.air.push(function (ctx, G, cx, cy) {
     if (!isBR()) return;
-    // techo de la peña: se ve desde la calle; adentro se aparta
+    // techo de la peña: se ve desde la calle; adentro se aparta (en 3D es geometría: W.casas)
+    if (ACH.iso3d && ACH.iso3d.casas && ACH.iso3d.casas()) return;
     if (!roofCv) bakeRoof();
     var p = G.player, jb = BR.jaranon, inside = (p && inPena(p.x, p.y + 6)) || !!(jb && (jb.state === 'entrada' || jb.state === 'pelea' || jb.state === 'muriendo')), want = inside ? 0 : 1;   // QA: la entrada del jefe salta con Alexander en el umbral (y≈636, fuera de inPena): el techo tapaba toda la peña
     roofCv.a += (want - roofCv.a) * 0.15; if (Math.abs(want - roofCv.a) < 0.02) roofCv.a = want;
@@ -994,6 +995,8 @@
 
   var spawns = [];   // sin caminantes de la grilla: los zombies los pone zombis.js
   ACH.world = {
+    casas: [{ id: 'pena', c0: PENA.wall.c0, r0: PENA.wall.r0, c1: PENA.wall.c1, r1: PENA.front.r0 - 1, alto: 84, puerta: 52, techo: 'EO', muro: [176, 96, 70], dentro: [196, 120, 80],
+    arte: function () { if (!roofCv) bakeRoof(); return roofCv.cv; } }],
     T: T, COLS: COLS, ROWS: ROWS, W: COLS * T, H: ROWS * T, ROW: null, JIRONES: [], PASAJES: [],
     MAP: MAP, grid: grid, lotAt: lotAt, LOTS: LOTS, FOOT: {}, spawns: spawns, props: props,
     start: START, lights: [],

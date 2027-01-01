@@ -508,10 +508,13 @@
   });
   if (ACH.lienzo && typeof ACH.lienzo.onRebake === 'function') { try { ACH.lienzo.onRebake(function () { PAS_CV.length = 0; }); } catch (e) { /* nada */ } }
 
+  if (MERCADO) ACH.world.casas = [{ id: 'mercado', c0: MERCADO.c0, r0: MERCADO.r0, c1: MERCADO.c1, r1: MERCADO.r1, alto: 78, puerta: 48, techo: 'plano', muro: [188, 196, 176], dentro: [206, 204, 190], cielo: [122, 128, 134],
+    arte: function () { return JM.techoMercado ? JM.techoMercado((MERCADO.c1 - MERCADO.c0 + 1) * T, (MERCADO.r1 - MERCADO.r0 + 1) * T, JM.brandName ? JM.brandName('mercado') : 'MERCADO SAN JOSÉ') : null; } }];
+
   /* ---------------- El techo del Mercado San José (capa alta): se ve desde afuera y se aparta al entrar ---------------- */
   var TECHO = { cv: null, a: 1 };
   if (MERCADO) ACH.drawHooks.air.push(function (ctx, G, cx, cy) {
-    if (!ACH.world || ACH.world.id !== ID) return;
+    if (!ACH.world || ACH.world.id !== ID || (ACH.iso3d && ACH.iso3d.casas && ACH.iso3d.casas())) return;   // en 3D es geometría (W.casas)
     var x0 = MERCADO.c0 * T, y0 = MERCADO.r0 * T, w = (MERCADO.c1 - MERCADO.c0 + 1) * T, h = (MERCADO.r1 - MERCADO.r0 + 1) * T, p = G.player;
     var inside = !!(p && p.x > x0 && p.x < x0 + w && p.y > y0 && p.y < y0 + h + 4);
     var want = inside ? 0 : 1; TECHO.a += (want - TECHO.a) * 0.15; if (Math.abs(want - TECHO.a) < 0.02) TECHO.a = want;

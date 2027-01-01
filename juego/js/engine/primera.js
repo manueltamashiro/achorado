@@ -73,8 +73,8 @@
   };
   (function initOn() {
     var m = /[?&]vista=([a-z0-9]+)/i.exec(location.search || '');
-    if (m) S.on = /^(1p|1|fp|primera)$/i.test(m[1]);
-    else { var k = lsGet(KEY); S.on = k === '1p'; S.pick = k === null; }   // nunca escogió vista: install() decide (AGRESTE.md)
+    if (m) { S.on = /^(1p|1|fp|primera|3p|tp|tercera)$/i.test(m[1]); S.tp = /^(3p|tp|tercera)$/i.test(m[1]); }
+    else { var k = lsGet(KEY); S.on = k === '1p' || k === '3p'; S.tp = k === '3p'; S.pick = k === null; }   // nunca escogió vista: install() decide (AGRESTE.md)
   })();
 
   function G0() { return ACH.G || null; }
@@ -97,11 +97,18 @@
   function canLook() { var G = G0(); return !!(G && (G.state === 'playing' || G.state === 'intro') && !invOpen()); }
   function hud(msg) { try { if (ACH.hud && ACH.hud.toast) ACH.hud.toast(msg); } catch (e) { /* nada */ } }
 
+  // tercera persona (agreste.js tercera()): la primera persona realista con la cámara detrás del hombro. Solo con la vista realista
+  function tpOk() { return !!(ACH.agreste && ACH.agreste.on()); }
+  function tp() { return !!(S.tp && S.on && tpOk()); }
+  function tercera(b) {
+    b = !!b; if (!active()) { S.tp = b; S.tpSuave = false; set(true, true); if (!tpOk()) S.tp = false; } else { if (b && !tpOk()) return false; S.tp = b; }
+    lsSet(KEY, S.tp ? '3p' : '1p'); hud(S.tp ? 'TERCERA PERSONA · J: volver a sus ojos' : 'PRIMERA PERSONA · J: verlo desde atrás'); return S.tp;
+  }
   function set(b, quiet) {
     b = !!b;
     if (b) { try { if (ACH.iso3d && ACH.iso3d.want && ACH.iso3d.want()) ACH.iso3d.set(false); } catch (e) { /* nada */ } }
     var was = active();
-    S.on = b; S.def = false; lsSet(KEY, b ? '1p' : 'arriba'); if (b && ACH.agreste) ACH.agreste.retry();
+    S.on = b; S.def = false; lsSet(KEY, b ? (S.tp ? '3p' : '1p') : 'arriba'); if (b && ACH.agreste) ACH.agreste.retry();
     var G = G0(), p = G && G.player;
     if (b && p) S.yaw = yawFromDir(p.dir);
     if (!b && p) { delete p.fpYaw; }
@@ -110,16 +117,19 @@
     document.body && document.body.classList.toggle('vista-1p', active());
     if (quiet) { syncHint(); return S.on; }
     if (active() !== was) {
-      if (active()) hud(touchOn() && ACH.agreste && ACH.agreste.want() ? 'VISTA EN PRIMERA PERSONA · arrastra a la derecha para mirar' : touchOn() ? 'VISTA EN PRIMERA PERSONA · joystick: avanzar y girar' : 'VISTA EN PRIMERA PERSONA · clic: capturar el mouse · J: volver');
+      if (active()) hud(touchOn() && ACH.agreste && ACH.agreste.want() ? 'VISTA EN PRIMERA PERSONA · arrastra a la derecha para mirar' : touchOn() ? 'VISTA EN PRIMERA PERSONA · joystick: avanzar y girar' : 'VISTA EN PRIMERA PERSONA · clic: capturar el mouse · J: tercera persona');
       else if (b && !levelOk()) hud('Aquí no hay primera persona, causa.');
       else hud('VISTA DE ARRIBA');
     } else if (b && !levelOk()) hud('Aquí no hay primera persona, causa.');
     syncHint();
     return S.on;
   }
-  function toggle() { return set(!active()); }   // si la 3D isométrica manda, J igual pasa a primera persona
+  // J: de sus ojos a detrás del hombro y de vuelta, al toque (las vistas de arriba se escogen en OPCIONES ▸ VISTA o con F4). Sin la vista
+  // realista (gráficos CLÁSICO, sin WebGL) no hay tercera persona: J alterna primera persona y vista de arriba, como antes.
+  function toggle() { if (ACH.agreste && ACH.agreste.able()) return active() ? tercera(!S.tp) : set(true); return set(!active()); }
   function yawFromDir(d) { return d === 'left' ? Math.PI : d === 'up' ? -Math.PI / 2 : d === 'down' ? Math.PI / 2 : 0; }
-  function lookDrag() { return touchOn() && !!(ACH.agreste && ACH.agreste.on()); }
+  function padOn() { return !!(ACH.mando && ACH.mando.active && ACH.mando.active()); }
+  function lookDrag() { return (touchOn() || padOn()) && !!(ACH.agreste && ACH.agreste.on()); }
   function touchOn() { return !!(ACH.touch && ACH.touch.on); }
 
   /* ---------------- Lente WebGL: sin inclinación, tilt-shift ni bruma de arriba (no tienen sentido aquí) ---------------- */
@@ -133,7 +143,7 @@
 
   /* ---------------- Franja de controles (#hint) ---------------- */
   var hintOrig = null;
-  var HINT_1P = 'WASD moverse · MOUSE / ← → girar · CLIC guitarrazo · CLIC DER. guardia (con CLIC: estocada) · Y / CLIC MEDIO quite · R resortera (mantén y suelta) · SHIFT correr · C saltar · Q Titina · E agarrar · J vista de arriba';
+  var HINT_1P = 'WASD moverse · MOUSE / ← → girar · CLIC guitarrazo · CLIC DER. guardia (con CLIC: estocada) · Y / CLIC MEDIO quite · R resortera (mantén y suelta) · SHIFT correr · C saltar · Q Titina · E agarrar · J primera / tercera persona';
   function syncHint() {
     var h = document.getElementById('hint'); if (!h) return;
     if (active()) {
@@ -1936,7 +1946,7 @@
     if (S.pick) { S.pick = false; S.on = S.def = byDefault(); }
     wrapInput(); wrapFx();
     try { if (document.fonts && document.fonts.load) { document.fonts.load(uiFont(600, 12)); document.fonts.load(uiFont(700, 10)); } } catch (e) { /* nada */ }
-    if (S.on && /[?&]vista=(1p|1|fp|primera)\b/i.test(location.search || '')) { try { if (ACH.iso3d && ACH.iso3d.want && ACH.iso3d.want() && !/[?&]iso=/.test(location.search || '')) ACH.iso3d.set(false); } catch (e) { /* nada */ } }
+    if (S.on && /[?&]vista=(1p|1|fp|primera|3p|tp|tercera)\b/i.test(location.search || '')) { try { if (ACH.iso3d && ACH.iso3d.want && ACH.iso3d.want() && !/[?&]iso=/.test(location.search || '')) ACH.iso3d.set(false); } catch (e) { /* nada */ } }
     if (ACH.levelHooks) ACH.levelHooks.push(function (id) {
       B = null;
       var G = G0(); if (G && G.player) { if (active()) { S.yaw = yawFromDir(G.player.dir); G.player.fpYaw = S.yaw; } else delete G.player.fpYaw; }
@@ -1953,7 +1963,7 @@
   window.addEventListener('load', function () { wrapInput(); wrapFx(); syncPostfx(); });
 
   function stats() { return { on: S.on, active: active(), yaw: +(S.yaw / DEG).toFixed(1), pitch: +S.pitch.toFixed(1), q: STAT.q, ms: +STAT.ms.toFixed(2), msAvg: +STAT.msAvg.toFixed(2), bills: STAT.bills, scratch: STAT.scr, locked: isLocked(), buildMs: B ? B.ms : null, walls: B ? B.walls.length : 0, sea: B && B.sea ? B.sea.map(function (y) { return Math.round(y / DEG); }) : [], cranes: SKYCFG.cranes, prof: STAT.prof ? JSON.parse(JSON.stringify(STAT.prof, function (k, v) { return typeof v === 'number' ? +v.toFixed(2) : v; })) : null }; }
-  ACH.primera = { aimNow: aimNow, on: function () { return S.on; }, active: active, levelOk: levelOk, set: set, toggle: toggle, step: step, render: render, P: P, S: S, stats: stats,
+  ACH.primera = { tp: tp, tercera: tercera, aimNow: aimNow, on: function () { return S.on; }, active: active, levelOk: levelOk, set: set, toggle: toggle, step: step, render: render, P: P, S: S, stats: stats,
     look: function (yawDeg, pitch) { var G = G0(); if (G && G.player) { S.lpx = G.player.x; S.lpy = G.player.y; } if (typeof yawDeg === 'number') S.yaw = yawDeg * DEG; if (typeof pitch === 'number') S.pitch = pitch; return stats(); } };
   // para agreste.js: los cables y hacia dónde queda el mar
   ACH.primera.wires = function (lotH) {

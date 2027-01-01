@@ -116,6 +116,7 @@
         '<button type="button" tabindex="-1" id="tcRec" data-tc="rec" aria-label="Recetario">RECETAS</button>' +   // v0.13 (G5): directo al recetario
         '<button type="button" tabindex="-1" id="tcCasa" data-tc="casa" aria-label="Mi cuarto">CUARTO</button>' +   // v0.13 (G5): directo al cuarto
         '<button type="button" tabindex="-1" id="tcArbol" class="hide" data-tc="arbol" aria-label="Árbol de melodías">ÁRBOL</button>' +   // v0.11
+        '<button type="button" tabindex="-1" id="tcVista" class="hide" data-tc="vista" aria-label="Primera o tercera persona">VISTA</button>' +   // primera ↔ tercera persona
         '<button type="button" tabindex="-1" id="tcPause" data-tc="pause" aria-label="Pausa">❚❚</button>' +
         '<button type="button" tabindex="-1" id="tcMute" data-tc="mute" aria-label="Sonido">🔊</button>' +
         '<button type="button" tabindex="-1" id="tcFull" class="fsbtn" data-tc="full" aria-label="Pantalla completa">⛶</button>' +
@@ -144,7 +145,7 @@
       sb.type = 'button'; sb.tabIndex = -1; sb.id = 'tcStk'; sb.className = 'tcvib'; sb.setAttribute('data-tc', 'stk');
       pz.insertBefore(sb, pz.querySelector('.go'));
     }
-    ['tc', 'tcStick', 'tcBag', 'tcRec', 'tcCasa', 'tcPause', 'tcMute', 'tcFull', 'tcGuit', 'tcCtx', 'tcTit', 'tcTitN', 'tcSling', 'tcSlingN', 'tcSlingL', 'tcSlingIc', 'tcAim', 'tcRotate', 'tcVib', 'tcMel', 'tcMelN', 'tcMelFan', 'tcArbol', 'tcStk', 'tcDuck'].forEach(function (k) { el[k] = $(k); });
+    ['tc', 'tcStick', 'tcBag', 'tcRec', 'tcCasa', 'tcPause', 'tcVista', 'tcMute', 'tcFull', 'tcGuit', 'tcCtx', 'tcTit', 'tcTitN', 'tcSling', 'tcSlingN', 'tcSlingL', 'tcSlingIc', 'tcAim', 'tcRotate', 'tcVib', 'tcMel', 'tcMelN', 'tcMelFan', 'tcArbol', 'tcStk', 'tcDuck'].forEach(function (k) { el[k] = $(k); });
     syncVib(); syncStk(); stickSizeCss(); placeGhost();
     // mochila: segundo toque sobre la casilla elegida = usar
     var grid = $('invGrid');
@@ -429,6 +430,7 @@
     var k = btn.getAttribute('data-tc'), s = state(), id = e.pointerId;
     switch (k) {
       case 'guit': if (canAct(s)) { keyDown(id, 'Space'); btn.classList.add('on'); ptrs[id].btn = btn; if (agr()) { ptrs[id].x = e.clientX; ptrs[id].y = e.clientY; } } break;
+      case 'vista': if (canAct(s) && ACH.primera) { ACH.primera.toggle(); vibrate(8); } break;
       case 'duck': if (s === 'playing' && !invOpen() && agr()) { ACH.agrUI.key('KeyC', true); vibrate(8); } break;
       case 'jump': if (canAct(s)) { if (agr() && G().player.agacha) { ACH.agrUI.stand(); break; } keyDown(id, 'KeyC'); btn.classList.add('on'); ptrs[id].btn = btn; } break;   // v0.9
       case 'tit': if (canAct(s)) { keyDown(id, 'KeyQ'); btn.classList.add('on'); ptrs[id].btn = btn; } break;
@@ -603,7 +605,7 @@
       var pro = !dlg && s === 'cine' && proOn();
       document.body.setAttribute('data-tcmode', dlg ? 'off' : play ? 'play' : pro ? 'pro' : (s === 'playing' && invOpen()) ? 'inv' : (s === 'paused' || s === 'dead' || s === 'intro') ? 'menu' : 'off');
       show('tcSling', play && hasSling());
-      var ag = play && agr(); show('tcDuck', ag); if (ag && el.tcDuck) { var dk = !!(g && g.player && g.player.agacha); if (lastShow.duckOn !== dk) { lastShow.duckOn = dk; el.tcDuck.classList.toggle('sel', dk); } }
+      var ag = play && agr(); show('tcDuck', ag); show('tcVista', ag); if (ag && el.tcDuck) { var dk = !!(g && g.player && g.player.agacha); if (lastShow.duckOn !== dk) { lastShow.duckOn = dk; el.tcDuck.classList.toggle('sel', dk); } }
       var hb = hab(), hl = false; try { hl = hb && ACH.hab.learned().length > 0; } catch (x) { hl = false; } show('tcMel', play && hl); show('tcArbol', hb && (play || ht));   // v0.11
       if (hl && play) syncMel(now); else if (fanOn) fanShow(false);
       if (play) syncRanged();

@@ -70,7 +70,7 @@
   var CONTROLES = [   // v0.13: en el menú, ←/→ cambian la dificultad
     ['WASD / FLECHAS', 'moverse'], ['SHIFT', 'correr'], ['ESPACIO / CLIC', 'guitarrazo'], ['N (mantén)', 'guardia'], ['Y / CLIC DER.', 'quite (esquivar)'], ['N + GOLPE', 'estocada: empuja'], ['SHIFT + GOLPE', 'katanazo'], ['C', 'saltar'], ['Q', 'mandar a Titina'],
     ['E', 'agarrar · usar · hablar'], ['F', 'tirar (mantén F para tirar lejos)'], ['R', 'resortera / molotov'], ['1-4', 'objetos rápidos'],
-    ['I / TAB', 'mochila'], ['L', 'recetario'], ['H', 'mi cuarto (y volver)'], ['M', 'silencio'], ['J', 'primera persona'], ['F4', 'vista 3D'], ['ESC / P', 'pausa · este menú'], ['◀ / ▶ (pausa)', 'dificultad']];
+    ['I / TAB', 'mochila'], ['L', 'recetario'], ['H', 'mi cuarto (y volver)'], ['M', 'silencio'], ['J', 'primera / tercera persona'], ['F4', 'vista 3D'], ['ESC / P', 'pausa · este menú'], ['◀ / ▶ (pausa)', 'dificultad']];
 
   /* ---------------- DOM ---------------- */
   function el(tag, cls, parent, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; if (parent) parent.appendChild(e); return e; }
@@ -206,10 +206,10 @@
     // VISTA (índice 9, después de IDIOMA): una sola fila para las vistas, que no van juntas. Todos los niveles con calles (no la Vía Expresa).
     // 2D (la de siempre) → 3D (EXPERIMENTO) (iso3d.js, ISO3D.md) → PRIMERA PERSONA (primera.js, PRIMERA-PERSONA.md). Donde no hay mundo de calles: 2D.
     var I3 = ACH.iso3d, FP = ACH.primera, isoOk = !!(I3 && I3.available()), fpOk = !!(FP && FP.levelOk && FP.levelOk()), vIdx = rows.length;
-    var vistas = ['2d'].concat(isoOk ? ['3d'] : [], fpOk ? ['1p'] : []), VNAME = { '2d': '2D', '3d': '3D (EXPERIMENTO)', '1p': 'PRIMERA PERSONA' };
-    function vistaCur() { return FP && FP.active() ? '1p' : I3 && I3.want() && I3.on() ? '3d' : '2d'; }
+    var vistas = ['2d'].concat(isoOk ? ['3d'] : [], fpOk ? ['1p'] : [], fpOk && ACH.agreste && ACH.agreste.able() ? ['3p'] : []), VNAME = { '2d': '2D', '3d': '3D (EXPERIMENTO)', '1p': 'PRIMERA PERSONA', '3p': 'TERCERA PERSONA' };
+    function vistaCur() { return FP && FP.active() ? (FP.tp && FP.tp() ? '3p' : '1p') : I3 && I3.want() && I3.on() ? '3d' : '2d'; }
     function vistaSet(v) {
-      if (v === '1p') { if (FP) FP.set(true); return; }
+      if (v === '1p' || v === '3p') { if (FP) { FP.S.tp = v === '3p'; FP.set(true); } return; }
       if (FP && FP.on()) FP.set(false, true);
       if (I3) { if (v === '3d') I3.set(true); else if (I3.want()) I3.set(false); }
     }
@@ -229,7 +229,7 @@
     if ((I3 || FP) && sel === vIdx) {
       var vc = vistaCur();
       msgSoft(vistas.length < 2 ? 'Aquí solo se ve desde arriba.' : vc === '1p' ? (ACH.agreste && ACH.agreste.want() ? 'Realista, desde los ojos de Alexander. Tecla J.' : 'Desde los ojos de Alexander. Tecla J.')
-        : vc === '3d' ? 'Cámara 3D como en los juegos de antes. Coma y punto giran; menos e igual acercan.' : 'Prueba la cámara 3D isométrica (F4) o la primera persona (J).');
+        : vc === '3p' ? 'La misma calle, con la cámara detrás de Alexander. Tecla J.' : vc === '3d' ? 'Cámara 3D como en los juegos de antes. Coma y punto giran; menos e igual acercan.' : 'Prueba la cámara 3D isométrica (F4) o la primera persona (J).');
     }
     if (tMode && sel === tIdx) msgSoft({ normal: 'Con todo: la Tapada, los apagones y los gritos.', suave: 'Menos seguido y sin golpes de volumen.', off: 'Sin apariciones ni sobresaltos. El agarre queda, más fácil.' }[tMode]);
     void f;

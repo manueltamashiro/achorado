@@ -123,7 +123,7 @@
     cls(h.eye, 'on', playing && (p.agacha || best > 0)); cls(h.eye, 'cov', p.agacha && p.agrCover && best < 2);
     if (p.agacha && (p.z > 0 || p.hp <= 0 || G.state === 'dead')) p.agacha = false;
     if (!out && playing && best === 0 && Z.length && !p.agacha && frameN % 60 === 0) for (i = 0; i < Z.length; i++) if (Z[i].state === 'deambular' && Math.hypot(Z[i].x - p.x, Z[i].y - p.y) < 190) { call(ACH.tuto, 'vez', 'agr.agacha', 'Agáchate: entre la maleza casi no te ven', ACH.touch && ACH.touch.on ? 'AGACHAR' : 'KeyC'); break; }
-    if (S.def && playing && G.time > 25 && frameN % 60 === 0) call(ACH.tuto, 'vez', 'agr.vista', 'Cambia de vista cuando quieras', ACH.touch && ACH.touch.on ? '❚❚ OPCIONES' : 'KeyJ');
+    if (S.def && playing && G.time > 25 && frameN % 60 === 0) call(ACH.tuto, 'vez', 'agr.vista', 'Cambia de vista cuando quieras', ACH.touch && ACH.touch.on ? 'VISTA' : 'KeyJ');
     if (!out && ACH.touch && ACH.touch.on && playing && !looked && G.time > 2 && frameN % 60 === 0) call(ACH.tuto, 'vez', 'agr.mira', 'Arrastra el dedo por el lado derecho para mirar', '');
     if (frameN % 2 === 0) gps(G, p, vy);
     floats(G, dt);

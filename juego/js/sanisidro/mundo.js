@@ -488,8 +488,14 @@
     tramos: [], vendorSpots: VENDOR_SPOTS, goals: [], ballSpots: [], shops: [], rooms: [], roomAt: function () { return null; },
     tramoAt: tramoAt, terraceAt: function () { return null; }, isStairs: isStairs, inLarco: function () { return false; }, respawnOk: respawnOk, progress: progress,
     bakeExtra: bakeExtra, camUp: 0,
-    id: ID, sub: 1, zona: zona, arena: ARENA, inArena: inArena, regions: REG, interiors: INTERIORS, fixLayer: function () { }, layerAt: function () { return 'abajo'; }
+    id: ID, sub: 1, zona: zona, arena: ARENA, inArena: inArena, regions: REG, interiors: INTERIORS, casas: INTERIORS.map(casa3d), fixLayer: function () { }, layerAt: function () { return 'abajo'; }
   };
+
+  // para la 3D y la primera persona (iso3d.js casasBuild): la torre entera, con el lobby hueco y la puerta abierta
+  function casa3d(B) {
+    return { id: B.id, c0: B.c0, r0: B.r0, c1: B.c1, r1: B.r1, torre: true, techo: 'plano', puerta: 30, interior: 58, pisos: 30, muro: [64, 74, 90], dentro: [206, 196, 174], cielo: [196, 188, 170], roofY: 1, roofH: 54,
+      arte: function () { var c = bakeTecho(B); if (c) c.facadeH = c.height - 54; return c; } };
+  }
 
   /* ---------------- El techo del lobby con la FACHADA de la Torre Lucro (capa alta): se ve desde afuera y se aparta al entrar ---------------- */
   ACH.drawHooks = ACH.drawHooks || { ground: [], ysort: [], air: [], screen: [] };
@@ -511,7 +517,7 @@
       if (B.a <= 0.01) return;
       var x0 = B.c0 * T, y0 = B.r0 * T, w = (B.c1 - B.c0 + 1) * T, h = (B.r1 - B.r0 + 1) * T;
       if (x0 - cam.x > Vw.w + 40 || x0 + w - cam.x < -40 || y0 - 220 - cam.y > Vw.h || y0 + h - cam.y < -40) return;
-      out.push({ y: y0 + h - 1, x: x0 + w / 2, draw: function (ctx, cx, cy) {
+      out.push({ casa3d: true, y: y0 + h - 1, x: x0 + w / 2, draw: function (ctx, cx, cy) {
         if (!B.cv) { try { B.cv = bakeTecho(B); } catch (e) { B.cv = null; console.warn('[ACHORADO si] techo ' + B.id, e); } }
         if (!B.cv) return;
         ctx.globalAlpha = B.a; ctx.drawImage(B.cv, Math.round(x0 - cx), Math.round(y0 - (B.cv.extra || 0) - cy)); ctx.globalAlpha = 1;

@@ -210,6 +210,9 @@
       if (up(s, 'LB') && !lbUsed && habOk()) { try { ACH.hab.castSelected(); } catch (e) { /* nada */ } }
       // ---- resortera / molotov: RT carga, stick derecho apunta, soltar dispara (B mientras carga: cancelar) ----
       var rs = stick(s.rx, s.ry, CFG.aimDead);
+      var fpv = !!(ACH.primera && ACH.primera.active() && ACH.agreste && ACH.agreste.on());
+      if (fpv && rs.m > 0 && !sling) { var PS = ACH.primera.S, cu = rs.m * rs.m; PS.mdx += Math.cos(rs.a) * cu * 17; PS.mdy += Math.sin(rs.a) * cu * 7; }   // primera y tercera persona: el stick derecho mira
+      if (s.LB && edge(s, 'UP') && ACH.primera) { ACH.primera.toggle(); lbUsed = true; }   // LB + ✚ ↑: primera / tercera persona
       if (edge(s, 'RT') && !sling && state() === 'playing' && hasSling()) { sling = { t0: now }; aimX = 0; aimY = 0; aim(rs); inp.mousePress(); }
       if (sling) {
         if (s.RT) aim(rs);
@@ -240,7 +243,7 @@
   function legend() {
     return [['Ⓛ stick', 'moverse (poco = despacio)'], ['LT · L3', 'correr'], ['Ⓐ', 'guitarrazo · aceptar'], ['Ⓑ', 'saltar · volver'],
       ['Ⓧ', 'agarrar · usar · hablar'], ['Ⓨ', 'mandar a Titina'], ['RB', 'lanzar · patear'], ['RT + Ⓡ', 'resortera: mantener, apuntar, soltar'],
-      ['R3', 'cambiar resortera ↔ molotov'], ['LB (mantener)', 'guardia · Ⓐ estocada · Ⓑ quite'], ['LB (toque)', 'tocar melodía (LB + ✚ ←/→ elige)'], ['✚ cruceta', 'objetos 1-4 · moverse en los menús'], ['⧉ VIEW', 'mochila'], ['☰ MENU', 'pausa']];
+      ['R3', 'cambiar resortera ↔ molotov'], ['LB + ✚ ↑', 'primera / tercera persona'], ['LB (mantener)', 'guardia · Ⓐ estocada · Ⓑ quite'], ['LB (toque)', 'tocar melodía (LB + ✚ ←/→ elige)'], ['✚ cruceta', 'objetos 1-4 · moverse en los menús'], ['⧉ VIEW', 'mochila'], ['☰ MENU', 'pausa']];
   }
   ACH.mando = { active: function () { return active; }, pads: function () { try { return Array.prototype.filter.call(navigator.getGamepads(), Boolean).map(function (g) { return g.id; }); } catch (e) { return []; } },
     legend: legend, cfg: CFG, curve: curve };

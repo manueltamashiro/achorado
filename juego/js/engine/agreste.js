@@ -273,7 +273,7 @@
       '    vec3 lt = u_skyA + u_sunC * max(u_sunD.z, 0.0) * shadowAt(v_p, up) + lamps(v_p, up, 0.1) + handLight(v_p, up, 0.1);\n' +
       '    gl_FragColor = OUT(aired(lin(o.rgb) * lt, v_p), o.a); return;\n' +
       '  }\n' +
-      '  if (u_pass < 0.5 ? v_a < 0.995 : v_a >= 0.995) discard;\n' +   // lo que tapa a Alexander va aparte, desvanecido
+      '  if (u_pass < 0.5 ? v_a < 0.995 : (v_a >= 0.995 || v_a < 0.01)) discard;\n' +   // lo que tapa a Alexander va aparte, desvanecido
       '  vec3 n = normalize(cross(dFdx(v_p), dFdy(v_p))); vec3 V = u_eye - v_p; float dist = length(V); V /= dist; if (dot(n, V) < 0.0) n = -n;\n' +
       '  bool wall = abs(n.z) < 0.6;\n' +
       '  float hk; vec4 t = hdTex(v_uv, hk); if (t.a < u_cut) discard; float lum0 = hl(texture2D(u_tex, v_uv).rgb);\n' +
@@ -790,12 +790,13 @@
       for (var i = 0; i < n; i++) { var an = R() * TAU, r = Math.sqrt(R()) * spread, hh = h * (0.55 + 0.6 * R()); blade(x + Math.cos(an) * r, y + Math.sin(an) * r, z - 0.2, hh, w * (0.7 + 0.6 * R()), lean * hh * (0.5 + R()), an + (R() - 0.5) * 1.6, c, R() < 0.25 ? DRY[0] : c); }
     }
     function solidAt(x, y) { try { return !!W.isSolidTile(Math.floor(x / V.T), Math.floor(y / V.T)); } catch (e) { return true; } }
+    function bajoTecho(x, y) { var K = W.casas; if (!K) return false; for (var q = 0; q < K.length; q++) { var B = K[q], t = V.T; if (x > B.c0 * t && x < (B.c1 + 1) * t && y > B.r0 * t && y < (B.r1 + 1) * t) return true; } return false; }   // dentro de la iglesia o del mercado no crece pasto
     function mat(i, j) { return i < 0 || j < 0 || i >= V.cw || j >= V.ch ? 9 : V.m[j * V.cw + i]; }
     var i0 = Math.floor(x0 / CELL), j0 = Math.floor(y0 / CELL), n = S / CELL, G = P.grass;
     for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) {
       var ci = i0 + i, cj = j0 + j, k = mat(ci, cj); if (k > 3) continue;
       var x = (ci + R()) * CELL, y = (cj + R()) * CELL, q = R(), wild = hash(ci >> 3, (cj >> 3) + 57);
-      if (solidAt(x, y)) continue;
+      if (solidAt(x, y) || bajoTecho(x, y)) continue;
       if (dense) {
         if (k === 2) { if (q < 0.92 * G) tuft(x, y, 7, 2.2 + 3.0 * wild, 2.9, 0.12, 0.55, q < 0.12 ? DRY : GREENS); }
         else if (k === 3) { if (q < 0.62 * G) tuft(x, y, 5, 1.8 + 3.4 * wild, 2.6, 0.11, 0.6, q < 0.3 ? DRY : GREENS); }
@@ -1320,7 +1321,7 @@
     gl.bindFramebuffer(gl.FRAMEBUFFER, S.f); gl.viewport(0, 0, S.n, S.n); gl.colorMask(false, false, false, false); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.6, 3);
     gl.useProgram(Q.sw.p); gl.uniformMatrix4fv(Q.sw.U.u_mvp, false, m); gl.uniform1i(Q.sw.U.u_tex, 0);
-    drawRaw(X, X.meshS, X.sTex); drawRaw(X, X.meshG, X.gTex); drawRaw(X, X.meshX, X.sTex, 0.5);
+    drawRaw(X, X.meshS, X.sTex); drawRaw(X, X.meshG, X.gTex); drawRaw(X, X.meshX, X.sTex, 0.5); if (!X.casaIn) drawRaw(X, X.meshI, X.sTex);
     var pm = X.swap(Q.W, Q.C, Q.sm); gl.useProgram(Q.sm.p); gl.uniformMatrix4fv(Q.sm.U.u_mvp, false, m); gl.uniform1i(Q.sm.U.u_tex, 0); if (Q.sm.U.u_shadow) gl.uniform1f(Q.sm.U.u_shadow, 0);
     modelsPass(X, L.models, Q.sm.U, true); X.swap(pm[0], pm[1], pm[2]);
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true);
@@ -1351,7 +1352,7 @@
     gl.bindFramebuffer(gl.FRAMEBUFFER, S.f); gl.viewport(0, 0, S.n, S.n); gl.colorMask(false, false, false, false); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2.2, 4);
     gl.useProgram(Q.sw.p); gl.uniformMatrix4fv(Q.sw.U.u_mvp, false, m); gl.uniform1i(Q.sw.U.u_tex, 0);
-    drawRaw(X, X.meshS, X.sTex); drawRaw(X, X.meshG, X.gTex); drawRaw(X, X.meshX, X.sTex, 0.5);
+    drawRaw(X, X.meshS, X.sTex); drawRaw(X, X.meshG, X.gTex); drawRaw(X, X.meshX, X.sTex, 0.5); if (!X.casaIn) drawRaw(X, X.meshI, X.sTex);
     var big = L.models.filter(function (q) { return (q.h || 30) > 48; });
     if (big.length) { var pm = X.swap(Q.W, Q.C, Q.sm); gl.useProgram(Q.sm.p); gl.uniformMatrix4fv(Q.sm.U.u_mvp, false, m); gl.uniform1i(Q.sm.U.u_tex, 0); if (Q.sm.U.u_shadow) gl.uniform1f(Q.sm.U.u_shadow, 0); modelsPass(X, big, Q.sm.U, true); X.swap(pm[0], pm[1], pm[2]); }
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true);
@@ -1387,7 +1388,7 @@
       gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
       // edificios y suelo
       U = use(X, Q.W); gl.uniform4fv(U.u_boxA, X.BOXA); gl.uniform1f(U.u_mode, 0); gl.uniform1f(U.u_cut, 0); gl.uniform1f(U.u_pass, 0); gl.uniform1f(U.u_nk, cam.orbit ? 0.3 : 1); if (U.u_det) gl.uniform1f(U.u_det, 1);
-      X.drawMesh(X.meshS, X.sTex); X.drawMesh(X.meshG, X.gTex); X.drawMesh(X.meshT, X.gTex); gl.uniform1f(U.u_cut, 0.5); X.drawMesh(X.meshX, X.sTex); gl.uniform1f(U.u_cut, 0);
+      X.drawMesh(X.meshS, X.sTex); X.drawMesh(X.meshG, X.gTex); X.drawMesh(X.meshT, X.gTex); X.drawMesh(X.meshI, X.sTex); gl.uniform1f(U.u_cut, 0.5); X.drawMesh(X.meshX, X.sTex); gl.uniform1f(U.u_cut, 0);
       // el manto del suelo (sangre, vidrio, botín plano) y las sombras de contacto
       gl.colorMask(true, true, true, false);   // el alfa del cuadro dice cuánto refleja cada píxel (optica.js): lo que se mezcla encima no lo toca
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -4);
@@ -1406,11 +1407,11 @@
         var softS = L.solids.filter(function (q) { return q.a < 0.995; }), two = function (f) {
           gl.colorMask(false, false, false, false); gl.depthMask(true); gl.disable(gl.BLEND); f(); gl.colorMask(true, true, true, false); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); f(); gl.disable(gl.BLEND); gl.depthMask(true); gl.colorMask(true, true, true, true); };
         if (softS.length || softC.length) { U = use(X, Q.C); gl.uniform1f(U.u_cut, 0.3); two(function () { X.drawSolids(softS); X.drawCardGroups(softC); }); }
-        if (L.faded) { U = use(X, Q.W); gl.uniform4fv(U.u_boxA, X.BOXA); gl.uniform1f(U.u_mode, 0); gl.uniform1f(U.u_nk, 0.3); if (U.u_det) gl.uniform1f(U.u_det, 1); gl.uniform1f(U.u_pass, 1); two(function () { gl.uniform1f(U.u_cut, 0); X.drawMesh(X.meshS, X.sTex); X.drawMesh(X.meshG, X.gTex); gl.uniform1f(U.u_cut, 0.5); X.drawMesh(X.meshX, X.sTex); }); gl.uniform1f(U.u_pass, 0); gl.uniform1f(U.u_cut, 0); }
+        if (L.faded) { U = use(X, Q.W); gl.uniform4fv(U.u_boxA, X.BOXA); gl.uniform1f(U.u_mode, 0); gl.uniform1f(U.u_nk, 0.3); if (U.u_det) gl.uniform1f(U.u_det, 1); gl.uniform1f(U.u_pass, 1); two(function () { gl.uniform1f(U.u_cut, 0); X.drawMesh(X.meshS, X.sTex); X.drawMesh(X.meshG, X.gTex); X.drawMesh(X.meshI, X.sTex); gl.uniform1f(U.u_cut, 0.5); X.drawMesh(X.meshX, X.sTex); }); gl.uniform1f(U.u_pass, 0); gl.uniform1f(U.u_cut, 0); }
         if (L.fx) { gl.colorMask(true, true, true, false); use(X, Q.W); U = use(X, Q.C); gl.uniform1f(U.u_flat, 1); L.fx(); gl.useProgram(Q.C.p); gl.uniform1f(Q.C.U.u_flat, 0); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.colorMask(true, true, true, true); }
       }
       // las manos, en su franja de profundidad (nunca se meten en una pared)
-      var H = cam.orbit ? [] : handsFor(X, G, cam, L.dt);
+      var H = cam.orbit || cam.tp > 0.3 ? [] : handsFor(X, G, cam, L.dt);
       if (H.length) {
         U = use(X, Q.M); gl.uniform1f(U.u_vm, 1 + cam.lit * 0.72); gl.uniform1f(U.u_zom, 0); if (U.u_wnd) gl.uniform1f(U.u_wnd, 0); if (U.u_shadow) gl.uniform1f(U.u_shadow, 0); gl.uniform1f(U.u_alpha, 1); gl.uniform1f(U.u_flash, 0); gl.uniform4f(U.u_tint, 1, 1, 1, 0); gl.uniform1f(U.u_gz, -100);
         gl.uniform4f(U.u_fl, C.eye[0] + C.f[0] * 4 - C.r[0] * 7, C.eye[1] + C.f[1] * 4 - C.r[1] * 7, C.eye[2] + 6, FL.k * 0.35); gl.uniform4f(U.u_flC, FL.c[0], FL.c[1], FL.c[2], 0);
@@ -1445,6 +1446,7 @@
     cam.lamp = on ? 'linterna' : (dark ? 'encendedor' : null);
     var cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), E = cam.eye;
     FL.d = [cy * cp, sy * cp, Math.sin(cam.pitch)];
+    if (cam.tp > 0.3 && G.player) { var pq = G.player; E = [pq.x + cy * 5, pq.y + sy * 5, (cam.zs || 0) + 22]; }   // tercera persona: la luz sale de él, no de la cámara
     if (on) { FL.p = [E[0] + sy * 5, E[1] - cy * 5, E[2] - 5]; FL.k = 3.4; FL.c = [1.0, 0.90, 0.70]; FL.cone = 1; }
     else if (dark) { FL.p = [E[0] + cy * 9 + sy * 5, E[1] + sy * 9 - cy * 5, E[2] - 1]; FL.k = ss(0.35, 0.8, ENV.nt) * 0.62 * (0.92 + 0.08 * Math.sin(t * 13) * Math.sin(t * 7.3)); FL.c = [1.0, 0.36, 0.09]; FL.cone = 0; }
     else FL.k = 0;
@@ -1487,8 +1489,33 @@
     var tc = ACH.terror && !dead ? ACH.terror.cam(G, c.now) : null;   // forcejeo, susto, bajo el carro
     if (tc && tc.face) { var fx = tc.face[0] - c.eye[0], fy = tc.face[1] - c.eye[1], fz = tc.face[2] - c.eye[2] - tc.z, fk = tc.k; c.yaw += Math.atan2(Math.sin(Math.atan2(fy, fx) - c.yaw), Math.cos(Math.atan2(fy, fx) - c.yaw)) * fk; c.pitch += (Math.atan2(fz, Math.hypot(fx, fy)) - c.pitch) * fk; }
     var kz = dead && ACH.terror && ACH.terror.S.kill; if (kz && kz.cara) { var kx = kz.cara[0] - c.eye[0], ky = kz.cara[1] - c.eye[1], kh = Math.hypot(kx, ky), kk = ss(0.1, 0.8, c.dead); c.yaw += Math.atan2(Math.sin(Math.atan2(ky, kx) - c.yaw), Math.cos(Math.atan2(ky, kx) - c.yaw)) * kk; c.pitch += (clamp(Math.atan2(kz.cara[2] - c.eye[2], Math.max(3, kh)), -0.2, 1.1) - c.pitch) * kk; c.roll *= 0.55; }   // la cabeza cae de lado, mirándolo
+    if (c.tp > 0.3) tc = null;   // en tercera persona el forcejeo se ve desde afuera
     if (tc) { c.yaw += tc.x; c.pitch += tc.y; c.roll += tc.roll; c.vfov += tc.fov; c.eye[2] += tc.z; if (tc.low) { c.eye[2] = c.zs + 4.2; c.vfov += 10; } }
+    tercera(G, S, dt, pitch, dead);
     return c;
+  }
+  /* ---------------- Tercera persona ----------------
+     El mismo cuadro, la misma mirada y los mismos controles que la primera persona; la cámara sale de los ojos y se va detrás del hombro
+     derecho (TP.dist px) sin meterse en las paredes (iso3d.js tapado()). c.tp 0..1 = cuánto salió: J la alterna (primera.js). */
+  var TP = { dist: 62, side: 11, up: 5, run: 8, tilt: -0.10, fov: 54 };
+  function tercera(G, S, dt, pitch, dead) {
+    var c = CAM, p = G.player, want = S.tp && !c.cine ? 1 : 0; c.tp = c.tp === undefined || !S.tpSuave ? want : c.tp + (want - c.tp) * (1 - Math.exp(-dt * 11)); S.tpSuave = true;
+    if (Math.abs(c.tp - want) < 0.004) c.tp = want;
+    c.body = null; if (c.tp <= 0) { c.tpD = 0; return; }
+    var V = ACH.coche && ACH.coche.cam ? ACH.coche.cam() : null;   // al volante (coche.js): más lejos y más alto
+    var DI = V ? V.dist : TP.dist + TP.run * c.run - 12 * c.cr, UP = V ? V.up : TP.up, SD = V ? 0 : TP.side, tl = V ? V.tilt : TP.tilt;
+    var pt = clamp(pitch + tl, -1.2, dead ? -0.45 : 0.75), yw = S.yaw, cy = Math.cos(yw), sy = Math.sin(yw), cp = Math.cos(pt), sp = Math.sin(pt);
+    var bz = c.zs + (V ? 20 : lerp(lerp(25, 15, c.cr), 8, c.dead)) + Math.min(14, (p.z || 0) * 0.8) + UP, px = p.x, py = p.y;
+    // del cuerpo al hombro y del hombro hacia atrás: cada tramo para antes de la pared
+    var k1 = SD ? ACH.iso3d.tapado([px, py, bz], [px - sy * SD, py + cy * SD, bz], 3) : 1, hx = px - sy * SD * k1, hy = py + cy * SD * k1;
+    var to = [hx - cy * cp * DI, hy - sy * cp * DI, Math.max(c.zs + 4, bz - sp * DI)], k2 = ACH.iso3d.tapado([hx, hy, bz], to, 5), d = Math.max(9, DI * k2);
+    c.tpD = !c.tpD || d < c.tpD ? d : c.tpD + (d - c.tpD) * (1 - Math.exp(-dt * 5)); var q = Math.min(1, c.tpD / DI), e = ss(0, 1, c.tp);
+    c.eye = [lerp(c.eye[0], lerp(hx, to[0], q), e), lerp(c.eye[1], lerp(hy, to[1], q), e), lerp(c.eye[2], lerp(bz, to[2], q), e)];
+    c.pitch = lerp(c.pitch, clamp(pt + (G.shakeY || 0) * 0.003, -1.3, 1.3), e); c.yaw = lerp(c.yaw, yw + (G.shakeX || 0) * 0.0035, e); c.roll *= 1 - e; c.vfov = lerp(c.vfov, (V ? V.fov : TP.fov) + P.fovRun * 0.6 * c.run * (calm() ? 0.25 : 1), e); c.hide = c.tpD < 15;
+    // el cuerpo mira adonde camina; al pelear, apuntar o cubrirse, adonde mira la cámara
+    var I = ACH.input, a = null, lucha = p.atkT >= 0 || p.guard > 0 || (G.sling && G.sling.charging) || p.apunta;
+    if (p.moving && !lucha && I) { var ax = I.axis(); if (ax.x || ax.y) a = Math.atan2(ax.y, ax.x); }
+    if (lucha) a = yw; if (a === null) a = c.bodyA === undefined ? yw : c.bodyA; c.body = c.bodyA = a;
   }
 
   /* ---------------- ¿va esta vista? ---------------- */
@@ -1635,6 +1662,6 @@
     return shoot(G, t0);
   }
 
-  ACH.agreste = { P: P, CAM: CAM, ENV: ENV, Q8: Q8, tier: tier, pace: pace, KEYS: KEYS, want: want, on: on, render: render, cine: cine, draw: draw, world: world, cover: cover, burst: burst, hit: function () { CAM.kick = 1; }, able: able, gpu: gpu, gpuClass: gpuClass, waterAt: function (x, y) { var V = VEG; if (!V || !V.wm) return 0; var i = Math.floor(x / CELL), j = Math.floor(y / CELL); return i < 0 || j < 0 || i >= V.cw || j >= V.ch ? 0 : V.wm[j * V.cw + i] / 255; },   /* v0.21: cuánto es agua (0..1) en (x, y) px de mundo */ orbitOk: orbitOk, orbitTick: orbitTick, orbitScale: orbitScale, orbit: orbit, retry: function () { if (failed === 'lento') failed = ''; Q8.n = -20; Q8.avg = 16; Q8.tries = 0; try { window.localStorage.removeItem(LK); } catch (e) { /* memoria */ } },
+  ACH.agreste = { P: P, TP: TP, tp: function () { return CAM.tp || 0; }, CAM: CAM, ENV: ENV, Q8: Q8, tier: tier, pace: pace, KEYS: KEYS, want: want, on: on, render: render, cine: cine, draw: draw, world: world, cover: cover, burst: burst, hit: function () { CAM.kick = 1; }, able: able, gpu: gpu, gpuClass: gpuClass, waterAt: function (x, y) { var V = VEG; if (!V || !V.wm) return 0; var i = Math.floor(x / CELL), j = Math.floor(y / CELL); return i < 0 || j < 0 || i >= V.cw || j >= V.ch ? 0 : V.wm[j * V.cw + i] / 255; },   /* v0.21: cuánto es agua (0..1) en (x, y) px de mundo */ orbitOk: orbitOk, orbitTick: orbitTick, orbitScale: orbitScale, orbit: orbit, retry: function () { if (failed === 'lento') failed = ''; Q8.n = -20; Q8.avg = 16; Q8.tries = 0; try { window.localStorage.removeItem(LK); } catch (e) { /* memoria */ } },
     stats: function () { return { on: on(), failed: failed, frames: STAT.frames, ms: +STAT.ms.toFixed(1), pace: +Q8.avg.toFixed(1), lv: Q8.lv, tiers: TIERS.length, hd: Q8.hd, sh: Q8.sh, slow: +Q8.slow.toFixed(1), gpu: GPU ? +GPU.avg.toFixed(2) : null, gpuKeep: Q8.gpuKeep || 0, gl: ACH.gl2 ? ACH.gl2.info().v : 1, log: Q8.log, scale: Q8.scale, size: [PP.w, PP.h], chunks: VEG ? VEG.n : 0, vegTris: VEG ? Math.round(VEG.tris) : 0, shadow: SMAP ? SMAP.n : 0, far: farOn, gpuClass: gpuK, water: WM.tex ? 1 : (VEG && VEG.wm ? -1 : 0), seaT: seaT, wcells: VEG && VEG.wm ? Array.prototype.reduce.call(VEG.wm, function (a, v) { return a + (v > 127 ? 1 : 0); }, 0) : 0, nt: ENV.nt }; } };
 })();

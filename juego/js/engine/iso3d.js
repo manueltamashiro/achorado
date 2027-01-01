@@ -238,7 +238,7 @@
     '    gl_FragColor = vec4(oc, o.a);\n' +
     '    return;\n' +
     '  }\n' +
-    '  if (u_pass < 0.5 ? v_a < 0.995 : v_a >= 0.995) discard;\n' +
+    '  if (u_pass < 0.5 ? v_a < 0.995 : (v_a >= 0.995 || v_a < 0.01)) discard;\n' +
     '  bool wall = v_h < 900.0;\n' +
     '  vec4 t;\n' +
     '  if (u_smp > 0.5) {\n' +   // v6: el suelo horneado con filtro lineal
@@ -719,7 +719,7 @@
   function entOf(e) { return e.player || e.z || e.dog || e.cat || null; }
 
   // ---------------- Mundo estático (se arma al cambiar de nivel o de suelo horneado) ----------------
-  var gen = 0, built = null, meshG = null, meshS = null, meshT = null, meshX = null, meshD = null, gTex = null, sTex = null, BOX = [], rebakedFor = null;
+  var gen = 0, built = null, meshG = null, meshS = null, meshT = null, meshX = null, meshD = null, meshI = null, CASAS = [], casaIn = null, gTex = null, sTex = null, BOX = [], rebakedFor = null;
   var T = 16;
   function hash(a, b) { var h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0); }
   function rnd(s) { return (hash(s, 9137) % 10000) / 10000; }
@@ -883,7 +883,7 @@
     }
     function uvOf(r) { return [r.x / SA, r.y / SA, (r.x + r.w) / SA, (r.y + r.h) / SA]; }
 
-    meshG = new Mesh(); meshS = new Mesh(); meshT = new Mesh(); meshX = new Mesh(); meshD = new Mesh(); BOX = [{ fixed: true }];
+    meshG = new Mesh(); meshS = new Mesh(); meshT = new Mesh(); meshX = new Mesh(); meshD = new Mesh(); meshI = new Mesh(); CASAS = []; BOX = [{ fixed: true }];
     var GW = W.W, GH = W.H;
     // plano de abajo (más allá del mapa) y el suelo
     var gamb = W.id === 'gambetta';
@@ -1244,11 +1244,130 @@
       } else top = guv(x0, y0, x1, y1);
       var zb = lotBase(f);
       meshS.quad([x0, y0, zb + 0.05], [x1, y0, zb + 0.05], [x1, y1, zb + 0.05], [x0, y1, zb + 0.05], [0.5 / SA, 0.5 / SA, 7.5 / SA, 7.5 / SA], 1, 0);   // piso oscuro: el arte del lote no se repite en el suelo al desvanecer
+      if (f.paso) {   // un portón que se cruza de verdad (la peña de Barranco): dos cuerpos y el dintel
+        var pa = f.paso.c0 * T, pb = (f.paso.c1 + 1) * T, ph = f.paso.h * HS, sd0 = hash(i, 77) % 1000, hk = ph / h, fl0 = Math.max(1, f.floors);
+        var fu = function (a, b, k0, k1) { var yA = y1 - face * T, H0 = face * T; return guv(a, yA + H0 * k0, b, yA + H0 * k1); }, tu = function (a, b) { return guv(a, y0, b, Math.max(y0 + 3, y1 - face * T)); };
+        box(x0, y0, pa, y1, h, tu(x0, pa), fu(x0, pa, 0, 1), col, sd0, fl0, id, { W: skip.W }, zb);
+        box(pb, y0, x1, y1, h, tu(pb, x1), fu(pb, x1, 0, 1), col, sd0 + 3, fl0, id, { E: skip.E }, zb);
+        box(pa, y0, pb, y1, h - ph, tu(pa, pb), fu(pa, pb, 0, 1 - hk), col, sd0 + 5, 1, id, { W: h, E: h }, zb + ph);
+        meshS.quad([pa, y0, zb + ph], [pb, y0, zb + ph], [pb, y1, zb + ph], [pa, y1, zb + ph], swatch(shade(col, 0.5)), 0.6, id);
+      } else
       box(x0, y0, x1, y1, h, top, front, col, hash(i, 77) % 1000, f.side === 'N' ? Math.max(1, f.floors) : Math.max(1, f.floors), id, skip, zb);
       if (P.rim && f.arch !== 'cerro' && h > 30) rim(x0, y0, x1, y1, zb + h, col, id);
       if (P.clutter && f.arch !== 'cerro' && h > 30) clutter(x0 + 3, y0 + 3, x1 - 3, y1 - 3, zb + h, col, hash(i, 91) % 1000, id);
       if (id) BOX.push({ x0: x0, y0: y0, x1: x1, y1: y1, zb: zb, h: h, a: 1, lot: f.id, side: f.side, rows: rows });
     }
+
+    /* ---- edificios que se entran (W.casas: iglesia, taberna, mercados, lobby, peña): paredes con grosor, techo y la puerta ABIERTA donde la
+       grilla se camina. Antes el techo con la fachada era una tarjeta de 128 px que giraba con la cámara: aparecía, se iba y volvía en otro
+       sitio. Ahora es geometría fija en meshI. Cada cuerpo es una caja de BOX (techo + 4 muros + tabiques) para abrirse por partes:
+       ver la regla `casa` en frameIn. Ficha: { id, c0, r0, c1, r1, arte() → lienzo {extra, facadeH}, puerta (alto en px de arte), alto (px de
+       arte, sin fachada), techo: 'NS'|'EO'|'plano', muro, dentro: [r,g,b], tabiques: 'I', torres, cruz, letrero } */
+    function casasBuild() {
+      (W.casas || []).forEach(function (B, n) {
+        if (BOX.length + 6 >= MAXBOX) return;
+        var art = null; try { art = B.arte ? B.arte() : null; } catch (e) { warnOnce('casa', e); return; }
+        var x0 = B.c0 * T, y0 = B.r0 * T, x1 = (B.c1 + 1) * T, y1 = (B.r1 + 1) * T, w = x1 - x0, d = y1 - y0, zb = RL ? hAt((x0 + x1) / 2, y1 - 2) : 0, F = (art && art.facadeH) || 0;
+        var Hc = (B.interior || B.alto || F || 60) * HS, H = Math.max(Hc, (F || B.alto || 60) * HS), dh = Math.min(Hc - 4, (B.puerta || 40) * HS), muro = B.muro || [222, 212, 190], den = B.dentro || [206, 196, 172], seed = 311 + n * 53;
+        var uF = F ? put(art, 0, art.height - F, w, F) : null, uR = null, uP = null, g = { casa: B.id, x0: x0, y0: y0, x1: x1, y1: y1, zb: zb, h: H };
+        if (art) { var ry = B.roofY || 0, rh = B.roofH || (F ? art.height - F - (art.extra || 0) : art.height); ry = ry || (F ? (art.extra || 0) : 0); uR = put(art, 0, ry, w, Math.max(4, rh)); }
+        var pr = strip(96, 48);   // revoque de adentro
+        if (pr) { paintWall(sg, pr.x, pr.y, pr.w, pr.h, den, seed, 0, false); uP = uvOf(pr); } else uP = swatch(den);
+        function nb(o) { var id = BOX.length; o.a = 1; o.casa = g; BOX.push(o); return id; }
+        var idR = nb({ x0: x0, y0: y0, x1: x1, y1: y1, zb: zb + Hc, h: H - Hc + 30, techo: true });
+        function cut(u, a, b, k0, k1) { return [u[0] + (u[2] - u[0]) * a, u[1] + (u[3] - u[1]) * k0, u[0] + (u[2] - u[0]) * b, u[1] + (u[3] - u[1]) * k1]; }
+        function solid(c, r) { try { return !!W.isSolidTile(c, r); } catch (e) { return true; } }
+        // un muro: A → B (visto de afuera, de izquierda a derecha), (nx, ny) hacia adentro; celda(k) = tile k del muro
+        function pared(ax, ay, bx, by, nx, ny, N, celda, uv, sh, box4) {
+          var id = nb(box4), dx = (bx - ax) / N, dy = (by - ay) / N, ix = nx * T, iy = ny * T, k = 0, in0 = swatch(shade(den, 0.72));
+          function P(k, z, i) { return [ax + dx * k + (i ? ix : 0), ay + dy * k + (i ? iy : 0), zb + z]; }
+          function pano(a, b, z0, z1, idq) {   // un tramo: cara de afuera y de adentro
+            meshI.quad(P(a, z1), P(b, z1), P(b, z0), P(a, z0), cut(uv, a / N, b / N, 1 - z1 / H, 1 - z0 / H), sh, idq, z0 < 1 ? zb : undefined);
+            for (var q = a; q < b; q += 6) { var e = Math.min(b, q + 6); meshI.quad(P(e, z1, 1), P(q, z1, 1), P(q, z0, 1), P(e, z0, 1), cut(uP, 0, (e - q) / 6, 1 - Math.min(1, z1 / 64), 1 - Math.min(1, z0 / 64)), 0.9, idq, z0 < 1 ? zb : undefined); }
+          }
+          while (k < N) {
+            var s = solid.apply(null, celda(k)), e = k; while (e < N && solid.apply(null, celda(e)) === s) e++;
+            if (s) pano(k, e, 0, Hc, id);
+            else {
+              pano(k, e, dh, Hc, id);
+              meshI.quad(P(k, dh), P(e, dh), P(e, dh, 1), P(k, dh, 1), in0, 0.6, id);                     // bajo el dintel
+              meshI.quad(P(k, dh), P(k, dh, 1), P(k, 0, 1), P(k, 0), in0, 0.85, id); meshI.quad(P(e, dh, 1), P(e, dh), P(e, 0), P(e, 0, 1), in0, 0.75, id);   // jambas
+            }
+            k = e;
+          }
+          if (H > Hc + 1) meshI.quad(P(0, H), P(N, H), P(N, Hc), P(0, Hc), cut(uv, 0, 1, 0, 1 - Hc / H), sh, idR);   // lo de arriba (la torre)
+        }
+        function lado(len, sd) { if (B.torre && uF) return uF; var r = wallUV(len, H / HS, shade(muro, 0.94), seed + sd, Math.max(1, B.pisos || 1)); return r ? r.uv : swatch(muro); }
+        var nc = B.c1 - B.c0 + 1, nr = B.r1 - B.r0 + 1, M4 = T;
+        pared(x0, y1, x1, y1, 0, -1, nc, function (k) { return [B.c0 + k, B.r1]; }, uF || lado(w, 7), 1, { x0: x0, y0: y1 - M4, x1: x1, y1: y1, zb: zb, h: Hc, muro: [0, 1] });
+        pared(x1, y0, x0, y0, 0, 1, nc, function (k) { return [B.c1 - k, B.r0]; }, lado(w, 3), P.backK, { x0: x0, y0: y0, x1: x1, y1: y0 + M4, zb: zb, h: Hc, muro: [0, -1] });
+        pared(x0, y0, x0, y1, 1, 0, nr, function (k) { return [B.c0, B.r0 + k]; }, lado(d, 1), P.sideK, { x0: x0, y0: y0, x1: x0 + M4, y1: y1, zb: zb, h: Hc, muro: [-1, 0] });
+        pared(x1, y1, x1, y0, -1, 0, nr, function (k) { return [B.c1, B.r1 - k]; }, lado(d, 2), P.sideK, { x0: x1 - M4, y0: y0, x1: x1, y1: y1, zb: zb, h: Hc, muro: [1, 0] });
+        function ibox(a, b, za, c, e, ze, rgb, id) {   // como sbox, en la malla de las casas
+          var uv = swatch(rgb);
+          meshI.quad([a, b, ze], [c, b, ze], [c, e, ze], [a, e, ze], uv, 1.06, id); meshI.quad([a, e, ze], [c, e, ze], [c, e, za], [a, e, za], uv, 0.9, id); meshI.quad([c, b, ze], [a, b, ze], [a, b, za], [c, b, za], uv, 0.95, id);
+          meshI.quad([a, b, ze], [a, e, ze], [a, e, za], [a, b, za], uv, 0.92, id); meshI.quad([c, e, ze], [c, b, ze], [c, b, za], [c, e, za], uv, 0.75, id);
+        }
+        // techo
+        var zt = zb + H, o = 5, uMad = swatch([104, 74, 50]), rs = Math.min(46, (B.techo === 'EO' ? d : w) * 0.16);
+        if (!uR) uR = swatch([120, 70, 50]);
+        if (B.techo === 'NS') {   // a dos aguas, la cumbrera de norte a sur (la iglesia)
+          var cx = (x0 + x1) / 2, sl = rs / (w / 2);
+          meshI.quad([x0 - o, y0 - o, zt - o * sl], [cx, y0 - o, zt + rs], [cx, y1 - 2, zt + rs], [x0 - o, y1 - 2, zt - o * sl], cut(uR, 0, 0.5, 0, 1), 1.02, idR);
+          meshI.quad([cx, y0 - o, zt + rs], [x1 + o, y0 - o, zt - o * sl], [x1 + o, y1 - 2, zt - o * sl], [cx, y1 - 2, zt + rs], cut(uR, 0.5, 1, 0, 1), 0.9, idR);
+          [[y1, 1], [y0, 0.8]].forEach(function (q) { meshI.quad([x0, q[0], zt], [cx, q[0], zt + rs + 3], [x1, q[0], zt], [x1, q[0], zt], swatch(muro), q[1], idR); });
+          for (var vg = y0 + 40; vg < y1 - 20; vg += 56) ibox(x0 + 8, vg, zt - 5, x1 - 8, vg + 5, zt, [92, 64, 42], idR);   // tirantes de madera
+        } else if (B.techo === 'EO') {
+          var cy = (y0 + y1) / 2, s2 = rs / (d / 2);
+          meshI.quad([x0 - o, cy, zt + rs], [x1 + o, cy, zt + rs], [x1 + o, y1 + o, zt - o * s2], [x0 - o, y1 + o, zt - o * s2], cut(uR, 0, 1, 0.5, 1), 1.02, idR);
+          meshI.quad([x0 - o, y0 - o, zt - o * s2], [x1 + o, y0 - o, zt - o * s2], [x1 + o, cy, zt + rs], [x0 - o, cy, zt + rs], cut(uR, 0, 1, 0, 0.5), 0.92, idR);
+          [[x0, 0.9], [x1, 0.75]].forEach(function (q) { meshI.quad([q[0], y0, zt], [q[0], cy, zt + rs], [q[0], y1, zt], [q[0], y1, zt], swatch(muro), q[1], idR); });
+          for (var vq = x0 + 48; vq < x1 - 30; vq += 64) ibox(vq, y0 + 8, zt - 5, vq + 5, y1 - 8, zt, [92, 64, 42], idR);
+        } else {
+          meshI.quad([x0, y0, zt], [x1, y0, zt], [x1, y1, zt], [x0, y1, zt], uR, P.topK, idR);
+          meshI.quad([x0 + T, y0 + T, zb + Hc - 1], [x1 - T, y0 + T, zb + Hc - 1], [x1 - T, y1 - T, zb + Hc - 1], [x0 + T, y1 - T, zb + Hc - 1], B.cielo ? swatch(B.cielo) : uMad, 0.9, idR);
+          [[x0 - 1, y0 - 1, x1 + 1, y0 + 3], [x0 - 1, y1 - 3, x1 + 1, y1 + 1], [x0 - 1, y0, x0 + 3, y1], [x1 - 3, y0, x1 + 1, y1]].forEach(function (q) { ibox(q[0], q[1], zt - 2, q[2], q[3], zt + 5, shade(muro, 0.9), idR); });
+        }
+        (B.torres || []).forEach(function (q) {   // torres de la fachada: q = [x, ancho, alto de más] en px del arte
+          var a = x0 + q[0], b = a + q[1], yb = y1 - q[1], ze = zt + q[2] * HS, uT = put(art, q[0], art.height - F - q[2], q[1], q[2]), N = 8;
+          if (!uT) return;
+          meshI.quad([a, y1 + 0.3, ze], [b, y1 + 0.3, ze], [b, y1 + 0.3, zt], [a, y1 + 0.3, zt], uT, 1, idR); meshI.quad([b, yb, ze], [a, yb, ze], [a, yb, zt - 4], [b, yb, zt - 4], uT, 0.9, idR);
+          meshI.quad([a, yb, ze], [a, y1, ze], [a, y1, zt - 4], [a, yb, zt - 4], uT, 0.9, idR); meshI.quad([b, y1, ze], [b, yb, ze], [b, yb, zt - 4], [b, y1, zt - 4], uT, 0.78, idR);
+          meshI.quad([a, yb, ze], [b, yb, ze], [b, y1, ze], [a, y1, ze], swatch(muro), 1, idR); ibox(a - 1.5, yb - 1.5, ze - 2, b + 1.5, y1 + 1.5, ze + 1.5, shade(muro, 0.94), idR);
+          for (var v = 0; v < 4; v++) for (var u = 0; u < N * 2; u++) {   // cupulín
+            var t0 = u / (N * 2) * 6.2832, t1 = (u + 1) / (N * 2) * 6.2832, e0 = v / 4 * 1.5708, e1 = (v + 1) / 4 * 1.5708, R0 = q[1] * 0.42, mx = (a + b) / 2, my = (yb + y1) / 2;
+            var pt = function (t, e) { return [mx + Math.cos(t) * Math.cos(e) * R0, my + Math.sin(t) * Math.cos(e) * R0, ze + 1 + Math.sin(e) * R0 * 0.95]; };
+            meshI.quad(pt(t0, e1), pt(t1, e1), pt(t1, e0), pt(t0, e0), swatch(shade(muro, 0.96)), 0.92 + 0.1 * Math.cos(t0 + 2), idR);
+          }
+          cruz((a + b) / 2, (yb + y1) / 2, ze + q[1] * 0.4, 0.6);
+        });
+        function cruz(x, y, z, k) { ibox(x - 1.2 * k, y - 1.2 * k, z, x + 1.2 * k, y + 1.2 * k, z + 22 * k, [236, 232, 218], idR); ibox(x - 7 * k, y - 1.2 * k, z + 13 * k, x + 7 * k, y + 1.2 * k, z + 15.5 * k, [236, 232, 218], idR); }
+        if (B.cruz) cruz((x0 + x1) / 2, y1 - 3, zt + rs + 2, 1.1);
+        if (B.letrero && art && F) {   // letrero parado en el borde del techo: [x, y sobre la fachada, ancho, alto]
+          var L = B.letrero(art, w, F), uL = L && put(art, L[0], art.height - F - L[1], L[2], L[3]), zl = zt + (L ? L[1] - L[3] : 0) * HS + 3, zl2 = zl + (L ? L[3] : 0) * HS;
+          if (uL) { ibox(x0 + L[0], y1 - 2.5, zl, x0 + L[0] + L[2], y1 + 1.4, zl2, [92, 78, 62], idR); meshI.quad([x0 + L[0], y1 + 1.6, zl2], [x0 + L[0] + L[2], y1 + 1.6, zl2], [x0 + L[0] + L[2], y1 + 1.6, zl], [x0 + L[0], y1 + 1.6, zl], uL, 1.05, idR);
+            [0.08, 0.92].forEach(function (k) { var lx = x0 + L[0] + L[2] * k; ibox(lx - 1, y1 - 2, zt - 8, lx + 1, y1, zl, [84, 72, 60], idR); }); }
+        }
+        // tabiques de adentro: tiras de la letra B.tabiques en la grilla
+        if (B.tabiques) {
+          var hecho = {}, uT2 = swatch(shade(den, 0.95)), hT = Hc - 1;
+          var es = function (c, r) { return c > B.c0 && c < B.c1 && r > B.r0 && r < B.r1 && B.tabiques.indexOf(W.grid[r][c]) >= 0 && !hecho[c + ',' + r]; };
+          for (var r = B.r0 + 1; r < B.r1; r++) for (var c = B.c0 + 1; c < B.c1; c++) {
+            if (!es(c, r) || BOX.length + 2 >= MAXBOX) continue;
+            var c2 = c, r2 = r; while (es(c2 + 1, r)) c2++; if (c2 === c) while (es(c, r2 + 1)) r2++;
+            for (var rr = r; rr <= r2; rr++) for (var cc = c; cc <= c2; cc++) hecho[cc + ',' + rr] = 1;
+            var bx = { x0: c * T, y0: r * T, x1: (c2 + 1) * T, y1: (r2 + 1) * T, zb: zb, h: hT, tabique: true }, it = nb(bx), zT = zb + hT, hz = c2 > c, m0 = 5;
+            var X0 = bx.x0 + (hz ? 0 : m0), X1 = bx.x1 - (hz ? 0 : m0), Y0 = bx.y0 + (hz ? m0 : 0), Y1 = bx.y1 - (hz ? m0 : 0);
+            var kL = Math.min(1, Math.max(X1 - X0, Y1 - Y0) / 96), uq = cut(uP, 0, kL, 1 - Math.min(1, hT / 64), 1);
+            meshI.quad([X0, Y1, zT], [X1, Y1, zT], [X1, Y1, zb], [X0, Y1, zb], uq, 0.95, it, zb); meshI.quad([X1, Y0, zT], [X0, Y0, zT], [X0, Y0, zb], [X1, Y0, zb], uq, 0.9, it, zb);
+            meshI.quad([X0, Y0, zT], [X0, Y1, zT], [X0, Y1, zb], [X0, Y0, zb], uq, 0.92, it, zb); meshI.quad([X1, Y1, zT], [X1, Y0, zT], [X1, Y0, zb], [X1, Y1, zb], uq, 0.8, it, zb);
+            meshI.quad([X0, Y0, zT], [X1, Y0, zT], [X1, Y1, zT], [X0, Y1, zT], uT2, 1, it);
+          }
+        }
+        CASAS.push(g);
+      });
+    }
+    casasBuild();
     // relleno: la ciudad sigue detrás del mapa (norte, oeste y este)
     var PAL = [[118, 104, 92], [136, 120, 98], [104, 108, 112], [142, 114, 96], [96, 92, 98], [124, 118, 106], [150, 128, 104]];
     function filler(xa, xb, ya, yb, hMin, hMax, seed) {
@@ -1312,7 +1431,7 @@
     }
     if (sTex) gl.deleteTexture(sTex);
     sTex = newTex(sc);
-    meshG.upload(); meshS.upload(); meshT.upload(); meshX.upload(); meshD.upload();
+    meshG.upload(); meshS.upload(); meshT.upload(); meshX.upload(); meshD.upload(); meshI.upload();
     built = { W: W, ground: ground };
     try { if (ACH.agreste && ACH.agreste.world) ACH.agreste.world({ W: W, px: MATPX, hAt: hAt, relief: !!RL, lotH: lotH, lotBase: lotBase, T: T, gen: gen }); } catch (eAg) { warnOnce('agreste.world', eAg); }
     MATPX = null;
@@ -1391,9 +1510,30 @@
       program: program, bindAttribs: bindAttribs, setShared: setShared, drape: drape, drawMesh: drawMesh, drawCards: drawCards, drawCardGroups: drawCardGroups, drawSolids: drawSolids,
       drawMM: drawMM, flatVerts: flatVerts, ppTex: ppTex, ppFbo: ppFbo, newTex: newTex, mk: mk, zAt: zAt, camMatrix: camMatrix, warnOnce: warnOnce, stats: stats, detail: detail,
       swap: function (w, c, m) { var o = [progW, progC, progM]; progW = w; progC = c; progM = m; return o; } };
-    X3c.gl = gl; X3c.cv = cv; X3c.DERIV = DERIV; X3c.DEPTHX = DEPTHX; X3c.meshS = meshS; X3c.meshG = meshG; X3c.meshT = meshT; X3c.meshX = meshX; X3c.sTex = sTex; X3c.gTex = gTex;
+    X3c.gl = gl; X3c.cv = cv; X3c.DERIV = DERIV; X3c.DEPTHX = DEPTHX; X3c.meshS = meshS; X3c.meshG = meshG; X3c.meshT = meshT; X3c.meshX = meshX; X3c.meshI = meshI; X3c.casaIn = FP ? null : casaIn; X3c.sTex = sTex; X3c.gTex = gTex;
     X3c.ovT = ovT; X3c.shadowT = shadowT; X3c.whiteT = whiteT; X3c.CV = CV; X3c.BOXA = BOXA; X3c.AMB = AMB; X3c.progM = progM; X3c.progC = progC; X3c.progW = progW;
     return X3c;
+  }
+  var VEHB = [];   // cajas de los vehículos dibujados [x0, y0, z0, x1, y1, z1]
+  // tercera persona: ¿hasta qué fracción del tramo A → B se llega sin chocar con un edificio? (1 = libre; m = aire que se deja antes)
+  function tapado(A, B, m) {
+    var D = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L = Math.hypot(D[0], D[1], D[2]) || 1, best = 1, W = ACH.world;
+    for (var i = 1; i < BOX.length; i++) {
+      var b = BOX[i]; if (b.deck || b.fixed) continue;
+      var zb = b.zb || 0, lo = [b.x0 - 2, b.y0 - 2, zb], hi = [b.x1 + 2, b.y1 + 2, zb + b.h], t0 = 0, t1 = 1, ok = true;
+      if (b.techo && b.h < 32) hi[2] = zb + 4;
+      if (A[0] > lo[0] && A[0] < hi[0] && A[1] > lo[1] && A[1] < hi[1] && A[2] > lo[2] && A[2] < hi[2]) continue;
+      for (var k = 0; k < 3 && ok; k++) { if (Math.abs(D[k]) < 1e-6) { if (A[k] < lo[k] || A[k] > hi[k]) ok = false; continue; } var a = (lo[k] - A[k]) / D[k], c = (hi[k] - A[k]) / D[k]; if (a > c) { var q = a; a = c; c = q; } if (a > t0) t0 = a; if (c < t1) t1 = c; if (t0 > t1) ok = false; }
+      if (!ok || t0 >= best) continue;
+      if (b.muro && A[2] + D[2] * t0 < zb + 40) { var hx = A[0] + D[0] * (t0 + t1) / 2, hy = A[1] + D[1] * (t0 + t1) / 2, s = true; try { s = W.isSolidTile(Math.floor(hx / W.T), Math.floor(hy / W.T)); } catch (e) { s = true; } if (!s) continue; }   // el vano de la puerta
+      best = t0;
+    }
+    for (i = 0; i < VEHB.length; i++) {   // carros y combis del cuadro anterior
+      var v = VEHB[i], u0 = 0, u1 = 1, si = true; if (A[0] > v[0] && A[0] < v[3] && A[1] > v[1] && A[1] < v[4] && A[2] < v[5]) continue;
+      for (k = 0; k < 3 && si; k++) { if (Math.abs(D[k]) < 1e-6) { if (A[k] < v[k] || A[k] > v[k + 3]) si = false; continue; } a = (v[k] - A[k]) / D[k]; c = (v[k + 3] - A[k]) / D[k]; if (a > c) { q = a; a = c; c = q; } if (a > u0) u0 = a; if (c < u1) u1 = c; if (u0 > u1) si = false; }
+      if (si && u0 < best) best = u0;
+    }
+    return best >= 1 ? 1 : Math.max(0, best - m / L);
   }
   // un cuadro en primera persona. false = no se puede (sin WebGL, sin sombreadores): el que llama usa otra vista
   function fpFrame(G, cam) {
@@ -1401,7 +1541,7 @@
     if (!progM || !DERIV) return false;
     FP = cam;
     try { frameIn(G); return !failed; }
-    finally { FP = null; }
+    finally { FP = null; dibujando = false; }
   }
   // mundo (x, y, z) → píxeles lógicos (VIEW) + profundidad (distancia por la vista)
   function project(x, y, z) {
@@ -2172,9 +2312,11 @@
   }
   function frame(G) {
     smoothOn(G);
-    try { frameIn(G); } finally { smoothOff(); }
+    try { frameIn(G); } finally { smoothOff(); dibujando = false; }
   }
+  var dibujando = false;   // dentro de un cuadro de este motor (los ganchos de capa alta preguntan: casas())
   function frameIn(G) {
+    dibujando = true;
     var t0 = performance.now(), R = ACH.render, ISO = R.iso, W = ACH.world, V = R.VIEW;
     ISO.tick(G); RO = !FP && real(); if (RO) ACH.agreste.orbitTick();
     if (!built || built.W !== W || built.ground !== R.layers().ground) { if (!buildWorld()) return; }
@@ -2187,20 +2329,36 @@
     var p = G.player, pz = zAt(p.x, p.y, p), pf = project(p.x, p.y, pz), pc = project(p.x, p.y, pz + 26);
     deckMask(p); C.pz = pz;
 
-    // --- desvanecer cajas que tapan a Alexander (del lado de la cámara y encima de él en pantalla)
+    // --- desvanecer cajas que tapan a Alexander: las que cortan de verdad la línea de la cámara a él (pies, pecho, cabeza y un margen a
+    // los lados). Antes bastaba con que su rectángulo en pantalla lo rozara: las fachadas de al lado se iban y volvían al caminar
     var i, j, faded = 0;
+    function corta(b, tx, ty, tz, m) {   // ¿el segmento ojo → punto cruza la caja (con margen m)?
+      var E = C.eye, t0 = 0, t1 = 1, bz = b.zb || 0, lo = [b.x0 - m, b.y0 - m, bz], hi = [b.x1 + m, b.y1 + m, bz + b.h], D = [tx - E[0], ty - E[1], tz - E[2]];
+      for (var k = 0; k < 3; k++) { if (Math.abs(D[k]) < 1e-6) { if (E[k] < lo[k] || E[k] > hi[k]) return false; continue; } var a = (lo[k] - E[k]) / D[k], c = (hi[k] - E[k]) / D[k]; if (a > c) { var q = a; a = c; c = q; } if (a > t0) t0 = a; if (c < t1) t1 = c; if (t0 > t1) return false; }
+      return t0 < 0.999;
+    }
+    function tapa(b, p) {   // con histéresis: el margen es mayor si ya estaba desvanecida, así no parpadea en el borde
+      if (p.x >= b.x0 && p.x <= b.x1 && p.y >= b.y0 && p.y <= b.y1) return false;
+      var m = b.a < 0.9 ? 9 : 3, r = C.r; if (Math.abs(p.x - (b.x0 + b.x1) / 2) > (b.x1 - b.x0) / 2 + C.dist || Math.abs(p.y - (b.y0 + b.y1) / 2) > (b.y1 - b.y0) / 2 + C.dist) return false;
+      return corta(b, p.x, p.y, pz + 3, 0) || corta(b, p.x - r[0] * m, p.y - r[1] * m, pz + 15, 0) || corta(b, p.x + r[0] * m, p.y + r[1] * m, pz + 15, 0) || corta(b, p.x, p.y, pz + 30, 0);
+    }
+    casaIn = null;
+    for (i = 0; i < CASAS.length; i++) { var K0 = CASAS[i]; if (p.x > K0.x0 && p.x < K0.x1 && p.y > K0.y0 && p.y < K0.y1 - 2) casaIn = K0; else { K0.a = K0.want === undefined ? 1 : K0.want; K0.want = tapa(K0, p) ? (RO ? P.realFade : P.fadeTo) : 1; } }
     BOXA[0] = 1;
     for (i = 1; i < BOX.length; i++) {
       var b = BOX[i], want = 1;
       if (FP) { b.a = 1; BOXA[i] = 1; continue; }   // desde los ojos nada se desvanece
-      if (b.dk && p.x > b.x0 - 8 && p.x < b.x1 + 8 && p.y > b.y0 - 12 && p.y < b.y1 + 20 && pz < b.dk.zAt(Math.max(b.x0, Math.min(b.x1, p.x))) - 12) want = RO ? P.realFade : P.fadeTo;   // Alexander bajo un puente: el tablero se desvanece
-      else if (b.y1 > p.y - 4 || (b.side === 'S' && b.y0 > p.y)) {
-        var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, dmin = 1e9, bz = b.zb || 0, bt = bz + b.h;
-        var cs = [[b.x0, b.y0, bz], [b.x1, b.y0, bz], [b.x0, b.y1, bz], [b.x1, b.y1, bz], [b.x0, b.y0, bt], [b.x1, b.y0, bt], [b.x0, b.y1, bt], [b.x1, b.y1, bt]];
-        for (j = 0; j < 8; j++) { var q = project(cs[j][0], cs[j][1], cs[j][2]); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); dmin = Math.min(dmin, q.d); }
-        var inside = (pc.x > x0 - 6 && pc.x < x1 + 6 && pc.y > y0 - 4 && pc.y < y1 + 4) || (pf.x > x0 && pf.x < x1 && pf.y > y0 && pf.y < y1);
-        if (inside && dmin < pf.d - 2 && !(p.x >= b.x0 && p.x <= b.x1 && p.y >= b.y0 && p.y <= b.y1)) want = RO ? P.realFade : P.fadeTo;
+      if (b.casa) {   // un edificio que se entra: con Alexander adentro se abren el techo y los muros del lado de la cámara; afuera, es un solo cuerpo
+        if (casaIn === b.casa) {
+          if (b.techo) want = 0;
+          else if (b.muro) want = b.muro[0] * (C.eye[0] - C.tx) + b.muro[1] * (C.eye[1] - C.ty) > C.dist * 0.12 ? 0 : 1;
+          else want = tapa(b, p) ? 0.12 : 1;
+        } else want = b.casa.want;
+        b.a += (want - b.a) * Math.min(1, dt * 8 + (dt <= 0 ? 1 : 0)); if (Math.abs(b.a - want) < 0.01) b.a = want;
+        BOXA[i] = b.a; if (b.a < 0.995) faded++; continue;
       }
+      if (b.dk && p.x > b.x0 - 8 && p.x < b.x1 + 8 && p.y > b.y0 - 12 && p.y < b.y1 + 20 && pz < b.dk.zAt(Math.max(b.x0, Math.min(b.x1, p.x))) - 12) want = RO ? P.realFade : P.fadeTo;   // Alexander bajo un puente: el tablero se desvanece
+      else if (tapa(b, p)) want = RO ? P.realFade : P.fadeTo;
       b.a += (want - b.a) * Math.min(1, dt * 8 + (dt <= 0 ? 1 : 0));
       if (Math.abs(b.a - want) < 0.01) b.a = want;
       BOXA[i] = b.a; if (b.a < 0.995) faded++;
@@ -2237,7 +2395,7 @@
       if (extra) for (var k in extra) it[k] = extra[k];
       models.push(it); return it;
     }
-    var saveDir = p.dir; if (!FP) p.dir = playerLook(p, dt);
+    VEHB.length = 0; var saveDir = p.dir; if (!FP) p.dir = playerLook(p, dt);
     for (i = 0; i < list.length; i++) {
       var e = list[i], ex = exOf(e), ey = eyOf(e);
       if (e.prop) {
@@ -2247,7 +2405,7 @@
         if (M && progM && P.real && ACH.vehiculos3d) {   // VEHICULOS.md: carros, combis, mototaxis y tráileres modelados pieza por pieza
           var vh = ACH.vehiculos3d.model(pr, s);
           if (vh) {
-            var zvh = zAt(pr.x, pr.y); addModel({ mesh: vh, mats: wmat(pr.x, pr.y, zvh, null) }, pr.x, pr.y, zvh, false, { prop: pr, kind: 'veh', tall: true });
+            var zvh = zAt(pr.x, pr.y); addModel({ mesh: vh, mats: wmat(pr.x, pr.y, zvh, null) }, pr.x, pr.y, zvh, false, { prop: pr, kind: 'veh', tall: true }); if (FP) VEHB.push([pr.x + vh.min[0] - 2, pr.y + vh.min[1] - 2, zvh, pr.x + vh.max[0] + 2, pr.y + vh.max[1] + 2, zvh + vh.max[2] + 2]);
             shadows.push({ x: pr.x + (vh.min[0] + vh.max[0]) / 2, y: pr.y + (vh.min[1] + vh.max[1]) / 2, z: zvh, w: (vh.max[0] - vh.min[0]) * 1.02, a: 0.8 });
             continue;
           }
@@ -2282,14 +2440,15 @@
         continue;
       }
       if (FP && e.player && !M) continue;
-      if (FP && e.loose && e.loose.a && e.loose.a === p) continue;   // lo pegado a Alexander (mojado, quemándose) no se ve desde sus ojos
+      if (FP && e.loose && e.loose.a && e.loose.a === p && !(FP.tp > 0.3)) continue;   // lo pegado a Alexander (mojado, quemándose) no se ve desde sus ojos
+      if (e.loose && e.loose.casa3d && CASAS.length) continue;   // techo con fachada de un edificio que se entra: es geometría (casasBuild)
       if (e.loose && e.loose.deck3d && RL && RL.decks.length) continue;   // el puente de Barranco: con relieve es geometría (deckSuspiros/deckPeatonal)
       if (typeof ex !== 'number' || (e.loose && e.loose.flat3d)) { flat.push(e); continue; }   // sin x (o un tablero caminable, flat3d: el puente de Barranco sin relieve): pegado al suelo
       if (!near(ex, ey)) continue;
       if (M) {   // v5: personajes y objetos sueltos como modelos 3D (si algo falla, la tarjeta de siempre)
         if (e.z && e.ghost) continue;   // el muerto recién caído: lo dibuja el bucle de cadáveres de abajo
         var ps = null, zge = RL ? zAt(ex, ey, entOf(e)) : 0;
-        if (e.player) ps = M.alexPose(e.player, G, dt, zge, faceA);
+        if (e.player) ps = M.alexPose(e.player, G, dt, zge, FP && typeof FP.body === 'number' ? FP.body : faceA);
         else if (e.z) ps = M.zombiePose(e.z, G, dt, zge);
         else if (e.dog) ps = M.dogPose(e.dog, G, dt, zge);
         else if (e.cat) ps = M.catPose(e.cat, G, dt, zge);
@@ -2306,8 +2465,8 @@
           }
         }
         if (ps) {
-          addModel(ps, ex, ey, zge, true, e.player ? { player: true, hide: !!FP } : e.z && !e.z.social ? { zom: true, wnd: wndOf(e.z) } : null);
-          if (ps.shadow && !(FP && e.player)) shadows.push({ x: ex, y: ey, z: zge, w: e.dog ? 16 : (e.z && e.z.type === 'escolar') ? 11 : 14 });
+          addModel(ps, ex, ey, zge, true, e.player ? { player: true, hide: !!FP && !(FP.tp > 0.3 && !FP.hide) } : e.z && !e.z.social ? { zom: true, wnd: wndOf(e.z) } : null);
+          if (ps.shadow && !(FP && e.player && !(FP.tp > 0.3))) shadows.push({ x: ex, y: ey, z: zge, w: e.dog ? 16 : (e.z && e.z.type === 'escolar') ? 11 : 14 });
           continue;
         }
       }
@@ -2446,7 +2605,7 @@
     // 1. mundo opaco
     gl.useProgram(progW.p); setShared(progW); gl.uniform1i(progW.U.u_tex, 0); gl.uniform4fv(progW.U.u_boxA, BOXA);
     gl.disable(gl.BLEND); gl.depthMask(true); gl.uniform1f(progW.U.u_pass, 0); gl.uniform1f(progW.U.u_mode, 0); gl.uniform1f(progW.U.u_cut, 0);
-    drawMesh(meshS, sTex); drawMesh(meshG, gTex); drawMesh(meshT, gTex);
+    drawMesh(meshS, sTex); drawMesh(meshG, gTex); drawMesh(meshT, gTex); drawMesh(meshI, sTex);
     gl.uniform1f(progW.U.u_cut, 0.5); drawMesh(meshX, sTex); gl.uniform1f(progW.U.u_cut, 0);
     // 2. capa del suelo y sombras (sin escribir profundidad)
     gl.useProgram(progC.p); setShared(progC); gl.uniform1i(progC.U.u_tex, 0); gl.uniform1f(progC.U.u_lift, P.entLift * ISO.nightT());
@@ -2525,7 +2684,7 @@
     // 4. cajas desvanecidas
     if (faded) {
       gl.useProgram(progW.p); gl.enable(gl.BLEND); gl.depthMask(false); gl.uniform1f(progW.U.u_pass, 1);
-      drawMesh(meshS, sTex); drawMesh(meshG, gTex);
+      drawMesh(meshS, sTex); drawMesh(meshG, gTex); drawMesh(meshI, sTex);
       gl.uniform1f(progW.U.u_cut, 0.5); drawMesh(meshX, sTex); gl.uniform1f(progW.U.u_cut, 0); gl.uniform1f(progW.U.u_pass, 0);
       gl.useProgram(progC.p);
     }
@@ -2960,7 +3119,7 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
-  ACH.iso3d = {
+  ACH.iso3d = { tapado: tapado, casas: function () { return dibujando && CASAS.length > 0; },
     on: function () { return active(); }, real: real, rich: function () { return RO || !!(FP && ACH.agreste && ACH.agreste.want()); }, needs: function () { return want() || topWant(); }, want: want, set: set, toggle: function () { return toggle(); }, available: available, P: P, C: C,
     // mundo → píxeles lógicos de #stage (para lo que se posiciona en el DOM, como los textos flotantes)
     toView: function (x, y, z) { var q = project(x, y, (z || 0) + (RL ? zAt(x, y) : 0)); return { x: q.x, y: q.y }; },
