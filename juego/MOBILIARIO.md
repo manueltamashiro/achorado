@@ -57,3 +57,13 @@ Lo propio de cada barrio, que antes salía del dibujo inflado. Cada familia lee 
 
 `ACH.mobiliario3d.taller` presta sus herramientas (`paño`, `losa`, `sillares`, `letrero`). Siguen como láminas los carteles y murales, que de verdad son planos.
 El baúl con candado (`baules.js`) es una malla propia en `mobiliario3d.js` (`propio('baul' | 'baul_abierto')`).
+
+## Los enseres (`js/engine/enseres3d.js`, se suma a la tabla `F`)
+Lo que quedaba inflado: bidones, llantas, refrigeradoras, televisores, colchones, sillas y mesas rotas, postes de eucalipto, el reservorio y la
+torre de antenas del Cerro; las máquinas, vitrinas, pantallas, neones y el escenario de Lince; el equipaje de la Gambetta; el tobogán, el
+parapente caído y la manga de viento. En `lugares3d.js`: las casitas de la Bajada de Barranco, con tejas una por una. La buganvilia se rehízo
+(`buga` en `mobiliario3d.js`): hojas y flores puestas sobre la mata, en racimos. Los ficus, molles, olivos y jacarandás pasan por
+`paisaje3d.js` como los demás árboles.
+- `arte(...)` lleva un recorte del dibujo a una superficie con luz propia (pantallas, letreros). `mancha(...)` pega óxido de borde irregular.
+- **Prueba:** `node juego/tools/modelos-check.js` (o `1/3` … `3/3`) arma todos los muebles de todos los distritos y los interiores; `--lista` dice
+  cuáles siguen siendo un dibujo inflado. Hoy solo salen vehículos, que arma `vehiculos3d.js`, y dos piezas sueltas (`jm_banderola`, `pl_caballo`).

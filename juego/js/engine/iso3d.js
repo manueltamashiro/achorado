@@ -1388,7 +1388,7 @@
   var X3c = null;
   function X3() {   // lo que agreste.js necesita de aquí (el contexto de GL y las piezas de dibujo)
     if (!X3c) X3c = { P: P, C: C, HEAD: HEAD, LIGHT_FN: LIGHT_FN, DETAIL_FN: DETAIL_FN, SMOOTH_FN: SMOOTH_FN, VS_W: VS_W, VS_M: VS_M, VS_Q: VS_Q, FS_BL: FS_BL, FS_FX: FS_FX, AOK: AOK,
-      program: program, bindAttribs: bindAttribs, setShared: setShared, drape: drape, drawMesh: drawMesh, drawCards: drawCards, drawCardGroups: drawCardGroups, drawSolids: drawSolids,
+      program: program, LU: LU, LC: LC, LZ: LZ, bindAttribs: bindAttribs, setShared: setShared, drape: drape, drawMesh: drawMesh, drawCards: drawCards, drawCardGroups: drawCardGroups, drawSolids: drawSolids,
       drawMM: drawMM, flatVerts: flatVerts, ppTex: ppTex, ppFbo: ppFbo, newTex: newTex, mk: mk, zAt: zAt, camMatrix: camMatrix, warnOnce: warnOnce, stats: stats, detail: detail,
       swap: function (w, c, m) { var o = [progW, progC, progM]; progW = w; progC = c; progM = m; return o; } };
     X3c.gl = gl; X3c.cv = cv; X3c.DERIV = DERIV; X3c.DEPTHX = DEPTHX; X3c.meshS = meshS; X3c.meshG = meshG; X3c.meshT = meshT; X3c.meshX = meshX; X3c.sTex = sTex; X3c.gTex = gTex;

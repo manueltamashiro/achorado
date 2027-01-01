@@ -137,6 +137,13 @@ El relieve que salía del dibujo (lo claro sale, lo oscuro se hunde) baja en el 
 como bultos. De lejos (más de ~720 px), sin «HD» o con gráficos CLÁSICO todo queda como antes. Unidades de textura: 1–3 asfalto, concreto, tierra; 4 ladrillo; 5 sombras; 6 el mapa de sombras de WebGL 2; 7 tarrajeo; 8 metal; 9 sombras lejanas; 10 máscara del agua.
 **Suposición**: el color dice el material. Una pared pintada de naranja oscuro puede salir de ladrillo.
 
+## Los cerros y la maleza
+- **Cerros del fondo** (`fsSky`): quebradas con filo (`gul`) y la ladera del lado del sol encendida; antes parecían vetas de madera.
+- **Césped** (`cesped` y `seco` en `COMMON`): el piso y las hojas usan la misma cuenta de color, así no se nota dónde termina el dibujo y
+  empieza la hierba. Manchas secas, parches altos y bajos, florcitas sueltas.
+- **Dónde crece:** según el nombre del azulejo de suelo (`W.sueloDe` o `W.groundTile`): `BAJO` = nada (interiores, agua, cancha), `DURO` = solo en
+  los bordes (vereda, pista). Los lugares cerrados están en `INTERIORES.md`.
+
 ## El agua
 
 v0.21. El mar, la playa y las lagunas son agua de verdad en las tres vistas (`P.water`, 0 la apaga):

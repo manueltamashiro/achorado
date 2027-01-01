@@ -1358,7 +1358,7 @@
     if (/(^|_)cono$/i.test(k)) return 'cone';
     if (/sillaRuedas$/i.test(k)) return 'chair';
     if (ACH.mobiliario3d && ACH.mobiliario3d.P.on && ACH.mobiliario3d.has(k) && ACH.iso3d && ACH.iso3d.P && ACH.iso3d.P.real) return 'urb';   // MOBILIARIO.md: faroles, postes, bustos, bancas… modelados
-    if (/arbolito|palmera/i.test(k) && H3() && ACH.paisaje3d) return 'tree';   // sin la marca «tree» en el nivel, pero árboles igual
+    if (/arbolito|palmera|ficus|molle$|olivo|jacaranda/i.test(k) && H3() && ACH.paisaje3d) return 'tree';   // sin la marca «tree» en el nivel, pero árboles igual
     if (solid) return null;   // vehículos, puestos, bancas: la ficha sólida de iso3d.js (ya apoyada en el suelo)
     if (pr.tree && !/pergola|arco/i.test(k)) return 'tree';
     if (FLAT.test(k)) return 'flat';
@@ -1595,6 +1595,7 @@
     refresh: function () { VER++; CH = {}; },   // el aspecto de Alexander cambió: se rearman los muñecos
     stats: function () { var o = {}; for (var k in STATS) o[k] = STATS[k]; o.ver = VER; o.looseCache = LCn.length; return o; }
   };
+  API.kindOf = propKind;   // pruebas: qué familia le toca a cada mueble
   ACH.modelos3d = API;
   // aspecto.js recolorea los sprites en su lugar: cuando cambia, se rearma todo lo que sale de ellos
   (function hookAspecto(n) {

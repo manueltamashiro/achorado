@@ -219,6 +219,12 @@
       else { b.ell(0, -2, ph + R * 0.62, R * 0.8, R * 0.8, R * 0.72, k_(g, 0.7), BUSH, 12); foliage(b, r, 0, -2, ph, R * 1.05, R * 1.05, H - ph, [g, k_(g, 1.25), k_(g, 0.75)], small ? 80 : 190, 2.1); }
     }],
     [/seto|^br_buganvilia$/i, function (S, b, r, k) {
+      if (/bugan/.test(k)) {   // buganvilia: troncos retorcidos y una mata desigual que cae, con las brácteas en racimos SOBRE la mata
+        var gb = S.col(0, 1, 0, 1, [62, 116, 56], green), fb = S.vivid(2, function (c) { return c[0] > c[1] * 1.4; }), W = S.W / 2 - 1, X0 = (S.x0 + S.x1) / 2, HH = S.H * 0.8, q; if (!fb.length) fb = [[200, 40, 110]];
+        for (q = 0; q < 3; q++) { var tx = X0 + (q - 1) * W * 0.35; b.tube([[tx, -3, 0], [tx + 2 * (r() - 0.5), -4, HH * 0.3], [tx + (q - 1) * 4, -3 + 3 * (r() - 0.5), HH * 0.62]], 0.8, [96, 74, 54], WOOD, 6); }
+        for (q = 0; q < 5; q++) { var t = (q + 0.5) / 5 * 2 - 1; buga(b, r, X0 + t * W * 0.7, -4 + 3 * (r() - 0.5), HH * (0.40 + 0.10 * r() - 0.08 * t * t), W * (0.38 + 0.10 * r()), 6.5 + 1.5 * r(), HH * (0.40 + 0.1 * r()), gb, fb, small ? 110 : 480); }
+        return;
+      }
       var bg = /bugan/.test(k), g = S.col(0, 1, 0, 1, [62, 116, 56], green), fl = S.vivid(2, function (c) { return c[0] > c[1] * 1.4; }), x0 = S.x0 + 1, x1 = S.x1 - 1, H = bg ? S.H * 0.82 : Math.min(S.H, 13), D = bg ? 7 : 4, n = Math.round((x1 - x0) * (bg ? 9 : 7) * (small ? 0.4 : 1)), i, m = Math.max(2, Math.round((x1 - x0) / 9));
       if (!bg) b.box(x0 + 1, -D - 2.4, 0, x1 - 1, D - 3.6, H - 1.4, k_(g, 0.55), BUSH, 1.2); else for (i = 0; i < m; i++) { var X = x0 + (i + 0.5) / m * (x1 - x0), hh = H * (0.62 + 0.3 * r()); b.ell(X, -3, hh * 0.5, (x1 - x0) / m * 0.8, D * 0.8, hh * 0.52, k_(g, 0.6), BUSH, 10); }
       for (i = 0; i < n; i++) { var s = r(), x = x0 + r() * (x1 - x0), sd = r() < 0.5 ? 1 : -1, top = r() < 0.4, y = top ? -3 + (r() - 0.5) * 2 * D : -3 + sd * D * (bg ? 0.8 : 1), z = top ? H - 1.2 : s * (H - 1), d = top ? [(r() - 0.5), (r() - 0.5), 1] : [(r() - 0.5) * 0.9, sd, 0.5 * r()], cc = bg && r() < 0.42 ? k_(fl[(r() * fl.length) | 0] || [214, 60, 130], 0.8 + 0.35 * r()) : k_(g, 0.65 + 0.65 * r()); b.blade([x, y, z], nrm(d), 1.7 + r() * 1.5, 1.2, 0.6, cc, bg && cc[0] > cc[1] ? 0 : LEAF); }
@@ -256,6 +262,15 @@
     for (i = 0; i < h; i++) for (j = 0; j < n; j++) { var A = g(i, j), D = g(i + 1, j), E = g(i + 1, j + 1), G = g(i, j + 1), nn = [N(i, j), N(i + 1, j), N(i + 1, j + 1), N(i, j + 1)]; b.quad(A, D, E, G, nn, c, GLO); }
     function N(i, j) { if (i <= 0 || i >= h) return [0, 0, i <= 0 ? 1 : -1]; var A = g(i - 0.5, j), D = g(i + 0.5, j), E = g(i, j - 0.5), F = g(i, j + 0.5); return nrm(crs([D[0] - A[0], D[1] - A[1], D[2] - A[2]], [F[0] - E[0], F[1] - E[1], F[2] - E[2]])); }
     for (i = 0; i < 6; i++) { var a = i * 1.05 + k; b.blade([x, y, z + R * 1.36], nrm([Math.cos(a) * 0.7, Math.sin(a) * 0.7, 1]), R * 0.42, R * 0.30, 0.3, k_(c, 1.25), RUB); }
+  }
+  // masa de buganvilia: la mata oscura, hojas en toda su cara y brácteas juntas en racimos (donde el ruido manda)
+  function buga(b, r, cx, cy, cz, rx, ry, rz, g, fl, n) {
+    var k = r() * 20; b.ell(cx, cy, cz, rx * 0.66, ry * 0.66, rz * 0.66, k_(g, 0.62), BUSH, 12);
+    for (var i = 0; i < n; i++) {
+      var a = r() * 2 * PI, c = 1 - 1.75 * r(), h = Math.sqrt(Math.max(0, 1 - c * c)), u = [Math.cos(a) * h, Math.sin(a) * h, c], q = 0.66 + 0.42 * Math.sqrt(r()), p = [cx + u[0] * rx * q, cy + u[1] * ry * q, Math.max(0.3, cz + u[2] * rz * q)];
+      var f = Math.sin(u[0] * 3.1 + k) + Math.sin(u[1] * 3.7 + k * 1.7) + Math.sin(u[2] * 4.3 + k * 2.3) > 0.2 - u[2] * 0.7, d = nrm([u[0] + (r() - 0.5) * 1.1, u[1] + (r() - 0.5) * 1.1, u[2] * 0.6 + (r() - 0.55)]);
+      b.blade(p, d, f ? 1.5 + 1.0 * r() : 2.1 + 1.6 * r(), f ? 1.7 : 1.5, 0.5, f ? k_(fl[(r() * fl.length) | 0], 0.75 + 0.4 * r()) : k_(g, 0.6 + 0.7 * r()), f ? -0.2 : LEAF);
+    }
   }
   function litter(b, r, n, R) { for (var i = 0; i < n; i++) { var x = (r() - 0.5) * 2 * R, y = (r() - 0.2) * 9, a = r() * 6, s = 0.9 + r() * 1.3, c = [[214, 208, 192], [190, 60, 50], [70, 100, 150], [150, 130, 100]][(r() * 4) | 0]; b.blade([x, y, 0.15], nrm([Math.cos(a), Math.sin(a), 0.12]), s * 1.7, s * 1.5, 0, c, 0); } }
 
@@ -341,5 +356,5 @@
     for (i = 0; i < h; i++) for (j = 0; j < n; j++) { var q = [u(i, j), u(i + 1, j), u(i + 1, j + 1), u(i, j + 1)], m = nrm([q[0][0] + q[2][0], q[0][1] + q[2][1], q[0][2] + q[2][2]]), d1 = -1; V.forEach(function (v) { d1 = Math.max(d1, v[0] * m[0] + v[1] * m[1] + v[2] * m[2]); }); b.quad(q[0].map(sc), q[1].map(sc), q[2].map(sc), q[3].map(sc), q, d1 > 0.935 ? [34, 34, 38] : d1 > 0.915 ? k_(c0, 0.7) : c0, GLO); }
     function sc(x) { return x * R; } b.mn[2] = -R; return (CACHE[key] = b.done());
   }
-  ACH.mobiliario3d = { P: P, model: model, ball: ball, propio: propio, bajos: bajos, Pieza: B, flor: flower, azar: rng, F: F, has: function (k) { return !!find(k); }, stats: function () { return { built: ST.built, ms: Math.round(ST.ms), fails: ST.fails }; } };
+  ACH.mobiliario3d = { buga: buga, P: P, model: model, ball: ball, propio: propio, bajos: bajos, Pieza: B, flor: flower, azar: rng, F: F, has: function (k) { return !!find(k); }, stats: function () { return { built: ST.built, ms: Math.round(ST.ms), fails: ST.fails }; } };
 })();

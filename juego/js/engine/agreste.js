@@ -74,11 +74,16 @@
    *  SOMBREADORES
    * ===================================================================================================== */
   // luz común: sol con sombra, cielo y suelo (hemisferio), postes (lightAt de iso3d.js con ambiente 0), linterna o encendedor, niebla
-  var COMMON = ACH.optica.LIB +
+  var IN3 = ACH.interiores3d || null;   // INTERIORES.md: techos, paredes y focos de los lugares techados
+  var COMMON = ACH.optica.LIB + (IN3 ? IN3.IN_FN : 'float g_am = 1.0; float adentro(vec3 p) { return 0.0; }\n') +
       'uniform vec3 u_eye; uniform vec3 u_sunD; uniform vec3 u_sunC; uniform vec3 u_skyA; uniform vec3 u_gndA; uniform vec3 u_fogC; uniform vec3 u_sfog; uniform vec3 u_zen; uniform vec4 u_fogP; uniform float u_frj; uniform float u_sfk;\n' +
       'uniform sampler2D u_sm; uniform mat4 u_smM; uniform vec4 u_smP; uniform vec4 u_fl; uniform vec3 u_fd; uniform vec4 u_flC;\n' +
       'uniform sampler2D u_sm2; uniform mat4 u_smM2; uniform vec4 u_smP2;\n' +
       'float h1(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }\n' +
+      // manchas del césped: las mismas en el suelo y en las hojas que le nacen encima (0 = verde húmedo, 1 = seco), así no se ven púas sobre una alfombra
+      'float vp(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1.0, 0.0)), f.x), mix(h1(i + vec2(0.0, 1.0)), h1(i + vec2(1.0, 1.0)), f.x), f.y); }\n' +
+      'float seco(vec2 w) { return smoothstep(0.34, 0.80, vp(w * 0.011 + 7.0) * 0.62 + vp(w * 0.047) * 0.28 + vp(w * 0.19) * 0.14); }\n' +
+      'vec3 cesped(vec3 c, float d, float k) { float l = dot(c, vec3(0.3, 0.59, 0.11)); return mix(c, mix(vec3(0.80, 1.06, 0.38), vec3(1.34, 1.16, 0.62), d) * l * mix(0.86, 1.10, d), k); }\n' +
       // v0.21: sombra lejana (segundo mapa, cuatro veces más ancho, en los escalones altos): edificios y árboles lejos también dan sombra
       'float farSh(vec3 p, vec3 n) {\n' +
       '  if (u_smP2.y < 0.5) return 1.0;\n' +
@@ -146,10 +151,10 @@
       '  vec3 v = p - u_eye; float L = length(v), dz = v.z * u_fogP.y, hf = abs(dz) < 0.001 ? 1.0 : (1.0 - exp(-dz)) / dz;\n' +
       '  return min(u_fogP.w, 1.0 - exp(-L * u_fogP.x * hf * exp(-max(0.0, u_eye.z - u_fogP.z) * u_fogP.y)));\n' +
       '}\n' +
-      'vec3 aired(vec3 col, vec3 p) { return mix(col, skyFog(normalize(p - u_eye)), fogF(p)); }\n' +
+      'vec3 aired(vec3 col, vec3 p) { float a = 1.0 - g_am; return mix(col, skyFog(normalize(p - u_eye)) * (1.0 - a), fogF(p) * (1.0 - 0.6 * a)); }\n' +
       'vec3 envMap(vec3 R, float ro) {\n' +   // lo que refleja una superficie si no hay nada mejor: cielo, horizonte y suelo, más borroso cuanto más áspera
       '  vec3 s = mix(skyFog(R), u_zen * 1.3 + u_skyA * 0.10, pow(smoothstep(0.0, 0.75, max(R.z, 0.0)), 0.7)); s = mix(s, u_skyA * 0.95, ro * 0.8);\n' +
-      '  return mix(u_gndA * 0.75, s, smoothstep(-0.06 - 0.6 * ro, 0.06 + 0.6 * ro, R.z));\n' +
+      '  return mix(u_gndA * 0.75, s, smoothstep(-0.06 - 0.6 * ro, 0.06 + 0.6 * ro, R.z)) * g_am;\n' +
       '}\n';
   var LAMPS =
       'vec3 lamps(vec3 p, vec3 n, float wrap) {\n' +   // postes y brasas: caen con el cuadrado de la distancia y alumbran desde donde están
@@ -258,7 +263,7 @@
       // alrededor, en promedio, casi todo es ladrillo y mortero (rojizo apagado): así una ventana o un letrero no se vuelven ladrillo
       'float brickL(vec3 c) { float mx = max(c.r, max(c.g, c.b)), s = (mx - min(c.r, min(c.g, c.b))) / max(mx, 0.001), l = hl(c);\n' +
       '  return step(mx, c.r + 0.0001) * smoothstep(0.12, 0.2, s) * (1.0 - smoothstep(0.86, 0.94, c.g / max(c.r, 0.001))) * smoothstep(0.06, 0.11, l) * (1.0 - smoothstep(0.52, 0.62, l)); }\n' +
-      'void main() {\n' +
+      'void main() {\n  g_am = mix(1.0, ' + (IN3 ? IN3.P.amb.toFixed(3) : '1.0') + ', adentro(v_p));\n' +
       '  if (u_mode > 0.5) {\n' +
       '    if (v_uv.x < 0.0 || v_uv.y < 0.0 || v_uv.x > 1.0 || v_uv.y > 1.0) discard;\n' +
       '    for (int i = 0; i < 4; i++) {\n' +
@@ -270,7 +275,7 @@
       '    vec4 o = texture2D(u_tex, v_uv); if (o.a < 0.01) discard;\n' +
       '    if (u_mode > 1.5) { gl_FragColor = OUT(lin(o.rgb) * u_ux, o.a); return; }\n' +   // la capa de efectos: sin luz
       '    vec3 up = vec3(0.0, 0.0, 1.0);\n' +
-      '    vec3 lt = u_skyA + u_sunC * max(u_sunD.z, 0.0) * shadowAt(v_p, up) + lamps(v_p, up, 0.1) + handLight(v_p, up, 0.1);\n' +
+      '    vec3 lt = u_skyA * g_am + u_sunC * max(u_sunD.z, 0.0) * shadowAt(v_p, up) + lamps(v_p, up, 0.1) + handLight(v_p, up, 0.1);\n' +
       '    gl_FragColor = OUT(aired(lin(o.rgb) * lt, v_p), o.a); return;\n' +
       '  }\n' +
       '  if (u_pass < 0.5 ? v_a < 0.995 : v_a >= 0.995) discard;\n' +   // lo que tapa a Alexander va aparte, desvanecido
@@ -341,6 +346,7 @@
       '  } else if (n.z > 0.0) {\n' +
       '    vec4 m = mats(alb); vec2 w = v_p.xy; float big = vn(w * 0.021), md = vn(w * 0.11), hard = m.x + m.y, soft = m.z + m.w;\n' +
       '    vec4 a1 = texture2D(u_mA, w / 58.0), c1 = texture2D(u_mC, w / 60.0), d1 = texture2D(u_mD, w / 50.0); vec2 w2 = vec2(w.x * 0.8 - w.y * 0.6, w.x * 0.6 + w.y * 0.8); float mac = texture2D(u_mC, w2 / 260.0).b * 1.12 + texture2D(u_mD, w2 / 410.0 + 0.3).b * 1.12;\n' +   // grande y girado: que no se note que la textura se repite
+      '    alb = cesped(alb, seco(w), m.z * 0.78); alb *= 1.0 - m.z * 0.30;\n' +   // el verde del dibujo, apagado y a manchas
       '    float cr = abs(vn(w * 0.085 + 3.0) + 0.35 * vn(w * 0.4) - 0.68), crk = hard * smoothstep(0.016, 0.0, cr);\n' +
       '    float dirt = hard * smoothstep(0.54, 0.82, big + 0.22 * (md - 0.5) + 0.35 * (d1.b - 0.42)) * 0.72;\n' +   // tierra que ganó la calle
       '    vec4 mt = a1 * m.x + c1 * m.y + d1 * soft + vec4(0.5, 0.5, 0.44, 0.30) * clamp(1.0 - hard - soft, 0.0, 1.0); mt = mix(mt, d1, max(dirt, crk));\n' +
@@ -374,7 +380,7 @@
       '  float sh = shadowAt(v_p, gn), nl = max(dot(n, u_sunD), 0.0) * smoothstep(-0.02, 0.10, dot(gn, u_sunD));\n' +
       '  float foot = wall && v_h < 900.0 ? mix(0.55, 1.0, smoothstep(0.0, 22.0, v_h)) : 1.0;\n' +
       '  vec3 B = lin(alb), hd; float hkk = handK(v_p, hd);\n' +
-      '  vec3 lt = mix(u_gndA, u_skyA, 0.5 + 0.5 * n.z) * foot * cav + u_sunC * nl * sh * cav + lamps(v_p, n, 0.05) + u_flC.rgb * u_fl.w * hkk * max(dot(n, hd), 0.0);\n' +
+      '  vec3 lt = mix(u_gndA, u_skyA, 0.5 + 0.5 * n.z) * g_am * foot * cav + u_sunC * nl * sh * cav + lamps(v_p, n, 0.05) + u_flC.rgb * u_fl.w * hkk * max(dot(n, hd), 0.0);\n' +
       '  float nv = max(dot(n, V), 0.03); vec3 F0 = mix(vec3(0.04), B, mtl), c = B * lt * (1.0 - mtl);\n' +
       '  c += (ggx(n, V, u_sunD, max(ro, 0.09), F0) * u_sunC * sh + ggx(n, V, hd, max(ro, 0.12), F0) * u_flC.rgb * u_fl.w * hkk) * (1.0 - pud);\n' +
       '  c += envF(F0, ro, nv) * envMap(reflect(-V, n), ro) * foot * cav * (1.0 - max(pud, glass)) * 0.8;\n' +
@@ -408,7 +414,7 @@
       '             mix(mix(h3(i + vec3(0.0, 0.0, 1.0)), h3(i + vec3(1.0, 0.0, 1.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 1.0)), h3(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }\n' +
       'uniform sampler2D u_tex; uniform float u_useTex; uniform float u_cut; uniform float u_alpha; uniform float u_flash; uniform vec4 u_tint; uniform float u_vm; uniform float u_zom; uniform float u_wnd; uniform float u_leaf; uniform float u_gen; varying vec3 v_o;\n' +
       'varying vec3 v_p; varying vec3 v_n; varying vec2 v_uv; varying vec4 v_col; varying float v_h;\n' + hdFn() + 'uniform float u_rel;\n' +
-      'void main() {\n' +
+      'void main() {\n  g_am = mix(1.0, ' + (IN3 ? IN3.P.amb.toFixed(3) : '1.0') + ', adentro(v_p));\n' +
       '  float hk = 0.0; vec4 t = vec4(1.0); if (u_useTex > 0.5) t = hdTex(v_uv, hk); if (t.a < u_cut) discard;\n' +
       '  vec3 n = normalize(v_n), V = normalize(u_eye - v_p); float gA = 1.0, nearD = u_vm > 0.5 ? 1.0 : 1.0 - smoothstep(50.0, 190.0, length(u_eye - v_p));\n' +
       '  if (hk > 0.0 && u_rel > 0.0 && u_vm < 0.5) n = reliefN(n, v_p, hl(texture2D(u_tex, v_uv).rgb) * 0.9, u_rel * hk);\n' +
@@ -513,12 +519,12 @@
       '  float dust = 0.0; if (mat == 10.0 && u_vm < 0.5) { dust = smoothstep(0.35, 0.78, vn3(v_p * 0.35) * 0.55 + vn3(v_p * 1.7) * 0.3 + vn3(v_p * 7.0) * 0.15) * mix(0.75, 0.45, smoothstep(4.0, 26.0, v_h)); B = mix(B, vec3(0.115, 0.088, 0.062), dust * 0.8); }\n' +   // carro: polvo sobre la laca
       '  if (mat == 12.0) { dust = smoothstep(0.40, 0.85, vn3(v_p * 0.5) * 0.6 + vn3(v_p * 2.1) * 0.4) * 0.5; B = mix(B * 0.35, vec3(0.115, 0.088, 0.062), dust); ro = mix(0.05, 0.6, dust); }\n' +
       '  vec3 dif = max(vec3(0.0), (vec3(ndl) + wr) / ((1.0 + wr) * (1.0 + wr))), hd; float hkk = handK(v_p, hd), wm = wr.g;\n' +
-      '  vec3 sunL = u_sunC * sh * dif, hem = mix(u_gndA, u_skyA, 0.5 + 0.5 * n.z) * ao, hl2 = u_flC.rgb * u_fl.w * hkk * max(vec3(0.0), (vec3(dot(n, hd)) + wr) / ((1.0 + wr) * (1.0 + wr))), lamp = lamps(v_p, n, wm);\n' +
+      '  vec3 sunL = u_sunC * sh * dif, hem = mix(u_gndA, u_skyA, 0.5 + 0.5 * n.z) * g_am * ao, hl2 = u_flC.rgb * u_fl.w * hkk * max(vec3(0.0), (vec3(dot(n, hd)) + wr) / ((1.0 + wr) * (1.0 + wr))), lamp = lamps(v_p, n, wm);\n' +
       '  vec3 c = B * (hem + sunL + lamp + hl2) * (mat == 5.0 ? 0.12 : 1.0);\n' +
       '  if (fol) c += B * vec3(1.25, 1.35, 0.45) * (0.55 * max(0.0, -ndl) + 0.8 * pow(max(0.0, -dot(V, u_sunD)), 3.0)) * u_sunC * sh;\n' +   // el sol que atraviesa las hojas
       '  if (mat == 1.0) c += B * vec3(1.0, 0.22, 0.10) * 0.35 * pow(max(0.0, -dot(V, u_sunD)), 4.0) * pow(1.0 - nv, 2.0) * u_sunC * sh;\n' +   // oreja y dedos a contraluz
       '  vec3 R = reflect(-V, n); float oc = clamp(ao + 0.1, 0.0, 1.0); if (oc < 0.9) oc *= 0.7;\n' +
-      '  if (mat == 2.0) c += (u_skyA * 0.20 * ao + u_sunC * sh * 0.055 * max(ndl + 0.3, 0.0)) * pow(1.0 - nv, 3.0) * (0.4 + B);\n' +   // pelusa de la tela
+      '  if (mat == 2.0) c += (u_skyA * 0.20 * g_am * ao + u_sunC * sh * 0.055 * max(ndl + 0.3, 0.0)) * pow(1.0 - nv, 3.0) * (0.4 + B);\n' +   // pelusa de la tela
       '  else {\n' +
       '    vec3 sp = ggx(n, V, u_sunD, ro, F0) * u_sunC * sh * smoothstep(0.0, 0.08, ndl) + ggx(n, V, hd, ro, F0) * u_flC.rgb * u_fl.w * hkk; vec3 ev = envF(F0, ro, nv) * envMap(R, ro) * oc;\n' +
       '    if (mat == 1.0) sp = sp * 0.75 + ggx(n, V, u_sunD, 0.30, F0) * u_sunC * sh * 0.25;\n' +   // la grasa de la piel
@@ -542,9 +548,9 @@
   function fsCard(X) {
     return X.HEAD + ACH.optica.defs(X.gl) + X.LIGHT_FN + COMMON + LAMPS +
       'uniform sampler2D u_tex; uniform float u_cut; uniform float u_flat; uniform float u_ux; varying vec2 v_uv; varying vec4 v_col; varying vec3 v_p; varying float v_lit;\n' + hdFn() +
-      'void main() {\n' +
+      'void main() {\n  g_am = mix(1.0, ' + (IN3 ? IN3.P.amb.toFixed(3) : '1.0') + ', adentro(v_p));\n' +
       '  float hk; vec4 t = hdTex(v_uv, hk); if (t.a < u_cut) discard;\n' +
-      '  vec3 up = vec3(0.0, 0.0, 1.0); vec3 fc = normalize(vec3(u_eye.xy - v_p.xy, 0.0)), lt = u_skyA * 0.85 + u_sunC * (0.16 + 0.55 * max(dot(fc, u_sunD), 0.0)) * shadowAt(v_p, up) + lamps(v_p, fc, 0.5) + handLight(v_p, fc, 0.3);\n' +
+      '  vec3 up = vec3(0.0, 0.0, 1.0); vec3 fc = normalize(vec3(u_eye.xy - v_p.xy, 0.0)), lt = u_skyA * 0.85 * g_am + u_sunC * (0.16 + 0.55 * max(dot(fc, u_sunD), 0.0)) * shadowAt(v_p, up) + lamps(v_p, fc, 0.5) + handLight(v_p, fc, 0.3);\n' +
       '  vec3 c = lin(t.rgb * v_col.rgb) * mix(lt, vec3(u_flat > 0.5 ? u_ux : 1.0), v_lit);\n' +
       '  gl_FragColor = OUT(u_flat > 0.5 ? c : aired(c, v_p), u_cut > 0.4 ? 1.0 : t.a * v_col.a);\n' +
       '}\n';
@@ -558,10 +564,15 @@
       'float fb3(vec2 p) { return vn(p) * 0.55 + vn(p * 2.1 + 5.0) * 0.29 + vn(p * 4.3 + 9.0) * 0.16; }\n' +
       'float cl(vec2 p) { float w = fb3(p * 0.45 + 3.0), a = fbm(p + (w - 0.5) * 1.7); return smoothstep(0.47, 0.80, a * 0.72 + w * 0.36); }\n' +
       'float ridge(float a, float k, float s) { float r = 1.0 - abs(2.0 * vn(vec2(a * k * 1.7, s + 2.0)) - 1.0); return vn(vec2(a * k, s)) * 0.52 + r * 0.24 + vn(vec2(a * k * 4.7, s + 4.0)) * 0.15 + vn(vec2(a * k * 13.0, s + 9.0)) * 0.06 + vn(vec2(a * k * 34.0, s + 13.0)) * 0.03; }\n' +
+      'float gul(vec2 p) { float w = vn(p * 0.6 + 3.0) * 1.1, n1 = 1.0 - abs(2.0 * vn(vec2(p.x + w, p.y * 0.55)) - 1.0), n2 = 1.0 - abs(2.0 * vn(vec2(p.x * 2.3 - w, p.y * 1.3 + 4.0)) - 1.0), n3 = vn(p * 5.1 + 8.0); return n1 * 0.55 + n2 * 0.30 * (0.4 + n1) + n3 * 0.16; }\n' +
       'vec3 hill(vec3 c, float a, float e, float r, float k, float s, float air, vec3 hz, float town) {\n' +   // un cerro de Lima: tierra seca con quebradas que el sol dibuja, casitas trepando desde abajo y aire de por medio
       '  float m = smoothstep(-0.0008, 0.0016, r - e); if (m <= 0.0) return c;\n' +
-      '  float y = e / max(r, 0.01), wb = (fb3(vec2(a * k * 6.0, e * 22.0 + s)) - 0.5) * 3.4, u = a * k * 9.0 + wb, w2 = wb * 1.7, q1 = fb3(vec2(u, e * 16.0 + s)) * 0.62 + 0.38 * (1.0 - abs(2.0 * vn(vec2(u * 2.7 + w2, e * 24.0 + s)) - 1.0)), q2 = fb3(vec2(u + 0.17, e * 16.0 + s + 0.10)) * 0.62 + 0.38 * (1.0 - abs(2.0 * vn(vec2((u + 0.09) * 2.7 + w2, e * 24.0 + s + 0.06)) - 1.0)), g = vn(vec2(a * k * 70.0 + wb * 4.0, e * 200.0));\n' +
-      '  float lit = clamp(0.40 + (q1 - q2) * 2.1 + 0.25 * (y - 0.5), 0.05, 1.0) * (0.62 + 0.38 * smoothstep(0.25, 0.75, q1)); vec3 al = mix(vec3(0.125, 0.092, 0.066), vec3(0.215, 0.168, 0.122), q1) * (0.86 + 0.28 * g);\n' +
+      // quebradas: crestas que bajan de la cumbre y se abren hacia el pie; el sol alumbra la cara que le toca. Detalle más fino, parejo en las dos direcciones
+      '  float y = e / max(r, 0.01); vec2 p = vec2(a * k * 5.0, e * 11.0 + s);\n' +
+      '  float h0 = gul(p), h1a = gul(p + vec2(0.05, 0.0)), h2a = gul(p + vec2(0.0, 0.05)); vec2 gr = vec2(h1a - h0, h2a - h0) / 0.05;\n' +
+      '  float sl = dot(u_sunD.xy, vec2(-sin(a), cos(a))), g = fbm(vec2(a * k * 60.0, e * 130.0 + s));\n' +
+      '  float lit = clamp(0.46 + gr.x * sl * 0.34 - gr.y * 0.10 + 0.22 * (y - 0.4) + (g - 0.5) * 0.34, 0.06, 1.0);\n' +
+      '  vec3 al = mix(vec3(0.125, 0.096, 0.072), vec3(0.205, 0.164, 0.122), clamp(h0 * 0.75 + (g - 0.5) * 1.1 + 0.18, 0.0, 1.0));\n' +
       '  vec2 hp = vec2(a * 210.0, e * 250.0); vec2 hi = floor(hp), hf = fract(hp); float hh = h1(hi + s), tw = town * smoothstep(0.62, 0.30, y + 0.35 * (vn(vec2(a * 14.0, s)) - 0.5)) * step(0.30, hh) * step(0.10, hf.x) * step(0.12, hf.y);\n' +
       '  vec3 pc = hh < 0.52 ? vec3(0.34, 0.19, 0.13) : (hh < 0.70 ? vec3(0.42, 0.40, 0.36) : (hh < 0.82 ? vec3(0.20, 0.34, 0.40) : (hh < 0.92 ? vec3(0.48, 0.38, 0.17) : vec3(0.42, 0.24, 0.27)))); al = mix(al, pc * (0.7 + 0.5 * h1(hi + 7.0)) * (hf.y < 0.6 && hf.x > 0.4 && hf.x < 0.62 ? 0.35 : 1.0), tw * 0.85);\n' +
       '  vec3 o = al * (u_skyA * 0.8 + u_sunC * lit * 0.62);\n' +
@@ -596,7 +607,7 @@
   // vegetación: a_pos, a_k (0 en la raíz → 1 en la punta), a_col, a_ph (fase; > 1 = hoja pegada a la pared). Viento y pisada en el vértice
   var VS_VEG = 'attribute vec3 a_pos; attribute float a_k; attribute vec3 a_col; attribute float a_ph; attribute vec2 a_root;\n' +
     'uniform mat4 u_mvp; uniform vec2 u_ctr; uniform float u_time; uniform vec3 u_pl; uniform vec3 u_eyeV; uniform vec2 u_fade; uniform vec4 u_cut4;\n' +
-    'varying vec3 v_p; varying float v_k; varying vec3 v_c;\n' +
+    'varying vec3 v_p; varying float v_k; varying vec3 v_c; varying float v_ph;\n' +
     'void main() {\n' +
     '  vec3 p = a_pos; float d = length(a_root - u_ctr), s = 1.0 - smoothstep(u_fade.x, u_fade.y, d);\n' +
     '  if (a_ph < 1.0) {\n' +
@@ -607,15 +618,15 @@
     '  } else if (u_cut4.w > 0.5) {\n' +   // desde afuera: la enredadera de la pared que tapa a Alexander se quita con ella
     '    vec3 a = u_cut4.xyz - u_eyeV, b = p - u_eyeV; float k = dot(b, a) / dot(a, a); if (k < 0.99 && length(b - a * k) < 46.0) p = vec3(0.0, 0.0, -9999.0);\n' +
     '  } else p += vec3(sin(u_time * 1.9 + a_ph * 9.0), cos(u_time * 1.6 + a_ph * 7.0), 0.0) * 0.12;\n' +
-    '  v_p = p; v_k = a_ph < 1.0 ? a_k : 0.85; v_c = a_col; gl_Position = u_mvp * vec4(p, 1.0);\n' +
+    '  v_p = p; v_k = a_ph < 1.0 ? a_k : 0.85; v_c = a_col; v_ph = a_ph; gl_Position = u_mvp * vec4(p, 1.0);\n' +
     '}\n';
   function fsVeg(X) {
     return X.HEAD + ACH.optica.defs(X.gl) + X.LIGHT_FN + COMMON + LAMPS +
-      'varying vec3 v_p; varying float v_k; varying vec3 v_c;\n' +
+      'varying vec3 v_p; varying float v_k; varying vec3 v_c; varying float v_ph;\n' +
       'void main() {\n' +
       '  vec3 V = normalize(u_eye - v_p), up = vec3(0.0, 0.0, 1.0), gn = normalize(cross(dFdx(v_p), dFdy(v_p))); if (dot(gn, V) < 0.0) gn = -gn; float sh = shadowAt(v_p, up);\n' +
-      '  vec3 n = normalize(gn * 0.55 + up * 0.75); float ao = mix(0.16, 1.0, v_k * v_k * 0.55 + v_k * 0.45), tr = pow(max(0.0, -dot(V, u_sunD)), 3.0), nl = dot(gn, u_sunD);\n' +
-      '  vec3 B = lin(v_c * 1.16) * (0.86 + 0.3 * h1(floor(v_p.xy * 0.7)));\n' +
+      '  vec3 n = normalize(gn * 0.55 + up * 0.75); float ao = mix(0.34, 1.0, v_k * v_k * 0.4 + v_k * 0.6), tr = pow(max(0.0, -dot(V, u_sunD)), 3.0), nl = dot(gn, u_sunD);\n' +
+      '  vec3 B = lin(cesped(v_c, seco(v_p.xy), v_ph > 1.0 ? 0.0 : 0.72) * 1.28) * (0.80 + 0.4 * h1(floor(v_p.xy * 0.7)));\n' +
       '  vec3 lt = mix(u_gndA, u_skyA, 0.5 + 0.5 * n.z) * ao + u_sunC * sh * mix(0.35, 1.0, v_k) * (0.22 + 0.62 * max(nl, 0.0)) + lamps(v_p, n, 0.6) * ao + handLight(v_p, up, 0.9) * ao;\n' +
       '  vec3 c = B * lt + B * vec3(1.45, 1.35, 0.42) * u_sunC * sh * v_k * (0.42 * max(-nl, 0.0) + 1.0 * tr);\n' +   // la hoja a contraluz se enciende
       '  c += (ggx(gn, V, u_sunD, 0.42, vec3(0.035)) * u_sunC * sh * 0.5 + envF(vec3(0.035), 0.5, max(dot(gn, V), 0.05)) * envMap(reflect(-V, gn), 0.5) * 0.5) * v_k * ao;\n' +
@@ -637,13 +648,14 @@
    * ===================================================================================================== */
   var Q = null, failed = '', PP = { w: 0, h: 0 }, SMAP = null, quad = null;
   function build(X) {
-    if (Q) return Q;
     var D = '#extension GL_OES_standard_derivatives : enable\n';
+    if (Q) { if (INM && !Q.inn) Q.inn = X.program(IN3.VS, D + IN3.fs(X, COMMON, LAMPS), ['a_pos', 'a_uv', 'a_m', 'a_h', 'a_q']); return Q; }
     Q = {
       W: X.program(X.VS_W, D + fsWorld(X), ['a_pos', 'a_uv', 'a_shade', 'a_box', 'a_zb']),
       M: X.program(X.VS_M.replace('varying float v_h;', 'varying float v_h; varying vec3 v_o;').replace('void main() {', 'void main() { v_o = a_pos;'), D + fsModel(X), ['a_pos', 'a_nrm', 'a_uv', 'a_col', 'a_bone']),
       C: X.program(VS_CARD, D + fsCard(X), ['a_pos', 'a_feet', 'a_uv', 'a_col', 'a_lit']),
       sky: X.program(X.VS_Q, fsSky(X), ['a_pos']), veg: X.program(VS_VEG, D + fsVeg(X), ['a_pos', 'a_k', 'a_col', 'a_ph', 'a_root']),
+      inn: INM ? X.program(IN3.VS, D + IN3.fs(X, COMMON, LAMPS), ['a_pos', 'a_uv', 'a_m', 'a_h', 'a_q']) : null,
       pt: X.program(VS_PT, fsPt(X), ['a_pos', 'a_col']), ln: X.program(VS_LN, fsLine(X), ['a_pos']),
       sw: X.program(VS_SW, FS_SW, ['a_pos', 'a_uv']), sm: X.program(X.VS_M, FS_SM, ['a_pos', 'a_nrm', 'a_uv', 'a_col', 'a_bone'])
     };
@@ -683,17 +695,48 @@
   /* =====================================================================================================
    *  VEGETACIÓN: nace del suelo horneado (qué es pasto, tierra, vereda) en pedazos de P.chunk px, la primera vez que se ven
    * ===================================================================================================== */
+  // lugares techados (interiores3d.js): la malla de este nivel, su búfer, cuánto está adentro el ojo (suavizado) y sus focos de ahora
+  var INM = null, INB = null, inK = 0, INL = [], LU2 = new Float32Array(48), LC2 = new Float32Array(36), LZ2 = new Float32Array(12), INR = new Float32Array(16), INZ = new Float32Array(4);
+  function indoorsIn(X, cam, now) {
+    INL = []; INZ.fill(0); if (!INM || cam.orbit) { inK = 0; return; }
+    var E = cam.eye, k = IN3.inside(INM, E[0], E[1]); inK += (k - inK) * 0.12; if (k > 0 && inK < 0.02) inK = 0.02;
+    IN3.near4(INM, E[0], E[1]).forEach(function (q, i) { INR.set([q.x0, q.y0, q.x1, q.y1], i * 4); INZ[i] = q.z; });
+    INM.lamps.forEach(function (l) { var d = Math.hypot(l.x - E[0], l.y - E[1]); if (d < IN3.P.far) INL.push({ l: l, d: d, g: IN3.glow(l, now) }); });
+    INL.sort(function (a, b) { return a.d - b.d; });
+    LU2.set(X.LU); LC2.set(X.LC); LZ2.set(X.LZ); if (inK < 0.01) return;
+    var on = INL.filter(function (o) { return o.l.e > 0; }).slice(0, 8), n = on.length; LU2.copyWithin(n * 4, 0, (12 - n) * 4); LC2.copyWithin(n * 3, 0, (12 - n) * 3); LZ2.copyWithin(n, 0, 12 - n);   // los focos de adentro primero; los postes de la calle más cercanos, en lo que queda
+    var day = 1 - ENV.nt, ng = ACH.terror && ACH.terror.S && ACH.terror.S.negK || 0, vs = (INM.vanos || []).map(function (v) { return { v: v, d: Math.hypot(v.x - E[0], v.y - E[1]) }; }).filter(function (o) { return o.d < 420; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 3);
+    if (day * (1 - ng) > 0.05) vs.forEach(function (o, i) { var j = 11 - i, q = o.v; LU2[j * 4] = q.x; LU2[j * 4 + 1] = q.y; LU2[j * 4 + 2] = 120; LU2[j * 4 + 3] = day * (1 - ng) * Math.min(2.2, 0.8 + q.n * 0.35) * Math.min(1, inK * 2); LC2.set([0.72, 0.84, 1.0], j * 3); LZ2[j] = q.z - 34; });   // la claridad de las puertas
+    on.forEach(function (o, i) { var l = o.l; LU2[i * 4] = l.x; LU2[i * 4 + 1] = l.y; LU2[i * 4 + 2] = 100; LU2[i * 4 + 3] = o.g * 1.25 * IN3.P.k * Math.min(1, inK * 2); LC2.set(l.col, i * 3); LZ2[i] = l.z - 62; });
+  }
+  // Opción SUSTOS: con «suave» y «sin sustos» adentro se ve más claro
+  function inMood() { var m = 'normal'; try { m = ACH.terror ? ACH.terror.mode() : 'off'; } catch (e) { m = 'normal'; } return m === 'off' ? 0.55 : m === 'suave' ? 0.82 : 1; }
+  function indoorsBuf(X) { var gl = X.gl; if (!INB) { INB = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, INB); gl.bufferData(gl.ARRAY_BUFFER, INM.data, gl.STATIC_DRAW); } return INB; }
+  function indoorsDraw(X) {
+    if (!INM) return; var gl = X.gl, U = use(X, Q.inn); gl.bindBuffer(gl.ARRAY_BUFFER, indoorsBuf(X)); X.bindAttribs(Q.inn, [3, 2, 1, 1, 1]);
+    gl.uniform1f(U.u_lv, 0); gl.uniform3f(U.u_lc, 1, 1, 1); gl.drawArrays(gl.TRIANGLES, 0, INM.n); X.stats.draws++;
+    INL.slice(0, 24).forEach(function (o) { if (o.g < 0.02) return; gl.uniform1f(U.u_lv, o.g); gl.uniform3f(U.u_lc, o.l.col[0], o.l.col[1], o.l.col[2]); gl.depthFunc(gl.LEQUAL); gl.drawArrays(gl.TRIANGLES, o.l.a, o.l.n); X.stats.draws++; });
+  }
   var VEG = null, CELL = 4, VF = 10, VB = 1;   // VB: alcance extra de la maleza con WebGL 2 (drawVeg)
+  var BAJO = /piso(?!Mercado)|loseta$|cocina|marmol|azotea|ascensor|baile|tabladillo|escal|cubierta|bodega|deck|podotactil|cancha|losa$|losaLinea|mosaico/i, DURO = /vereda|pista|raya|plaza|patio|adoquin|piedra|camino|losa|explanada|sendero|ciclovia|mercado|estacion|puente|gal[eo]|malecon/i;
   // info (iso3d.js, al armar el mundo): colores del suelo (px), altura del suelo, lotes
   function world(info) {
-    var W = info.W, px = info.px; VEG = null; WIRES = null; wiresFor = null;
+    var W = info.W, px = info.px; INM = null; INB = null; try { INM = IN3 ? IN3.mesh(info) : null; } catch (eIn) { INM = null; console.warn('[ACHORADO] interiores3d', eIn); }
+    VEG = null; WIRES = null; wiresFor = null;
     if (!px) return;
-    var cw = Math.floor(W.W / CELL), ch = Math.floor(W.H / CELL), m = new Uint8Array(cw * ch), wt = new Uint8Array(cw * ch), x, y, bare = W.tileAt && W.sinMaleza;
+    var cw = Math.floor(W.W / CELL), ch = Math.floor(W.H / CELL), m = new Uint8Array(cw * ch), wt = new Uint8Array(cw * ch), x, y, bare = W.tileAt && W.sinMaleza, NM = {}, nq = W.tileAt && (W.sueloDe || W.groundTile);
     for (y = 0; y < ch; y++) for (x = 0; x < cw; x++) {
       var o = ((y * CELL + 1) * W.W + x * CELL + 1) * 4, o2 = ((y * CELL + 3) * W.W + x * CELL + 3) * 4;
       var r = (px[o] + px[o2]) / 2, g = (px[o + 1] + px[o2 + 1]) / 2, b = (px[o + 2] + px[o2 + 2]) / 2, l = 0.3 * r + 0.59 * g + 0.11 * b;
       m[y * cw + x] = g - Math.max(r, b) > 9 && l < 190 ? 2 : b - Math.max(r, g) > 18 || (b > r + 22 && b >= g - 6) ? 4 : r - b > 24 && l < 165 ? 3 : l < 92 ? 0 : 1;   // 0 asfalto, 1 vereda, 2 pasto, 3 tierra, 4 agua
       if (m[y * cw + x] === 4) wt[y * cw + x] = 1;   // el agua se recuerda aunque el nivel diga «sin maleza» (el mar del galeón)
+      // el color engaña (el ladrillo es «tierra», la loseta verde es «pasto»): manda el nombre del tile. Piso de interior = nada; camino, vereda o plaza = cemento
+      if (nq && m[y * cw + x] !== 4) {
+        var tc0 = Math.floor((x * CELL + 2) / info.T), tr0 = Math.floor((y * CELL + 2) / info.T), nk = tr0 * 4096 + tc0, nv = NM[nk];
+        if (nv === undefined) { var gn0 = null; try { gn0 = nq.call(W, tc0, tr0, ((tc0 * 73856093) ^ (tr0 * 19349663)) >>> 0); } catch (e) { gn0 = null; } gn0 = gn0 ? String(Array.isArray(gn0) ? gn0[0] : gn0) : ''; nv = NM[nk] = BAJO.test(gn0) ? 2 : DURO.test(gn0) ? 1 : 0; }
+        if (nv === 2) m[y * cw + x] = 5; else if (nv === 1 && m[y * cw + x] > 1) m[y * cw + x] = 1;
+      }
+      if (INM && INM.techo(Math.floor((x * CELL + 2) / info.T), Math.floor((y * CELL + 2) / info.T))) m[y * cw + x] = 5;   // bajo techo no crece nada
       if (bare && bare.indexOf(W.tileAt(Math.floor((x * CELL + 2) / info.T), Math.floor((y * CELL + 2) / info.T))) >= 0) m[y * cw + x] = 5;   // 5 nada: arena, canto rodado, tablas de un barco
     }
     // tipo de tile que es mar (más de la mitad de sus celdas tiene color de agua): todo el tile es agua, también lo pintado encima (rocas, algas, fondo)
@@ -772,6 +815,7 @@
   // ¿hay maleza que tape? (agachado, agreste-ui.js): pasto o tierra bajo los pies
   function cover(x, y) { if (!VEG) return false; var i = Math.floor(x / CELL), j = Math.floor(y / CELL), n = 0; for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) { var k = i + a < 0 || j + b < 0 || i + a >= VEG.cw || j + b >= VEG.ch ? 1 : VEG.m[(j + b) * VEG.cw + i + a]; if (k === 2 || k === 3) n++; } return n >= 5; }
   var GREENS = [[0.17, 0.27, 0.07], [0.22, 0.32, 0.08], [0.30, 0.36, 0.11], [0.13, 0.24, 0.08]], DRY = [[0.46, 0.39, 0.21], [0.38, 0.32, 0.17], [0.52, 0.45, 0.27]];
+  function vn2(x, y) { var i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); var a = hash(i, j + 771), b = hash(i + 1, j + 771), c = hash(i, j + 772), d = hash(i + 1, j + 772); return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v; }
   // dense: la capa fina (calidad alta, solo cerca): hojitas delgadas entre las matas de siempre
   function buildChunk(cx, cy, dense) {
     var V = VEG, W = V.W, S = P.chunk, x0 = cx * S, y0 = cy * S, a = [], sd = cx * 73 + cy * 911 + (dense ? 50021 : 0), nR = 0;
@@ -789,6 +833,12 @@
       var z = V.hAt ? V.hAt(x, y) : 0, c = pal[Math.floor(R() * pal.length)];
       for (var i = 0; i < n; i++) { var an = R() * TAU, r = Math.sqrt(R()) * spread, hh = h * (0.55 + 0.6 * R()); blade(x + Math.cos(an) * r, y + Math.sin(an) * r, z - 0.2, hh, w * (0.7 + 0.6 * R()), lean * hh * (0.5 + R()), an + (R() - 0.5) * 1.6, c, R() < 0.25 ? DRY[0] : c); }
     }
+    // florcitas del pasto (diente de león, trébol): tallo y cabecita
+    function flor(x, y, n, h) {
+      var z = V.hAt ? V.hAt(x, y) : 0, c = R() < 0.6 ? [0.95, 0.80, 0.16] : [0.93, 0.92, 0.86];
+      for (var i = 0; i < n; i++) { var fx = x + (R() - 0.5) * 9, fy = y + (R() - 0.5) * 9, hh = h * (0.7 + 0.5 * R()), ph = 1.01 + R() * 0.02, w = 0.42; blade(fx, fy, z - 0.2, hh, 0.09, 0.3, R() * TAU, GREENS[1]);
+        for (var a = 0; a < 3; a++) { var an = a * 1.047, ux = Math.cos(an) * w, uy = Math.sin(an) * w; push(fx - ux, fy - uy, z + hh - 0.25, 0.9, c, 1.1, ph, fx, fy); push(fx + ux, fy + uy, z + hh - 0.25, 0.9, c, 1.1, ph, fx, fy); push(fx, fy, z + hh + 0.35, 1, c, 1.25, ph, fx, fy); } }
+    }
     function solidAt(x, y) { try { return !!W.isSolidTile(Math.floor(x / V.T), Math.floor(y / V.T)); } catch (e) { return true; } }
     function mat(i, j) { return i < 0 || j < 0 || i >= V.cw || j >= V.ch ? 9 : V.m[j * V.cw + i]; }
     var i0 = Math.floor(x0 / CELL), j0 = Math.floor(y0 / CELL), n = S / CELL, G = P.grass;
@@ -803,7 +853,9 @@
         continue;
       }
       if (k === 2) {   // jardín, parque: pasto crecido; a ratos matas altas y helechos
-        if (q < 0.80 * G) tuft(x, y, 4, 3.2 + 3.4 * wild, 2.4, 0.28, 0.45, GREENS);
+        var alto = 0.45 + 1.1 * vn2(x * 0.021, y * 0.021);   // ratos altos, ratos pisados: el jardín no es parejo
+        if (q < 0.86 * G) tuft(x, y, 7, (2.6 + 2.6 * wild) * alto, 2.9, 0.19, 0.6, GREENS);
+        if (q > 0.90 && q < 0.912 && alto > 0.8) flor(x, y, 2 + Math.floor(R() * 4), 3.4 + 3 * alto);
         if (q > 0.965) tuft(x, y, 9, 8 + 6 * wild, 1.8, 0.75, 0.95, GREENS);
         else if (q > 0.955) tuft(x, y, 12, 11, 2.0, 0.22, 0.35, DRY);
       } else if (k === 3) {   // tierra: pasto seco ralo
@@ -826,7 +878,7 @@
   function ivy(x0, y0, S, push) {
     var V = VEG, L = V.W.LOTS, T = V.T;
     for (var i = 0; i < L.length; i++) {
-      var f = L[i]; if (f.walk) continue;
+      var f = L[i]; if (f.walk || (INM && INM.techo((f.c0 + f.c1) >> 1, (f.r0 + f.r1) >> 1))) continue;
       var ax = f.c0 * T, bx = (f.c1 + 1) * T, N = f.side === 'N', wy = N ? (f.r1 + 1) * T : f.r0 * T, out = N ? 0.7 : -0.7;
       if (wy < y0 || wy >= y0 + S || bx <= x0 || ax >= x0 + S || hash(i, 431) > 0.62) continue;
       var h = V.lotH(f), zb = V.lotBase(f), nR = 0, R = (function (i) { return function () { return hash(i * 31 + 7, nR++); }; })(i);
@@ -1259,6 +1311,8 @@
     if (U.u_amb) gl.uniform3f(U.u_amb, 0, 0, 0);
     function v3(n, a) { if (U[n]) gl.uniform3f(U[n], a[0], a[1], a[2]); }
     v3('u_eye', X.C.eye); v3('u_sunD', ENV.dir); v3('u_sunC', ENV.sun); v3('u_skyA', ENV.sky); v3('u_gndA', ENV.gnd); v3('u_fogC', ENV.fog); v3('u_sfog', ENV.sfog); v3('u_fd', FL.d); v3('u_sunW', ENV.dir); v3('u_zen', ENV.zen);
+    if (U.u_in) { gl.uniform4fv(U.u_in, INR); gl.uniform1fv(U.u_inZ, INZ); gl.uniform1f(U.u_inK, INM && !X._orb ? inMood() : 0); }
+    if (INM && !X._orb && inK >= 0.01) { if (U.u_L) gl.uniform4fv(U.u_L, LU2); if (U.u_LC) gl.uniform3fv(U.u_LC, LC2); if (U.u_LZ) gl.uniform1fv(U.u_LZ, LZ2); }
     if (U.u_frj) gl.uniform1f(U.u_frj, Q8.taa ? (ACH.optica.frame() % 64) * 0.618 % 1 : 0);
     if (U.u_sfk) gl.uniform1f(U.u_sfk, Q8.vol ? 0.55 : 1);   // con luz en el aire, el sol de la niebla lo pone ella
     if (U.u_ssr) gl.uniform1f(U.u_ssr, Q8.ssr);
@@ -1320,7 +1374,7 @@
     gl.bindFramebuffer(gl.FRAMEBUFFER, S.f); gl.viewport(0, 0, S.n, S.n); gl.colorMask(false, false, false, false); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.6, 3);
     gl.useProgram(Q.sw.p); gl.uniformMatrix4fv(Q.sw.U.u_mvp, false, m); gl.uniform1i(Q.sw.U.u_tex, 0);
-    drawRaw(X, X.meshS, X.sTex); drawRaw(X, X.meshG, X.gTex); drawRaw(X, X.meshX, X.sTex, 0.5);
+    drawRaw(X, X.meshS, X.sTex); drawRaw(X, X.meshG, X.gTex); drawRaw(X, X.meshX, X.sTex, 0.5); if (INM && !cam.orbit) drawRaw(X, { n: INM.n, buf: indoorsBuf(X) }, X.sTex);
     var pm = X.swap(Q.W, Q.C, Q.sm); gl.useProgram(Q.sm.p); gl.uniformMatrix4fv(Q.sm.U.u_mvp, false, m); gl.uniform1i(Q.sm.U.u_tex, 0); if (Q.sm.U.u_shadow) gl.uniform1f(Q.sm.U.u_shadow, 0);
     modelsPass(X, L.models, Q.sm.U, true); X.swap(pm[0], pm[1], pm[2]);
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true);
@@ -1351,7 +1405,7 @@
     gl.bindFramebuffer(gl.FRAMEBUFFER, S.f); gl.viewport(0, 0, S.n, S.n); gl.colorMask(false, false, false, false); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2.2, 4);
     gl.useProgram(Q.sw.p); gl.uniformMatrix4fv(Q.sw.U.u_mvp, false, m); gl.uniform1i(Q.sw.U.u_tex, 0);
-    drawRaw(X, X.meshS, X.sTex); drawRaw(X, X.meshG, X.gTex); drawRaw(X, X.meshX, X.sTex, 0.5);
+    drawRaw(X, X.meshS, X.sTex); drawRaw(X, X.meshG, X.gTex); drawRaw(X, X.meshX, X.sTex, 0.5); if (INM && !cam.orbit) drawRaw(X, { n: INM.n, buf: indoorsBuf(X) }, X.sTex);
     var big = L.models.filter(function (q) { return (q.h || 30) > 48; });
     if (big.length) { var pm = X.swap(Q.W, Q.C, Q.sm); gl.useProgram(Q.sm.p); gl.uniformMatrix4fv(Q.sm.U.u_mvp, false, m); gl.uniform1i(Q.sm.U.u_tex, 0); if (Q.sm.U.u_shadow) gl.uniform1f(Q.sm.U.u_shadow, 0); modelsPass(X, big, Q.sm.U, true); X.swap(pm[0], pm[1], pm[2]); }
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true);
@@ -1370,7 +1424,7 @@
     var gl = X.gl, C = X.C, nt = ACH.render.iso.nightT(), now = L.now, i;
     build(X); var MT = ACH.optica.mats(X, COARSE), MV = new Float32Array(C.mvp); envFor(cam.ntForce !== undefined ? cam.ntForce : nt, now); targets(X, X.cv.width, X.cv.height);
     if (STAT.frames % 90 === 1 && ACH.modelos3d && ACH.modelos3d.prewarm) ACH.modelos3d.prewarm(G);
-    L.models.orbit = !!cam.orbit; lampsIn(X, cam); handLamp(G, cam);
+    L.models.orbit = !!cam.orbit; X._orb = !!cam.orbit; lampsIn(X, cam); indoorsIn(X, cam, now); handLamp(G, cam);
     waterTex(X); gl.activeTexture(gl.TEXTURE0 + 10); gl.bindTexture(gl.TEXTURE_2D, WM.tex); gl.activeTexture(gl.TEXTURE0);
     gl.disable(gl.STENCIL_TEST); gl.disable(gl.CULL_FACE); gl.depthFunc(gl.LEQUAL);
     if (Q8.sh > 0) shadowPass(X, cam, L);
@@ -1388,6 +1442,7 @@
       // edificios y suelo
       U = use(X, Q.W); gl.uniform4fv(U.u_boxA, X.BOXA); gl.uniform1f(U.u_mode, 0); gl.uniform1f(U.u_cut, 0); gl.uniform1f(U.u_pass, 0); gl.uniform1f(U.u_nk, cam.orbit ? 0.3 : 1); if (U.u_det) gl.uniform1f(U.u_det, 1);
       X.drawMesh(X.meshS, X.sTex); X.drawMesh(X.meshG, X.gTex); X.drawMesh(X.meshT, X.gTex); gl.uniform1f(U.u_cut, 0.5); X.drawMesh(X.meshX, X.sTex); gl.uniform1f(U.u_cut, 0);
+      if (!cam.orbit) indoorsDraw(X);
       // el manto del suelo (sangre, vidrio, botín plano) y las sombras de contacto
       gl.colorMask(true, true, true, false);   // el alfa del cuadro dice cuánto refleja cada píxel (optica.js): lo que se mezcla encima no lo toca
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -4);
@@ -1442,12 +1497,12 @@
   }
   function handLamp(G, cam) {
     var S = ACH.equipo && ACH.equipo.S, on = false; try { on = !!(ACH.equipo && ACH.equipo.luzOn && ACH.equipo.luzOn()); } catch (e) { on = !!(S && S.luz && S.luz.on); }
-    var dark = ENV.nt > 0.35 && G.player && G.player.hp > 0 && !cam.cine && !(ACH.terror && ACH.terror.S.hide), t = ENV.t;
+    var dark = (ENV.nt > 0.35 || inK > 0.5) && G.player && G.player.hp > 0 && !cam.cine && !(ACH.terror && ACH.terror.S.hide), t = ENV.t;
     cam.lamp = on ? 'linterna' : (dark ? 'encendedor' : null);
     var cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), E = cam.eye;
     FL.d = [cy * cp, sy * cp, Math.sin(cam.pitch)];
     if (on) { FL.p = [E[0] + sy * 5, E[1] - cy * 5, E[2] - 5]; FL.k = 3.4; FL.c = [1.0, 0.90, 0.70]; FL.cone = 1; }
-    else if (dark) { FL.p = [E[0] + cy * 9 + sy * 5, E[1] + sy * 9 - cy * 5, E[2] - 1]; FL.k = ss(0.35, 0.8, ENV.nt) * 0.62 * (0.92 + 0.08 * Math.sin(t * 13) * Math.sin(t * 7.3)); FL.c = [1.0, 0.36, 0.09]; FL.cone = 0; }
+    else if (dark) { FL.p = [E[0] + cy * 9 + sy * 5, E[1] + sy * 9 - cy * 5, E[2] - 1]; FL.k = Math.max(ss(0.35, 0.8, ENV.nt), ss(0.5, 1, inK) * 0.8) * 0.62 * (0.92 + 0.08 * Math.sin(t * 13) * Math.sin(t * 7.3)); FL.c = [1.0, 0.36, 0.09]; FL.cone = 0; }
     else FL.k = 0;
     var kl = G.player && G.player.hp <= 0 && !cam.cine && !cam.orbit && ACH.terror && ACH.terror.S.kill;   // muerto: el encendedor quedó prendido en el piso y alumbra al que te come
     if (kl) { FL.p = [E[0] + cy * 5 + sy * 6, E[1] + sy * 5 - cy * 6, E[2] + 1.5]; FL.k = 0.8 * (0.85 + 0.15 * Math.sin(t * 17) * Math.sin(t * 9)); FL.c = [1.0, 0.40, 0.13]; FL.cone = 0; }
