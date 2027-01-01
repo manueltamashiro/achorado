@@ -113,7 +113,7 @@
     if (call(ACH.tocada, 'active') || call(ACH.puertas, 'active')) return;
     var L = usable(), I = ACH.input, ax = I.axis(), E = I.pressed('KeyE') && !call(ACH.coche, 'ajena'); if (ACH.terror && ACH.terror.S && ACH.terror.S.grab) return;
     for (i = 0; i < L.length; i++) {
-      var m = L[i], al = (p.x - m.x) * m.dx + (p.y - m.y) * m.dy, sd = Math.abs((p.x - m.x) * m.dy) + Math.abs((p.y - m.y) * m.dx); if (al < -34 || sd > 42) continue;
+      var m = L[i], al = (p.x - m.x) * m.dx + (p.y - m.y) * m.dy, sd = Math.abs((p.x - m.x) * m.dy) + Math.abs((p.y - m.y) * m.dx); if (al < -34 || al > 40 || sd > 42) continue;   // los interiores están más abajo en el mismo mapa: sin tope, caminar dentro del mercado de Lince te sacaba a San Isidro
       var V = ACH.coche && ACH.coche.on() ? ACH.coche.vel() : null, go = V ? V.x * m.dx + V.y * m.dy > 20 : ax.x * m.dx + ax.y * m.dy > 0.4; if (!V) S.near = { k: 'calle', m: m };
       if (S.cd <= 0 && ((go && al > (V ? -24 : -7)) || (!V && E && al > -26))) { if (I.consume) I.consume('KeyE'); cross(m, G); return; }
     }

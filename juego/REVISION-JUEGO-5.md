@@ -34,6 +34,7 @@ por segundo y acercar el aspecto y el manejo a Grand Theft Auto.
 **Lo que chocaba y se arregló en esta revisión**
 - La tecla E: al zafarte de un zombi, te subías al carro de al lado. Ahora el forcejeo y la maña van primero.
 - El mapita daba un error al empujar una pared.
+- Caminar hacia el sur dentro del mercado de Lince te sacaba de golpe a San Isidro.
 - La vista 3D tardaba más de un minuto en abrir, o no abría.
 - Al manejar bajo los árboles, las hojas tapaban la pantalla.
 - El aviso «CLIC para mirar» quedaba encima de Alexander.
