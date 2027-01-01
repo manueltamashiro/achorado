@@ -70,10 +70,23 @@ Manuel pidió (1 de enero de 2027) canciones escritas de nuevo y el mismo sonido
   - Callao / Gambetta (`musica.js` §1–6): «Neblina en la Punta» (título), «Cumbia de la Punta» (explorar), «Chalaco no se rinde»
     (persecución, Am-C | Dm-E7 | Am-C | F-E7), «Marea Roja» (horda, shout sobre Rem | Sib-Do | Lam-Fa | Mi7), «Se apagó la Punta» (muerte),
     «Jarana en el Muelle» (final).
-- `node juego/tools/musica-teoria.js [-v]` revisa las partituras de `musica.js` (`musicEngine._score()`): notas que se pisan y notas fuertes
+  - Cerro, Pueblo Libre / Loreto, galeón, lancha y Lince (`musica.js`): acordes, melodías, quena, mambos, coros y riffs nuevos en cada
+    tema de explorar, persecución y horda (San Isidro y la Vía Expresa siguen usando los del Callao).
+  - Miraflores (`rock.js`): «Twist de la Costanera» (explorar), «Pituco a la fuga» (persecución), «Garaje de Larcomar» (horda), grito nuevo
+    de la jefa, lamento y combo de la calle. Jesús María y San Felipe (`jm.*`): swing, blues de cambio rápido y horda nuevos.
+  - Costa Verde (`surf.js`): «Luces del Malecón» (explorar y título), «Bossa del tercer piso» (Larcomar), «Corre la resaca» (persecución),
+    «Marejada» (horda), «Wok de fuego» (chef, riff nuevo), «Picada al mar» (caída), «Tierra a la vista» (aterrizaje), lamento y combo.
+  - Barranco (`criolla.js`): «Atardecer en Barranquito», «Escalera de Baños», «Retreta en el parque», «Peña a media luz», «Jarana a la carrera»
+    (festejo), «Landó de las ánimas» (horda), «Vals de la garganta de oro», «Zapateo en la pista», «Landó del corazón» (jefes),
+    «La jarana que no se acaba» (final), lamento y combo.
+  - Himno del título (`himno.js`): quena, armonía (Am-G | F | Dm-E7 | E7 → A | C#m | D | F#m-E | E7 | A) y bucle del mapa nuevos, con los
+    mismos tiempos: el acento de 12,0 s, el «grrú» de 15,6 s y el golpe de 16,5 s que sigue la cima no se movieron.
+  - Los nombres nuevos que se ven en pantalla (Costa Verde y Barranco) están traducidos al inglés y al japonés.
+- `node juego/tools/musica-teoria.js [-v]` revisa las partituras de `musica.js` (`musicEngine._score()`), `rock.js`, `surf.js`, `criolla.js`
+  (`_theory()`) y `himno.js` (`himno._theory()`): notas que se pisan y notas fuertes
   que chocan a medio tono con su acorde (sale con 1). Las tensiones suaves (9.ª, 6.ª, 7.ª) se cuentan aparte.
 
 ## Pendiente
 
 - Reverb por lugar y sonido 3D de los efectos son otro trabajo (`motor.js` sigue con su calle húmeda de 1,2 s).
-- Temas nuevos del resto de los niveles (en camino, un motor a la vez). Muestras grabadas: decisión de Manuel (romperían la regla de «todo con código»).
+- Los temas nuevos se afinaron con la revisión de armonía y las mediciones, no de oído: falta que Manuel los escuche. Muestras grabadas: decisión de Manuel (romperían la regla de «todo con código»).

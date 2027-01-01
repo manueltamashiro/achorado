@@ -15,7 +15,7 @@ function load(file) {
   w.window = w; var cx = vm.createContext(w);
   vm.runInContext('var ACH = window.ACH;', cx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', file), 'utf8'), cx);
-  return w.ACH.audio.musicEngine;
+  return file.indexOf('himno') >= 0 ? w.ACH.audio.himno : w.ACH.audio.musicEngine;
 }
 var sc = win.ACH.audio.musicEngine._score(), bad = 0, soft = 0, total = 0;
 // rock.js (Miraflores, Jesús María, San Felipe): compases de 4 tiempos; el acorde puede partir el compás (['F', 'G']); fuerte = tiempo 0 o 2 y de una negra o más
@@ -38,6 +38,27 @@ var sc = win.ACH.audio.musicEngine._score(), bad = 0, soft = 0, total = 0;
     sc.parts.push({ name: q[0], ch: q[1], mel: beats(q[2]), pair: 'auto', chordFn: R.chord });
   });
 })();
+// criolla.js (Barranco): compases de 3 pulsos (vals), 2 (festejo) o 4 (landó); el acorde partido se reparte entre los pulsos del compás
+(function () {
+  var R = load('barranco/criolla.js')._theory();
+  function beats(list) { return list.map(function (bar) { return bar.map(function (x) { return { s: x.s * 4, n: x.n[0], d: x.d * 4, f: x.f, all: x.n }; }); }); }
+  [['br.playa', R.PLA, 3], ['br.bajada', R.BAJ, 3], ['br.parque', R.PAR, 3], ['br.bohemia', R.BOH, 3], ['br.chase', R.CHS, 2], ['br.horde', R.HRD, 4], ['br.jefe1', R.JF1, 3], ['br.jefe2', R.JF2, 2],
+   ['br.jefe3', R.JF3, 4], ['br.final', R.FIN, 3], ['br.muerte', { ch: ['Am', 'E7'], mel: R.DEAD_MEL }, 3], ['br.combo', { ch: R.BAND_CH, mel: R.BAND_LICK }, 3]].forEach(function (q) {
+    sc.parts.push({ name: q[0], ch: q[1].ch, mel: beats(q[1].mel), pair: 'auto', chordFn: R.chord, steps: q[2] * 4 });
+  });
+})();
+// himno.js (título y mapa): vals 3/4; las notas van en pulsos globales (3 por compás); el tema va del compás 3 al 10 con acordes por pulso
+(function () {
+  var H = load('audio/himno.js')._theory(), chordFn = load('barranco/criolla.js')._theory().chord;
+  function bars(list, n) { var out = []; for (var k = 0; k < n; k++) out.push(list.filter(function (x) { return x[0] >= k * 3 - 1e-6 && x[0] < k * 3 + 3 - 1e-6; }).map(function (x) { return { s: Math.round((x[0] - k * 3) * 4 * 1000) / 1000, n: 0, d: x[2] * 4, f: '', name: x[1] }; })); return out; }
+  var PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  function midi(nm) { var r = /^([A-G])([#b]?)(-?\d)$/.exec(nm); return 12 * (+r[3] + 1) + PC[r[1]] + (r[2] === '#' ? 1 : r[2] === 'b' ? -1 : 0); }
+  function fix(b) { return b.map(function (bar) { return bar.map(function (x) { x.n = midi(x.name); return x; }); }); }
+  // tema: compases 3..10 (el 1-2 es la quena sola sobre La menor, el 11 y el 12 son la cadencia); acorde partido en el pulso 2 → [x, x, y] en tercios
+  var th = fix(bars(H.QUENA, 11)).slice(2, 10), thc = H.THC.slice(2, 10).map(function (c) { return c.length > 1 ? [c[0][1], c[0][1], c[1][1]] : c[0][1]; });
+  sc.parts.push({ name: 'himno.tema', ch: thc, mel: th, pair: 'auto', chordFn: chordFn, steps: 12 });
+  sc.parts.push({ name: 'himno.mapa', ch: H.MCH, mel: fix(bars(H.MEL, 8)), pair: 'auto', chordFn: chordFn, steps: 12 });
+})();
 var NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 sc.parts.forEach(function (p) {
   p.mel.forEach(function (bar, b) {
@@ -49,7 +70,7 @@ sc.parts.forEach(function (p) {
       var strong = x.s % 4 === 0 && x.d >= 2;
       if (!strong) return;
       total++;
-      var sym = typeof chs === 'string' ? chs : chs[Math.min(chs.length - 1, Math.floor(x.s / (16 / chs.length)))], c = (p.chordFn || sc.chord)(sym), pc = ((x.n % 12) + 12) % 12;
+      var sym = typeof chs === 'string' ? chs : chs[Math.min(chs.length - 1, Math.floor(x.s / ((p.steps || 16) / chs.length) + 1e-6))], c = (p.chordFn || sc.chord)(sym), pc = ((x.n % 12) + 12) % 12;
       if (c.pcs.indexOf(pc) >= 0) return;
       var iv = (pc - c.root + 12) % 12, clash = c.pcs.some(function (q) { var d = Math.abs(q - pc); return d === 1 || d === 11; });
       var tension = [2, 9, 10, 11].indexOf(iv) >= 0 && !(iv === 11 && c.pcs.indexOf((c.root + 10) % 12) >= 0);
