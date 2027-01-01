@@ -277,7 +277,7 @@
     }
   }
   function ghost(G, p) {
-    var spr = null; try { spr = ACH.render && ACH.render.vol && ACH.render.vol.playerSprite ? ACH.render.vol.playerSprite(p) : null; } catch (e) { spr = null; }
+    var spr = null; try { spr = ACH.render && ACH.render.playerSprite ? ACH.render.playerSprite(p) : null; } catch (e) { spr = null; }
     if (!spr || !spr.width) return;
     R.ghosts.push({ spr: spr, x: Math.round(p.x), y: Math.round(p.y), t: 0, life: 0.22 });
     if (R.ghosts.length > 8) R.ghosts.shift();

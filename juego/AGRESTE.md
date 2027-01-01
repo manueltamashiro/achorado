@@ -1,4 +1,4 @@
-# AGRESTE — el dibujo realista (primera persona, 3D y 2D)
+# AGRESTE — el dibujo realista (primera persona y 3D)
 
 La vista en primera persona (tecla J, `PRIMERA-PERSONA.md`) se dibuja con el motor WebGL de la vista 3D (`ISO3D.md`) y tiene la imagen, la
 interfaz y el ritmo de un juego de supervivencia moderno. La referencia es *Sons of the Forest*: naturaleza que se come todo, luz baja, niebla,
@@ -17,16 +17,15 @@ casi nada en pantalla, sigilo. No usa nada de ese juego: las mallas, texturas, �
 
 ## Cuándo se ve
 
-- Todos los niveles de calles, en las tres vistas: primera persona, 3D y 2D (sección «Las otras vistas»).
-  En celular, la 2D y la 3D siguen como siempre: ahí el dibujo realista es solo el de primera persona.
-- **Vista por defecto:** quien nunca escogió vista empieza aquí si tiene tarjeta gráfica (`byDefault()` en `primera.js`), en computadora con mouse
-  y también en celular o tableta. Sin aceleración, en un celular con menos de 3 GB o con una vista ya guardada (`achorado.vista.v1`), no cambia nada.
-  Se cambia con J o con VISTA (título y Pausa ▸ OPCIONES).
+- Todos los niveles de calles, en las dos vistas: primera persona y 3D (sección «La vista 3D»).
+  En celular la 3D sigue como siempre: ahí el dibujo realista es solo el de primera persona.
+- **En la primera persona** (la vista de siempre) se usa solo si el equipo puede (`fit()` en `agreste.js`): hay tarjeta gráfica, en computadora
+  y también en celular o tableta. Sin aceleración, o en un celular con menos de 3 GB, dibuja el raycaster. `?vista=1p` o `?realista=1` lo piden igual.
 - Con GRÁFICOS: CLÁSICO **escogido por el jugador** (la bajada automática de `postfx.js` no cuenta, salvo en el celular), sin WebGL o sin `OES_standard_derivatives`, sigue el raycaster.
 
 ## Calidad
 
-Vale para las tres vistas: la 2D y la 3D usan los mismos escalones, el mismo dibujo «HD» y las mismas mallas (sin la capa de pasto fino, que de lejos no se ve).
+Vale para las dos vistas: la 3D usa los mismos escalones, el mismo dibujo «HD» y las mismas mallas (sin la capa de pasto fino, que de lejos no se ve).
 
 **Dibujo «HD»** (`hdTex()`, en el sombreador). El arte del mundo es pixel art a 16 px por metro; de cerca eran cuadraditos. Se lee como un dibujo de
 vectores, por píxel de pantalla y sin texturas más grandes: de cerca, xBR (bordes, letras y rayas con curvas nítidas a cualquier distancia; en el
@@ -54,14 +53,14 @@ sueltas (`LEAVES` en `paisaje3d.js`).
   guardado, una tarjeta fuerte (Apple M2 en adelante y los M1 Pro/Max/Ultra, RTX, GTX 1060+, Radeon RX/Pro, Arc) empieza en el escalón 0 y una media
   (Apple M1, Iris, otras Radeon y GeForce) en el 1; lo demás en el 2. Después manda `pace()`, como siempre. `stats().gpuClass` dice qué clase vio (`stats().gpu` es el tiempo de la tarjeta, WebGL 2).
 - Si en el último escalón siguen pasando de 62 ms (7 s; 25 s mientras se esculpe gente; nunca con `?realista=1`), se apaga y lo recuerda **una semana** (`achorado.agreste.lento` = fecha) o hasta que el jugador vuelva
-  a escoger la primera persona: queda el raycaster, o la vista de arriba si nadie la había pedido.
+  a escoger la primera persona: queda el raycaster.
 - **GRÁFICOS**: AUTO (lo de arriba) → ULTRA (empieza en el más alto; solo baja si pasa de 40 ms) → ALTO (como AUTO) → MEDIO (no pasa del 3) → CLÁSICO.
 - `ACH.agreste.P.auto = false` congela la calidad; `ACH.agreste.tier(n)` pone un escalón; `stats().log` cuenta los cambios y por qué.
 
 ## Celular
 
 - **Mirar**: arrastrar por el lado derecho (también desde GUITARRAZO: pega y gira con el mismo dedo). `ACH.agrUI.P.touchX/touchY` = sensibilidad.
-- **Joystick**: camina en todas las direcciones, también de costado (en el raycaster y en la vista de arriba, como siempre).
+- **Joystick**: camina en todas las direcciones, también de costado (en el raycaster, como siempre).
 - **AGACHAR** solo existe en esta vista. SALTAR lo pone de pie; correr también. Corriendo, el mismo botón es la barrida (`ESGRIMA.md`). GUARDIA se mantiene; con GUITARRAZO, estocada.
 - **Resortera**: mantener el botón carga, arrastrar apunta con la mirada, soltar tira. Un toque corto cambia de arma.
 - **Personas**: las de `gente3d.js` salen con celdas más grandes (una cuarta parte menos de vértices) y dos Workers.
@@ -137,6 +136,13 @@ El relieve que salía del dibujo (lo claro sale, lo oscuro se hunde) baja en el 
 como bultos. De lejos (más de ~720 px), sin «HD» o con gráficos CLÁSICO todo queda como antes. Unidades de textura: 1–3 asfalto, concreto, tierra; 4 ladrillo; 5 sombras; 6 el mapa de sombras de WebGL 2; 7 tarrajeo; 8 metal; 9 sombras lejanas; 10 máscara del agua.
 **Suposición**: el color dice el material. Una pared pintada de naranja oscuro puede salir de ladrillo.
 
+## Los cerros y la maleza
+- **Cerros del fondo** (`fsSky`): quebradas con filo (`gul`) y la ladera del lado del sol encendida; antes parecían vetas de madera.
+- **Césped** (`cesped` y `seco` en `COMMON`): el piso y las hojas usan la misma cuenta de color, así no se nota dónde termina el dibujo y
+  empieza la hierba. Manchas secas, parches altos y bajos, florcitas sueltas.
+- **Dónde crece:** según el nombre del azulejo de suelo (`W.sueloDe` o `W.groundTile`): `BAJO` = nada (interiores, agua, cancha), `DURO` = solo en
+  los bordes (vereda, pista). Los lugares cerrados están en `INTERIORES.md`.
+
 ## El agua
 
 v0.21. El mar, la playa y las lagunas son agua de verdad en las tres vistas (`P.water`, 0 la apaga):
@@ -150,18 +156,15 @@ v0.21. El mar, la playa y las lagunas son agua de verdad en las tres vistas (`P.
 - **Reflejos**: el agua escribe su reflectividad en el alfa (`wref`) y `optica.js` (paso de reflejos) ondula la normal con la misma máscara y el tiempo:
   el muelle, los barriles y la gente se reflejan temblando.
 
-## Las otras vistas (2D y 3D)
+## La vista 3D
 
 `iso3d.js` arma la misma lista de siempre y, si `ACH.iso3d.real()`, se la pasa a `ACH.agreste.draw` con una cámara de afuera (`ACH.agreste.orbit`).
 
-| | 3D | 2D |
-|---|---|---|
-| cámara (`ACH.iso3d.P`) | `real3`: 43°, gira con `,` `.` | `real2`: 61°, fija mirando al norte, no se sale del mapa por los lados |
-| teclas, zoom, puntería | las de siempre | las de siempre |
+La cámara es `ACH.iso3d.P.real3`: 43°, gira con `,` `.`. Teclas, zoom y puntería, los de siempre.
 
-- **Cuándo**: hay tarjeta gráfica de verdad (`ACH.agreste.gpu()`), no es celular y GRÁFICOS no está en CLÁSICO (`orbitOk()`). Si no, el píxel de siempre (2D) y el
-  realismo v6 de `ISO3D.md` (3D). `?realista=1` lo fuerza y `?realista=0` lo apaga; `ACH.agreste.P.orbit = false` también.
-- La vista «2D» usa WebGL sin que `iso3d.want()` sea verdad: para saber si el jugador **escogió** la 3D, `want()`; para saber si iso3d está dibujando, `on()`.
+- **Cuándo**: hay tarjeta gráfica de verdad (`ACH.agreste.gpu()`), no es celular y GRÁFICOS no está en CLÁSICO (`orbitOk()`). Si no, el
+  realismo v6 de `ISO3D.md`. `?realista=1` lo fuerza y `?realista=0` lo apaga; `ACH.agreste.P.orbit = false` también.
+- `iso3d.want()` = el jugador **escogió** la 3D; `on()` = iso3d está dibujando.
 - Lo que tapa a Alexander se desvanece: edificios (`v_a`, segunda pasada con su propia profundidad), objetos y enredaderas.
 - Un nivel dice en qué tiles no nace maleza con `ACH.world.sinMaleza` (letras de su mapa: la cubierta del galeón, la playa de Barranco).
 - Sombras, maleza, faroles y motas se centran en Alexander (`cam.at`, `cam.reach`), no en el ojo. La linterna o el encendedor alumbran desde su mano.
@@ -180,6 +183,16 @@ Cada look (el mismo de `cuerpos3d.js`) da una cara distinta según su semilla.
 - Poros, venas, tejido, salpicaduras e iris salen en el sombreador (`fsModel`, rama `u_gen`).
 - Cada zombie camina distinto: un brazo busca y el otro cuelga, cabeza ladeada, una pierna que arrastra (`zombiePose`).
 - `humanos3d.js` y `gente3d.js` se copian enteros al Worker: no pueden usar nada de la página al armar una persona.
+
+**La quijada.** Cada cara tiene una mandíbula que se mueve (hueso 11: `jawW` en `gente3d.js` dice cuánto la sigue cada punto, `jawMat` en `modelos3d.js` la gira en la bisagra). Los dientes de abajo y la barba van con ella.
+Los zombies gruñen a su tiempo, abren la boca durante el amago y la cierran de golpe al morder; el que te agarra o te come, mastica. Los vecinos la mueven al hablar. Los vivos se esculpen con los labios apenas separados y en reposo la quijada los cierra (`rig.jaw[3]`): sin eso la malla sale con los labios pegados y la boca se estira en vez de abrirse.
+
+**Los párpados.** Los vivos pestañean (hueso 12: una cáscara entre el globo y la carne, esculpida cerrada; `jawMat(…, lid)` la gira en el eje que comparten los dos ojos; `blink` en `modelos3d.js` da el ritmo). El golpe le cierra los ojos a Alexander, y el que se acurruca o se echa los tiene cerrados.
+Los zombies no pestañean nunca: no tienen párpado que baje. `ACH.modelos3d.P.pest = 0|1` los deja fijos para las fotos.
+**La mirada.** El vecino que tienes cerca te sigue con la cabeza aunque el cuerpo mire a otro lado (`s.mira` en `modelos3d.js`: hasta 110 px, 60° de giro, suavizado).
+**Los ojos y las cejas.** Cada ojo gira en su propio centro (huesos 13 y 14) y las cejas suben y bajan con la piel de la frente (hueso 15): `ojosMat` y `vista` en `modelos3d.js`. El vecino te mira y de rato en rato aparta la vista,
+de un salto, como en la vida; el zombie que te persigue no te la quita de encima, y el que se hace el muerto te sigue con los ojos. Con 16 huesos se llega al tope de `a_bone` (4 bits por hueso).
+Los vivos también tienen cachete, la quijada en curva hasta la barbilla y el blanco del ojo más claro que los zombies.
 
 ## Interfaz
 
@@ -205,7 +218,7 @@ El ojo sobre la barra rápida: cerrado = nadie te ve, tachado = tapado por la ma
 ## WebGL 2
 
 Todo el dibujo en 3D (`iso3d.js`, y con él `agreste.js` y `optica.js`; las películas de `pelicula.js`) pide su contexto a `ACH.gl2.context()`
-(`js/engine/gl2.js`): **WebGL 2** si el aparato lo tiene, **WebGL 1** si no. El lente 2D de `postfx.js` sigue en WebGL 1.
+(`js/engine/gl2.js`): **WebGL 2** si el aparato lo tiene, **WebGL 1** si no. La lente de `postfx.js` sigue en WebGL 1.
 
 - **Mismo código para los dos**: los sombreadores siguen en GLSL ES 1.00 y con WebGL 2 se traducen solos a GLSL ES 3.00 al compilar
   (`attribute`/`varying` → `in`/`out`, `texture2D` → `texture`, `gl_FragColor` → una salida) y llevan `#define GLSL3`. Si uno no compila
@@ -228,7 +241,7 @@ Todo el dibujo en 3D (`iso3d.js`, y con él `agreste.js` y `optica.js`; las pel�
 - `?vista=1p` la enciende. `ACH.agreste.stats()`: cuadros, resolución, pedazos de maleza, motivo si se apagó (`failed`).
 - `ACH.agreste.P` se cambia en vivo (niebla, sombras, maleza); luz, reflejos y exposición, en `ACH.optica.P`.
 - `?fx=ultra` fuerza el escalón más alto; `?touch=1` prende los controles táctiles en la computadora.
-- `tools/smoke-test.js` prueba `?realista=1` (2D, 3D y las personas) y `?vista=1p` en todos los niveles y falla si la vista realista se apaga por un error.
+- `tools/smoke-test.js` prueba `?realista=1&iso=1` (la 3D y las personas) y `?vista=1p` en todos los niveles y falla si la vista realista se apaga por un error.
 
 ## Películas
 

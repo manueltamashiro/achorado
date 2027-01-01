@@ -78,14 +78,8 @@
     if (S.banda) { var B = S.banda; B.t += dt; var vivos = B.L.filter(function (z) { return z.state !== 'muerto' && G.zombies.indexOf(z) >= 0; }); if (!vivos.length && enPaz(G)) { if ((B.fin = (B.fin || 0) + dt) > 0.9) cobra(G); } else if (B.t > 80 && vivos.length && G.player.hp > 0 && vivos.every(function (z) { return Math.hypot(z.x - G.player.x, z.y - G.player.y) > 420; })) S.banda = null; return; }
     if (S.deuda > 0 && enPaz(G) && debe(id)) { S.deuda -= dt; if (S.deuda <= 0 && !llega(G)) S.deuda = 8; }
   }
-  /* ---- la frazada: alguien pasó antes que tú y los tapó. En 2D cubre el cuerpo; en 3D es una malla (modelos3d.js mantaMesh) ---- */
+  /* ---- la frazada: alguien pasó antes que tú y los tapó. Es parte del cuerpo (modelos3d.js mantaMesh; cuerpos3d.js addManta en gráficos CLÁSICO) ---- */
   var MANTA = [['#8a2f3c', '#d8a63a', '#2f6a70'], ['#2f4f7a', '#d8d0b8', '#a8443a'], ['#5a3f6a', '#e08a3a', '#3f7a5a']];
-  function pinta(g, G, cx, cy) {
-    if (ACH.iso3d && ACH.iso3d.on && ACH.iso3d.on() && ACH.modelos3d) return;   // en 3D la frazada es una malla (modelos3d.js)
-    for (var i = 0; i < G.zombies.length; i++) { var z = G.zombies[i]; if (!z.duerme) continue; var c = MANTA[Math.abs(Math.round(z.x * 7 + z.y)) % 3], s = z.flip ? -1 : 1, b = Math.sin((G.clock || 0) * 1.5 + z.x) > 0 ? 1 : 0, x = Math.round(z.x - cx) + (s > 0 ? -3 : -15), y = Math.round(z.y - cy) - 7 - b, h = 11 + b;
-      g.fillStyle = 'rgba(12,8,16,0.55)'; g.fillRect(x - 1, y - 1, 20, h + 2); g.fillStyle = c[0]; g.fillRect(x, y, 18, h); g.fillStyle = c[1]; g.fillRect(x + 3, y, 2, h); g.fillRect(x + 13, y, 2, h); g.fillStyle = c[2]; g.fillRect(x + 7, y, 4, h); g.fillStyle = c[1]; for (var k = 1; k < h; k += 3) g.fillRect(x + 8, y + k, 2, 1); g.fillStyle = 'rgba(255,255,255,0.14)'; g.fillRect(x, y, 18, 1); }
-  }
-  (function () { var DH = ACH.drawHooks = ACH.drawHooks || { ground: [], ysort: [], air: [], screen: [] }; if (!Array.isArray(DH.ground)) DH.ground = []; DH.ground.push(pinta); })();
   (ACH.levelHooks = ACH.levelHooks || []).push(function () { S.id = null; });
-  ACH.huella = { P: P, S: S, DEUDA: DEUDA, zStep: zStep, update: update, acuesta: acuesta, despierta: despierta, dormidos: dormidos, llega: llega, debe: debe };
+  ACH.huella = { MANTA: MANTA, P: P, S: S, DEUDA: DEUDA, zStep: zStep, update: update, acuesta: acuesta, despierta: despierta, dormidos: dormidos, llega: llega, debe: debe };
 })();

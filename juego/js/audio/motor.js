@@ -53,7 +53,7 @@
   var vol = load();
   var isMuted = !!vol.muted, vocesOn = vol.vocesOn !== false;
   var lx = 240, ly = 135;        // oyente (centro de la cámara)
-  var lyaw = null;               // v0.19: hacia dónde mira el oyente en primera persona (rad; 0 = este, +π/2 = sur); null = vista de arriba
+  var lyaw = null;               // v0.19: hacia dónde mira el oyente en primera persona (rad; 0 = este, +π/2 = sur); null = vista 3D
   var ex = null, ey = null;      // v0.19: el oído para tapar con muros (Alexander); null = no se tapa
   var spForced = null, spCand = null, spCandT = 0, spPollT = 0;   // espacio fijado a mano · candidato del tramo y desde cuándo · próximo sondeo
   var offCtx = null, offScript = false, legacy = false;          // render offline (_offlineRender): contexto, guion corriendo, modo «antes» (v0.18)
@@ -319,7 +319,7 @@
 
   /* ---------------- Posición ---------------- */
   // pan (−1..1), gain, dist (px), lp (Hz del paso bajo; 0 = sin filtro), occ (0 libre · 0,5 muro delgado · 1 tapado)
-  // Vista de arriba: el paneo sigue a la pantalla (izquierda/derecha). Primera persona (setListener con yaw): el paneo sale del ángulo
+  // Vista 3D: el paneo sigue a la pantalla (izquierda/derecha). Primera persona (setListener con yaw): el paneo sale del ángulo
   // respecto a la mira, lo que suena atrás se oscurece un poco (la cabeza tapa los agudos) y baja hasta −1,7 dB; de cerca se centra.
   function spatial(data) {
     if (!data || typeof data.x !== 'number' || typeof data.y !== 'number' || !isFinite(data.x) || !isFinite(data.y)) return { pan: 0, gain: 1, dist: 0, lp: 0, occ: 0 };
@@ -533,7 +533,7 @@
   }
 
   // setListener(x, y[, o]) · o = {yaw, ex, ey}: yaw (rad) solo en primera persona; ex, ey = posición de Alexander (el oído para los muros
-  // y el lugar donde está). Sin o: vista de arriba sin muros, como antes.
+  // y el lugar donde está). Sin o: sin muros (pantallas sin Alexander).
   A.setListener = function (x, y, o) {
     if (offCtx) return;            // durante un render offline el guion manda
     setListenerInt(x, y, o);

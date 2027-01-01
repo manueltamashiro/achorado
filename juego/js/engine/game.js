@@ -26,7 +26,8 @@
     'Cuando suena la sirena el cielo se apaga. Ten pilas para la linterna.',
     'A la Tapada no le des la espalda: mírala y alúmbrala.',
     'Debajo de un carro no te ven, si nadie te vio entrar.',
-    'Prende la vela de una animita: mientras arda, los muertos no cruzan su luz.'
+    'Prende la vela de una animita: mientras arda, los muertos no cruzan su luz.',
+    'Lee los papeles: al dorso está la combinación del baúl de ese barrio.'
   ], deathTipI = Math.floor(Math.random() * 9);
   function deathCard(bag) {
     var box = document.getElementById('death'); if (!box) return;
@@ -236,6 +237,7 @@
     if (ACH.nivel && ACH.nivel.reset) ACH.nivel.reset(G);
     tryCall(ACH.gambetta, 'reset', G);   // v0.13 T2 (GB): sobrevivientes, Don Lucho, El Chofer y la calamina (solo en la Gambetta)
     if (keep) restoreState(keep);
+    tryCall(ACH.ent, 'respiro', G);   // los primeros segundos, nadie te ve
     G.fans0 = G.fans; G.calorLv = 0;   // v0.19 it. 5: el calor del nivel (ACH.dif.calor) cuenta desde aquí
     snapCamera();
   }
@@ -281,6 +283,7 @@
       var z = G.zombies[i];
       if (z.state === 'perseguir' || z.state === 'atacar' || z.state === 'investigar') z.state = 'deambular';
     }
+    tryCall(ACH.ent, 'respiro', G, 6);
     G.look.x = 0; G.look.y = 0;
     ACH.fx.reset(G); tryCall(ACH.compas, 'reset');
     snapCamera();
@@ -356,6 +359,7 @@
         if (G.hitstop > STEP / 2) {      // hitstop: la simulación se congela; las pulsaciones esperan al siguiente paso
           G.hitstop -= dt; G.holdInput = true; break;
         }
+        if (ACH.baules && ACH.baules.freeze(G)) break;   // girando el candado de un baúl
         if (ACH.terrorNotas && ACH.terrorNotas.freeze(G)) break;   // leyendo un papel (TERROR.md)
         if (ACH.encargos && ACH.encargos.freeze()) break;         // conversando con quien pide un encargo (HISTORIA.md)
         G.hitstop = 0;
@@ -587,7 +591,7 @@
     if (G.state !== 'title') return false;
     if (mode) tryCall(ACH.dif, 'set', mode);
     tryCall(ACH.dif, 'resetRun');   // A2: las camas vuelven a curar
-    tryCall(ACH.objetivo, 'nuevaPartida'); tryCall(ACH.concierto, 'nuevaPartida'); tryCall(ACH.historia, 'nuevaPartida');   // v0.13 T2 (U): diario y piezas del concierto de cero
+    tryCall(ACH.objetivo, 'nuevaPartida'); tryCall(ACH.concierto, 'nuevaPartida'); tryCall(ACH.historia, 'nuevaPartida'); tryCall(ACH.baules, 'nuevaPartida');   // v0.13 T2 (U): diario y piezas del concierto de cero
     try { if (ACH.audio && ACH.audio.unlock) ACH.audio.unlock(); } catch (e) { /* nada */ }
     sfx('ui.ok');
     if (tryCall(ACH.prologo, 'play', function () { startIntro('gambetta'); }) === true) return true;   // v0.13 T2 (B3): primero el prólogo en la combi
@@ -779,8 +783,7 @@
     var W = Math.max(1, window.innerWidth), H = Math.max(1, window.innerHeight);
     var v = pickView(W, H, touch);
     if (ACH.render.resize(v.w, v.h) && canvas) {
-      var hk = ACH.render.K ? ACH.render.K() : 1;   // v0.15 (A): #world = VIEW×K (render.js lo mantiene y pone setTransform(K))
-      canvas.width = v.w * hk; canvas.height = v.h * hk;
+      canvas.width = v.w; canvas.height = v.h;   // primera.js lo pone a su medida cuando dibuja
       ctx.imageSmoothingEnabled = false;
       if (G.player) snapCamera();   // la cámara se vuelve a acotar a los bordes del mapa con la vista nueva
     }
@@ -910,8 +913,7 @@
 
   function init() {
     canvas = document.getElementById('world');
-    var hk0 = ACH.render.K ? ACH.render.K() : 1;   // v0.15 (A)
-    canvas.width = ACH.render.VIEW.w * hk0; canvas.height = ACH.render.VIEW.h * hk0;
+    canvas.width = ACH.render.VIEW.w; canvas.height = ACH.render.VIEW.h;
     ctx = canvas.getContext('2d');
     // si el navegador nunca devuelve el contexto, lienzo.js cambia #world por un canvas nuevo
     if (ACH.lienzo) ACH.lienzo.bindWorld(canvas, function (c) { canvas = c; ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false; });

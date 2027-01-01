@@ -192,7 +192,7 @@
    *    Tinajón    camina borracho, a tirones           SALTO    cae de panza y la onda se salta
    *    General    marcha en línea recta y se cuadra    DESCARGA todas las filas disparan menos una
    *    Lucro      se pasea al otro lado de la mesa     FOCO     el reflector del helicóptero te busca: no te quedes en la luz
-   *  Los avisos del piso se dibujan con ACH.drawHooks.ground, así que salen en las tres vistas.
+   *  Los avisos del piso se dibujan con ACH.drawHooks.ground, así que salen en las dos vistas.
    * ===================================================================================================== */
   var FIRMA = { caserita: ['lluvia', 'summon', 0.7, '¡Agárrese, casero, que va surtido!'], guardia: ['camilla', 'shot', 0.5, '¡Paso a la camilla! ¡Emergencia!'], tinajon: ['salto', 'slam', 0.55, '¡Abran cancha, compadres!'], general: ['descarga', 'summon', 0.6, '¡Pelotón! ¡Apunten!'], ceo: ['foco', 'summon', 0.6, '¡Ilumínenlo! ¡Que se vea quién no trabaja!'] };
   var Z = [], FJ = null;   // lo que está por caer

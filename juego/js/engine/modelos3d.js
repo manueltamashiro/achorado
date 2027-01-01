@@ -898,7 +898,7 @@
       var ab = rig.abd, ey = rig.shY + rig.ua * Math.sin(ab), eh = H0 + rig.shZ - rig.ua * Math.cos(ab); piv[7] = [0, ey, eh]; piv[8] = [0, -ey, eh];
       Ma = mMul(Ma, mRx(-ab)); Mfa = mMul(Mfa, mRx(-ab)); Mb = mMul(Mb, mRx(ab)); Mfb = mMul(Mfb, mRx(ab));
     }
-    [Mp, Mt, Mh, Ma, Mb, Ml, Mm, Mfa, Mfb, Msl, Msm].forEach(function (m, i) { out.set(mMul(m, mT(-piv[i][0], -piv[i][1], -piv[i][2])), i * 16); });
+    [Mp, Mt, Mh, Ma, Mb, Ml, Mm, Mfa, Mfb, Msl, Msm].forEach(function (m, i) { out.set(mMul(m, mT(-piv[i][0], -piv[i][1], -piv[i][2])), i * 16); }); jawMat(rig, out, q.jaw, q.lid, q.mira, q.ceja);
     return { Mp: Mp, Mt: Mt, Mh: Mh, Ma: Ma, Mb: Mb, v2: true,
       hand: function (side) { return chain(side < 0 ? Mb0 : Ma0, mT(0, 0, -rig.fa - rig.hand * 0.45)); } };
   }
@@ -907,11 +907,43 @@
     var H0 = rig.hipZ, piv = [[0, 0, H0], [0, 0, H0], [0, 0, H0 + rig.torsoH], [0, rig.shY, H0 + rig.shZ], [0, -rig.shY, H0 + rig.shZ], [0, rig.legY, H0], [0, -rig.legY, H0],
       [0, rig.shY, H0 + rig.shZ - rig.ua], [0, -rig.shY, H0 + rig.shZ - rig.ua], [0, rig.legY, H0 - rig.thigh], [0, -rig.legY, H0 - rig.thigh]], ab = rig.abd || 0;
     if (ab) { var ey = rig.shY + rig.ua * Math.sin(ab), eh = H0 + rig.shZ - rig.ua * Math.cos(ab); piv[7] = [0, ey, eh]; piv[8] = [0, -ey, eh]; }
-    B.forEach(function (m, i) { if (ab && (i === 3 || i === 7)) m = mMul(m, mRx(-ab)); else if (ab && (i === 4 || i === 8)) m = mMul(m, mRx(ab)); out.set(mMul(m, mT(-piv[i][0], -piv[i][1], -piv[i][2])), i * 16); });
+    B.forEach(function (m, i) { if (ab && (i === 3 || i === 7)) m = mMul(m, mRx(-ab)); else if (ab && (i === 4 || i === 8)) m = mMul(m, mRx(ab)); out.set(mMul(m, mT(-piv[i][0], -piv[i][1], -piv[i][2])), i * 16); }); jawMat(rig, out, rig.boca, rig.ojo, rig.mira, rig.ceja);
   }
-  var KJ = { mul: mMul, chain: chain, T: mT, S: mS, ent: function (x, y, z, a, s) { return ent(x, y, z, a, s); }, skin: skinOut };
+  // la quijada (gente3d.js, hueso 11): gira en la bisagra, delante de la oreja. a = cuánto se abre (rad); los vivos se esculpen con los labios apartados y en reposo la cierran (jaw[3])
+  function jawMat(rig, out, a, lid, mira, ceja) {
+    if (!rig.jaw || out.length < 192) return; var H = out.subarray(32, 48), h = rig.jaw;
+    out.set(mMul(mMul(mMul(H, mT(h[0], 0, h[2])), mRy((a || 0) + h[3])), mT(-h[0], 0, -h[2])), 176);
+    if (out.length < 256) return; ojosMat(rig, out, H, mira, ceja); var l = rig.lid, c = clamp(lid || 0, 0, 1); if (!l) { out.set(H, 192); return; }   // los párpados (hueso 12): 0 abiertos, 1 cerrados
+    out.set(mMul(mMul(mMul(H, mT(l[0], 0, l[2])), mRy(-0.98 * (1 - c))), mT(-l[0], 0, -l[2])), 192);
+  }
+  // los ojos (huesos 13 y 14) giran cada uno en su centro; las cejas (15) suben (+) o bajan (−). mira = {x, y, z} un punto del mundo, {a, b} ángulos (lado, arriba) o nada (de frente)
+  function ojosMat(rig, out, H, mira, ceja) {
+    var e = rig.eye, i; out.set(ceja ? mMul(H, mT(0.0006 * rig.H * Math.max(0, ceja), 0, 0.0030 * rig.H * ceja)) : H, 240); if (!e || !mira) { out.set(H, 208); out.set(H, 224); return; }
+    for (i = 0; i < 2; i++) {
+      var s = i ? -1 : 1, cx = e[0], cy = e[1] * s, cz = e[2] + (i ? 0 : e[3]), a = mira.a || 0, b = mira.b || 0;
+      if (mira.x !== undefined) {
+        var wx = mira.x - (H[0] * cx + H[4] * cy + H[8] * cz + H[12]), wy = mira.y - (H[1] * cx + H[5] * cy + H[9] * cz + H[13]), wz = mira.z - (H[2] * cx + H[6] * cy + H[10] * cz + H[14]), lx = H[0] * wx + H[1] * wy + H[2] * wz, ly = H[4] * wx + H[5] * wy + H[6] * wz, lz = H[8] * wx + H[9] * wy + H[10] * wz;
+        a += lx > 0 ? Math.atan2(ly, lx) : ly > 0 ? 1 : -1; b += Math.atan2(lz, Math.max(1e-3, Math.hypot(lx, ly)));
+      }
+      out.set(mMul(chain(H, mT(cx, cy, cz), mRz(clamp(a, -0.50, 0.50)), mRy(-clamp(b, -0.34, 0.34))), mT(-cx, -cy, -cz)), 208 + i * 16);
+    }
+  }
+  // adónde mira alguien tranquilo: salta de un punto a otro, no se desliza; con alguien delante, lo mira y de rato en rato aparta la vista
+  function vista(now, seed, p, alto) {
+    var u = now / 1.35 + seed * 1.7, n = Math.floor(u), r = function (k) { return Math.abs(Math.sin(n * 7.13 + seed * 31.7 + k) * 9631.77) % 1; }; if (p && r(1) < 0.80) return { x: p.x, y: p.y, z: alto + (p.z || 0), a: (r(2) - 0.5) * 0.05, b: (r(3) - 0.5) * 0.05 };
+    return { a: (r(4) - 0.5) * 0.75, b: (r(5) - 0.6) * 0.30 };
+  }
+  // pestañear: cada 2–6 s, cada quien a su tiempo, a veces dos seguidas; cerrar es más rápido que abrir
+  function blink(now, seed) { if (P.pest !== undefined) return P.pest;   // P.pest: fijo, para las fotos de prueba
+    var P0 = 3.9, u = now / P0 + seed * 0.37, n = Math.floor(u), h = Math.abs(Math.sin(n * 12.9898 + seed * 78.233) * 43758.5453) % 1, t = (u - n) * P0 - 0.2 - h * 2.9, d = h > 0.72 ? 0.30 : 9;
+    var w = function (x) { return x < 0 || x > 0.20 ? 0 : x < 0.06 ? x / 0.06 : 1 - (x - 0.06) / 0.14; }; return Math.max(w(t), w(t - d));
+  }
+  // abrir la boca: gruñidos lentos, desiguales, cada uno a su tiempo
+  function groanJaw(now, seed) { var s = Math.sin(now * 0.9 + seed * 3.7) + Math.sin(now * 1.57 + seed * 1.9); return 0.05 + 0.16 * clamp(s - 0.5, 0, 1) + 0.015 * Math.sin(now * 9 + seed) * clamp(s, 0, 1); }
+  function talkJaw(t) { var v = Math.sin(t * 13.1) * 0.5 + Math.sin(t * 8.3 + 1) * 0.5, p = Math.sin(t * 1.9) > -0.55 ? 1 : 0.1; return Math.max(0, 0.06 + 0.11 * v) * p; }
+  var KJ = { mul: mMul, chain: chain, T: mT, S: mS, ent: function (x, y, z, a, s) { return ent(x, y, z, a, s); }, skin: skinOut, blink: blink, vista: vista };
   function faceAt(rig, m) { var h = (rig.H - rig.hipZ - rig.torsoH) * 0.52, f = rig.H * 0.05; return [m[0] * f + m[8] * h + m[12], m[1] * f + m[9] * h + m[13], m[2] * f + m[10] * h + m[14]]; }
-  function matsOf(rig) { return new Float32Array(16 * (rig.v2 ? 11 : 7)); }
+  function matsOf(rig) { return new Float32Array(16 * (rig.v2 ? 16 : 7)); }
   function ent(x, y, z, ang, s) { var E = mMul(mT(x, y, z), mRz(ang)); return s && s !== 1 ? mMul(E, mS(s, s, s)) : E; }
   function walkQ(q, ph, A, run) {
     var s = Math.sin(ph);
@@ -998,6 +1030,8 @@
     // caído
     var dead = p.hp <= 0;
     if (dead) { var ft = clamp((G && G.deadT || 0) / 0.35, 0, 1); q.root = mMul(mT(0, 0, ft * 2.6), mRx(ft * Math.PI / 2)); q.aR = [0.3, 0.9 * ft]; q.aL = [0.3, 0.9 * ft]; }
+    q.mira = vista(now, 1, null, 0); q.ceja = p.hurtT > 0 ? -1 : p.atkT >= 0 ? -0.8 : p.hp < 35 ? 0.7 : 0;
+    q.lid = dead ? 1 : p.hurtT > 0 ? 0.8 : blink(now, 1);   // el golpe le cierra los ojos
     var out = matsOf(rig), E = ent(p.x, p.y, zg + lift, s.ang), H = humanMats(rig, E, q, out), atts = [];
     if (guitar === 'hand' && !held) { var gm = guitarFor(p); if (gm) atts.push({ mesh: gm, m: gripM ? chain(H.Mt, gripM, mT(0, 0, 1.4)) : mMul(H.hand(1), mRy(-0.25)) }); }
     else { var gb = guitarFor(p); if (gb) atts.push({ mesh: gb, m: chain(H.Mt, mT(rig.v2 ? rig.backX - 0.7 : -4.3, rig.v2 ? 0.6 : 2.2, rig.torsoH + (rig.v2 ? 1.5 : 2.5)), mRx(-0.42), mRz(Math.PI)) }); }
@@ -1171,6 +1205,10 @@
       if (z.deadT > 9) alpha = Math.max(0, 10 - z.deadT);
       if (z.tendido || z.vuelve > 0) { var tw = z.vuelve > 0 && z.vuelve < 1.1 || z.paso ? 1 : 0.25; if (Math.sin(now * 2.3 + seed * 9) > 0.82 - tw * 0.3) { q.hr += Math.sin(now * 31) * 0.12 * tw; q.aR[1] += Math.sin(now * 27) * 0.14 * tw; q.eR = 0.3 + 0.3 * tw * Math.abs(Math.sin(now * 13)); } }   // un temblor: ese no está muerto
       if (z.duerme) { var br = Math.sin(now * 1.5 + seed * 9); q.hr = 0.55 + br * 0.03; q.twist = 0.25 + br * 0.035; q.aR = [0.08, 0]; q.aL = [0.05, 0]; q.eR = 0.3; q.eL = 0.25; q.lR = 0.12; q.lL = 0; q.kR = 0.15; q.kL = 0.05; }   // dormido de verdad: respira
+      if (z.gira && !z.duerme && z.gx !== undefined) {   // el muerto que te mira (terror.js, «miran»): la dirección hacia Alexander, llevada al cuerpo tendido
+        var gd = Math.hypot(z.gx - z.x, z.gy - z.y) || 1, g0 = Math.atan2(z.gy - z.y, z.gx - z.x) - s.ang - fa0, gz = 22 / gd, gX = -gz, gY = Math.sin(g0), gZ = Math.cos(g0), gc = Math.cos(fa0), gs = Math.sin(fa0), ux = gX * gc - gY * gs, uy = gX * gs + gY * gc;
+        q.hy = clamp(Math.atan2(uy, Math.hypot(ux, gZ)) * (ux < -0.3 ? 1.4 : 1), -1.25, 1.25); q.hp = clamp(-Math.atan2(gZ, Math.max(0.2, ux)), -0.70, 0.70); q.hr = 0;
+      }
       hip = null;
     }
     // la cabeza te sigue: gira hacia Alexander aunque el cuerpo vaya a otro lado (con retraso y un tirón, como quien huele)
@@ -1178,7 +1216,13 @@
       var hr0 = wrapA(Math.atan2(p.y - z.y, p.x - z.x) - s.ang - q.twist), hk0 = (z.mira ? 1 : clamp(1.5 - Math.hypot(p.x - z.x, p.y - z.y) / 140, 0, 1)) * (Math.abs(hr0) > 2.2 ? 0 : 1); s.hy = (s.hy || 0) + (clamp(hr0, -1.05, 1.05) * hk0 - (s.hy || 0)) * Math.min(1, dt * 5);
       q.hy = q.hy * (1 - 0.7 * hk0) + s.hy; q.hp += (-q.lean * 0.7 - 0.02 - q.hp) * 0.7 * hk0; if (Math.sin(now * 1.7 + seed * 5) > 0.985) q.hr += 0.22;
     }
+    q.jaw = dead ? 0.16 : z.agarra ? 0.14 + 0.20 * Math.abs(Math.sin(now * 8.5)) : z.come ? 0.05 + 0.26 * Math.abs(Math.sin(now * 5.2 + seed)) : groanJaw(now, seed);
+    if (!dead) { var jt = z.tell > 0 ? 0.40 * clamp(1.25 * (1 - z.tell / (z.tellMax || 0.45)) + 0.3, 0, 1) : z.lungeT > 0 || z.lungeTell > 0 || z.shoutT > 0 ? 0.36 : (z.state === 'perseguir' ? 0.07 : 0); if (!z.agarra && !z.come) s.jaw = (s.jaw || 0) + (jt - (s.jaw || 0)) * Math.min(1, dt * (jt > (s.jaw || 0) ? 14 : 26)); else s.jaw = 0; q.jaw = Math.min(0.46, q.jaw + s.jaw); }   // antes de morder abre la boca; la cierra de golpe
     q.hip = hip;
+    // los ojos: el que te persigue no te los quita de encima; el muerto los tiene en blanco, y el que se hace el muerto… te mira
+    var ve = p && p.hp > 0 && (z.agarra || z.mira || z.state === 'perseguir' || z.state === 'atacar' || z.tell > 0 || (dead && (z.gira || z.tendido || z.vuelve > 0) && Math.hypot(p.x - z.x, p.y - z.y) < (z.gira ? 240 : 90)));
+    q.mira = rig.blind ? null : ve ? { x: p.x, y: p.y, z: zg + 24 + (p.z || 0) } : dead ? { a: 0.12, b: 0.34 } : z.come ? { a: 0, b: -0.2 } : vista(now * 0.6, seed, null, 0);
+    q.ceja = dead ? 0 : z.agarra || z.tell > 0 || z.lungeT > 0 ? 1 : z.state === 'perseguir' ? -0.6 : 0.2;
     var vx = z.x, vy = z.y;
     if (!dead && !z.agarra && p && ACH.primera && ACH.primera.active && ACH.primera.active()) {   // primera persona: el que muerde se dibuja a un brazo de distancia (si no, solo se ve su pecho)
       var qx = z.x - p.x, qy = z.y - p.y, qd = Math.hypot(qx, qy) || 1; if (loco === 'gusano' ? qd < 56 : qd < 20) { var qn = loco === 'gusano' ? 44 + 12 * qd / 56 : 15.5 + 4.5 * qd / 20; vx = p.x + qx / qd * qn; vy = p.y + qy / qd * qn; }
@@ -1209,13 +1253,13 @@
   function cut(z, rig, out, mesh, zg, dt, fa) {
     var ab = rig.abd || 0, H0 = rig.hipZ, ey = rig.shY + rig.ua * Math.sin(ab), eh = H0 + rig.shZ - rig.ua * Math.cos(ab), PV = { 2: [0, 0, H0 + rig.torsoH + rig.H * 0.035], 7: [0, ey, eh - rig.fa * 0.12], 8: [0, -ey, eh - rig.fa * 0.12] };
     z.cortes.forEach(function (c) {
-      var pv = PV[c.b], w = shrink(out, c.b, pv), r = c.b === 2 ? rig.H * 0.030 : rig.H * 0.019, st = acc('munon', function () { var m = new MB(); m.ell([0, 0, 0], [1, 1, 0.8], 7, [104, 10, 12, 255, -0.7], 0); m.ell([0.1, 0, 0.35], [0.36, 0.36, 0.7], 6, [206, 188, 160, 255], 0); return m.done(); });
+      var pv = PV[c.b], w = shrink(out, c.b, pv), wj = c.b === 2 && out.length >= 256 && [11, 12, 13, 14, 15].forEach(function (k) { shrink(out, k, pv); }), r = c.b === 2 ? rig.H * 0.030 : rig.H * 0.019, st = acc('munon', function () { var m = new MB(); m.ell([0, 0, 0], [1, 1, 0.8], 7, [104, 10, 12, 255, -0.7], 0); m.ell([0.1, 0, 0.35], [0.36, 0.36, 0.7], 6, [206, 188, 160, 255], 0); return m.done(); });
       if (st) fa.push({ mesh: st, m: mMul(mT(w[0], w[1], w[2]), mS(r, r, r)) });
       if (!c.p) { c.p = [w[0], w[1], w[2]]; c.v = [c.nx * 62 - c.ny * 24 * Math.cos(c.r), c.ny * 62 + c.nx * 24 * Math.cos(c.r), c.b === 2 ? 74 : 58]; c.a = 0; c.w = 9; c.t = 0; }
       c.t += dt; var g = zg + (c.b === 2 ? rig.H * 0.055 : 1.1);
       if (c.v) { c.v[2] -= 260 * dt; c.p[0] += c.v[0] * dt; c.p[1] += c.v[1] * dt; c.p[2] += c.v[2] * dt; c.a += c.w * dt; if (c.p[2] < g) { c.p[2] = g; if (Math.abs(c.v[2]) < 34) c.v = null; else { c.v[2] *= -0.32; c.v[0] *= 0.5; c.v[1] *= 0.5; c.w *= 0.45; } } }
       var M2 = c.m || (c.m = new Float32Array(out.length)), i, F = chain(mT(c.p[0], c.p[1], c.p[2]), mRz(c.r), mRy(c.b === 2 ? c.a : Math.PI / 2 + c.a * (c.v ? 1 : 0)), c.b === 2 ? mRx(0.4) : mRx(c.b === 7 ? -ab : ab), mT(-pv[0], -pv[1], -pv[2]));
-      for (i = 0; i < 11; i++) { M2.set(F, i * 16); if (i !== c.b) shrink(M2, i, pv); } fa.push({ mesh: mesh, mats: M2 });
+      for (i = 0; i < M2.length / 16; i++) { M2.set(F, i * 16); if (i !== c.b && !(i >= 11 && c.b === 2)) shrink(M2, i, pv); } if (c.b === 2) jawMat(rig, M2, 0.22, 0, { a: 0.2, b: 0.34 }); fa.push({ mesh: mesh, mats: M2 });
     });
   }
   function potFor(type) { return /Balde/.test(type) ? acc('balde', function () { return potMesh([70, 120, 190, 255], true); }) : acc('olla', function () { return potMesh([120, 122, 128, 255], false); }); }
@@ -1324,7 +1368,7 @@
     if (/(^|_)cono$/i.test(k)) return 'cone';
     if (/sillaRuedas$/i.test(k)) return 'chair';
     if (ACH.mobiliario3d && ACH.mobiliario3d.P.on && ACH.mobiliario3d.has(k) && ACH.iso3d && ACH.iso3d.P && ACH.iso3d.P.real) return 'urb';   // MOBILIARIO.md: faroles, postes, bustos, bancas… modelados
-    if (/arbolito|palmera/i.test(k) && H3() && ACH.paisaje3d) return 'tree';   // sin la marca «tree» en el nivel, pero árboles igual
+    if (/arbolito|palmera|ficus|molle$|olivo|jacaranda/i.test(k) && H3() && ACH.paisaje3d) return 'tree';   // sin la marca «tree» en el nivel, pero árboles igual
     if (solid) return null;   // vehículos, puestos, bancas: la ficha sólida de iso3d.js (ya apoyada en el suelo)
     if (pr.tree && !/pergola|arco/i.test(k)) return 'tree';
     if (FLAT.test(k)) return 'flat';
@@ -1530,6 +1574,15 @@
     }
     if (m.zombie && anim !== 'zombie') { q.aR[0] += P.zReach * 0.9; q.aL[0] += P.zReach * 0.9; q.lean += 0.08; }
     if (m.dead > 0) { var fe = clamp(m.dead, 0, 1); q.root = mMul(mT(-fe * 1.5, 0, fe * 2.4), mRy(-fe * Math.PI / 2)); q.aR = [0.4 + fe * 2.2, 0.5]; q.aL = [0.4 + fe * 2, 0.6]; q.bob = 0; q.hip = null; }
+    q.jaw = m.zombie ? groanJaw(now, seed) + (m.dead > 0 ? 0.1 : 0) : anim === 'talk' || anim === 'sell' ? talkJaw(t) : anim === 'cheer' ? 0.16 + 0.06 * Math.sin(t * 7) : 0;
+    q.mira = m.zombie ? (p ? { x: p.x, y: p.y, z: zg + 24 } : null) : vista(now, seed, p && !(m.dead > 0) && Math.hypot(p.x - D.x, p.y - D.y) < 120 ? p : null, zg + 24);
+    q.ceja = m.dead > 0 ? 0 : m.zombie ? -0.3 : anim === 'cower' ? 1 : anim === 'cheer' ? 0.8 : anim === 'fight' ? -0.8 : anim === 'talk' || anim === 'sell' ? 0.35 + 0.6 * Math.max(0, Math.sin(t * 2.3) * Math.sin(t * 0.9 + 1)) : 0.25 * Math.max(0, Math.sin(t * 0.7));
+    // te sigue con la cabeza: el vecino que está ocupado (o mira a otro lado) gira la cara hacia Alexander si lo tiene cerca y no a la espalda
+    if (!m.zombie && !(m.dead > 0) && anim !== 'lie' && anim !== 'cower' && p) {
+      var gx = p.x - D.x, gy = p.y - D.y, gd = Math.hypot(gx, gy), ga = Math.atan2(gy, gx) - s.ang - q.twist, ok; while (ga > Math.PI) ga -= 2 * Math.PI; while (ga < -Math.PI) ga += 2 * Math.PI;
+      ok = gd > 6 && gd < 110 && Math.abs(ga) < 1.9; s.mira = (s.mira || 0) + ((ok ? clamp(ga, -1.05, 1.05) : 0) - (s.mira || 0)) * (1 - Math.exp(-(dt || 0) * 4)); q.hy = q.hy * (ok ? 0.3 : 1) + s.mira; if (ok) q.hp += 0.04;
+    }
+    q.lid = m.dead > 0.3 || anim === 'lie' ? 1 : m.dead > 0 ? 0.5 : anim === 'cower' ? Math.max(0.75, blink(now, seed)) : blink(now, seed);
     var out = matsOf(rig), E = ent(D.x, D.y, zg + (m.z || 0), s.ang, m.scale || 1);
     var Hn = humanMats(rig, E, q, out); if (m.cara) who.cara = faceAt(rig, Hn.Mh);
     return { mesh: mdl.mesh, mats: out, nb: 11, atts: [], alpha: m.alpha === undefined ? 1 : m.alpha, flash: m.hurt ? 0.5 : (m.flash || 0), tint: null, ang: s.ang, shadow: !(m.dead > 0.5), h: rig.H * (m.scale || 1), zom: !!m.zombie };
@@ -1552,6 +1605,7 @@
     refresh: function () { VER++; CH = {}; },   // el aspecto de Alexander cambió: se rearman los muñecos
     stats: function () { var o = {}; for (var k in STATS) o[k] = STATS[k]; o.ver = VER; o.looseCache = LCn.length; return o; }
   };
+  API.kindOf = propKind;   // pruebas: qué familia le toca a cada mueble
   ACH.modelos3d = API;
   // aspecto.js recolorea los sprites en su lugar: cuando cambia, se rearma todo lo que sale de ellos
   (function hookAspecto(n) {

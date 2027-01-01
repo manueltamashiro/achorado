@@ -5,7 +5,7 @@
  *   ACH.sprites.npc.gatoVar[3]  (gris atigrado, negro, naranja), misma forma que gato
  *   ACH.sprites.items[id]  12x12 con contorno, ancla (6,11); items[id].big = 24x24 (ancla 12,23). ids: piedras resortera panChicharron anticucho
  *                           emoliente gaseosa curitas sencillo cuerdas llavesCombi estampita
- *   ACH.sprites.fx.piedra (4x4), fx.piedraSombra (6x3), fx.cantanteVentana[4] y fx.siluetaVentana[4] (18x16)
+ *   ACH.sprites.fx.piedra (4x4), fx.piedraSombra (6x3)
  *   ACH.sprites.zombie.musico = {timbal, conga, trompeta, bajo, cantante}  cada uno [4]; zombie.baile [4]
  *   ACH.sprites.props.tarima (jabas con foco; lamp = punto del foco)
  *   v0.9 (H5a, nivel 2): items taper agua botella trapo gasolina molotov escoba (12x12 ancla (6,11) + .big 24x24 ancla (12,22));
@@ -564,59 +564,6 @@ function propTarima() {
 }
 function speckTar(g, r) { for (var i = 0; i < 26; i++) { var x = 3 + Math.floor(r() * 66), y = 30 + Math.floor(r() * 8), c = g.get(x, y); if (c && c.length === 7) g.set(x, y, mix(c, '#2a2440', 0.25)); } }
 S.props.tarima = propTarima();
-
-/* ============================ VENTANAS: CANTANTE Y SILUETAS ============================ */
-function winBase(g, mood) {                                      // ventana de 18x16: marco oscuro, vidrio calido, cortinas recogidas a los lados
-  g.rect(0, 0, 18, 16, '#22212b');
-  for (var y = 1; y <= 14; y++) for (var x = 1; x <= 16; x++) g.set(x, y, y < 5 ? '#d08c3c' : (y < 10 ? '#eeb050' : '#e0a040'));
-  for (y = 1; y <= 14; y++) for (x = 1; x <= 16; x++) { var d = Math.abs(x - 8.5) / 8; if (d > 0.7 && (x + y) % 2) g.set(x, y, '#b87a34'); }
-  [[1, 2], [15, 16]].forEach(function (c, k) { for (var yy = 1; yy <= 14; yy++) for (var xx = c[0]; xx <= c[1]; xx++) g.set(xx, yy, (xx + (k ? 1 : 0)) % 2 ? '#a8453a' : '#7d2f2c'); });
-  g.rect(0, 15, 18, 1, '#4a4756'); g.rect(1, 15, 16, 1, '#6a6876');                      // alfeizar
-}
-function singerFrame(fr) {
-  var g = new G(18, 16);
-  winBase(g);
-  var open = [1, 0, 2, 0][fr], sway = [0, 1, 0, -1][fr];
-  // vestido oscuro con hombros
-  for (var y = 11; y <= 14; y++) for (var x = 4 + sway; x <= 13 + sway; x++) g.set(x, y, y === 11 ? '#9a4a8a' : (x > 11 + sway ? '#4a1a42' : '#7a2f6a'));
-  g.set(6 + sway, 12, '#e8a6d6'); g.set(10 + sway, 13, '#ffffff'); g.set(8 + sway, 12, '#e8a6d6');
-  g.rect(8 + sway, 10, 2, 1, ZSD);                                                       // cuello
-  // pelo largo y cabeza
-  g.rect(5 + sway, 3, 8, 3, '#2c2326'); g.rect(5 + sway, 3, 2, 9, '#2c2326'); g.rect(12 + sway, 3, 2, 9, '#2c2326'); g.rect(6 + sway, 2, 6, 1, '#2c2326');
-  g.rect(7 + sway, 5, 5, 5, ZS); g.rect(7 + sway, 5, 1, 4, ZSL); g.rect(11 + sway, 6, 1, 3, ZSD); g.rect(7 + sway, 5, 5, 1, '#2c2326');
-  g.set(8 + sway, 7, '#e9ecd5'); g.set(10 + sway, 7, '#e9ecd5');                         // ojos
-  if (open === 2) { g.rect(8 + sway, 8, 3, 2, '#2a1515'); g.set(9 + sway, 9, '#7a2a26'); }
-  else if (open === 1) { g.rect(9 + sway, 8, 2, 2, '#2a1515'); }
-  else { g.rect(9 + sway, 9, 2, 1, '#2a1515'); }
-  // brazos: sube uno, el otro marca el ritmo
-  if (fr === 1) { g.rect(14, 7, 1, 4, ZS); g.rect(14, 5, 2, 2, ZS); g.set(15, 4, ZSL); }
-  else if (fr === 3) { g.rect(3, 7, 1, 4, ZS); g.rect(2, 5, 2, 2, ZS); g.set(2, 4, ZSL); }
-  else if (fr === 2) { g.rect(3, 9, 2, 2, ZS); g.rect(13, 9, 2, 2, ZS); }
-  else { g.rect(13, 11, 2, 3, ZS); }
-  // notas
-  if (fr === 1) { g.set(14, 2, '#f2e63c'); g.set(15, 2, '#f2e63c'); g.set(14, 3, '#f2e63c'); g.set(13, 3, '#e8388a'); }
-  if (fr === 2) { g.set(3, 3, '#e8388a'); g.set(4, 3, '#e8388a'); g.set(3, 4, '#e8388a'); g.set(2, 4, '#f2e63c'); }
-  if (fr === 3) { g.set(15, 4, '#f2e63c'); g.set(16, 3, '#f2e63c'); }
-  return g;
-}
-S.fx.cantanteVentana = [0, 1, 2, 3].map(function (fr) { return singerFrame(fr).toCanvas(9, 15); });
-function silFrame(fr, bg) {
-  var g = new G(18, 16);
-  if (bg) winBase(g);
-  var DK = '#241c2c', RIM = '#4a3a4a';
-  function fig(cx, base, tall, bobY) {                           // cabeza + hombros, de lado a lado
-    var top = base - tall + bobY;
-    g.ell(cx, top + 2, 2.1, 2.4, DK); g.rect(Math.round(cx - 2.5), top + 4, 5, tall - 4 - bobY, DK);
-    g.set(Math.round(cx - 2.5), top + 4, null); g.set(Math.round(cx + 2), top + 4, null);
-    g.set(Math.round(cx - 2), top, RIM); g.set(Math.round(cx - 1), top, RIM);                                              // luz de borde
-  }
-  fig(4 + [0, 1, 1.5, 1][fr], 14, 11, [0, 1, 0, 1][fr]);                                                               // uno camina arrastrando los pies
-  fig(13.5 - [0, 1, 1.5, 1][fr], 14, 9, [1, 0, 1, 0][fr]);                                                                    // el otro se balancea
-  if (bg) { g.rect(1, 1, 1, 14, '#a8453a'); g.rect(16, 1, 1, 14, '#a8453a'); }
-  return g;
-}
-S.fx.siluetaVentana = [0, 1, 2, 3].map(function (fr) { var c = silFrame(fr, true).toCanvas(9, 15); c.sil = silFrame(fr, false).toCanvas(9, 15); return c; });
-
 
 /* ============================ v0.8 (G4): GUITARRA ROTA, SKATE PARTIDO, ICONO DE GUITARRA ============================ */
 var VC8 = {

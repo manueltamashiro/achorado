@@ -66,18 +66,14 @@
       smokeEvery: 0.16, smokeLife: 1.6, smokeRise: 13, smokeDrift: 5, smokeMax: 36, // humo de anticuchos: cada cuántos s, vida, subida px/s, deriva, tope
       // ---- vida animada (P6, fx.js). Cada número es la fuerza; 0 = apagado. ambient apaga todo. ----
       ambient: 1,                     // interruptor general de la vida animada
-      ambMax: 40,                     // tope duro de partículas de ambiente (basura + anillos + gotas + salpicaduras + moscas + sombras de ave)
+      ambMax: 40,                     // tope duro de partículas de ambiente (basura + anillos + gotas + salpicaduras + sombras de ave)
       ambNear: 40,                    // px alrededor de la pantalla donde se simula (todo lo demás se retira)
-      ambGust: 1,                     // fuerza de las ráfagas (velocidad de la basura, balanceo de cables, ropa y trapos)
+      ambGust: 1,                     // fuerza de las ráfagas (velocidad de la basura)
       ambGustEvery: [8, 15],          // s entre ráfagas
       ambLitter: 8,                   // papeles y bolsas cerca de la cámara (0 = apagado; tope 10)
-      ambCables: 1,                   // cables sueltos que cuelgan de las cruces (opacidad)
       ambRipples: 1,                  // anillos de lluvia en los charcos (multiplicador de frecuencia)
-      ambFlies: 1, ambFliesMax: 9,    // moscas sobre basura y cadáveres (opacidad; tope de puntos)
-      ambCloth: 1,                    // banderines, ropa en los cables y trapos en los postes (opacidad)
       ambDrips: 1,                    // goteo de cruces y toldos con salpicadura (multiplicador de frecuencia)
       ambBirds: 1,                    // sombras de gallinazo que cruzan en círculos (opacidad y frecuencia)
-      drizzleAlpha: 0.13, drizzleSpeed: 70, drizzleSlant: 0.25,    // garúa: opacidad de las rayitas, caída px/s, inclinación
       // ---- luz y atmósfera (P1, render.js + luz.js). Regla: cada número es la fuerza; 0 = apagado. ----
       // Lo horneado (sombras, AO) se rehace con ACH.render.rebake() después de cambiarlo.
       light: 1,                       // mapa de luz por multiplicación (0 = sin mapa de luz: ni ambiente ni focos)
@@ -87,28 +83,16 @@
       lampBad: ['N2', 'S5'],          // postes que fallan (vereda + índice de oeste a este entre los de esa vereda)
       lampHead: { x: 6, y: -58 },     // pastilla relativa al ancla del poste, mientras el sprite no traiga `lamp`
       lampPoolDy: 12,                 // el foco cae en la pista: +dy al sur del poste norte, −dy al norte del poste sur
-      lampSheen: 0.14,                // brillo cálido del foco sobre el piso mojado (se suma después del mapa de luz)
       lotLight: 1,                    // luces de local (ACH.world.lights: local, cruz, foco)
       emberLight: 1,                  // brasas de los anticuchos
       alexLight: 0.8,                 // halo suave alrededor de Alexander
       zombieHalo: 0.35, zombieHaloR: 140, // halo chico bajo cada zombie a menos de zombieHaloR px de Alexander (0 = apagado)
-      entityLift: 0.3,                // tinte propio de personajes y perros después del mapa de luz (0 = apagado): el ambiente no los oscurece igual que al piso
-      entityGlow: 0.5,                // suma (lighter) de los personajes sobre sí mismos con esta opacidad: más luz en cara y camisa (0 = apagado)
       lotDim: 0.4,                    // fuerza de la luz de los locales que no son hito (los hitos van a 1)
       lotLandmarks: ['N1', 'N4', 'N6', 'N10', 'ESC'], // bodega, chifa, mural, botica, escalera
-      emissive: 1,                    // pase de emisivos (pastillas, ventanas, cruz, semáforo, brasas) con 'lighter'
       flicker: 1,                     // parpadeo de postes malos, cruz y brasas (0 = fijos)
-      contactShadow: 0.45,             // elipse bajo personajes, zombies, perros, Titina y gallinazos
       castShadow: 0.2,                // sombra proyectada SE de props (horneada en el suelo)
       buildingShadow: 0.28,           // sombra de la manzana norte sobre su vereda (horneada)
-      ao: 1,                          // oclusión ambiental en bases de lotes y sardineles (horneada; 1 = 35 % + 15 %)
-      fogAlpha: 0.5,                  // multiplicador de las dos capas móviles de neblina
-      depthFog: 0.08,                 // niebla por profundidad: lavado hacia arriba de la pantalla (bajo: pasajes y borde norte deben leerse)
-      groundFog: 0.32,                // niebla baja en jirones y pasajes (en el piso, bajo los personajes)
-      groundFogOver: 0.04,            // velo de esa niebla por encima de los personajes (bajo para que se lean)
-      drops: 0.35,                    // gotas grandes ocasionales de la garúa
-      vignette: 0.25,                 // viñeta fija (esquinas)
-      veil: 0                         // velo gris viejo rgba(150,150,145,·): lo reemplaza el ambiente
+      ao: 1                           // oclusión ambiental en bases de lotes y sardineles (horneada; 1 = 35 % + 15 %)
     }
   };
   var ZT = {
@@ -138,19 +122,12 @@
     if (ax > ay || (ax === ay && ax !== 0)) return x < 0 ? 'left' : 'right';
     return y < 0 ? 'up' : 'down';
   }
-  // v0.17: con el joystick la mirada no titila cerca de la diagonal: cambia de eje solo si el otro gana por DIR_HYST
-  var DIR_HYST = 1.25;
-  function dirHyst(cur, x, y) {
-    var ax = Math.abs(x), ay = Math.abs(y), horiz = cur === 'left' || cur === 'right';
-    if (cur && (horiz ? ay < ax * DIR_HYST : ax < ay * DIR_HYST)) return horiz ? (x < 0 ? 'left' : x > 0 ? 'right' : cur) : (y < 0 ? 'up' : y > 0 ? 'down' : cur);
-    return dirFromVec(x, y);
-  }
   // Primera persona: la mira (p.fpYaw). Vista 3D (iso3d.js, ISO3D.md): Alexander mira y golpea en 8 direcciones (o en ángulo libre con joystick). p.faceAng = ángulo
-  // de mundo del último movimiento; solo cuenta con la 3D prendida y si no contradice a p.dir (que otro código puede fijar a mano).
+  // de mundo del último movimiento; solo cuenta si no contradice a p.dir (que otro código puede fijar a mano).
   function facingAng(p) {
     if (typeof p.fpYaw === 'number') return p.fpYaw;   // primera persona (primera.js): el golpe va a la mira
     var v = DIRV[p.dir] || DIRV.down, a4 = Math.atan2(v[1], v[0]);
-    if (typeof p.faceAng !== 'number' || !(ACH.iso3d && ACH.iso3d.on && ACH.iso3d.on())) return a4;
+    if (typeof p.faceAng !== 'number') return a4;
     var da = p.faceAng - a4;
     while (da > Math.PI) da -= 2 * Math.PI;
     while (da < -Math.PI) da += 2 * Math.PI;
@@ -246,6 +223,7 @@
   function emitNoise(G, x, y, r) {
     G.noises.push({ x: x, y: y, r: r, t: 0 });
     sfx('noise', { x: x, y: y, r: r });
+    if (calma(G) && dist(x, y, G.player.x, G.player.y) > 12) return;   // el respiro: los ruidos ajenos no llaman a nadie
     var pulled = 0, hr = r * hearMul();   // v0.8: de noche oyen 30 % más
     for (var i = 0; i < G.zombies.length; i++) {
       var z = G.zombies[i];
@@ -308,7 +286,7 @@
     return best;
   }
   function swingHit(G) {
-    var p = G.player, facing = facingAng(p), v = [Math.cos(facing), Math.sin(facing)], w = p.atkW || curWeapon(p) || {};   // 4 lados en 2D; 8 en la vista 3D; la mira en primera persona
+    var p = G.player, facing = facingAng(p), v = [Math.cos(facing), Math.sin(facing)], w = p.atkW || curWeapon(p) || {};   // 8 lados en la vista 3D; la mira en primera persona
     var range = w.range || CFG.atkRange, arcW = w.arc || CFG.atkArc, kind = w.kind || 'guitar';
     if (arcW < 6) { var aim = aimAssist(G, p, facing, range); if (aim !== null) { facing = aim; v = [Math.cos(aim), Math.sin(aim)]; } }
     p.aimAng = facing;
@@ -612,8 +590,7 @@
       if (p.atkT < 0 && !slinging) {
         faceTo(p, Math.atan2(ax.y, ax.x), dt);
         if (typeof p.fpYaw === 'number') p.dir = dirFromVec(Math.cos(p.fpYaw), Math.sin(p.fpYaw));   // primera persona: mira adonde mira la cámara
-        else if (ACH.iso3d && ACH.iso3d.on && ACH.iso3d.on()) p.dir = dirFromVec(Math.cos(p.faceAng), Math.sin(p.faceAng));   // vista 3D: la mirada asentada manda
-        else p.dir = analog ? dirHyst(p.dir, ax.x, ax.y) : dirFromVec(ax.x, ax.y);
+        else p.dir = dirFromVec(Math.cos(p.faceAng), Math.sin(p.faceAng));   // vista 3D: la mirada asentada manda
       }
       var f0 = Math.floor(p.animT);
       p.animT += dt * CFG.animFps * spd / CFG.animRefSpeed; // en cuadros: los pasos siguen a la velocidad
@@ -891,6 +868,7 @@
       z.tell = 0; z.lungeTell = 0;
       return;
     }
+    if (calma(G) && calmaStep(G, z, d, dt)) return;
     // v0.19: distraído por Titina (la persigue mirando arriba) o mareado (tambalea y le pega al de al lado): titina.js manda
     if ((z.titDistT > 0 || z.titConfT > 0) && titCall('zUpdate', G, z, dt) === true) return;
     // v0.9: comportamiento propio (senoras.js): true = ya lo manejó este paso
@@ -1123,7 +1101,24 @@
     for (i = 0; i < cand.length; i++) cand[i].z.slot = i < n ? 1 : 0;
   }
 
+  /* EL RESPIRO (TERROR.md): al empezar un nivel, al continuar y al revivir hay CALMA s en que los zombies deambulan sin notarte, para leer
+     el objetivo y mirar dónde estás. Se acaba antes si pegas, tiras algo o te alejas; los jefes no lo respetan. */
+  var CALMA = 9, CALMA_R = 130;
+  function respiro(G, t) { var p = G.player; if (p && !(ACH.tocada && ACH.tocada.on && ACH.tocada.on())) G.calma = { t: t || CALMA, x: p.x, y: p.y }; }
+  function calma(G) { return !!(G.calma && G.calma.t > 0); }
+  function calmaTick(G, dt) {
+    var c = G.calma, p = G.player; if (!c) return; if (G.state === 'playing') c.t -= dt;
+    if (c.t <= 0 || p.hp <= 0 || p.atkT >= 0 || p.throwT > 0 || dist(p.x, p.y, c.x, c.y) > CALMA_R) G.calma = null;
+  }
+  function calmaStep(G, z, d, dt) {   // true = este paso ya está: pasea despacio y, si está muy cerca, se aleja
+    var p = G.player, pd = dist(z.x, z.y, p.x, p.y); if (pd > 260 || z.boss || z.jefe || z.lucho) return false;
+    z.state = 'deambular'; z.tell = 0; z.lungeT = 0; z.lungeTell = 0; z.lostT = 0; z.wT -= dt;
+    if (z.wT <= 0) { var a = pd < 120 ? Math.atan2(z.y - p.y, z.x - p.x) + rand(-0.7, 0.7) : Math.random() * 6.283, q = pd < 120 || Math.random() < 0.6 ? 1 : 0; z.wx = Math.cos(a) * q; z.wy = Math.sin(a) * q; z.wT = rand(1, 2.4); }
+    if (z.wx || z.wy) { if (moveZombie(G, z, z.wx * d.speed * (pd < 120 ? 0.7 : 0.4), z.wy * d.speed * (pd < 120 ? 0.7 : 0.4), dt)) z.wT = 0; } else z.moving = false;
+    return true;
+  }
   function updateZombies(G, dt) {
+    calmaTick(G, dt);
     difCall('cullStart', G);
     if (ACH.huella) { try { ACH.huella.update(G, dt); } catch (eH) { hookWarn('huella', eH); } }
     try { assignSlots(G); } catch (eA) { hookWarn('assignSlots', eA); }   // v0.16 PAPAYA: la primera vez tras cargar un nivel, la mitad de la población común se va
@@ -1321,7 +1316,7 @@
   DHk.air.push(drawMacizos);
   DHk.air.push(drawTells);
 
-  ACH.ent = {
+  ACH.ent = { respiro: respiro, calma: calma,
     CFG: CFG, ZT: ZT, PHRASES: PHRASES, DIRV: DIRV,
     makePlayer: makePlayer, makeTitina: makeTitina, makeZombie: makeZombie,
     spawnInitial: spawnInitial, updatePlayer: updatePlayer, updateTitina: updateTitina,

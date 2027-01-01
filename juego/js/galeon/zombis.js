@@ -296,7 +296,7 @@
       }
       if (l.st === 'ronda') {
         var R = 46; l.x += (l.hx + Math.cos(l.a) * R - l.x) * Math.min(1, dt * 2); l.y += (l.hy + Math.sin(l.a) * R * 0.5 - l.y) * Math.min(1, dt * 2); l.z += (46 - l.z) * Math.min(1, dt * 2);
-        if (l.cd <= 0 && p.hp > 0 && dist(l.x, l.y, p.x, p.y) < 170 && tramo(p.x, p.y) === tramo(l.hx, l.hy)) { l.st = 'aviso'; l.t = 0; l.tx = p.x; l.ty = p.y; sfx('bird.caw', { x: l.x, y: l.y }); }
+        if (l.cd <= 0 && p.hp > 0 && !(ACH.ent.calma && ACH.ent.calma(G)) && dist(l.x, l.y, p.x, p.y) < 170 && tramo(p.x, p.y) === tramo(l.hx, l.hy)) { l.st = 'aviso'; l.t = 0; l.tx = p.x; l.ty = p.y; sfx('bird.caw', { x: l.x, y: l.y }); }
         return;
       }
       if (l.st === 'aviso') { l.x += (l.tx - l.x) * Math.min(1, dt * 1.2); l.y += (l.ty - l.y) * Math.min(1, dt * 1.2); if (l.t > 0.8 * wind()) { l.st = 'picada'; l.t = 0; l.x0 = l.x; l.y0 = l.y; l.z0 = l.z; } return; }

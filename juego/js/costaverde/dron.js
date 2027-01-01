@@ -220,7 +220,7 @@
     g.textAlign = 'start'; g.textBaseline = 'alphabetic'; g.globalAlpha = 1;
   }
   /* ---- vista en primera persona: el dron como modelo 3D (cuerpo, 4 brazos con hélices que giran, LED y cámara) ---- */
-  // en la vista de arriba lo sigue dibujando drawTop; esto solo se agrega cuando la primera persona está prendida
+  // en la 3D lo dibuja drawTop; esto solo se agrega cuando la primera persona está prendida
   var HIDE_LED = { led: 1 };
   var DR_H = 40;   // altura de vuelo (px de mundo): el sprite va 46 px «arriba» de su sombra
   function dronBuild(C3) {

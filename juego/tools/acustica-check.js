@@ -33,7 +33,7 @@ server.listen(0, async () => {
   page.on('pageerror', e => errors.push(`${cur}: ${e.message}`));
   page.on('console', m => { if ((m.type() === 'warning' || m.type() === 'error') && /\[ACHORADO|\[audio|Error/.test(m.text())) errors.push(`${cur}: ${m.text().split('\n')[0]}`); });
   for (const [file, id, extra, ownEngine] of LEVELS) {
-    for (const view of ownEngine ? [''] : ['vista=0', 'vista=1p']) {
+    for (const view of ownEngine ? [''] : ['iso=1', 'vista=1p']) {
       const q = [extra, view, 'cuerpos=0'].filter(Boolean).join('&');
       cur = `${file}?${q}`;
       await page.goto(`http://localhost:${port}/${cur}`);
@@ -79,7 +79,9 @@ server.listen(0, async () => {
           for (const t in seen) {
             ACH.debug.teleport(seen[t][0], seen[t][1]);
             await wait(1100);
-            const got = A.space().now, tr = W.tramoAt(ACH.game.G.player.x, ACH.game.G.player.y);
+            let tr = W.tramoAt(ACH.game.G.player.x, ACH.game.G.player.y);   // a busy machine draws few frames per second: give it up to 8 s more
+            for (let q = 0; q < 80 && A.space().now !== (map[1][tr] || map[0]); q++) { await wait(100); tr = W.tramoAt(ACH.game.G.player.x, ACH.game.G.player.y); }
+            const got = A.space().now;
             out.tramos.push({ tramo: t, here: tr, want: map[1][tr] || map[0], got });
           }
         }

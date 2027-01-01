@@ -9,7 +9,7 @@ Diseño completo del juego: `../diseno/cuaderno-achorado.html` (léelo para el t
 - **JavaScript plano, sin build, sin npm, sin módulos ES.** Scripts clásicos (`<script src>`) que comparten el global `window.ACH`. El juego tiene que funcionar abriendo `index.html` desde `file://` (en esta Mac no hay node ni python, no hay servidor).
 - Sin librerías externas. Única dependencia externa permitida: Google Fonts (`Bungee`, `Patrick Hand`, `Silkscreen`) por `<link>` en `index.html`, con fallbacks.
 - Orden de carga en `index.html`: `js/sprites.js`, luego `js/engine/*.js` (input, world, entities, render, hud, game), con `js/engine/game.js` al final arrancando todo.
-- Canvas del mundo: resolución lógica **480 × 270**, escalado entero a la ventana con CSS (`image-rendering: pixelated`). Tiles de **16 px**.
+- Canvas del mundo: resolución lógica **480 × 270**, escalado entero a la ventana con CSS (`image-rendering: pixelated`). Tiles de **16 px**. (2027-01-01: la vista desde arriba que describe este documento se quitó; el juego se ve en primera persona, `PRIMERA-PERSONA.md`, o en 3D, `ISO3D.md`. Las reglas, medidas y sprites siguen valiendo.)
 - HUD, título, diálogos y pantallas van como **HTML/CSS encima del canvas** (no texto dibujado en el canvas), estilo afiche chicha.
 - Exponer `window.ACH.debug` para QA (ver abajo).
 

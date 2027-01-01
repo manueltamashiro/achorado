@@ -13,12 +13,14 @@
   var Q = ''; try { Q = new URLSearchParams(window.location.search).get('terror') || ''; } catch (e) { Q = ''; }
   var P = {
     on: Q !== '0',
-    grab: { day: 0.16, night: 0.32, cd: 11, press: 0.135, hold: 0.6, decay: 0.24, max: 3.4, tick: 0.7, dmg: 0.32, end: 0.8 },
+    grab: { sorda: 0.7, day: 0.16, night: 0.32, cd: 11, press: 0.135, hold: 0.6, decay: 0.24, max: 3.4, tick: 0.7, dmg: 0.32, end: 0.8 },
     rise: { crawl: 0.4, day: 0.10, night: 0.24, t: [2.6, 5.2], up: 1.25, hp: 0.6, lie: 0.09, lieMax: 7, near: 24 },
     tap: { wait: [35, 60], again: [70, 115], d0: [170, 250], hop: 1.15, k: 0.74, reach: 24, dmg: 20, burn: 2.1, stare: 9, fov: 0.62, lit: 150 },
     dir: { night: [28, 52], day: [48, 85], up: 1.3, down: 0.14 },
     hide: { r: 22, seen: 46 }, cut: 1,
-    neg: { first: [95, 140], again: [170, 240], warn: 5.5, up: 4, dur: 38, down: 5, k: 0.96, xp: 40 }
+    neg: { first: [95, 140], again: [170, 240], warn: 5.5, up: 4, dur: 38, down: 5, k: 0.96, xp: 40 },
+    cuerpos: { n: 6, t: 75, r: 420 },
+    pasa: { chance: 0.55, again: 70, v: 30, stop: 1.9 }
   };
   var S = null;
   function fresh() {
@@ -49,7 +51,7 @@
   function los(a, b) { try { return ACH.world.los(a.x, a.y - 6, b.x, b.y - 6); } catch (e) { return true; } }
   function free(x, y, r) { var W = ACH.world; return x > 24 && y > 24 && x < W.W - 24 && y < W.H - 24 && !W.collideCircle(x, y, r || 7); }
   var WALK = /^(caminante|cobrador|escolar|senoraOlla|senoraBalde|(br|jm|pl|gn|ln|si)_\w+|cv_(corredor|pareja|turista|surfista|seguridad|barista))$/;   // los de cada distrito también agarran y vuelven
-  function walker(z) { return !!z && !z.social && !z.soc && !z.boss && !z.jefe && !z.presi && WALK.test(z.type) && (!z.loco || z.loco === 'camina'); }
+  function walker(z) { return !!z && !z.lucho && !z.gbMancha && !z.social && !z.soc && !z.boss && !z.jefe && !z.presi && WALK.test(z.type) && (!z.loco || z.loco === 'camina'); }
   // un punto libre a la distancia d y ángulo a (se abre en abanico hasta encontrar sitio con vista a Alexander)
   function spot(p, a, d, needLos) {
     for (var i = 0; i < 14; i++) {
@@ -73,7 +75,7 @@
     S.stress = 1; sfx('terror.agarre', { x: z.x, y: z.y, soft: soft() }); if (!soft()) G.hitstop = 0.05;
   }
   function endGrab(G, how) {
-    var g = S.grab, p = G.player, z; if (!g) return; z = g.z; S.grab = null; S.grabCD = P.grab.cd * (how === 'win' ? 1 : 1.4); z.agarra = false;
+    var g = S.grab, p = G.player, z; if (!g) return; z = g.z; S.grab = null; S.eSorda = P.grab.sorda; if (ACH.input && ACH.input.consume) ACH.input.consume('KeyE'); S.grabCD = P.grab.cd * (how === 'win' ? 1 : 1.4); z.agarra = false;
     p.mercyT = Math.max(p.mercyT || 0, 0.9);
     if (z.state !== 'muerto') {
       var nx = Math.cos(g.a), ny = Math.sin(g.a);
@@ -89,7 +91,7 @@
     var g = S.grab, p = G.player, z = g && g.z, I = ACH.input, K = P.grab; if (!g) return false;
     if (p.hp <= 0 || z.state === 'muerto' || G.zombies.indexOf(z) < 0) { endGrab(G, 'cut'); return false; }
     g.t += dt; g.shake = Math.max(0, g.shake - dt * 5);
-    var press = I.pressed('KeyE') || I.pressed('Space') || I.mouse.clicked, held = I.down('KeyE') || I.down('Space');
+    var press = g.e || I.pressed('KeyE') || I.pressed('Space') || I.mouse.clicked, held = I.down('KeyE') || I.down('Space'); g.e = 0; if (I.consume) I.consume('KeyE');   // es del forcejeo: si seguía de largo, abría la puerta de al lado
     if (press) { g.m += K.press * (soft() ? 1.35 : 1); g.n++; g.shake = 1; sfx('terror.forcejeo', { x: p.x, y: p.y }); }
     g.m += ((held ? K.hold : 0) - K.decay) * dt; g.m = clamp(g.m, 0, 1);
     // cara a cara: el zombie queda pegado, justo delante
@@ -139,7 +141,8 @@
     });
   }
   function deadStep(G, z, dt) {   // true: el cuerpo no envejece (espera)
-    if (!P.on || (!z.tendido && !(z.vuelve > 0))) return false;
+    if (!P.on) return false; if (z.queda && z.deadT >= 8) { z.deadT = 8; z.yace = (z.yace || 0) + dt; }   // los cuerpos no se esfuman: los más cercanos se quedan
+    if (!z.tendido && !(z.vuelve > 0)) return false;
     var p = G.player, d = Math.hypot(z.x - p.x, z.y - p.y);
     if (z.tendido) {
       z.deadT = 1;
@@ -200,6 +203,7 @@
   /* =============== 3. LA TAPADA =============== */
   var TAPLOOK = { H: 32, thin: 1, fem: 1, skin: '#8b8f86', hair: { s: 'calvo', c: '#0a090b' }, top: '#141218', bot: '#141218', slv: 'long', skirt: { c: '#2a2430', len: 2.72 }, hat: { k: 'manto', c: '#2b2733' }, eyes: 'blind', mouth: 'closed', rot: 1 };
   var TAPCARA = {}; for (var tk in TAPLOOK) TAPCARA[tk] = TAPLOOK[tk]; TAPCARA.hat = { k: 'mantoAbierto', c: '#2b2733' }; TAPCARA.mouth = 'wide'; TAPCARA.skin = '#b9b6a6'; TAPCARA.hair = { s: 'largo', c: '#0a090b' };   // cuando te alcanza, abre el manto
+  var TAPPIES = {}; for (tk in TAPLOOK) TAPPIES[tk] = TAPLOOK[tk]; TAPPIES.skirt = { c: '#2a2430', len: 2.28 }; TAPPIES.skin = '#a9ab9e';   // la que pasa: la saya más corta, para que desde el piso se le vean los pies
   function tapOk(G) { return P.on && mode() !== 'off' && !endless() && nt() > 0.55 && G.state === 'playing' && !dlg() && !inArena(G.player) && !calm(); }
   function tapSeen(G, T, wide) {
     var p = G.player, d = Math.hypot(T.x - p.x, T.y - p.y), da = Math.abs(wrapA(Math.atan2(T.y - p.y, T.x - p.x) - lookAng(p)));
@@ -292,6 +296,12 @@
       if (!los({ x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d }, p) || !free(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d)) return false;
       S.sil = { x: x, y: y, t: 0, see: 0, k: 'corre', a: 0, vx: Math.sin(a) * 175 * sd, vy: -Math.cos(a) * 175 * sd }; return true;
     },
+    // los muertos que dejaste atrás: cuando te volteas, todos tienen la cara hacia ti (solo se mueven si no los ves)
+    miran: function (G) {
+      var p = G.player, a = lookAng(p), n = 0; if (!(ACH.primera && ACH.primera.active && ACH.primera.active())) return false;
+      G.zombies.forEach(function (z) { var d = Math.hypot(z.x - p.x, z.y - p.y); if (z.state !== 'muerto' || z.deadT < 1.5 || z.gira || z.cortes || d < 34 || d > 190 || Math.abs(wrapA(Math.atan2(z.y - p.y, z.x - p.x) - a)) < 1.15) return; z.gira = 1; z.gx = p.x; z.gy = p.y; n++; });
+      if (n) S.miran = { t: 0, v: false }; return n > 0;
+    },
     // una canción de cuna, detrás. Se calla si volteas
     tarareo: function (G) { S.hum = { n: 0, t: 0, a: lookAng(G.player) + Math.PI + rand(-0.6, 0.6), d: 110 }; return true; },
     parpadeo: function () { if (!(ACH.equipo && ACH.equipo.luzOn && ACH.equipo.luzOn())) return false; S.flT = 1.6; return true; }
@@ -323,6 +333,13 @@
       st.t -= dt; var back = Math.abs(wrapA(st.a - lookAng(p))) > 1.1;
       if (!back || st.n > 7) S.steps = null;   // te volteaste: no hay nadie
       else if (st.t <= 0) { st.t = 0.52 - st.n * 0.03; st.n++; st.d = Math.max(22, st.d - 11); sfx('terror.paso', { x: p.x + Math.cos(st.a) * st.d, y: p.y + Math.sin(st.a) * st.d, k: st.n / 8 }); }
+    }
+    var M = S.miran;
+    if (M) {
+      M.t += dt; var q = 0; G.zombies.forEach(function (z) {
+        if (!z.gira) return; if (z.state !== 'muerto') { z.gira = 0; return; } q++; var ve = Math.abs(wrapA(Math.atan2(z.y - p.y, z.x - p.x) - lookAng(p))) < 1.1;
+        if (!ve) { z.gx = p.x; z.gy = p.y; } else if (!M.v && los(z, p)) { M.v = true; sfx('terror.cuello', { x: z.x, y: z.y }); S.stress = Math.min(1, S.stress + 0.4); }
+      }); if (!q || M.t > 60) { S.miran = null; G.zombies.forEach(function (z) { z.gira = 0; }); }
     }
     var H = S.hum;
     if (H) { H.t -= dt; if (H.t <= 0) { if (Math.abs(wrapA(H.a - lookAng(p))) < 1.1 || H.n > 3 || S.chase > 0.3) S.hum = null; else { H.t = 3.7; H.d = Math.max(26, H.d - 28); sfx('terror.tarareo', { x: p.x + Math.cos(H.a) * H.d, y: p.y + Math.sin(H.a) * H.d, n: H.n++ }); } } }
@@ -411,7 +428,9 @@
     tip('ter.escondite', 'Escondido: espera a que se vayan. Sal con la misma tecla', 'KeyE');
   }
   function leaveHide(G, forced) {
-    var h = S.hide, p = G.player; if (!h) return; S.hide = null; tipOk('ter.escondite'); tipOk('ter.carro'); p.x = h.x0; p.y = h.y0; if (ACH.world.collideCircle(p.x, p.y, 5)) ACH.world.moveCircle(p, 0, 1, 5);
+    var h = S.hide, p = G.player, A = S.pa; if (!h) return; S.hide = null; S.pa = null;
+    if (A && !forced && A.a > 0.3) { S.tap = { x: A.x, y: A.y, st: 'on', t: 0, hop: 1.1, burn: 0, stare: 0, a: 1, yaw: Math.atan2(p.y - A.y, p.x - A.x), saw: false, wh: 0 }; S.tapN++; sfx('terror.sting', { x: p.x, y: p.y, k: 0.7, soft: soft() }); }   // saliste antes de tiempo
+    tipOk('ter.escondite'); tipOk('ter.carro'); p.x = h.x0; p.y = h.y0; if (ACH.world.collideCircle(p.x, p.y, 5)) ACH.world.moveCircle(p, 0, 1, 5);
     sfx('terror.arrastra', { x: p.x, y: p.y }); if (forced) { p.stunT = 0.35; ACH.ent.hurtPlayer(G, 12, { src: 'saca', from: { x: h.x, y: h.y } }); toast('¡Te sacaron de los pies!'); S.stress = 1; }
   }
   function hideStep(G, dt) {
@@ -419,9 +438,22 @@
     p.stamina = Math.min(100, p.stamina + 14 * dt);
     if (h.saw && h.t > 0.8) for (i = 0; i < G.zombies.length; i++) { z = G.zombies[i]; if (z.state === 'muerto' || z.social) continue; if (Math.hypot(z.x - h.x0, z.y - h.y0) < 26) { leaveHide(G, true); return true; } }
     if (h.t > 6) h.saw = false;
-    if (h.t > 0.4 && I.pressed('KeyE')) { leaveHide(G); return true; }
+    if (I.pressed('KeyE')) { if (I.consume) I.consume('KeyE'); if (h.t > 0.4) { leaveHide(G); return true; } }
+    if (S.pa || (!h.pa && h.t > 1.7 && !h.saw && S.chase < 0.1)) pasaStep(G, h, dt);
     ax = I.axis(); h.out = (ax.x || ax.y) ? h.out + dt : 0; if (h.out > 0.7) leaveHide(G);
     return true;
+  }
+  // LA QUE PASA: escondido bajo un carro, a veces unos tacones cruzan despacio por delante, se detienen… y siguen. Si sales antes de que se vaya, te ve
+  function pasaStep(G, h, dt) {
+    var p = G.player, A = S.pa, a, k, x, y;
+    if (!A) {
+      h.pa = true; if (mode() === 'off' || endless() || inArena(p) || S.tap || S.sil || S.paT > S.t || Math.random() > P.pasa.chance) return; a = fp() ? lookAng(p) : h.side > 0 ? Math.PI / 2 : -Math.PI / 2; x = h.x + Math.cos(a) * 30; y = h.y + Math.sin(a) * 30;
+      for (k = -2; k <= 2; k++) if (!free(x - Math.sin(a) * 24 * k, y + Math.cos(a) * 24 * k, 4)) return;
+      S.pa = { x: x + Math.sin(a) * 74, y: y - Math.cos(a) * 74, vx: -Math.sin(a), vy: Math.cos(a), d: 0, t: 0, st: 0.3, para: 0, a: 0 }; S.paT = S.t + P.pasa.again; return;
+    }
+    A.t += dt; var quieta = A.d >= 74 && A.para < P.pasa.stop; if (quieta) { A.para += dt; S.stress = Math.min(1, S.stress + dt * 0.35); if (!A.ol) { A.ol = true; sfx('terror.aliento', { x: A.x, y: A.y, k: 0.9 }); } }
+    else { var v = P.pasa.v * dt; A.x += A.vx * v; A.y += A.vy * v; A.d += v; A.st -= dt; if (A.st <= 0) { A.st = 0.78; sfx('terror.tacones', { x: A.x, y: A.y, n: 1 }); } S.stress = Math.max(S.stress, Math.min(0.6, A.t * 0.2)); }
+    A.a = clamp(Math.min(A.d / 14, (148 - A.d) / 14), 0, 1); A.q = quieta; if (A.d >= 148) S.pa = null;
   }
   function hidden() { return !!(S.hide && !S.hide.saw); }
 
@@ -430,34 +462,41 @@
   function calm() { var A = ACH.animitas; return !!(A && A.S.was); }   // ¿dentro de la luz de una vela? (animitas.js)
   function pre(G, dt) {   // antes de updatePlayer: E (papeles y carros)
     if (!P.on || G.state !== 'playing') return; S.t += dt; var p = G.player, I = ACH.input;
+    if (S.grab && I.pressed('KeyE')) { S.grab.e = 1; if (I.consume) I.consume('KeyE'); }   // es del forcejeo, antes que de nadie
+    if (S.eSorda > 0) { S.eSorda -= dt; if (I.consume) I.consume('KeyE'); }   // recién zafado: las E que sobran del forcejeo no abren puertas, ni compran, ni te meten bajo un carro
     S.near = null; if (S.grab || S.hide || S.jump > 0 || dlg() || p.hp <= 0) return;
     var N = ACH.terrorNotas, n = N && N.near ? N.near(G) : null;
     var v = ACH.animitas ? ACH.animitas.near(G) : null;
-    if (n) S.near = { k: 'nota', n: n }; else if (v) S.near = { k: 'vela', a: v }; else if (!p.held && !(p.z > 0)) { var c = carNear(p); if (c) S.near = { k: 'carro', h: c }; }
-    if (S.near && ctxOther()) S.near = null;
-    if (S.near && I.pressed('KeyE')) { if (I.consume) I.consume('KeyE'); if (S.near.k === 'nota') N.open(S.near.n); else if (S.near.k === 'vela') ACH.animitas.light(G, S.near.a); else enterHide(G, S.near.h); S.near = null; }
+    if (n) S.near = { k: 'nota', n: n }; else if (v) S.near = { k: 'vela', a: v }; else if (ACH.baules && (v = ACH.baules.near(G))) S.near = { k: 'baul', b: v }; else if (ACH.tableros && !(p.z > 0) && (v = ACH.tableros.near(G))) S.near = { k: 'tablero', b: v }; else if (!p.held && !(p.z > 0)) { var c = carNear(p); if (c) S.near = { k: 'carro', h: c }; }
+    if (S.near && !mia() && ctxOther()) S.near = null;   // pegado al baúl, la E es del baúl (aunque haya un gato o una escoba al lado)
+    if (S.near && I.pressed('KeyE')) { if (I.consume) I.consume('KeyE'); if (S.near.k === 'nota') N.open(S.near.n); else if (S.near.k === 'vela') ACH.animitas.light(G, S.near.a); else if (S.near.k === 'baul') ACH.baules.open(S.near.b); else if (S.near.k === 'tablero') ACH.tableros.open(S.near.b); else enterHide(G, S.near.h); S.near = null; }
     else if (S.near && S.near.k === 'carro' && S.chase > 0.2) tip('ter.carro', 'Métete debajo del carro: ahí no te ven', 'KeyE');
   }
   var origCtx = null, origPrompt = null;
   var mute = false;   // ¿otra cosa usa la E aquí? (armas, vendedores, vecinos: envuelven context, antes o después que esto)
   function ctxOther() { var A = ACH.armas; if (!A || !A.context) return false; mute = true; try { var o = A.context(); return !!(o && o.code === 'KeyE'); } catch (e) { return false; } finally { mute = false; } }
-  function label() { var n = S.near; return S.hide ? { l: 'SALIR', p: 'E salir' } : !n ? null : n.k === 'nota' ? { l: 'LEER', p: 'E leer el papel' } : n.k === 'vela' ? { l: 'PRENDER LA VELA', p: 'E prender la vela' } : { l: 'ESCONDERSE', p: 'E meterse debajo' }; }
+  function mia() { return !!S.near && (S.near.k === 'baul' || S.near.k === 'tablero'); }   // pegado a estos, la E es suya
+  function label() { var n = S.near; return S.hide ? { l: 'SALIR', p: 'E salir' } : !n ? null : n.k === 'nota' ? { l: 'LEER', p: 'E leer el papel' } : n.k === 'vela' ? { l: 'PRENDER LA VELA', p: 'E prender la vela' } : n.k === 'baul' ? { l: 'VER EL CANDADO', p: 'E ver el candado' } : n.k === 'tablero' ? { l: 'ARREGLAR LA LUZ', p: 'E arreglar la luz' } : { l: 'ESCONDERSE', p: 'E meterse debajo' }; }
   function wrap() {
     var A = ACH.armas; if (!A || origCtx || typeof A.context !== 'function') return; origCtx = A.context; origPrompt = A.prompt;
-    A.context = function () { if (S.grab && !mute) return { label: 'ZAFARSE', code: 'KeyE' }; var o = origCtx.apply(this, arguments); if (o || mute) return o; var l = label(); return l ? { label: l.l, code: 'KeyE' } : o; };
-    A.prompt = function () { if (S.grab || S.jump > 0) return ''; var o = origPrompt ? origPrompt.apply(this, arguments) : ''; if (o) return o; var l = label(); return l ? l.p : o; };
+    A.context = function () { if (S.grab && !mute) return { label: 'ZAFARSE', code: 'KeyE' }; var o = origCtx.apply(this, arguments); if ((o && !mia()) || mute) return o; var l = label(); return l ? { label: l.l, code: 'KeyE' } : o; };
+    A.prompt = function () { if (S.grab || S.jump > 0) return ''; var o = origPrompt ? origPrompt.apply(this, arguments) : ''; if (o && !mia()) return o; var l = label(); return l ? l.p : o; };
   }
   function playerStep(G, p, dt) {   // true: Alexander no se mueve solo este paso
-    if (!P.on) return false; var r = jumpStep(G, dt) || grabStep(G, dt) || hideStep(G, dt);
+    if (!P.on) return false; var r = jumpStep(G, dt) || grabStep(G, dt) || hideStep(G, dt) || (ACH.tableros ? ACH.tableros.step(G, dt) : false);
     if (r) { if (p.hurtT > 0) p.hurtT -= dt; if (p.atkCD > 0) p.atkCD -= dt; p.moving = false; p.wasMoving = false; p.running = false; p.animT = 0; }
     return r;
   }
+  function yacen(G) {   // de los muertos ya quietos, los P.cuerpos.n más cercanos se quedan en el piso hasta P.cuerpos.t segundos
+    var p = G.player, L = [], C = P.cuerpos; G.zombies.forEach(function (z) { if (z.state !== 'muerto' || !(z.deadT > 5) || z.tendido || z.vuelve > 0) return; var d = Math.hypot(z.x - p.x, z.y - p.y); z.queda = false; if (!endless() && walker(z) && !(z.yace > C.t) && d < C.r) L.push([d, z]); });
+    L.sort(function (a, b) { return a[0] - b[0]; }); L.slice(0, C.n).forEach(function (q) { q[1].queda = true; });
+  }
   function update(G, dt) {
     if (!P.on) return; wrap(); if (!S.lied && G.time > 0.2) layDown(G);
-    if (S.grabCD > 0) S.grabCD -= dt; negStep(G, dt); tapStep(G, dt); director(G, dt); hush(G, dt);
-    if (ACH.terrorNotas && ACH.terrorNotas.update) ACH.terrorNotas.update(G, dt); if (ACH.animitas) ACH.animitas.update(G, dt);
+    if (S.grabCD > 0) S.grabCD -= dt; S.yT = (S.yT || 0) - dt; if (S.yT <= 0) { S.yT = 0.5; yacen(G); } negStep(G, dt); tapStep(G, dt); director(G, dt); hush(G, dt);
+    if (ACH.terrorNotas && ACH.terrorNotas.update) ACH.terrorNotas.update(G, dt); if (ACH.animitas) ACH.animitas.update(G, dt); if (ACH.tableros) ACH.tableros.update(G, dt);
   }
-  function calm0(G) { if (S.grab) { S.grab.z.agarra = false; } S.grab = null; S.hide = null; S.jump = 0; S.tap = null; S.sil = null; S.steps = S.still = S.tel = S.hum = null; S.dark = S.darkT = 0; S.fl = 1; S.flT = 0; S.tapCD = 45; S.stress *= 0.3; S.grabCD = 14; if (ACH.audio && ACH.audio.fearMusic) ACH.audio.fearMusic(0); if (ACH.audio && ACH.audio.partitura) ACH.audio.partitura.parar(); S.neg = null; S.negK = 0; S.negT = Math.max(S.negT, 60); void G; }
+  function calm0(G) { if (S.grab) { S.grab.z.agarra = false; } S.grab = null; S.hide = null; S.jump = 0; S.tap = null; S.sil = null; S.steps = S.still = S.tel = S.hum = S.miran = S.pa = null; S.dark = S.darkT = 0; S.fl = 1; S.flT = 0; S.tapCD = 45; S.stress *= 0.3; S.grabCD = 14; if (ACH.audio && ACH.audio.fearMusic) ACH.audio.fearMusic(0); if (ACH.audio && ACH.audio.partitura) ACH.audio.partitura.parar(); S.neg = null; S.negK = 0; S.negT = Math.max(S.negT, 60); void G; }
   (ACH.levelHooks = ACH.levelHooks || []).push(function () { S = T.S = fresh(); if (ACH.audio && ACH.audio.fearMusic) ACH.audio.fearMusic(0); });
 
   /* =============== lo que ve el resto =============== */
@@ -486,7 +525,7 @@
   function person(o) {
     return { x: o.x, y: o.y, m3d: { key: o.key, look: o.look, ent: o.ent, zombie: true, anim: o.anim || 'idle', yaw: o.yaw, alpha: o.a, scale: 1, cara: true }, draw: function (g, cx, cy) { sprite(g, Math.round(o.x - cx), Math.round(o.y - cy), o); } };
   }
-  function sprite(g, x, y, o) {   // 2D: una silueta de saya y manto (o un hombre quieto)
+  function sprite(g, x, y, o) {   // sin modelo 3D (lejos, o con gráficos CLÁSICO): una silueta de saya y manto (o un hombre quieto)
     var W = o.tap; g.save(); g.globalAlpha *= clamp(o.a === undefined ? 1 : o.a, 0, 1);
     var R = function (c, a, b, w, h) { g.fillStyle = c; g.fillRect(x + a, y + b, w, h); };
     if (W) { R('rgba(150,176,214,.42)', -7, -11, 14, 11); R('rgba(150,176,214,.42)', -6, -21, 12, 11); R('rgba(150,176,214,.42)', -5, -30, 10, 11); R('#0b090e', -6, -10, 12, 10); R('#121017', -5, -20, 10, 11); R('#17131d', -4, -29, 8, 10); R('#0b090e', -5, -26, 1, 12); R('#0b090e', 4, -26, 1, 12); R('#d9d6c4', 0, -25, 2, 1); R('#fff', 1, -25, 1, 1); }
@@ -500,8 +539,11 @@
     var out = [], T = S.tap, L = S.sil; if (!P.on || !G || G.state === 'title') return out;
     if (T && T.a > 0) out.push(person({ x: T.x + (T.shiver ? Math.sin(S.t * 60) * T.shiver * 0.7 : 0), y: T.y, key: T.st === 'hit' ? 'tapadaCara' : 'tapada', look: T.st === 'hit' ? TAPCARA : TAPLOOK, ent: E1, yaw: T.yaw, a: T.a * (T.shiver > 0.5 && Math.sin(S.t * 70) > 0.4 ? 0.45 : 1), tap: true }));
     if (L) out.push(person({ x: L.x, y: L.y, key: L.k === 'tapada' ? 'tapada' : 'quieto', look: L.k === 'tapada' ? TAPLOOK : QLOOK, ent: E2, anim: L.k === 'corre' ? 'run' : 'idle', yaw: L.k === 'corre' ? Math.atan2(L.vy, L.vx) : Math.atan2(G.player.y - L.y, G.player.x - L.x), a: L.a, tap: L.k === 'tapada' }));
+    if (S.pa) out.push(person({ x: S.pa.x, y: S.pa.y, key: 'tapadaPies', look: TAPPIES, ent: E1, anim: S.pa.q ? 'idle' : 'walk', yaw: S.pa.q ? Math.atan2(G.player.y - S.pa.y, G.player.x - S.pa.x) : Math.atan2(S.pa.vy, S.pa.vx), a: S.pa.a, tap: true }));
     if (ACH.terrorNotas && ACH.terrorNotas.drawables) out = out.concat(ACH.terrorNotas.drawables(G) || []);
     if (ACH.animitas) out = out.concat(ACH.animitas.drawables(G));
+    if (ACH.baules) out = out.concat(ACH.baules.drawables(G));
+    if (ACH.tableros) out = out.concat(ACH.tableros.drawables(G));
     return out;
   });
 
@@ -525,11 +567,7 @@
   window.requestAnimationFrame(frame);
 
   var DH = ACH.drawHooks = ACH.drawHooks || { ground: [], ysort: [], air: [], screen: [] }; if (!Array.isArray(DH.air)) DH.air = [];
-  DH.air.push(function (g, G, cx, cy) {   // en 2D la oscuridad se la traga: contorno frío y el ojo prendido, por encima del mapa de luz
-    var t = S.tap; if (!t || !P.on || !(t.a > 0) || fp() || (ACH.agrUI && ACH.agrUI.outside && ACH.agrUI.outside()) || (ACH.iso3d && ACH.iso3d.on && ACH.iso3d.on())) return; var x = Math.round(t.x - cx), y = Math.round(t.y - cy);
-    g.save(); g.globalAlpha = t.a * 0.55; sprite(g, x, y, { a: 1, tap: true }); g.globalAlpha = t.a; g.fillStyle = '#fff3c4'; g.fillRect(x, y - 25, 2, 1); g.globalAlpha = t.a * (0.25 + 0.15 * Math.sin(S.t * 6)); g.fillRect(x - 1, y - 26, 4, 3); g.restore();
-  });
-  DH.air.push(function (g, G, cx, cy) {   // rótulo de E en las vistas 2D y 3D de siempre
+  DH.air.push(function (g, G, cx, cy) {   // rótulo de E en la 3D clásica
     var l = label(), t; if (!l || !P.on || G.state !== 'playing' || (ACH.touch && ACH.touch.on) || (ACH.agrUI && ACH.agrUI.outside && ACH.agrUI.outside())) return;
     t = ACH.t ? ACH.t(l.p) : l.p; g.font = '8px Silkscreen, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; var x = Math.round(G.player.x - cx), y = Math.round(G.player.y - cy) - 44, w = Math.ceil(g.measureText(t).width) + 6;
     g.fillStyle = '#131015'; g.fillRect(x - (w >> 1), y - 5, w, 10); g.fillStyle = '#c8142e'; g.fillRect(x - (w >> 1), y + 5, w, 1); g.fillStyle = '#f2f2f2'; g.fillText(t, x, y); g.textAlign = 'start'; g.textBaseline = 'alphabetic';

@@ -182,8 +182,9 @@
 
   function tick(G, dt) {
     if (!G || G.state !== 'playing') return;
-    clock += dt;
     var dlg = !!(ACH.dialogo && ACH.dialogo.active && ACH.dialogo.active());
+    if (dlg) return;   // el diálogo tapa la pista: su tiempo no corre, así no se gasta sin que nadie la lea
+    clock += dt;
     if (!dlg) { try { generic(G, dt); } catch (e) { if (!tick.err) { tick.err = 1; try { console.warn('[tuto]', e); } catch (x) { /* nada */ } } } }
     // repeticiones automáticas de las llamadas sueltas
     for (var id in E) {

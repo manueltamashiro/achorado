@@ -663,7 +663,7 @@
       var cam = G.cam, V = (ACH.render && ACH.render.VIEW) || { w: 480, h: 270 };
       if (!SH) bakeFx();
       cups.forEach(function (c) { out.push({ y: c.gy + 2, x: c.x, draw: function (g, cx, cy) { drawCup(g, c, cx, cy); } }); });
-      if (ACH.primera && ACH.primera.active && ACH.primera.active()) noviaDrawables(G, out);   // solo en primera persona: en la vista de arriba el sprite ya trae a los dos
+      if (ACH.primera && ACH.primera.active && ACH.primera.active()) noviaDrawables(G, out);   // solo en primera persona: en la 3D el sprite ya trae a los dos
       (G.zombies || []).forEach(function (z) {
         if ((z.type !== 'cv_barista' && z.type !== 'cv_reySelfie') || z.state === 'muerto') return;
         if (z.x < cam.x - 30 || z.x > cam.x + V.w + 30 || z.y < cam.y - 10 || z.y > cam.y + V.h + 40) return;

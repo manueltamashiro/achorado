@@ -850,6 +850,7 @@
     T: T, COLS: COLS, ROWS: ROWS, W: COLS * T, H: ROWS * T, ROW: ROW, JIRONES: JIRONES, PASAJES: PASAJES,
     MAP: MAP, grid: grid, lotAt: lotAt, LOTS: LOTS, FOOT: {}, spawns: spawns, props: props,
     start: START, lights: [],
+    sueloDe: function (c, r) { var o = over[r * COLS + c]; return o ? o[o.length - 1] : null; },   // AGRESTE.md: nombre del suelo (dónde nace maleza)
     over: over, decals: decals, decor: decor, poles: poles, dogSpawns: DOGS, birdSpawns: birdSpawns,
     tileAt: tileAt, isSolidTile: isSolidTile, buildProps: buildProps,
     collideCircle: collideCircle, moveCircle: moveCircle, los: los, inExit: inExit,

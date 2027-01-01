@@ -4,7 +4,7 @@
  * pómulos, nariz, labios, párpados, orejas, músculos, dedos con falanges; aparte la ropa, con su holgura, pliegues, roturas, cuello y bastas) y
  * de ese campo se saca la malla (surface nets). Pelo y barba en mechones, dientes, uñas, sombra de contacto horneada en cada vértice.
  * Todo en código, sin archivos. Se arma en un Worker (la partida no se traba); mientras tanto se ve la persona de humanos3d.js.
- * Solo para el dibujo realista (agreste.js): primera persona, 3D y 2D realistas. Tres niveles de detalle: malla.lods = [cerca, medio, lejos].
+ * Solo para el dibujo realista (agreste.js): primera persona y 3D realistas. Tres niveles de detalle: malla.lods = [cerca, medio, lejos].
  * Espacio: como humanos3d.js (+X adelante, +Y su derecha, +Z arriba, px de mundo), pero con los brazos ABIERTOS (rig.abd rad): el hombro y la axila
  * salen limpios; modelos3d.js (humanMats2) lo deshace. Vértice de 13 floats: x y z · nx ny nz · sangre, sombra (en vez de u v) · r g b · material · hueso
  * (malla.gen = 1 avisa al sombreador). Material 11 = ojo (u v = posición en el globo).
@@ -107,18 +107,20 @@
 
     /* ---- cabeza (metros desde la barbilla; x adelante) ---- */
     var jw = (fem ? 0.86 : 1) * (0.95 + 0.11 * R(2)) * (1 + 0.1 * fat), nl = (0.90 + 0.28 * R(3)) * (fem ? 0.86 : 1), nw = (0.92 + 0.24 * R(4)) * (fem ? 0.86 : 1), br = fem ? -0.6 : 0.6 + 0.6 * R(5), ckb = 0.9 + 0.25 * R(6), fcz = 0.004 * (R(7) - 0.5);
-    var mo = L.mouth === 'wide' ? 0.018 : (L.mouth === 'slack' || zom ? 0.006 + 0.010 * R(8) : 0), ex = 0.0325, ez = 0.129, exx = 0.0725, er = 0.0122, lidU = zom ? 0.0052 - 0.0025 * R(9) : 0.0050 + (fem ? 0.0006 : 0), lidD = -0.0046 - (zom ? 0.0008 : 0), asym = zom ? (R(10) - 0.5) * 0.010 : 0;
+    var mo = L.mouth === 'wide' ? 0.018 : (L.mouth === 'slack' || zom ? 0.006 + 0.010 * R(8) : 0.0055), ex = 0.0325, ez = 0.129, exx = 0.0725, er = 0.0122, lidU = zom ? 0.0052 - 0.0025 * R(9) : 0.0050 + (fem ? 0.0006 : 0), lidD = -0.0046 - (zom ? 0.0008 : 0), asym = zom ? (R(10) - 0.5) * 0.010 : 0;
     function face(x, y, z) {   // sin orejas ni cuello
       var ay = Math.abs(y), jz = z + mo * 1.5 * ss(0.085, 0.045, z) * ss(-0.03, 0.05, x), f;
       f = ell(x, y, z, -0.014, 0, 0.150, 0.099, 0.0765, 0.083);
       f = mn(f, ell(x, y, z, 0.026, 0, 0.165, 0.066, 0.063, 0.056), 0.03);
       f = mn(f, ell(x, ay, z, 0.028, 0, 0.088, 0.058, 0.055 * jw, 0.070), 0.03);
-      f = mn(f, cap(x, ay, jz, 0.069, 0.010, 0.017, 0.006, 0.050 * jw, 0.038, 0.0155, 0.0165), 0.026);   // la quijada
+      f = mn(f, cap(x, ay, jz, 0.069, zom ? 0.010 : fem ? 0.013 : 0.018, zom ? 0.017 : 0.0160, 0.006, 0.050 * jw, 0.038, 0.0155, 0.0165), 0.026);   // la quijada
+      if (!zom) f = mn(f, cap(x, ay, jz, 0.064, 0.020, 0.0165, 0.028, 0.0430 * jw, 0.0250, 0.0150, 0.0155), 0.030);   // y su curva, de la barbilla al ángulo
       f = mn(f, cap(x, ay, z, 0.006, 0.050 * jw, 0.038, -0.004, 0.060, 0.105, 0.0165, 0.016), 0.03);
-      f = mn(f, ell(x, ay, jz, 0.074, 0.006, 0.0145, 0.0155, 0.017 * jw, 0.0145), 0.016);   // mentón
+      f = mn(f, ell(x, ay, jz, 0.074, 0.006, 0.0145, 0.0155, 0.017 * jw, 0.0145), zom ? 0.016 : 0.030);   // mentón: en los vivos se funde con la quijada
       f = mn(f, cap(x, ay, z, 0.0815, 0.010, 0.1505, 0.0625, 0.050, 0.1500, 0.0085 + 0.0022 * br, 0.0085), 0.020);   // cejas (hueso)
       f = mn(f, ell(x, ay, z, 0.0545, 0.0475 * ckb, 0.1035, 0.0235, 0.0195, 0.0145), 0.024);   // pómulos
       f = mn(f, ell(x, ay, jz, 0.0640, 0.0, 0.0600, 0.0265, 0.0300, 0.0290), 0.022);   // la boca, el bulto de los dientes
+      if (!zom && !L.thin) f = mn(f, ell(x, ay, z, 0.044, 0.036, 0.062, 0.026, 0.023, 0.034), 0.034);   // el cachete, entre el pómulo y la quijada
       if (fat || kid > 0.2 || fem) f = mn(f, ell(x, ay, z, 0.050, 0.040, 0.066, 0.026, 0.022, 0.026), 0.03);
       f = mx(f, -ell(x, ay, z, 0.0935, 0.0335, 0.1300, 0.0175 + 0.004 * gaunt, 0.0195, 0.0140 + 0.002 * gaunt), 0.018);   // cuencas
       if (gaunt > 0.1) { f = mx(f, -ell(x, ay, z, 0.0600, 0.0660, 0.0740, 0.022, 0.0150 + 0.008 * gaunt, 0.026), 0.024); f = mx(f, -ell(x, ay, z, 0.028, 0.0870, 0.156, 0.03, 0.0125 + 0.005 * gaunt, 0.022), 0.02); }   // cachetes y sienes hundidos
@@ -129,15 +131,22 @@
       f = mn(f, ell(x, ay, z, 0.0850 + nx * 0.42, 0.0118 * nw, nz - 0.0030, 0.0112, 0.0068, 0.0072), 0.006);
       f = mx(f, -ell(x, ay, z, 0.0860 + nx * 0.62, 0.0068 * nw, nz - 0.0105, 0.0062, 0.0033, 0.0050), 0.003);
       // surco de la nariz a la boca
-      f = mx(f, -cap(x, ay, z, 0.0905, 0.0180, 0.0900, 0.0835, 0.0300, 0.0610, 0.0018 + 0.0018 * gaunt, 0.0014), 0.010);
+      var sv = zom || L.old ? 0 : 0.0042; f = mx(f, -cap(x, ay, z, 0.0905 + sv, 0.0180, 0.0900, 0.0835 + sv, 0.0300, 0.0610, 0.0018 + 0.0018 * gaunt, 0.0014), 0.010);
       // labios
       var lx = x + ay * ay * 9.0, lf = fem ? 1.15 : (zom ? 0.85 : 1);
       f = mn(f, cap(lx, ay, z, 0.0895, 0.0045, 0.0665, 0.0890, 0.0225, 0.0622, 0.0052 * lf, 0.0022), 0.007);
       f = mn(f, cap(lx, ay, jz, 0.0890, 0.0, 0.0545, 0.0885, 0.0210, 0.0590, 0.0060 * lf, 0.0022), 0.007);
-      f = mx(f, -ell(lx, ay, z, 0.0960, 0, 0.0608 - mo * 0.75, 0.0230, 0.0235 - mo * 0.35, 0.0012 + mo * 0.82), 0.0035);
+      f = mx(f, -ell(lx, ay, z, 0.0960, 0, 0.0608 - mo * 0.75, 0.0230, (zom ? 0.0235 : 0.0222) - mo * 0.35, 0.0012 + mo * 0.82), 0.0035);
       f = mx(f, -ell(x, y, z, 0.0955, 0, 0.0745, 0.0045, 0.0030, 0.0060), 0.005);   // el surquito del labio
       return f;
     }
+    // la quijada (hueso 11, modelos3d.js jawMat): cuánto sigue cada punto a la mandíbula. Entre los labios el corte es seco; hacia el cachete y la garganta, de a pocos
+    function jawW(x, y, z) {
+      var ay = Math.abs(y), c = mix(0.0820, 0.0600 - mo * 0.75, ss(0.0, 0.085, x)), w = mix(0.0022, 0.020, zom ? ss(0.019, 0.042, ay) : ss(0.0165, 0.0290, ay)) + 0.016 * ss(0.066, 0.030, x);
+      return ss(c + w, c - w, z) * ss(-0.014, 0.004, z) * ss(-0.012, 0.030, x);
+    }
+    // las cejas (hueso 15): suben y bajan con la piel de la frente que tienen encima
+    function cejaW(x, y, z) { var ay = Math.abs(y); return ss(0.1395, 0.1470, z) * ss(0.1720, 0.1560, z) * ss(0.045, 0.060, x + ay * 0.35) * ss(0.064, 0.050, ay); }
     function eyes(x, y, z, f) {   // párpados: una cáscara alrededor del globo, abierta entre los dos
       var ay = Math.abs(y), zz = z - ez - (y > 0 ? asym * 0.3 : 0), e = sph(x, ay, zz, exx, ex, 0, er + 0.0024), oy = ay - ex, sl = oy * 0.10;
       f = mn(f, e, 0.0065);
@@ -409,9 +418,10 @@
         var sk = Math.sqrt((ay - ex) * (ay - ex) * 0.6 + (z - ez + 0.003) * (z - ez + 0.003)); if (x > 0.05) { C0 = mixc(C0, zom ? [66, 40, 38] : [128, 74, 60], (zom ? 0.72 : 0.26) * ss(0.021, 0.008, sk)); if (Math.abs(ay - ex) < 0.0155 && x > exx + 0.002 && Math.abs(z - ez - 0.0002) < 0.0072 && n[0] < 0.62) C0 = mixc(C0, [40, 24, 22], 0.55); }
         if (stub) C0 = mixc(C0, shc(hairC, 0.9), stub * 0.62 * ss(0.082, 0.066, z + ay * 0.25) * ss(-0.02, 0.02, x + 0.4 * (0.05 - z)) * (0.6 + 0.4 * ns(x * 300, y * 300, z * 300)) * (z > -0.004 ? 1 : 0));
         var lip = Math.max(ss(0.0078, 0.0045, Math.abs(z - 0.0645) + Math.max(0, ay - 0.004) * 0.16), ss(0.0082, 0.0048, Math.abs(jz - 0.0545) + ay * 0.18)) * ss(0.0265, 0.0215, ay) * ss(0.0835, 0.0875, lx); if (lip > 0) C0 = mixc(C0, zom ? [96, 62, 58] : (fem ? [168, 70, 68] : [150, 84, 74]), 0.72 * lip);
-        if (x > 0.05 && lx < 0.0865 && ay < 0.023 && z < 0.0625 && jz > 0.056 && mo > 0) { C0 = [34, 12, 12]; m = M.SKIN; }   // la boca por dentro
+        if (x > 0.05 && lx < 0.0865 && ay < (zom ? 0.023 : 0.0165) && z < 0.0625 && jz > 0.056 && mo > 0) { C0 = [34, 12, 12]; m = M.SKIN; }   // la boca por dentro
         var h = hairAt(x, y, z); if (h > 0.02) { C0 = mixc(C0, shc(hairC, 0.60), h * 0.97); if (h > 0.5) m = M.HAIR; }
       }
+      if (z > -0.014) { var jw2 = jawW(x, y, z); if (jw2 > 0.004) b = [2, 11, jw2]; else { var cw = cejaW(x, y, z); if (cw > 0.004) b = [2, 15, cw]; } }
       return [C0, m, b[0], b[1], b[2], w];
     }, 0.012);
 
@@ -421,13 +431,20 @@
     var ec = L.eyes === 'blind' || (zom && R(30) > 0.72) ? [196, 200, 194] : (zom ? [150, 140, 96] : (L.eyeC ? lib.colOf(L.eyeC, [70, 46, 30]) : [[62, 38, 22], [48, 30, 20], [84, 56, 30]][Math.floor(R(31) * 3)]));
     if (L.eyes !== 'shades') [1, -1].forEach(function (s) {
       var nu = lod ? 8 : 14, nv = lod ? 6 : 10, base = O.n, i, j, C1 = [exx, ex * s, ez + (s > 0 ? asym * 0.3 : 0)], look = zom ? 0.10 * (R(32) - 0.5) : 0;
-      for (j = 0; j <= nv; j++) for (i = 0; i <= nu; i++) { var a = i / nu * 6.28318, r = j / nv * 1.45, sn = Math.sin(r), n = [Math.cos(r), Math.cos(a) * sn, Math.sin(a) * sn]; O.put(toB([C1[0] + n[0] * er, C1[1] + n[1] * er, C1[2] + n[2] * er]), n, ec, M.EYE, 2, 0, 0, 0.5 + 0.5 * (n[1] + look), 0.5 + 0.5 * (n[2] + (zom ? 0.06 : 0.02))); }
+      for (j = 0; j <= nv; j++) for (i = 0; i <= nu; i++) { var a = i / nu * 6.28318, r = j / nv * 1.45, sn = Math.sin(r), n = [Math.cos(r), Math.cos(a) * sn, Math.sin(a) * sn]; O.put(toB([C1[0] + n[0] * er, C1[1] + n[1] * er, C1[2] + n[2] * er]), n, ec, M.EYE, s > 0 ? 13 : 14, 0, 0, 0.5 + 0.5 * (n[1] + look), 0.5 + 0.5 * (n[2] + (zom ? 0.06 : 0.02))); }
       for (j = 0; j < nv; j++) for (i = 0; i < nu; i++) { var q = base + j * (nu + 1) + i; O.i.push(q, q + 1, q + nu + 2, q, q + nu + 2, q + nu + 1); }
+    });
+    // los párpados (hueso 12, modelos3d.js lidMat): una cáscara entre el globo y la carne, esculpida cerrada; abierta, gira hacia arriba y se esconde bajo la ceja. Los zombies no pestañean
+    var lid = !zom && L.eyes !== 'shades' && lod < 2;
+    if (lid) [1, -1].forEach(function (s) {
+      var base = O.n, nu = 10, nv = 7, i, j, R1 = er + 0.0013, piel = skinC(toB([exx + er, ex * s, ez + 0.012])[0], ex * s * hk, ch + (ez + 0.012) * hk).slice(0, 3), c1 = mixc(piel, [128, 74, 60], 0.22);
+      for (j = 0; j <= nv; j++) for (i = 0; i <= nu; i++) { var la = (i / nu - 0.5) * 2.7, th = 0.90 - 1.24 * j / nv, n = [Math.cos(la) * Math.cos(th), Math.sin(la), Math.cos(la) * Math.sin(th)]; O.put(toB([exx + n[0] * R1, ex * s + n[1] * R1, ez + n[2] * R1]), n, j >= nv - 1 ? [44, 28, 24] : c1, M.SKIN, 12, 0, 0, 0, 0.8); }
+      for (j = 0; j < nv; j++) for (i = 0; i < nu; i++) { var q = base + j * (nu + 1) + i; O.i.push(q, q + nu + 2, q + 1, q, q + nu + 1, q + nu + 2); }
     });
     function blob(c0, r, col, m, bone, nu, nv, aoK) { var base = O.n, i, j; for (j = 0; j <= nv; j++) for (i = 0; i <= nu; i++) { var a = i / nu * 6.28318, b = j / nv * 3.14159, n = [Math.cos(a) * Math.sin(b), Math.sin(a) * Math.sin(b), Math.cos(b)], q = [n[0] / r[0], n[1] / r[1], n[2] / r[2]], l = Math.hypot(q[0], q[1], q[2]); O.put([c0[0] + n[0] * r[0], c0[1] + n[1] * r[1], c0[2] + n[2] * r[2]], [q[0] / l, q[1] / l, q[2] / l], col, m, bone, 0, 0, 0, aoK === undefined ? 1 : aoK); } for (j = 0; j < nv; j++) for (i = 0; i < nu; i++) { var k = base + j * (nu + 1) + i; O.i.push(k, k + 1, k + nu + 2, k, k + nu + 2, k + nu + 1); } }
     if (mo > 0.004 && lod < 2) for (var ti = -4; ti <= 3; ti++) for (var row = 0; row < 2; row++) {
       if (zom && h1(ti + 9, row, sd0 & 1023) > 0.86) continue; var ta = (ti + 0.5) * 0.0052, tx = 0.0815 - ta * ta * 20;
-      blob(toB([tx - row * 0.0015, ta, row ? 0.0500 - mo * 1.45 : 0.0615]), [0.0024 * hk, 0.0025 * hk, (row ? 0.0040 : 0.0050) * hk], zom ? [150, 132, 92] : [222, 214, 196], M.GLOSS, 2, 6, 4, 0.55);
+      blob(toB([tx - row * 0.0015, ta, row ? 0.0500 - mo * 1.45 : 0.0615]), [0.0024 * hk, 0.0025 * hk, (row ? 0.0040 : 0.0050) * hk], zom ? [150, 132, 92] : [222, 214, 196], M.GLOSS, row ? 11 : 2, 6, 4, 0.55);
     }
     if (L.eyes === 'shades') [1, -1].forEach(function (s) { blob(toB([0.088, s * 0.032, 0.128]), [0.004 * hk, 0.026 * hk, 0.019 * hk], [10, 10, 12], M.GLOSS, 2, 12, 6); blob(toB([0.04, s * 0.069, 0.132]), [0.05 * hk, 0.002 * hk, 0.003 * hk], [14, 14, 16], M.GLOSS, 2, 6, 4); });
     // mechones: cintas finas que nacen de la piel y caen
@@ -465,10 +482,10 @@
     }
     // cejas, barba, bigote
     if (lod < 2) {
-      [1, -1].forEach(function (s) { for (var k = 0; k < (lod ? 12 : 34); k++) { var t = (k + 0.5) / (lod ? 12 : 34), by = 0.013 + t * 0.035, bz = 0.1475 + 0.0045 * Math.sin(t * 2.4) + (h1(k, s + 3, 1) - 0.5) * 0.0045, q = march(Math.cos(by / 0.09), s * Math.sin(by / 0.09), (bz - 0.135) / 0.1); strand([q[0], q[1], bz], [0.9, s * 0.35, 0.2], [-0.10 - t * 0.35, s * 0.85, 0.42 - t * 0.5], 0.0085, (lod ? 0.004 : 0.0020) * (fem ? 0.7 : 1), 2, 0, 0, shc(hairC, 0.8), 2, 0); } });
+      [1, -1].forEach(function (s) { for (var k = 0; k < (lod ? 12 : 34); k++) { var t = (k + 0.5) / (lod ? 12 : 34), by = 0.013 + t * 0.035, bz = 0.1475 + 0.0045 * Math.sin(t * 2.4) + (h1(k, s + 3, 1) - 0.5) * 0.0045, q = march(Math.cos(by / 0.09), s * Math.sin(by / 0.09), (bz - 0.135) / 0.1); strand([q[0], q[1], bz], [0.9, s * 0.35, 0.2], [-0.10 - t * 0.35, s * 0.85, 0.42 - t * 0.5], 0.0085, (lod ? 0.004 : 0.0020) * (fem ? 0.7 : 1), 2, 0, 0, shc(hairC, 0.8), 15, 0); } });
       if (beard || L.mustache) for (var bi = 0; bi < (lod ? 200 : 620); bi++) {
         var bu = h1(bi, 21, 3), bv = h1(bi, 22, 3), an = (bu - 0.5) * 2.5, bz2 = beard ? mix(0.008, 0.088, bv) : mix(0.071, 0.080, bv), q2 = march(Math.cos(an), Math.sin(an), (bz2 - 0.135) / 0.085); if (q2[2] > 0.071 + 0.025 * Math.abs(Math.sin(an)) + 0.010) continue; if (Math.abs(q2[1]) < 0.025 && q2[2] > 0.047 && q2[2] < 0.070 && q2[0] > 0.05) continue; if (!beard && Math.abs(q2[1]) > 0.027) continue;
-        strand(q2, [Math.cos(an) * 0.9, Math.sin(an) * 0.9, -0.2], [Math.cos(an) * 0.45, Math.sin(an) * 0.45 + (h1(bi, 1, 9) - 0.5) * 0.7, -0.8], (beard ? 0.026 : 0.013) * (0.6 + 0.8 * h1(bi, 2, 9)), lod ? 0.008 : 0.0042, 2, 0.2, 0.1, shc(hairC, 0.7 + 0.6 * h1(bi, 3, 9)), 2, bi);
+        strand(q2, [Math.cos(an) * 0.9, Math.sin(an) * 0.9, -0.2], [Math.cos(an) * 0.45, Math.sin(an) * 0.45 + (h1(bi, 1, 9) - 0.5) * 0.7, -0.8], (beard ? 0.026 : 0.013) * (0.6 + 0.8 * h1(bi, 2, 9)), lod ? 0.008 : 0.0042, 2, 0.2, 0.1, shc(hairC, 0.7 + 0.6 * h1(bi, 3, 9)), jawW(q2[0], q2[1], q2[2]) > 0.5 ? 11 : 2, bi);
       }
     }
 
@@ -488,14 +505,16 @@
 
     AOF = null;
     var s = d.s, V = new Float32Array(O.v), i0; for (i0 = 0; i0 < V.length; i0 += 13) { V[i0] *= s; V[i0 + 1] *= s; V[i0 + 2] *= s; }
-    return { v: V, n: O.n, idx: O.n < 65536 ? new Uint16Array(O.i) : new Uint32Array(O.i), ni: O.i.length, d: { s: s, hip: d.hip, neck: d.neck, knee: kz, ankle: az, shY: shY, shZ: shZ, legY: leg, ua: ua, fa: fa, hand: d.hand, H: d.H, hipW: d.hipW, chin: ch, hk: hk } };
+    return { v: V, n: O.n, idx: O.n < 65536 ? new Uint16Array(O.i) : new Uint32Array(O.i), ni: O.i.length, d: { s: s, hip: d.hip, neck: d.neck, knee: kz, ankle: az, shY: shY, shZ: shZ, legY: leg, ua: ua, fa: fa, hand: d.hand, H: d.H, hipW: d.hipW, chin: ch, hk: hk, mo: mo, lid: lid ? [(exx + hx0) * hk, ch + ez * hk] : null, eye: L.eyes === 'shades' ? null : [(exx + hx0) * hk, ex * hk, ch + ez * hk, asym * 0.3 * hk], blind: L.eyes === 'blind' } };
   }
 
   /* ================= PEDIDOS ================= */
   function rigOf(d) {
     var s = d.s;
     return { v2: true, nb: 11, s: s, abd: P.abd, hipZ: d.hip * s, torsoH: (d.neck - d.hip) * s, neckZ: d.neck * s, shY: d.shY * s, shZ: (d.shZ - d.hip) * s, legY: d.legY * s, ua: d.ua * s, fa: d.fa * s, hand: d.hand * s,
-      thigh: (d.hip - d.knee) * s, shin: (d.knee - d.ankle) * s, armL: (d.ua + d.fa + d.hand * 0.5) * s, H: d.H, headH: (1.75 - d.neck) * s, backX: -0.145 * s, chestX: 0.13 * s, hipW: d.hipW * s, headO: [0.014 * d.hk * s, 0, (d.chin - d.neck) * s], hk: d.hk };
+      thigh: (d.hip - d.knee) * s, shin: (d.knee - d.ankle) * s, armL: (d.ua + d.fa + d.hand * 0.5) * s, H: d.H, headH: (1.75 - d.neck) * s, backX: -0.145 * s, chestX: 0.13 * s, hipW: d.hipW * s, headO: [0.014 * d.hk * s, 0, (d.chin - d.neck) * s], hk: d.hk,
+      jaw: d.mo === undefined ? null : [0.020 * d.hk * s, 0, (d.chin + 0.072 * d.hk) * s, d.mo === 0.0055 ? -0.095 : 0],
+      lid: d.lid ? [d.lid[0] * s, 0, d.lid[1] * s] : null, eye: d.eye ? d.eye.map(function (v) { return v * s; }) : null, blind: d.blind };
   }
   function meshOf(r) { return { v: r.v, n: r.n, idx: r.idx, ni: r.ni, gen: 1, skin2: true, min: [-6, -6, 0], max: [6, 6, r.d.H] }; }
   if (typeof document === 'undefined') {   // dentro del Worker: un pedido = una persona y sus niveles

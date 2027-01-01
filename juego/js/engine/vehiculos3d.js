@@ -4,7 +4,7 @@
    inclinado, lunas, guardafangos, parachoques, faros, placa, espejos, parrilla con carga, asientos, y la pintura hecha en un lienzo
    (franja y letras de la ruta, puertas, óxido, polvo). El sprite solo dice el largo, el color y hacia dónde mira.
    Ejes: x = largo (frente en +x), y = ancho, z = alto; 1 unidad = 1 px de mundo. El resultado es una malla de iso3d.js (13 floats por
-   vértice) con un solo hueso; la usan la vista 3D, la 2D realista y la primera persona.
+   vértice) con un solo hueso; la usan la vista 3D y la primera persona.
    API: model(pr, s, gen) → malla | null · P.on · stats() */
 (function () {
   'use strict';
@@ -250,6 +250,7 @@
         [dr[1] - 0.045, dr[2] - 0.15].forEach(function (f) { rect(g, X(f), bz - 2, X(f) + 2, bz - 1.45, '#1c1c20'); rect(g, X(f), bz - 1.65, X(f) + 2, bz - 1.45, '#9a9ca2'); });
         wx.forEach(function (x) { g.fillStyle = '#0b0b0d'; g.beginPath(); g.arc(x, r, r + 0.8, 0, 7); g.fill(); });
         line(g, [[X(0), bz - 0.7], [X(0.98), bz - 1.2]], 'rgba(255,255,255,.2)', 0.16);
+        if (o.liv) { rect(g, X(0.02), z0 + (bz - z0) * 0.3, X(0.98), z0 + (bz - z0) * 0.72, css(o.liv[0])); letters(g, rg, o.liv[1], X(0.5), z0 + (bz - z0) * 0.5, 2.6, '#f2f4f6', 24); }
         if (o.taxi) { for (var q = 0; q < 26; q++) rect(g, X(0.3) + q * 0.9, z0 + (bz - z0) * 0.55 + (q % 2) * 0.55, X(0.3) + q * 0.9 + 0.9, z0 + (bz - z0) * 0.55 + (q % 2) * 0.55 + 0.55, '#16161a'); letters(g, rg, 'TAXI', X(0.4), z0 + (bz - z0) * 0.24, 1.7, '#16161a', 9); }
         weather(g, R, X(0), X(1), z0, bz, 1);
       });
@@ -431,6 +432,10 @@
       var nm = hueName(a), txt = big ? 'CHALACA EXPRESS' : nm === 'blue' ? 'RUTA 77' : nm === 'yellow' ? 'RUTA 18' : 'RUTA 52';
       if (pt) L = Math.max(66, Math.min(78, fh + 12)); wd = big ? 28 : 26;
       K = bus({ L: L, W: wd, big: big, col: [172, 174, 178], s1: a.slice(0, 3), s2: (b || (nm === 'yellow' ? [66, 96, 160] : YELLOW)).slice(0, 3), txt: txt, dest: big ? 'EXPRESO' : 'CALLAO', seed: seed, broken: 1 + v % 3, up: up, load: up ? 9 : nm === 'blue' ? 0 : nm === 'yellow' ? 2 : 1, flat: v % 3 === 1 ? 0 : -1 }); if (pt) yaw = /S$/.test(k) ? 's' : 'n';
+    } else if (k === 'si_bus') {   // bus del Corredor: v 1 mira al oeste
+      wd = 28; if (v % 2) dir = -1; K = bus({ L: L, W: wd, big: true, col: [184, 32, 42], s1: [184, 32, 42], s2: [236, 228, 214], txt: 'JAVIER PRADO', dest: '201', seed: seed, broken: 1 + v % 3, up: false, load: 9, flat: -1 });
+    } else if (k === 'si_serenazgo') {   // patrulla blanca con su franja y la circulina
+      wd = 24; K = car({ L: L, W: wd, col: [222, 226, 228], seed: seed, broken: 1, flat: -1, chrome: false, liv: [[42, 98, 208], 'SERENAZGO'] }); var zc = K.H; K.box(-3, -7, zc - 0.4, 3, 7, zc + 0.5, [30, 30, 34], METAL, 0.2); K.lamp(-1.6, -6.6, zc + 0.5, 1.6, -0.3, zc + 2.4, [226, 40, 44]); K.lamp(-1.6, 0.3, zc + 0.5, 1.6, 6.6, zc + 2.4, [50, 110, 236]);
     } else if (k === 'mototaxi' || k === 'mototaxiVar') {
       var vv = I.top(0.4, 0.85, vivid), mc = vv[0] || [190, 48, 40], tp = I.top(0, 0.16, function (q) { return lum(q) > 60; })[0] || [214, 200, 160]; K = moto({ L: L, W: 19, col: mc.slice(0, 3), top: tp.slice(0, 3), txt: NAMES[hueName(mc)] || 'ZULY', seed: seed }); wd = 19;
     } else if (/^(tracto|trailer|trailerLargo)$/.test(k)) {
@@ -447,7 +452,7 @@
   function wheelsOf(s, I) {   // corridas opacas en la última fila = ruedas
     var d = s.getContext('2d').getImageData(0, I.y1 - 1, I.w, 1).data, o = [], x = I.x0; while (x <= I.x1) { if (d[x * 4 + 3] < 250) { x++; continue; } var e = x; while (e + 1 <= I.x1 && d[(e + 1) * 4 + 3] >= 250) e++; if (e - x >= 2 && e - x < 18) o.push((x + e + 1) / 2 - (I.x0 + I.x1 + 1) / 2); x = e + 1; } return o;
   }
-  var OK = /^(carVar|tico|car|br_autoAbandonado|combi|combiE|combiN|combiS|custer|custerE|mototaxi|mototaxiVar|tracto|trailer|trailerLargo)W?$/, CH = typeof WeakMap === 'function' ? new WeakMap() : null;
+  var OK = /^(carVar|tico|car|br_autoAbandonado|combi|combiE|combiN|combiS|custer|custerE|mototaxi|mototaxiVar|tracto|trailer|trailerLargo|si_bus|si_serenazgo)W?$/, CH = typeof WeakMap === 'function' ? new WeakMap() : null;
   function model(pr, s) {
     if (!P.on || !CH || !s || !s.width || !OK.test(pr.k)) return null;
     var e = CH.get(s); if (e) return e.m;

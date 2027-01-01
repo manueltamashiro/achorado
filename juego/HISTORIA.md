@@ -60,7 +60,7 @@ parada que los deja abiertos y objetos que se devuelven de un batazo. La regla p
 | CEO | te ofrece un contrato al 50 %; después, el viento del helicóptero (guardia o agacharse) |
 
 **La coreografía**: los cinco de la plantilla ya no caminan ni pelean igual. Cada uno tiene su paso (`camina`) y un ataque que solo es suyo (`FIRMA`, cada
-cuatro turnos al empezar, cada dos en la última parte). Los avisos del piso salen en las tres vistas (`drawHooks.ground`) y dan tiempo de salir caminando
+cuatro turnos al empezar, cada dos en la última parte). Los avisos del piso salen en las dos vistas (`drawHooks.ground`) y dan tiempo de salir caminando
 (la prueba `coreo` lo comprueba con el jugador ya en movimiento, no con reflejos de una persona):
 
 | Jefe | Cómo camina | Su ataque | Cómo se esquiva | Última parte |
