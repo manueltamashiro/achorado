@@ -58,8 +58,35 @@ Resultado de v1.0 (20 s por pieza, intensidad 0,85), comparado con antes:
 - En promedio: agudos (4–10 kHz) +1,4 dB, aire (> 10 kHz) +2,5 dB, lados del estéreo +2,2 dB respecto del centro.
 - El bordón nocturno del Callao tenía casi toda su energía bajo 60 Hz (se oía como zumbido): menos La1, un poco más de La2.
 
-## Pendiente (no es parte de v1.0)
+## v1.1: cinemáticas y temas nuevos
 
-- Las músicas propias de las cinemáticas (`js/barranco/final.js`, `js/costaverde/chorrillos.js`, `js/cine/`) siguen con su cadena.
+Manuel pidió (1 de enero de 2027) canciones escritas de nuevo y el mismo sonido en las cinemáticas.
+
+- **Cinemáticas**: la jarana de Barranco (`js/barranco/final.js`), el aterrizaje en la playa (`js/costaverde/chorrillos.js`) y las despedidas
+  de los jefes (`js/cine/despedida.js`, antes sin sala) pasan por `estudio.master` y una `estudio.room` propia. La cima usa `himno.js`, que ya
+  lo tenía; el Gran Concierto (`js/concierto/cancion.js`) ya lo usaba. La partitura del miedo queda con su caja de música lejana a propósito.
+- **Temas nuevos**, nivel por nivel. Se reescriben acordes, melodías, mambos, coros y bajos; quedan el estilo, el tempo, la tonalidad
+  (el compás de la pelea lee `key` La menor), el largo en barras y las capas de intensidad, así que el código que toca cada pieza no cambia.
+  - Callao / Gambetta (`musica.js` §1–6): «Neblina en la Punta» (título), «Cumbia de la Punta» (explorar), «Chalaco no se rinde»
+    (persecución, Am-C | Dm-E7 | Am-C | F-E7), «Marea Roja» (horda, shout sobre Rem | Sib-Do | Lam-Fa | Mi7), «Se apagó la Punta» (muerte),
+    «Jarana en el Muelle» (final).
+  - Cerro, Pueblo Libre / Loreto, galeón, lancha y Lince (`musica.js`): acordes, melodías, quena, mambos, coros y riffs nuevos en cada
+    tema de explorar, persecución y horda (San Isidro y la Vía Expresa siguen usando los del Callao).
+  - Miraflores (`rock.js`): «Twist de la Costanera» (explorar), «Pituco a la fuga» (persecución), «Garaje de Larcomar» (horda), grito nuevo
+    de la jefa, lamento y combo de la calle. Jesús María y San Felipe (`jm.*`): swing, blues de cambio rápido y horda nuevos.
+  - Costa Verde (`surf.js`): «Luces del Malecón» (explorar y título), «Bossa del tercer piso» (Larcomar), «Corre la resaca» (persecución),
+    «Marejada» (horda), «Wok de fuego» (chef, riff nuevo), «Picada al mar» (caída), «Tierra a la vista» (aterrizaje), lamento y combo.
+  - Barranco (`criolla.js`): «Atardecer en Barranquito», «Escalera de Baños», «Retreta en el parque», «Peña a media luz», «Jarana a la carrera»
+    (festejo), «Landó de las ánimas» (horda), «Vals de la garganta de oro», «Zapateo en la pista», «Landó del corazón» (jefes),
+    «La jarana que no se acaba» (final), lamento y combo.
+  - Himno del título (`himno.js`): quena, armonía (Am-G | F | Dm-E7 | E7 → A | C#m | D | F#m-E | E7 | A) y bucle del mapa nuevos, con los
+    mismos tiempos: el acento de 12,0 s, el «grrú» de 15,6 s y el golpe de 16,5 s que sigue la cima no se movieron.
+  - Los nombres nuevos que se ven en pantalla (Costa Verde y Barranco) están traducidos al inglés y al japonés.
+- `node juego/tools/musica-teoria.js [-v]` revisa las partituras de `musica.js` (`musicEngine._score()`), `rock.js`, `surf.js`, `criolla.js`
+  (`_theory()`) y `himno.js` (`himno._theory()`): notas que se pisan y notas fuertes
+  que chocan a medio tono con su acorde (sale con 1). Las tensiones suaves (9.ª, 6.ª, 7.ª) se cuentan aparte.
+
+## Pendiente
+
 - Reverb por lugar y sonido 3D de los efectos son otro trabajo (`motor.js` sigue con su calle húmeda de 1,2 s).
-- Rehacer las composiciones o pasar a muestras grabadas: decisión de Manuel (las muestras romperían la regla de «todo con código»).
+- Los temas nuevos se afinaron con la revisión de armonía y las mediciones, no de oído: falta que Manuel los escuche. Muestras grabadas: decisión de Manuel (romperían la regla de «todo con código»).

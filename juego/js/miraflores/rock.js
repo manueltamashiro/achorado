@@ -665,27 +665,27 @@ var A = ACH.audio = ACH.audio || {};
   function scaleUp(lo, n, pcs) { var out = [], m = lo; while (out.length < n) { if (pcs.indexOf(((m % 12) + 12) % 12) >= 0) out.push(m); m++; } return out; }
 
   // =========================================================================================================
-  // EXPLORE · «Twist del Malecón» · 138 bpm con swing, Mi mayor · 16 compases (A 8 + puente 8), dos vueltas
-  //   forma: E | E6 | A | A | E | C#m7 | F#m7 B7 | E B7  ·  A | A | E | C#m7 | F#m7 | B7 | E | B7
-  var EXP_CH = ['E', 'E6', 'A', 'A', 'E', 'C#m7', ['F#m7', 'B7'], ['E', 'B7'],
-                'A', 'A', 'E', 'C#m7', 'F#m7', 'B7', 'E', 'B7'];
+  // EXPLORE · «Twist de la Costanera» (v1.1, tema nuevo) · 138 bpm con swing, Mi mayor · 16 compases (A 8 + puente 8), dos vueltas
+  //   forma: E | E | C#m7 | C#m7 | A | B7 | E | C#m7 B7  ·  A | A | G#m | C#m7 | F#m7 | B7 | E | B7
+  var EXP_CH = ['E', 'E', 'C#m7', 'C#m7', 'A', 'B7', 'E', ['C#m7', 'B7'],
+                'A', 'A', 'G#m', 'C#m7', 'F#m7', 'B7', 'E', 'B7'];
   var EXP_MEL = [
-    '0:G#4:0.5 0.5:B4:0.5 1:E5:1 2:D#5:0.5 2.5:E5:0.5 3:G#5:1!',
-    '0:F#5:0.5 0.5:E5:0.5 1:B4:1.5 2.5:C#5:0.5 3:B4:0.5 3.5:G#4:0.5',
-    '0:A4:0.5 0.5:C#5:0.5 1:E5:1 2:C#5:0.5 2.5:A4:0.5 3:E5:1!',
-    '0:D5:0.5 0.5:C#5:0.5 1:B4:0.5 1.5:A4:0.5 2:C#5:2v',
-    '0:G#4:0.5 0.5:B4:0.5 1:E5:1 2:G#5:0.5 2.5:F#5:0.5 3:E5:1',
-    '0:C#5:0.5 0.5:E5:0.5 1:G#5:1! 2:F#5:0.5 2.5:E5:0.5 3:C#5:1',
-    '0:A4:0.5 0.5:C#5:0.5 1:E5:1 2:D#5:0.5 2.5:F#5:0.5 3:B4:1',
-    '0:E5:1 1:B4:1 2:D#5:0.5 2.5:B4:0.5 3:A4:0.5 3.5:F#4:0.5',
-    '0:E5:1.5~ 1.5:E5:0.5 2:C#5:1 3:A4:1',
-    '0:C#5:1.5 1.5:B4:0.5 2:A4:2v',
-    '0:B4:1.5 1.5:G#4:0.5 2:B4:1 3:E5:1',
-    '0:E5:1 1:C#5:0.5 1.5:E5:0.5 2:G#5:1! 3:E5:1',
-    '0:A4:1 1:C#5:1 2:E5:1.5 3.5:C#5:0.5',
+    '0:E4:0.5 0.5:G#4:0.5 1:B4:1 2:E5:0.5 2.5:D#5:0.5 3:E5:1!',
+    '0:G#5:1.5 1.5:F#5:0.5 2:E5:0.5 2.5:B4:0.5 3:G#4:1',
+    '0:C#5:0.5 0.5:E5:0.5 1:G#5:1 2:B5:0.5 2.5:G#5:0.5 3:E5:1!',
+    '0:C#5:1.5 1.5:B4:0.5 2:G#4:2v',
+    '0:A4:0.5 0.5:C#5:0.5 1:E5:1 2:F#5:0.5 2.5:E5:0.5 3:C#5:1',
+    '0:B4:0.5 0.5:D#5:0.5 1:F#5:1! 2:A5:0.5 2.5:F#5:0.5 3:D#5:1',
+    '0:E5:1 1:G#5:1 2:B5:1.5! 3.5:G#5:0.5',
+    '0:E5:1 1:C#5:1 2:D#5:0.5 2.5:F#5:0.5 3:B4:1',
+    '0:C#5:1.5~ 1.5:E5:0.5 2:A5:1 3:E5:1',
+    '0:F#5:1.5 1.5:E5:0.5 2:C#5:2v',
+    '0:D#5:1.5 1.5:B4:0.5 2:G#4:1 3:B4:1',
+    '0:E5:1 1:G#5:0.5 1.5:E5:0.5 2:C#5:1! 3:B4:1',
+    '0:A4:1 1:C#5:1 2:F#5:1.5 3.5:E5:0.5',
     '0:D#5:0.5 0.5:F#5:0.5 1:A5:1! 2:F#5:1 3:D#5:1',
-    '0:G#5:1! 1:E5:1 2:B4:2v',
-    '0:F#5:0.5 0.5:D#5:0.5 1:B4:0.5 1.5:A4:0.5 2:F#4:1'
+    '0:E5:1! 1:B4:1 2:G#4:2v',
+    '0:F#4:0.5 0.5:A4:0.5 1:B4:1 2:F#4:1'
   ].map(P);
   var EXP_LICK = P('2:F#4:0.3333 2.3333:A4:0.3333 2.6667:B4:0.3333 3:D#5:0.3333 3.3333:F#5:0.3333 3.6667:A5:0.3333');   // arpegio de B7 que sube (turnaround del piano)
 
@@ -795,27 +795,27 @@ var A = ACH.audio = ACH.audio || {};
   }
 
   // =========================================================================================================
-  // CHASE · «Corre, pituco, corre» · 172 bpm recto, La mayor · 16 compases (A 8 con el gancho + puente 8)
-  var CH_CH = ['A', 'A', 'D', 'D', 'A', 'F#m', 'D', 'E7', 'D', 'D', 'A', 'A', 'F#m', 'F#m', 'E7', 'E7'];
+  // CHASE · «Pituco a la fuga» (v1.1, tema nuevo) · 172 bpm recto, La mayor · 16 compases (A 8 con el gancho + puente 8)
+  var CH_CH = ['A', 'A', 'F#m', 'F#m', 'D', 'E7', 'A', 'E7', 'D', 'D', 'A', 'A', 'B7', 'B7', 'E7', 'E7'];
   var CH_HOOK = [
-    '0:A4:0.5 0.5:A4:0.5 1:C#5:0.5 1.5:E5:1! 2.5:E5:0.5 3:D5:0.5 3.5:C#5:0.5',
-    '0:A4:1.5 1.5:B4:0.5 2:C#5:0.5 2.5:E5:0.5 3:A5:1!',
-    '0:F#5:0.5 0.5:F#5:0.5 1:A5:0.5 1.5:F#5:1 2.5:E5:0.5 3:D5:1',
-    '0:D5:1.5 1.5:E5:0.5 2:F#5:1 3:A5:0.5 3.5:F#5:0.5',
-    '0:C#5:0.5 0.5:C#5:0.5 1:E5:0.5 1.5:A5:1! 2.5:G#5:0.5 3:E5:0.5 3.5:C#5:0.5',
-    '0:C#5:1 1:A4:0.5 1.5:C#5:0.5 2:F#5:1.5 3.5:E5:0.5',
-    '0:D5:0.5 0.5:F#5:0.5 1:A5:1 2:F#5:0.5 2.5:D5:0.5 3:A4:1',
-    '0:B4:0.5 0.5:B4:0.5 1:D5:0.5 1.5:E5:0.5 2:G#5:1! 3:E5:0.5 3.5:B4:0.5'
+    '0:E5:0.5 0.5:E5:0.5 1:A5:0.5 1.5:E5:1! 2.5:C#5:0.5 3:E5:0.5 3.5:A4:0.5',
+    '0:C#5:1.5 1.5:B4:0.5 2:A4:0.5 2.5:C#5:0.5 3:E5:1!',
+    '0:F#5:0.5 0.5:F#5:0.5 1:A5:0.5 1.5:C#6:1! 2.5:A5:0.5 3:F#5:0.5 3.5:E5:0.5',
+    '0:C#5:1.5 1.5:E5:0.5 2:F#5:1 3:A5:0.5 3.5:G#5:0.5',
+    '0:F#5:0.5 0.5:F#5:0.5 1:A5:0.5 1.5:D6:1! 2.5:A5:0.5 3:F#5:0.5 3.5:D5:0.5',
+    '0:E5:1 1:G#5:0.5 1.5:B5:0.5 2:D6:1.5 3.5:B5:0.5',
+    '0:A5:0.5 0.5:E5:0.5 1:C#5:0.5 1.5:E5:0.5 2:A5:1! 3:G#5:0.5 3.5:F#5:0.5',
+    '0:E5:0.5 0.5:D5:0.5 1:B4:0.5 1.5:G#4:0.5 2:E5:1! 3:B4:0.5 3.5:G#4:0.5'
   ].map(P);
   var CH_BR = [
-    '0:D5:0.5 0.5:F#5:0.5 1:A5:0.5 1.5:A5:0.5 2:F#5:0.5 2.5:D5:0.5 3:F#5:1',
-    '0:E5:0.5 0.5:F#5:0.5 1:A5:0.5 1.5:B5:0.5 2:A5:2',
-    '0:C#5:0.5 0.5:E5:0.5 1:A5:0.5 1.5:A5:0.5 2:E5:0.5 2.5:C#5:0.5 3:E5:1',
-    '0:D5:0.5 0.5:E5:0.5 1:F#5:0.5 1.5:G#5:0.5 2:A5:2',
-    '0:C#5:0.5 0.5:C#5:0.5 1:F#5:0.5 1.5:A5:0.5 2:C#6:1! 3:A5:0.5 3.5:F#5:0.5',
-    '0:E5:1 1:C#5:1 2:A4:2v',
-    '0:B4:0.5 0.5:D5:0.5 1:E5:0.5 1.5:G#5:0.5 2:B5:1! 3:G#5:0.5 3.5:E5:0.5',
-    '0:D5:0.5 0.5:B4:0.5 1:G#4:1 2:E5:0.5'
+    '0:A4:0.5 0.5:D5:0.5 1:F#5:0.5 1.5:A5:0.5 2:F#5:0.5 2.5:D5:0.5 3:A4:1',
+    '0:B4:0.5 0.5:D5:0.5 1:F#5:0.5 1.5:E5:0.5 2:D5:2',
+    '0:C#5:0.5 0.5:E5:0.5 1:A5:0.5 1.5:C#6:0.5 2:A5:0.5 2.5:E5:0.5 3:C#5:1',
+    '0:B4:0.5 0.5:C#5:0.5 1:E5:0.5 1.5:F#5:0.5 2:E5:2',
+    '0:D#5:0.5 0.5:F#5:0.5 1:A5:0.5 1.5:B5:0.5 2:D#6:1! 3:B5:0.5 3.5:A5:0.5',
+    '0:F#5:1 1:D#5:1 2:B4:2v',
+    '0:E5:0.5 0.5:G#5:0.5 1:B5:0.5 1.5:D6:0.5 2:E6:1! 3:D6:0.5 3.5:B5:0.5',
+    '0:G#5:0.5 0.5:E5:0.5 1:D5:1 2:B4:0.5'
   ].map(P);
 
   function chaseDrums(c, i, br, L, ent) {
@@ -890,17 +890,17 @@ var A = ACH.audio = ACH.audio || {};
   }
 
   // =========================================================================================================
-  // HORDE · «Picarones de fuego» · 150 bpm, garaje, Mi menor · 8 compases · fuzz + órgano Farfisa + toms y pandereta
-  var HD_CH = ['Em', 'Em', 'G', 'D', 'Em', 'Em', 'C', 'B7'];
+  // HORDE · «Garaje de Larcomar» (v1.1, tema nuevo) · 150 bpm, garaje, Mi menor · 8 compases · fuzz + órgano Farfisa + toms y pandereta
+  var HD_CH = ['Em', 'Em', 'C', 'C', 'Am', 'Am', 'B7', 'B7'];
   var HD_MEL = [
-    '0:B4:0.5 0.5:B4:0.5 1:E5:0.5 1.5:D5:0.5 2:B4:1 3:G4:0.5 3.5:A4:0.5',
-    '0:B4:0.5 0.5:B4:0.5 1:G5:0.5 1.5:F#5:0.5 2:E5:1.5! 3.5:D#5:0.5',
-    '0:D5:0.5 0.5:D5:0.5 1:G5:0.5 1.5:F#5:0.5 2:D5:1 3:B4:1',
-    '0:A4:0.5 0.5:A4:0.5 1:D5:0.5 1.5:F#5:0.5 2:A5:1! 3:F#5:0.5 3.5:E5:0.5',
-    '0:B4:0.5 0.5:B4:0.5 1:E5:0.5 1.5:D5:0.5 2:B4:1 3:G4:0.5 3.5:A4:0.5',
-    '0:B4:0.5 0.5:B4:0.5 1:G5:0.5 1.5:A5:0.5 2:B5:1.5! 3.5:A5:0.5',
-    '0:C5:1 1:E5:1 2:G5:1.5! 3.5:E5:0.5',
-    '0:B4:0.5 0.5:D#5:0.5 1:F#5:0.5 1.5:A5:0.5 2:B5:2!'
+    '0:E5:0.5 0.5:E5:0.5 1:G5:0.5 1.5:E5:0.5 2:B4:1 3:D5:0.5 3.5:E5:0.5',
+    '0:G5:0.5 0.5:F#5:0.5 1:E5:0.5 1.5:D5:0.5 2:E5:1.5! 3.5:B4:0.5',
+    '0:C5:0.5 0.5:C5:0.5 1:E5:0.5 1.5:C5:0.5 2:G5:1 3:E5:0.5 3.5:G5:0.5',
+    '0:C6:0.5 0.5:B5:0.5 1:G5:0.5 1.5:E5:0.5 2:G5:1.5! 3.5:E5:0.5',
+    '0:A4:0.5 0.5:A4:0.5 1:C5:0.5 1.5:E5:0.5 2:A5:1! 3:G5:0.5 3.5:E5:0.5',
+    '0:C5:0.5 0.5:E5:0.5 1:A5:0.5 1.5:B5:0.5 2:C6:1.5! 3.5:B5:0.5',
+    '0:B4:0.5 0.5:D#5:0.5 1:F#5:0.5 1.5:A5:0.5 2:B5:1 3:A5:0.5 3.5:F#5:0.5',
+    '0:D#5:0.5 0.5:F#5:0.5 1:A5:0.5 1.5:C6:0.5 2:B5:2!'
   ].map(P);
   var HD_PAT = ['AmmAAmmA', 'AmmtAmmu', 'AmAmAmAm', 'AmmAmmAm', 'AmmAAmmA', 'AmmtAmmv', 'AmAmAmAm', 'AAmAAmAA'];   // A = acorde abierto, m = palm mute, t/u/v = nota de paso (+3, +5, +7)
 
@@ -948,11 +948,11 @@ var A = ACH.audio = ACH.audio || {};
   // JEFA · motivo sobre el garaje (setBoss(true) con ánimo horde): bordón de Mi, riff cromático descendente «pegajoso como miel» (cada nota entra un semitono arriba y
   // se escurre), y un pregón de órgano que imita «pi-ca-RO-nes, pi-ca-RO-nes, ca-LIEN-ti-tos». 8 compases: 4 de descenso + 4 de pregón.
   var BOSS_LINE = ['B3', 'A#3', 'A3', 'G#3', 'G3', 'F#3', 'F3', 'E3'].map(M);
-  var BOSS_PREG = [
-    '0:E5:0.5 0.5:E5:0.5 1:G5:1 2:E5:1.5',
-    '0:E5:0.5 0.5:E5:0.5 1:G5:1 2:B5:1.5!',
-    '0:D5:0.5 0.5:D5:0.5 1:F#5:1 2:B4:1 3:D5:0.5',
-    '0:B4:0.5 0.5:C5:0.5 1:B4:0.5 1.5:A4:0.5 2:G4:1.5! 3.5:F#4:0.5'
+  var BOSS_PREG = [                                                              // v1.1: pregón nuevo
+    '0:B4:0.5 0.5:B4:0.5 1:E5:1 2:G5:1.5',
+    '0:B4:0.5 0.5:B4:0.5 1:E5:1 2:A5:1.5!',
+    '0:G5:0.5 0.5:G5:0.5 1:F#5:1 2:D5:1 3:B4:0.5',
+    '0:E5:0.5 0.5:D5:0.5 1:B4:0.5 1.5:A4:0.5 2:G4:1.5! 3.5:F#4:0.5'
   ].map(P);
   function bossBar(b, c, L, ent, N) {
     var i = b % 8, r = M('E2'), j, k;
@@ -997,51 +997,52 @@ var A = ACH.audio = ACH.audio || {};
   //              en arpegio, guitarra limpia con trémolo; saxo desde 0,5 (doblando una octava abajo); coro «uuh» desde 0,7; rítmica suave desde 0,25.
   //   jm.chase   «Shuffle de la Salaverry»   124 bpm con swing, blues de 12 compases en Do: caja suave, bajo caminante, boogie de guitarra limpia, piano en tresillos, saxo desde 0,4.
   //   jm.horde   «Medianoche en Jesús María» 84 bpm, 12/8, La menor: el mismo slow pero oscuro y con palillos, piano martillando tresillos, órgano de salón y saxo grave.
-  var JM_EXP_CH = ['C', 'Am', 'F', 'G', 'C', 'Am', ['F', 'G'], ['C', 'G7'],
-                   'F', 'G', 'C', 'Am', 'F', 'G', ['C', 'Am'], ['F', 'G7']];
+  // v1.1 (temas nuevos): «Slow de la Plaza Francia» (explorar), «Shuffle del Jirón Cailloma» (persecución, blues de 12 con cambio rápido), «Madrugada en la Salaverry» (horda)
+  var JM_EXP_CH = ['C', 'E7', 'Am', 'Am', 'F', 'G', 'C', ['Am', 'G'],
+                   'F', 'Fm', 'C', 'A7', 'Dm', 'G7', ['C', 'Am'], ['Dm', 'G7']];
   var JM_EXP_MEL = [
-    '0:G4:1 1:C5:1 2:E5:1.5 3.5:D5:0.5',
-    '0:C5:2v 2:A4:1 3:C5:1',
-    '0:A4:1 1:C5:1 2:F5:1.5 3.5:E5:0.5',
-    '0:D5:3v 3:B4:0.5 3.5:D5:0.5',
-    '0:G4:1 1:C5:1 2:E5:1 3:G5:1!',
-    '0:A5:1.5v 1.5:G5:0.5 2:E5:1 3:C5:1',
-    '0:A4:1 1:C5:1 2:B4:1 3:D5:1',
-    '0:C5:2v 2:G4:0.5 2.5:A4:0.5 3:B4:1',
-    '0:A5:2v 2:G5:0.5 2.5:F5:0.5 3:A5:1',
-    '0:G5:2v 2:F5:0.5 2.5:E5:0.5 3:D5:1',
-    '0:E5:1 1:G5:1 2:C6:1.5! 3.5:B5:0.5',
-    '0:A5:2v 2:E5:1 3:C5:1',
-    '0:F5:1.5 1.5:E5:0.5 2:D5:1 3:C5:1',
-    '0:D5:1 1:E5:1 2:G5:2v',
-    '0:E5:1.5 1.5:D5:0.5 2:C5:1 3:A4:1',
-    '0:A4:1 1:C5:1 2:B4:1 3:G4:1'
-  ].map(P);
-  var JM_CH_CH = ['C7', 'C7', 'C7', 'C7', 'F7', 'F7', 'C7', 'C7', 'G7', 'F7', 'C7', 'G7'];
-  var JM_CH_MEL = [
-    '0:G4:0.5 0.5:A4:0.5 1:C5:1 2:Eb5:0.5 2.5:E5:0.5 3:C5:1',
-    '0:G4:1.5 2:A4:0.5 2.5:C5:0.5 3:A4:1',
-    '0:C5:0.5 0.5:C5:0.5 1:E5:0.5 1.5:G5:1 2.5:E5:0.5 3:C5:1',
-    '0:Bb4:1.5v 1.5:A4:0.5 2:G4:2',
-    '0:A4:0.5 0.5:C5:0.5 1:F5:1 2:Ab5:0.5 2.5:A5:0.5 3:F5:1',
-    '0:Eb5:1.5v 1.5:C5:0.5 2:A4:2',
-    '0:G4:0.5 0.5:A4:0.5 1:C5:1 2:E5:0.5 2.5:G5:0.5 3:A5:1!',
-    '0:G5:1.5v 1.5:E5:0.5 2:C5:2',
-    '0:B4:0.5 0.5:D5:0.5 1:G5:1 2:F5:0.5 2.5:D5:0.5 3:B4:1',
-    '0:A4:0.5 0.5:C5:0.5 1:F5:1 2:Eb5:0.5 2.5:C5:0.5 3:A4:1',
-    '0:C5:0.5 0.5:E5:0.5 1:G5:1.5v 2.5:E5:0.5 3:C5:1',
-    '0:D5:0.5 0.5:B4:0.5 1:G4:1 2:B4:0.5 2.5:D5:0.5 3:F5:1'
-  ].map(P);
-  var JM_HD_CH = ['Am', 'Am', 'F', 'F', 'Dm', 'E7', 'Am', 'E7'];
-  var JM_HD_MEL = [
-    '0:E5:1.5 1.5:C5:0.5 2:A4:1 3:B4:0.5 3.5:C5:0.5',
-    '0:E5:1 1:A5:2v! 3:G5:0.5 3.5:E5:0.5',
+    '0:E5:1.5 1.5:D5:0.5 2:C5:1 3:G4:1',
+    '0:G#4:1 1:B4:1 2:D5:1.5 3.5:E5:0.5',
+    '0:C5:2v 2:B4:0.5 2.5:A4:0.5 3:E5:1',
+    '0:A5:3v 3:G5:0.5 3.5:E5:0.5',
     '0:F5:1.5 1.5:E5:0.5 2:C5:1 3:A4:1',
-    '0:C5:1 1:F5:2v 3:E5:0.5 3.5:D5:0.5',
-    '0:D5:1 1:F5:1 2:A5:1.5! 3.5:G5:0.5',
-    '0:G#5:1.5 1.5:F5:0.5 2:E5:1 3:D5:1',
-    '0:C5:1 1:E5:1 2:A5:1 3:C6:1!',
-    '0:B5:2v 2:G#5:0.5 2.5:E5:0.5 3:D5:0.5 3.5:B4:0.5'
+    '0:B4:1 1:D5:1 2:G5:2v',
+    '0:E5:1 1:G5:1 2:C6:1.5! 3.5:B5:0.5',
+    '0:A5:1.5 1.5:E5:0.5 2:D5:1 3:B4:1',
+    '0:A4:1 1:C5:1 2:F5:1.5 3.5:A5:0.5',
+    '0:Ab5:2v 2:G5:0.5 2.5:F5:0.5 3:C5:1',
+    '0:E5:1.5 1.5:G5:0.5 2:C6:2v',
+    '0:C#6:1 1:A5:1 2:G5:1 3:E5:1',
+    '0:F5:1.5 1.5:E5:0.5 2:D5:1 3:A4:1',
+    '0:B4:1 1:D5:1 2:F5:1.5 3.5:E5:0.5',
+    '0:E5:1.5 1.5:D5:0.5 2:C5:1 3:E5:1',
+    '0:D5:1 1:F5:1 2:B4:1 3:G4:1'
+  ].map(P);
+  var JM_CH_CH = ['C7', 'F7', 'C7', 'C7', 'F7', 'F7', 'C7', 'C7', 'G7', 'F7', 'C7', 'G7'];
+  var JM_CH_MEL = [
+    '0:C5:0.5 0.5:Eb5:0.5 1:E5:0.5 1.5:G5:0.5 2:Bb5:1 3:G5:1',
+    '0:A5:1.5 1.5:F5:0.5 2:Eb5:0.5 2.5:C5:0.5 3:A4:1',
+    '0:G4:0.5 0.5:C5:0.5 1:E5:1 2:G5:0.5 2.5:E5:0.5 3:C5:1',
+    '0:Bb4:1.5v 1.5:G4:0.5 2:C5:2',
+    '0:F4:0.5 0.5:A4:0.5 1:C5:1 2:Eb5:0.5 2.5:D5:0.5 3:C5:1',
+    '0:A4:1.5v 1.5:C5:0.5 2:F5:2',
+    '0:G5:0.5 0.5:E5:0.5 1:C5:1 2:E5:0.5 2.5:G5:0.5 3:Bb5:1!',
+    '0:G5:1.5v 1.5:E5:0.5 2:C5:2',
+    '0:D5:0.5 0.5:F5:0.5 1:G5:1 2:B4:0.5 2.5:D5:0.5 3:F5:1',
+    '0:C5:0.5 0.5:Eb5:0.5 1:F5:1 2:A4:0.5 2.5:C5:0.5 3:Eb5:1',
+    '0:E5:0.5 0.5:G5:0.5 1:C6:1.5v 2.5:G5:0.5 3:E5:1',
+    '0:B4:0.5 0.5:D5:0.5 1:F5:1 2:D5:0.5 2.5:B4:0.5 3:G4:1'
+  ].map(P);
+  var JM_HD_CH = ['Am', 'G', 'F', 'E7', 'Dm', 'Dm', 'E7', 'E7'];
+  var JM_HD_MEL = [
+    '0:A4:1.5 1.5:C5:0.5 2:E5:1 3:D5:0.5 3.5:C5:0.5',
+    '0:B4:1 1:D5:2v! 3:B4:0.5 3.5:A4:0.5',
+    '0:A4:1.5 1.5:C5:0.5 2:F5:1 3:E5:1',
+    '0:G#4:1 1:B4:2v 3:D5:0.5 3.5:E5:0.5',
+    '0:F5:1.5 1.5:E5:0.5 2:D5:1 3:A4:1',
+    '0:A5:2v! 2:G5:0.5 2.5:F5:0.5 3:D5:1',
+    '0:E5:1 1:G#5:1 2:B5:1.5! 3.5:A5:0.5',
+    '0:G#5:2v 2:E5:0.5 2.5:D5:0.5 3:B4:0.5 3.5:G#4:0.5'
   ].map(P);
   var TRIP = [0, 1 / 3, 2 / 3];
   function jmLevel(id) { return id === 'jesusmaria' || id === 'sanfelipe'; }
@@ -1139,7 +1140,7 @@ var A = ACH.audio = ACH.audio || {};
 
   // =========================================================================================================
   // TÍTULO = el explore con la mezcla fija; MUERTE = lamento de saxo; GANÓ = silencio (el stinger `win` trae el final completo)
-  var DEAD_MEL = ['0:B4:1.5v 1.5:A4:0.5 2:G4:1 3:E4:1', '0:F#4:1 1:G4:1 2:E4:2v'].map(P);
+  var DEAD_MEL = ['0:G4:1.5v 1.5:F#4:0.5 2:E4:1 3:B3:1', '0:A4:1 1:F#4:1 2:E4:2v'].map(P);   // v1.1: lamento nuevo
   function deadBar(b, c) {
     line(c, DEAD_MEL[b], 'mel', function (t, m, d, x) { sax(t, m, d, { vel: 0.62, scoop: 40, vib: 18, fall: x.d >= 2 ? 0.8 : 0, layer: 'sax' }); });
     var vo = voicing(chord('Em'), M('G3'), 3);
@@ -1206,11 +1207,11 @@ var A = ACH.audio = ACH.audio || {};
   // =========================================================================================================
   // COMBO DE LA CALLE (diegetic): un saxo, guitarra, bajo y escobillas tocando un blues de bar en Mi, 104 bpm con shuffle, en una posición del mundo.
   var BAND_BPM = 104, BAND_CH = ['E7', 'A7', 'E7', 'B7'], BAND_VOL = 0.9;
-  var BAND_LICK = [
-    '0:G4:0.5 0.5:B4:0.5 1:E5:1 2:D5:0.5 2.5:B4:0.5 3:G4:1',
-    '0:A4:0.5 0.5:C5:0.5 1:E5:1 2:D5:0.5 2.5:C5:0.5 3:A4:1',
-    '0:E5:1.5 1.5:D5:0.5 2:B4:1 3:G4:1',
-    '0:F#5:1 1:D#5:0.5 1.5:B4:0.5 2:A4:1 3:F#4:1'
+  var BAND_LICK = [                                                             // v1.1: licks nuevos del combo de la calle
+    '0:E5:0.5 0.5:G5:0.5 1:B4:1 2:D5:0.5 2.5:E5:0.5 3:B4:1',
+    '0:C#5:0.5 0.5:E5:0.5 1:G5:1 2:E5:0.5 2.5:C#5:0.5 3:A4:1',
+    '0:B4:1.5 1.5:G#4:0.5 2:E4:1 3:D5:1',
+    '0:D#5:1 1:F#5:0.5 1.5:A5:0.5 2:F#5:1 3:B4:1'
   ].map(P);
   function buildBand() {
     var c = S.ctx, B = S.B = { x: 0, y: 0, state: 'off', bar: 0, nextBar: 0, queue: [], late: 0, dropped: 0, starts: 0, cuts: 0, d: 9999, g: 0, a: 0, duckDb: 0, last: {}, lastSp: -1, fadeEnd: 0 };
@@ -1676,7 +1677,7 @@ var A = ACH.audio = ACH.audio || {};
     },
     _pieces: PIECES,
     _layers: LAYERS,
-    _theory: function () { return { EXP_CH: EXP_CH, EXP_MEL: EXP_MEL, CH_CH: CH_CH, CH_HOOK: CH_HOOK, CH_BR: CH_BR, HD_CH: HD_CH, HD_MEL: HD_MEL, BOSS_PREG: BOSS_PREG, chord: chord, isTone: isTone, segs: segs, M: M }; }
+    _theory: function () { return { EXP_CH: EXP_CH, EXP_MEL: EXP_MEL, CH_CH: CH_CH, CH_HOOK: CH_HOOK, CH_BR: CH_BR, HD_CH: HD_CH, HD_MEL: HD_MEL, BOSS_PREG: BOSS_PREG, JM_EXP_CH: JM_EXP_CH, JM_EXP_MEL: JM_EXP_MEL, JM_CH_CH: JM_CH_CH, JM_CH_MEL: JM_CH_MEL, JM_HD_CH: JM_HD_CH, JM_HD_MEL: JM_HD_MEL, DEAD_MEL: DEAD_MEL, BAND_CH: BAND_CH, BAND_LICK: BAND_LICK, chord: chord, isTone: isTone, segs: segs, M: M }; }
   };
   A.musicEngine = engine;
 })();
