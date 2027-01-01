@@ -26,7 +26,8 @@
     'Cuando suena la sirena el cielo se apaga. Ten pilas para la linterna.',
     'A la Tapada no le des la espalda: mírala y alúmbrala.',
     'Debajo de un carro no te ven, si nadie te vio entrar.',
-    'Prende la vela de una animita: mientras arda, los muertos no cruzan su luz.'
+    'Prende la vela de una animita: mientras arda, los muertos no cruzan su luz.',
+    'Lee los papeles: al dorso está la combinación del baúl de ese barrio.'
   ], deathTipI = Math.floor(Math.random() * 9);
   function deathCard(bag) {
     var box = document.getElementById('death'); if (!box) return;
@@ -236,6 +237,7 @@
     if (ACH.nivel && ACH.nivel.reset) ACH.nivel.reset(G);
     tryCall(ACH.gambetta, 'reset', G);   // v0.13 T2 (GB): sobrevivientes, Don Lucho, El Chofer y la calamina (solo en la Gambetta)
     if (keep) restoreState(keep);
+    tryCall(ACH.ent, 'respiro', G);   // los primeros segundos, nadie te ve
     G.fans0 = G.fans; G.calorLv = 0;   // v0.19 it. 5: el calor del nivel (ACH.dif.calor) cuenta desde aquí
     snapCamera();
   }
@@ -281,6 +283,7 @@
       var z = G.zombies[i];
       if (z.state === 'perseguir' || z.state === 'atacar' || z.state === 'investigar') z.state = 'deambular';
     }
+    tryCall(ACH.ent, 'respiro', G, 6);
     G.look.x = 0; G.look.y = 0;
     ACH.fx.reset(G); tryCall(ACH.compas, 'reset');
     snapCamera();
@@ -356,6 +359,7 @@
         if (G.hitstop > STEP / 2) {      // hitstop: la simulación se congela; las pulsaciones esperan al siguiente paso
           G.hitstop -= dt; G.holdInput = true; break;
         }
+        if (ACH.baules && ACH.baules.freeze(G)) break;   // girando el candado de un baúl
         if (ACH.terrorNotas && ACH.terrorNotas.freeze(G)) break;   // leyendo un papel (TERROR.md)
         G.hitstop = 0;
         G.time += dt;
@@ -586,7 +590,7 @@
     if (G.state !== 'title') return false;
     if (mode) tryCall(ACH.dif, 'set', mode);
     tryCall(ACH.dif, 'resetRun');   // A2: las camas vuelven a curar
-    tryCall(ACH.objetivo, 'nuevaPartida'); tryCall(ACH.concierto, 'nuevaPartida');   // v0.13 T2 (U): diario y piezas del concierto de cero
+    tryCall(ACH.objetivo, 'nuevaPartida'); tryCall(ACH.concierto, 'nuevaPartida'); tryCall(ACH.baules, 'nuevaPartida');   // v0.13 T2 (U): diario y piezas del concierto de cero
     try { if (ACH.audio && ACH.audio.unlock) ACH.audio.unlock(); } catch (e) { /* nada */ }
     sfx('ui.ok');
     if (tryCall(ACH.prologo, 'play', function () { startIntro('gambetta'); }) === true) return true;   // v0.13 T2 (B3): primero el prólogo en la combi

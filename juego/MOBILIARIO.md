@@ -47,3 +47,13 @@ papa con huevo), alambique, fogón, bote de Olaya, red, jaula, cruz, juego y par
 ## Los jefes (`js/engine/jefes3d.js`, `ACH.jefes3d`)
 Tabla `T` por clave de la marca `m3d`: piezas propias por hueso (`cadera`, `pecho`, `cabeza`, `manoR`, `manoL`, `veh`) en medidas del cuerpo. Todos los jefes, el Jaranón
 con su micro, la orquesta zombie de la Gambetta sobre su tarima y la picaronera de Miraflores con su carretilla.
+
+## Los lugares (`js/engine/lugares3d.js`, se suma a la tabla `F`)
+Lo propio de cada barrio, que antes salía del dibujo inflado. Cada familia lee los colores de su sprite.
+- **Costa Verde:** faro, monumento del beso (una pareja vestida que se abraza), cabeza de cóndor, intihuatana, cupido, chimenea de vidrio, tótem, pérgola, casetas de parapente, máquinas de gimnasio, bar, gradas, pecera, arco y reja de fulbito.
+- **San Isidro:** carrito de golf, obras, valet, tee, helicóptero, caseta, pato, sofá, recepción, tanque, prensa de aceite.
+- **Barranco:** la ermita, los restaurantes de la playa, la fuente, el carrito de anticuchos.
+- **Parques y Pueblo Libre:** tobogán, sube y baja, altar, confesionario, paradero, barrera, coche de bebé, camilla.
+
+`ACH.mobiliario3d.taller` presta sus herramientas (`paño`, `losa`, `sillares`, `letrero`). Siguen como láminas los carteles y murales, que de verdad son planos.
+El baúl con candado (`baules.js`) es una malla propia en `mobiliario3d.js` (`propio('baul' | 'baul_abierto')`).

@@ -180,6 +180,9 @@ Cada look (el mismo de `cuerpos3d.js`) da una cara distinta según su semilla.
 - Cada zombie camina distinto: un brazo busca y el otro cuelga, cabeza ladeada, una pierna que arrastra (`zombiePose`).
 - `humanos3d.js` y `gente3d.js` se copian enteros al Worker: no pueden usar nada de la página al armar una persona.
 
+**La quijada.** Cada cara tiene una mandíbula que se mueve (hueso 11: `jawW` en `gente3d.js` dice cuánto la sigue cada punto, `jawMat` en `modelos3d.js` la gira en la bisagra). Los dientes de abajo y la barba van con ella.
+Los zombies gruñen a su tiempo, abren la boca durante el amago y la cierran de golpe al morder; el que te agarra o te come, mastica. Los vecinos la mueven al hablar. Los vivos se esculpen con los labios apenas separados y en reposo la quijada los cierra (`rig.jaw[3]`): sin eso la malla sale con los labios pegados y la boca se estira en vez de abrirse.
+
 ## Interfaz
 
 - **Anillos** abajo a la derecha: Titina, sabor, guitarra, aliento y vida. Se apagan solos cuando están llenos y quietos.

@@ -102,7 +102,20 @@ function types() {
     z.x = p.x + 40; z.y = p.y; z.vuelto = false; T.rise(G, z); z.hp = 1e3; /* Barranco's dogs may bite it as it gets up */ step(100, 100); check(z.type + ': gets up', z.state !== 'muerto' && z.hp > 0 && isFinite(z.x), z.state);
   }
   calm(); const N = ACH.terrorNotas.list(); check('two notes placed', N.length === 2, N.length); const V = ACH.animitas.list(); check('shrines placed', V.length >= 2, V.length);
-  T.negStart(G); step(60 * 12, 100); ACH.noche.update(G); check('dark during La Negrura', ACH.noche.isNight() || ACH.noche.t > 0.9, ACH.noche.t);
+  // the locked trunk: reachable, its combination is on the papers, a wrong one does not open it, the right one does
+  const I = ACH.input, B = ACH.baules; B.nuevaPartida(); const b = B.list()[0]; check('trunk placed', !!b);
+  if (b) {
+    const W = ACH.world; let o = null; for (let a = 0; a < 16 && !o; a++) { const x = b.x + Math.cos(a / 2.55) * 16, y = b.y + Math.sin(a / 2.55) * 16; if (!W.collideCircle(x, y, 5)) o = [x, y]; } check('trunk can be reached', !!o && !B.abierto());
+    const c = B.code(), txt = N.map(n => { ACH.terrorNotas.open(n); const q = document.querySelector('#terNota .dorso'), s = q ? q.textContent : ''; const w = performance.now(); while (performance.now() - w < 360); ACH.terrorNotas.close(); return s; }).join(' ');
+    check('the papers give the combination', (txt.match(/\d/g) || []).join('') === c.join('') && B.sabe().join('') === c.join(''), txt);
+    if (o) { calm(); p.x = o[0]; p.y = o[1]; ACH.terror.S.hide = null; const n0 = ACH.inv.count('curitas') + ACH.inv.count('piedras'), wait = () => { const w = performance.now(); while (performance.now() - w < 260); };
+      step(1, 100); I.press('KeyE'); step(1, 100); I.release('KeyE'); check('E shows the lock', !!B.S.open); if (!B.S.open) B.open(b); const t0 = G.time; step(30); check('the game waits', G.time === t0); wait();
+      [(c[0] + 1) % 10, c[1], c[2]].forEach(n => B.tecla('Digit' + n)); B.tecla('KeyE'); check('a wrong combination does not open it', B.S.open && !B.abierto()); B.S.sel = 0; c.forEach(n => B.tecla('Digit' + n)); B.tecla('KeyE');
+      check('the right one opens it', !B.S.open && B.abierto()); check('and there are supplies inside', ACH.inv.count('curitas') + ACH.inv.count('piedras') > n0); step(2, 100); check('once only', !B.near(G)); }
+  }
+  // a quiet start: nobody touches a player who stands still for the first 8 seconds
+  ACH.game.loadLevel(ACH.game.levelId()); G.state = 'playing'; I.reset(); let hit = null; for (let i = 0; i < 480; i++) { if (G.state === 'intro') G.state = 'playing'; const h0 = G.player.hp; ACH.game.step(1); if (G.player.hp < h0 && hit === null) hit = G.time; } check('quiet start', hit === null, hit); check('no story zombie lies down', !G.zombies.some(z => z.lucho && z.state === 'muerto'));
+  calm(); T.negStart(G); step(60 * 12, 100); ACH.noche.update(G); check('dark during La Negrura', ACH.noche.isNight() || ACH.noche.t > 0.9, ACH.noche.t);
 }
 (async () => {
   await new Promise(r => server.listen(0, r)); const url = 'http://127.0.0.1:' + server.address().port + '/';

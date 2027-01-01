@@ -107,7 +107,7 @@
 
     /* ---- cabeza (metros desde la barbilla; x adelante) ---- */
     var jw = (fem ? 0.86 : 1) * (0.95 + 0.11 * R(2)) * (1 + 0.1 * fat), nl = (0.90 + 0.28 * R(3)) * (fem ? 0.86 : 1), nw = (0.92 + 0.24 * R(4)) * (fem ? 0.86 : 1), br = fem ? -0.6 : 0.6 + 0.6 * R(5), ckb = 0.9 + 0.25 * R(6), fcz = 0.004 * (R(7) - 0.5);
-    var mo = L.mouth === 'wide' ? 0.018 : (L.mouth === 'slack' || zom ? 0.006 + 0.010 * R(8) : 0), ex = 0.0325, ez = 0.129, exx = 0.0725, er = 0.0122, lidU = zom ? 0.0052 - 0.0025 * R(9) : 0.0050 + (fem ? 0.0006 : 0), lidD = -0.0046 - (zom ? 0.0008 : 0), asym = zom ? (R(10) - 0.5) * 0.010 : 0;
+    var mo = L.mouth === 'wide' ? 0.018 : (L.mouth === 'slack' || zom ? 0.006 + 0.010 * R(8) : 0.0055), ex = 0.0325, ez = 0.129, exx = 0.0725, er = 0.0122, lidU = zom ? 0.0052 - 0.0025 * R(9) : 0.0050 + (fem ? 0.0006 : 0), lidD = -0.0046 - (zom ? 0.0008 : 0), asym = zom ? (R(10) - 0.5) * 0.010 : 0;
     function face(x, y, z) {   // sin orejas ni cuello
       var ay = Math.abs(y), jz = z + mo * 1.5 * ss(0.085, 0.045, z) * ss(-0.03, 0.05, x), f;
       f = ell(x, y, z, -0.014, 0, 0.150, 0.099, 0.0765, 0.083);
@@ -137,6 +137,11 @@
       f = mx(f, -ell(lx, ay, z, 0.0960, 0, 0.0608 - mo * 0.75, 0.0230, 0.0235 - mo * 0.35, 0.0012 + mo * 0.82), 0.0035);
       f = mx(f, -ell(x, y, z, 0.0955, 0, 0.0745, 0.0045, 0.0030, 0.0060), 0.005);   // el surquito del labio
       return f;
+    }
+    // la quijada (hueso 11, modelos3d.js jawMat): cuánto sigue cada punto a la mandíbula. Entre los labios el corte es seco; hacia el cachete y la garganta, de a pocos
+    function jawW(x, y, z) {
+      var ay = Math.abs(y), c = mix(0.0820, 0.0600 - mo * 0.75, ss(0.0, 0.085, x)), w = mix(0.0022, 0.020, ss(0.019, 0.042, ay)) + 0.016 * ss(0.066, 0.030, x);
+      return ss(c + w, c - w, z) * ss(-0.014, 0.004, z) * ss(-0.012, 0.030, x);
     }
     function eyes(x, y, z, f) {   // párpados: una cáscara alrededor del globo, abierta entre los dos
       var ay = Math.abs(y), zz = z - ez - (y > 0 ? asym * 0.3 : 0), e = sph(x, ay, zz, exx, ex, 0, er + 0.0024), oy = ay - ex, sl = oy * 0.10;
@@ -412,6 +417,7 @@
         if (x > 0.05 && lx < 0.0865 && ay < 0.023 && z < 0.0625 && jz > 0.056 && mo > 0) { C0 = [34, 12, 12]; m = M.SKIN; }   // la boca por dentro
         var h = hairAt(x, y, z); if (h > 0.02) { C0 = mixc(C0, shc(hairC, 0.60), h * 0.97); if (h > 0.5) m = M.HAIR; }
       }
+      if (z > -0.014) { var jw2 = jawW(x, y, z); if (jw2 > 0.004) b = [2, 11, jw2]; }
       return [C0, m, b[0], b[1], b[2], w];
     }, 0.012);
 
@@ -427,7 +433,7 @@
     function blob(c0, r, col, m, bone, nu, nv, aoK) { var base = O.n, i, j; for (j = 0; j <= nv; j++) for (i = 0; i <= nu; i++) { var a = i / nu * 6.28318, b = j / nv * 3.14159, n = [Math.cos(a) * Math.sin(b), Math.sin(a) * Math.sin(b), Math.cos(b)], q = [n[0] / r[0], n[1] / r[1], n[2] / r[2]], l = Math.hypot(q[0], q[1], q[2]); O.put([c0[0] + n[0] * r[0], c0[1] + n[1] * r[1], c0[2] + n[2] * r[2]], [q[0] / l, q[1] / l, q[2] / l], col, m, bone, 0, 0, 0, aoK === undefined ? 1 : aoK); } for (j = 0; j < nv; j++) for (i = 0; i < nu; i++) { var k = base + j * (nu + 1) + i; O.i.push(k, k + 1, k + nu + 2, k, k + nu + 2, k + nu + 1); } }
     if (mo > 0.004 && lod < 2) for (var ti = -4; ti <= 3; ti++) for (var row = 0; row < 2; row++) {
       if (zom && h1(ti + 9, row, sd0 & 1023) > 0.86) continue; var ta = (ti + 0.5) * 0.0052, tx = 0.0815 - ta * ta * 20;
-      blob(toB([tx - row * 0.0015, ta, row ? 0.0500 - mo * 1.45 : 0.0615]), [0.0024 * hk, 0.0025 * hk, (row ? 0.0040 : 0.0050) * hk], zom ? [150, 132, 92] : [222, 214, 196], M.GLOSS, 2, 6, 4, 0.55);
+      blob(toB([tx - row * 0.0015, ta, row ? 0.0500 - mo * 1.45 : 0.0615]), [0.0024 * hk, 0.0025 * hk, (row ? 0.0040 : 0.0050) * hk], zom ? [150, 132, 92] : [222, 214, 196], M.GLOSS, row ? 11 : 2, 6, 4, 0.55);
     }
     if (L.eyes === 'shades') [1, -1].forEach(function (s) { blob(toB([0.088, s * 0.032, 0.128]), [0.004 * hk, 0.026 * hk, 0.019 * hk], [10, 10, 12], M.GLOSS, 2, 12, 6); blob(toB([0.04, s * 0.069, 0.132]), [0.05 * hk, 0.002 * hk, 0.003 * hk], [14, 14, 16], M.GLOSS, 2, 6, 4); });
     // mechones: cintas finas que nacen de la piel y caen
@@ -468,7 +474,7 @@
       [1, -1].forEach(function (s) { for (var k = 0; k < (lod ? 12 : 34); k++) { var t = (k + 0.5) / (lod ? 12 : 34), by = 0.013 + t * 0.035, bz = 0.1475 + 0.0045 * Math.sin(t * 2.4) + (h1(k, s + 3, 1) - 0.5) * 0.0045, q = march(Math.cos(by / 0.09), s * Math.sin(by / 0.09), (bz - 0.135) / 0.1); strand([q[0], q[1], bz], [0.9, s * 0.35, 0.2], [-0.10 - t * 0.35, s * 0.85, 0.42 - t * 0.5], 0.0085, (lod ? 0.004 : 0.0020) * (fem ? 0.7 : 1), 2, 0, 0, shc(hairC, 0.8), 2, 0); } });
       if (beard || L.mustache) for (var bi = 0; bi < (lod ? 200 : 620); bi++) {
         var bu = h1(bi, 21, 3), bv = h1(bi, 22, 3), an = (bu - 0.5) * 2.5, bz2 = beard ? mix(0.008, 0.088, bv) : mix(0.071, 0.080, bv), q2 = march(Math.cos(an), Math.sin(an), (bz2 - 0.135) / 0.085); if (q2[2] > 0.071 + 0.025 * Math.abs(Math.sin(an)) + 0.010) continue; if (Math.abs(q2[1]) < 0.025 && q2[2] > 0.047 && q2[2] < 0.070 && q2[0] > 0.05) continue; if (!beard && Math.abs(q2[1]) > 0.027) continue;
-        strand(q2, [Math.cos(an) * 0.9, Math.sin(an) * 0.9, -0.2], [Math.cos(an) * 0.45, Math.sin(an) * 0.45 + (h1(bi, 1, 9) - 0.5) * 0.7, -0.8], (beard ? 0.026 : 0.013) * (0.6 + 0.8 * h1(bi, 2, 9)), lod ? 0.008 : 0.0042, 2, 0.2, 0.1, shc(hairC, 0.7 + 0.6 * h1(bi, 3, 9)), 2, bi);
+        strand(q2, [Math.cos(an) * 0.9, Math.sin(an) * 0.9, -0.2], [Math.cos(an) * 0.45, Math.sin(an) * 0.45 + (h1(bi, 1, 9) - 0.5) * 0.7, -0.8], (beard ? 0.026 : 0.013) * (0.6 + 0.8 * h1(bi, 2, 9)), lod ? 0.008 : 0.0042, 2, 0.2, 0.1, shc(hairC, 0.7 + 0.6 * h1(bi, 3, 9)), jawW(q2[0], q2[1], q2[2]) > 0.5 ? 11 : 2, bi);
       }
     }
 
@@ -488,14 +494,15 @@
 
     AOF = null;
     var s = d.s, V = new Float32Array(O.v), i0; for (i0 = 0; i0 < V.length; i0 += 13) { V[i0] *= s; V[i0 + 1] *= s; V[i0 + 2] *= s; }
-    return { v: V, n: O.n, idx: O.n < 65536 ? new Uint16Array(O.i) : new Uint32Array(O.i), ni: O.i.length, d: { s: s, hip: d.hip, neck: d.neck, knee: kz, ankle: az, shY: shY, shZ: shZ, legY: leg, ua: ua, fa: fa, hand: d.hand, H: d.H, hipW: d.hipW, chin: ch, hk: hk } };
+    return { v: V, n: O.n, idx: O.n < 65536 ? new Uint16Array(O.i) : new Uint32Array(O.i), ni: O.i.length, d: { s: s, hip: d.hip, neck: d.neck, knee: kz, ankle: az, shY: shY, shZ: shZ, legY: leg, ua: ua, fa: fa, hand: d.hand, H: d.H, hipW: d.hipW, chin: ch, hk: hk, mo: mo } };
   }
 
   /* ================= PEDIDOS ================= */
   function rigOf(d) {
     var s = d.s;
     return { v2: true, nb: 11, s: s, abd: P.abd, hipZ: d.hip * s, torsoH: (d.neck - d.hip) * s, neckZ: d.neck * s, shY: d.shY * s, shZ: (d.shZ - d.hip) * s, legY: d.legY * s, ua: d.ua * s, fa: d.fa * s, hand: d.hand * s,
-      thigh: (d.hip - d.knee) * s, shin: (d.knee - d.ankle) * s, armL: (d.ua + d.fa + d.hand * 0.5) * s, H: d.H, headH: (1.75 - d.neck) * s, backX: -0.145 * s, chestX: 0.13 * s, hipW: d.hipW * s, headO: [0.014 * d.hk * s, 0, (d.chin - d.neck) * s], hk: d.hk };
+      thigh: (d.hip - d.knee) * s, shin: (d.knee - d.ankle) * s, armL: (d.ua + d.fa + d.hand * 0.5) * s, H: d.H, headH: (1.75 - d.neck) * s, backX: -0.145 * s, chestX: 0.13 * s, hipW: d.hipW * s, headO: [0.014 * d.hk * s, 0, (d.chin - d.neck) * s], hk: d.hk,
+      jaw: d.mo === undefined ? null : [0.020 * d.hk * s, 0, (d.chin + 0.072 * d.hk) * s, d.mo === 0.0055 ? -0.095 : 0] };
   }
   function meshOf(r) { return { v: r.v, n: r.n, idx: r.idx, ni: r.ni, gen: 1, skin2: true, min: [-6, -6, 0], max: [6, 6, r.d.H] }; }
   if (typeof document === 'undefined') {   // dentro del Worker: un pedido = una persona y sus niveles

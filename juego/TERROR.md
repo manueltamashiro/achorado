@@ -67,3 +67,17 @@ Un vals criollo propio que entra solo cuando la música del barrio se retira (`h
 
 En el susto «Quietos» no suena nada a propósito. SUAVE la baja a 60 %, SIN SUSTOS la quita, y sigue el volumen de música. Si nadie la refresca (pausa, película), se apaga sola en ~2 s.
 Prueba: `terror-check.js` revisa el modo de cada situación, y que cada tema se oiga, no sature y termine.
+
+## El respiro (`respiro`, `calma`, `calmaStep` en entities.js)
+Al empezar un nivel, al continuar (9 s) y al revivir (6 s), los zombies deambulan sin notarte y los que están cerca se apartan: da tiempo a leer el objetivo.
+- Se acaba antes si pegas, tiras algo o te alejas 130 px. Los jefes y la TOCADA no lo respetan. Tampoco pican los gallinazos ni los loros del galeón.
+- Antes, quieto, te pegaban al segundo 1–2 y morías al 9–13 en cinco distritos.
+- Los zombies de la historia (`z.lucho`, `z.gbMancha`) nunca se hacen los muertos ni se levantan (`walker`): Don Lucho «moría» solo al empezar y soltaba las llaves.
+
+## Los baúles (`js/engine/baules.js`, `ACH.baules`)
+Un baúl con candado de tres ruedas por distrito. La combinación está a lápiz **al dorso de los dos papeles** del distrito: uno dice los dos primeros números, el otro el último.
+- Cambia en cada partida nueva y queda en el DIARIO; el candado recuerda lo que ya leíste (`3 · 5 · ?`).
+- Mientras giras las ruedas el juego espera. Flechas o WASD, números, E para abrir, ESC para dejarlo; en el celular se toca.
+- Adentro: 2 curitas, 2 pilas, 12 piedras, 15 sencillos, 1 uhu y algo del distrito (`EXTRA`). Lo que no entra en la mochila cae al piso. Se abre una vez por partida.
+- El sitio lo busca solo (`place`): junto a una pared, se puede llegar, y la E no es de un carro ni de un vendedor.
+- Guarda en `achorado.baules`: semilla, lo leído y lo abierto.

@@ -246,6 +246,7 @@
   function emitNoise(G, x, y, r) {
     G.noises.push({ x: x, y: y, r: r, t: 0 });
     sfx('noise', { x: x, y: y, r: r });
+    if (calma(G) && dist(x, y, G.player.x, G.player.y) > 12) return;   // el respiro: los ruidos ajenos no llaman a nadie
     var pulled = 0, hr = r * hearMul();   // v0.8: de noche oyen 30 % más
     for (var i = 0; i < G.zombies.length; i++) {
       var z = G.zombies[i];
@@ -887,6 +888,7 @@
       z.tell = 0; z.lungeTell = 0;
       return;
     }
+    if (calma(G) && calmaStep(G, z, d, dt)) return;
     // v0.19: distraído por Titina (la persigue mirando arriba) o mareado (tambalea y le pega al de al lado): titina.js manda
     if ((z.titDistT > 0 || z.titConfT > 0) && titCall('zUpdate', G, z, dt) === true) return;
     // v0.9: comportamiento propio (senoras.js): true = ya lo manejó este paso
@@ -1119,7 +1121,24 @@
     for (i = 0; i < cand.length; i++) cand[i].z.slot = i < n ? 1 : 0;
   }
 
+  /* EL RESPIRO (TERROR.md): al empezar un nivel, al continuar y al revivir hay CALMA s en que los zombies deambulan sin notarte, para leer
+     el objetivo y mirar dónde estás. Se acaba antes si pegas, tiras algo o te alejas; los jefes no lo respetan. */
+  var CALMA = 9, CALMA_R = 130;
+  function respiro(G, t) { var p = G.player; if (p && !(ACH.tocada && ACH.tocada.on && ACH.tocada.on())) G.calma = { t: t || CALMA, x: p.x, y: p.y }; }
+  function calma(G) { return !!(G.calma && G.calma.t > 0); }
+  function calmaTick(G, dt) {
+    var c = G.calma, p = G.player; if (!c) return; if (G.state === 'playing') c.t -= dt;
+    if (c.t <= 0 || p.hp <= 0 || p.atkT >= 0 || p.throwT > 0 || dist(p.x, p.y, c.x, c.y) > CALMA_R) G.calma = null;
+  }
+  function calmaStep(G, z, d, dt) {   // true = este paso ya está: pasea despacio y, si está muy cerca, se aleja
+    var p = G.player, pd = dist(z.x, z.y, p.x, p.y); if (pd > 260 || z.boss || z.jefe || z.lucho) return false;
+    z.state = 'deambular'; z.tell = 0; z.lungeT = 0; z.lungeTell = 0; z.lostT = 0; z.wT -= dt;
+    if (z.wT <= 0) { var a = pd < 120 ? Math.atan2(z.y - p.y, z.x - p.x) + rand(-0.7, 0.7) : Math.random() * 6.283, q = pd < 120 || Math.random() < 0.6 ? 1 : 0; z.wx = Math.cos(a) * q; z.wy = Math.sin(a) * q; z.wT = rand(1, 2.4); }
+    if (z.wx || z.wy) { if (moveZombie(G, z, z.wx * d.speed * (pd < 120 ? 0.7 : 0.4), z.wy * d.speed * (pd < 120 ? 0.7 : 0.4), dt)) z.wT = 0; } else z.moving = false;
+    return true;
+  }
   function updateZombies(G, dt) {
+    calmaTick(G, dt);
     difCall('cullStart', G);
     try { assignSlots(G); } catch (eA) { hookWarn('assignSlots', eA); }   // v0.16 PAPAYA: la primera vez tras cargar un nivel, la mitad de la población común se va
     for (var i = 0; i < G.zombies.length; i++) { curZ = G.zombies[i]; try { updateZombie(G, curZ, dt); } finally { curZ = null; } }
@@ -1316,7 +1335,7 @@
   DHk.air.push(drawMacizos);
   DHk.air.push(drawTells);
 
-  ACH.ent = {
+  ACH.ent = { respiro: respiro, calma: calma,
     CFG: CFG, ZT: ZT, PHRASES: PHRASES, DIRV: DIRV,
     makePlayer: makePlayer, makeTitina: makeTitina, makeZombie: makeZombie,
     spawnInitial: spawnInitial, updatePlayer: updatePlayer, updateTitina: updateTitina,

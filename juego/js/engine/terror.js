@@ -47,7 +47,7 @@
   function los(a, b) { try { return ACH.world.los(a.x, a.y - 6, b.x, b.y - 6); } catch (e) { return true; } }
   function free(x, y, r) { var W = ACH.world; return x > 24 && y > 24 && x < W.W - 24 && y < W.H - 24 && !W.collideCircle(x, y, r || 7); }
   var WALK = /^(caminante|cobrador|escolar|senoraOlla|senoraBalde|(br|jm|pl|gn|ln|si)_\w+|cv_(corredor|pareja|turista|surfista|seguridad|barista))$/;   // los de cada distrito también agarran y vuelven
-  function walker(z) { return !!z && !z.social && !z.soc && !z.boss && !z.jefe && !z.presi && WALK.test(z.type) && (!z.loco || z.loco === 'camina'); }
+  function walker(z) { return !!z && !z.lucho && !z.gbMancha && !z.social && !z.soc && !z.boss && !z.jefe && !z.presi && WALK.test(z.type) && (!z.loco || z.loco === 'camina'); }
   // un punto libre a la distancia d y ángulo a (se abre en abanico hasta encontrar sitio con vista a Alexander)
   function spot(p, a, d, needLos) {
     for (var i = 0; i < 14; i++) {
@@ -427,15 +427,15 @@
     S.near = null; if (S.grab || S.hide || S.jump > 0 || dlg() || p.hp <= 0) return;
     var N = ACH.terrorNotas, n = N && N.near ? N.near(G) : null;
     var v = ACH.animitas ? ACH.animitas.near(G) : null;
-    if (n) S.near = { k: 'nota', n: n }; else if (v) S.near = { k: 'vela', a: v }; else if (!p.held && !(p.z > 0)) { var c = carNear(p); if (c) S.near = { k: 'carro', h: c }; }
+    if (n) S.near = { k: 'nota', n: n }; else if (v) S.near = { k: 'vela', a: v }; else if (ACH.baules && (v = ACH.baules.near(G))) S.near = { k: 'baul', b: v }; else if (!p.held && !(p.z > 0)) { var c = carNear(p); if (c) S.near = { k: 'carro', h: c }; }
     if (S.near && ctxOther()) S.near = null;
-    if (S.near && I.pressed('KeyE')) { if (I.consume) I.consume('KeyE'); if (S.near.k === 'nota') N.open(S.near.n); else if (S.near.k === 'vela') ACH.animitas.light(G, S.near.a); else enterHide(G, S.near.h); S.near = null; }
+    if (S.near && I.pressed('KeyE')) { if (I.consume) I.consume('KeyE'); if (S.near.k === 'nota') N.open(S.near.n); else if (S.near.k === 'vela') ACH.animitas.light(G, S.near.a); else if (S.near.k === 'baul') ACH.baules.open(S.near.b); else enterHide(G, S.near.h); S.near = null; }
     else if (S.near && S.near.k === 'carro' && S.chase > 0.2) tip('ter.carro', 'Métete debajo del carro: ahí no te ven', 'KeyE');
   }
   var origCtx = null, origPrompt = null;
   var mute = false;   // ¿otra cosa usa la E aquí? (armas, vendedores, vecinos: envuelven context, antes o después que esto)
   function ctxOther() { var A = ACH.armas; if (!A || !A.context) return false; mute = true; try { var o = A.context(); return !!(o && o.code === 'KeyE'); } catch (e) { return false; } finally { mute = false; } }
-  function label() { var n = S.near; return S.hide ? { l: 'SALIR', p: 'E salir' } : !n ? null : n.k === 'nota' ? { l: 'LEER', p: 'E leer el papel' } : n.k === 'vela' ? { l: 'PRENDER LA VELA', p: 'E prender la vela' } : { l: 'ESCONDERSE', p: 'E meterse debajo' }; }
+  function label() { var n = S.near; return S.hide ? { l: 'SALIR', p: 'E salir' } : !n ? null : n.k === 'nota' ? { l: 'LEER', p: 'E leer el papel' } : n.k === 'vela' ? { l: 'PRENDER LA VELA', p: 'E prender la vela' } : n.k === 'baul' ? { l: 'VER EL CANDADO', p: 'E ver el candado' } : { l: 'ESCONDERSE', p: 'E meterse debajo' }; }
   function wrap() {
     var A = ACH.armas; if (!A || origCtx || typeof A.context !== 'function') return; origCtx = A.context; origPrompt = A.prompt;
     A.context = function () { if (S.grab && !mute) return { label: 'ZAFARSE', code: 'KeyE' }; var o = origCtx.apply(this, arguments); if (o || mute) return o; var l = label(); return l ? { label: l.l, code: 'KeyE' } : o; };
@@ -496,6 +496,7 @@
     if (L) out.push(person({ x: L.x, y: L.y, key: L.k === 'tapada' ? 'tapada' : 'quieto', look: L.k === 'tapada' ? TAPLOOK : QLOOK, ent: E2, anim: L.k === 'corre' ? 'run' : 'idle', yaw: L.k === 'corre' ? Math.atan2(L.vy, L.vx) : Math.atan2(G.player.y - L.y, G.player.x - L.x), a: L.a, tap: L.k === 'tapada' }));
     if (ACH.terrorNotas && ACH.terrorNotas.drawables) out = out.concat(ACH.terrorNotas.drawables(G) || []);
     if (ACH.animitas) out = out.concat(ACH.animitas.drawables(G));
+    if (ACH.baules) out = out.concat(ACH.baules.drawables(G));
     return out;
   });
 

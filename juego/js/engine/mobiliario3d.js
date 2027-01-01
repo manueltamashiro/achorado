@@ -285,9 +285,24 @@
     var t0 = performance.now(), m = null; try { var S = read(I); if (S) { var b = new B(), h = 7, i; for (i = 0; i < k.length; i++) h = h * 31 + k.charCodeAt(i) | 0; if (f(S, b, rng(Math.abs(h) + I.w), k, s, I) !== false && b.a.length) { m = b.done(); ST.built++; } } } catch (e) { ST.fails++; if (!model.warned) { model.warned = 1; console.warn('[ACHORADO] mobiliario3d', k, e); } m = null; }
     ST.ms += performance.now() - t0; CACHE[key] = m; return m;
   }
+  // baúl de viaje (baules.js): tablas, flejes de fierro, tapa abombada, asas y el candado de tres ruedas
+  function baul(b, r, ab) {
+    var MD = [92, 60, 36], FE = [104, 102, 98], BR = [178, 142, 66], i, j, X = 9.4, Y = 5.2, H = 6.6, n = 7, a, p, q, top = function (u, e) { var t = Math.PI * u / n; return [-Math.cos(t) * (Y + e), Math.sin(t) * (3.4 + e)]; };
+    for (i = 0; i < 3; i++) b.box(-X, -Y, 0.5 + i * 2.05, X, Y, 2.45 + i * 2.05, k_(MD, 0.86 + r() * 0.25), WOOD, 0.14);
+    b.box(-X + 0.1, -Y + 0.1, 0, X - 0.1, Y - 0.1, 0.5, k_(FE, 0.6), MET, 0); [[-X, -Y], [X, -Y], [-X, Y], [X, Y]].forEach(function (c) { b.box(c[0] - 0.55, c[1] - 0.55, 0, c[0] + 0.55, c[1] + 0.55, H + 0.2, FE, MET, 0.12); });
+    [-5, 5].forEach(function (x) { b.box(x - 0.7, Y - 0.1, 0.3, x + 0.7, Y + 0.18, H, FE, MET, 0.05); b.box(x - 0.7, -Y - 0.18, 0.3, x + 0.7, -Y + 0.1, H, FE, MET, 0.05); for (j = 0; j < 3; j++) b.ell(x, Y + 0.2, 1.4 + j * 2, 0.24, 0.14, 0.24, BR, MET, 6); });
+    [-1, 1].forEach(function (s) { b.tube([[s * (X + 0.1), -1.8, 4.6], [s * (X + 0.9), -1.5, 3.6], [s * (X + 0.9), 1.5, 3.6], [s * (X + 0.1), 1.8, 4.6]], 0.24, FE, MET, 6); });
+    var T = function (v) { if (!ab) return [v[0], v[1], H + 0.1 + v[2]]; var c = Math.cos(1.75), s = Math.sin(1.75), y = v[1] + Y; return [v[0], -Y + y * c - v[2] * -s * -1, H + y * s + v[2] * c]; };   // abierta gira en la bisagra de atrás
+    var Q = function (A, B2, C, D, c, m) { A = T(A); B2 = T(B2); C = T(C); D = T(D); var u = [B2[0] - A[0], B2[1] - A[1], B2[2] - A[2]], w = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], N = nrm([u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]); b.quad(A, B2, C, D, N, c, m); b.quad(A, B2, C, D, [-N[0], -N[1], -N[2]], k_(c, 0.55), m); };
+    for (i = 0; i < n; i++) { p = top(i, 0); q = top(i + 1, 0); a = k_(MD, 0.9 + r() * 0.25); Q([-X, p[0], p[1]], [X, p[0], p[1]], [X, q[0], q[1]], [-X, q[0], q[1]], a, WOOD); [-X, X].forEach(function (x) { Q([x, 0, 0], [x, p[0], p[1]], [x, q[0], q[1]], [x, 0, 0], k_(MD, 0.8), WOOD); });
+      [-5, 5, -X + 0.5, X - 0.5].forEach(function (x) { var P = top(i, 0.16), R = top(i + 1, 0.16); Q([x - 0.65, P[0], P[1]], [x + 0.65, P[0], P[1]], [x + 0.65, R[0], R[1]], [x - 0.65, R[0], R[1]], FE, MET); }); }
+    if (ab) { b.box(-X + 0.7, -Y + 0.7, H - 0.3, X - 0.7, Y - 0.7, H + 0.04, [12, 9, 8], 0, 0); b.box(-X + 2, -2.6, H, -X + 7.5, 1.4, H + 0.5, [168, 150, 118], -0.2, 0.2); b.box(1.2, -1.2, H, 4.4, 2.2, H + 0.7, [196, 186, 160], 0, 0.1); return true; }
+    b.box(-1.7, Y, H - 2.6, 1.7, Y + 0.35, H + 1.5, BR, MET, 0.08); b.tube([[-0.9, Y + 0.8, H - 1.4], [-0.9, Y + 0.8, H - 0.1], [0, Y + 0.8, H + 0.5], [0.9, Y + 0.8, H - 0.1], [0.9, Y + 0.8, H - 1.4]], 0.24, [190, 190, 186], MET, 6);
+    b.box(-1.7, Y + 0.35, H - 3.9, 1.7, Y + 1.5, H - 1.4, k_(BR, 0.9), MET, 0.2); for (i = -1; i <= 1; i++) { b.box(i * 1.05 - 0.38, Y + 1.5, H - 3.3, i * 1.05 + 0.38, Y + 1.75, H - 2, [36, 34, 34], 0, 0.06); b.box(i * 1.05 - 0.1, Y + 1.75, H - 2.95, i * 1.05 + 0.1, Y + 1.8, H - 2.35, [236, 228, 206], 0, 0); } return true;
+  }
   // mallas propias, sin sprite: la animita (animitas.js), con la vela apagada o prendida
   function propio(k) {
-    if (CACHE['p|' + k] !== undefined) return CACHE['p|' + k]; var b = new B(), r = rng(77), viva = /viva/.test(k), W = [214, 206, 188], TJ = [138, 60, 46], WX = [236, 228, 206], i; if (!/^animita/.test(k)) return null;
+    if (CACHE['p|' + k] !== undefined) return CACHE['p|' + k]; var b = new B(), r = rng(77), viva = /viva/.test(k), W = [214, 206, 188], BA = /^baul/.test(k) && baul(b, r, /abierto/.test(k)), TJ = [138, 60, 46], WX = [236, 228, 206], i; if (BA) return (CACHE['p|' + k] = b.done()); if (!/^animita/.test(k)) return null;
     b.box(-8, -5.5, 0, 8, 6.5, 2.2, [122, 116, 106], STO, 0.4); b.box(-6.6, -4.6, 2.2, 6.6, -3.4, 11, W, STO, 0.2); b.box(-6.6, -4.6, 2.2, -5.2, 4.2, 11, W, STO, 0.25); b.box(5.2, -4.6, 2.2, 6.6, 4.2, 11, W, STO, 0.25);   // zócalo, fondo y costados: un nicho abierto al sur
     [-1, 1].forEach(function (s) { var n = nrm([s * 0.62, 0, 0.78]); b.quad([0, -5.6, 16.2], [0, 5.4, 16.2], [s * 8, 5.4, 10.4], [s * 8, -5.6, 10.4], n, TJ, STO); b.quad([0, -5.6, 15.4], [0, 5.4, 15.4], [s * 8, 5.4, 9.6], [s * 8, -5.6, 9.6], [-n[0], 0, -n[2]], k_(TJ, 0.6), STO); b.quad([0, 5.4, 16.2], [0, 5.4, 15.4], [s * 8, 5.4, 9.6], [s * 8, 5.4, 10.4], [0, 1, 0], k_(TJ, 0.8), STO); });
     b.tri([-6.6, -4.4, 11], [6.6, -4.4, 11], [0, -4.4, 15.6], [0, 1, 0], W, STO); b.tri([-6.6, -4.6, 11], [6.6, -4.6, 11], [0, -4.6, 15.6], [0, -1, 0], W, STO);

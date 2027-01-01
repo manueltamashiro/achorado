@@ -65,7 +65,7 @@
       for (var q = 0; q < base.length; q++) {
         var b = base[(Math.floor((i + 0.6) / L.length * base.length) + q) % base.length]; if (!b || Math.hypot(b.x - W.start.x, b.y - W.start.y) < 120) continue;
         var best = sitio(b, i); if (!best || S.list.some(function (o) { return Math.hypot(o.x - best.x, o.y - best.y) < 90; })) continue;
-        S.list.push({ id: 'papel-' + id + i, x: best.x, y: best.y, t: n[0], tx: n[1], read: false }); break;
+        S.list.push({ id: 'papel-' + id + i, x: best.x, y: best.y, t: n[0], tx: n[1], i: i, read: false }); break;
       }
     });
   }
@@ -75,9 +75,9 @@
   function open(n) {
     if (S.open) return; S.open = n; n.read = true; S.t = performance.now(); sfx('terror.papel');
     var d = document.createElement('div'); d.id = 'terNota'; d.setAttribute('role', 'dialog');
-    d.innerHTML = '<div class="hoja"><h3></h3><p></p><small></small></div>'; d.querySelector('h3').textContent = tr(n.t); d.querySelector('p').textContent = tr(n.tx); d.querySelector('small').textContent = tr(document.body.classList.contains('touch') ? 'Toca para guardar en el diario' : 'E para guardar en el diario');
+    d.innerHTML = '<div class="hoja"><h3></h3><p></p><small></small></div>'; d.querySelector('h3').textContent = tr(n.t); d.querySelector('p').textContent = tr(n.tx); var B = ACH.baules, dorso = B && B.list().length && !B.abierto() ? B.pista(n.i) : ''; if (dorso) { B.leido(n.i); var s = document.createElement('p'); s.className = 'dorso'; s.textContent = dorso; d.querySelector('p').after(s); } d.querySelector('small').textContent = tr(document.body.classList.contains('touch') ? 'Toca para guardar en el diario' : 'E para guardar en el diario');
     d.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); close(); }); (document.getElementById('stage') || document.body).appendChild(d); S.box = d;
-    if (ACH.objetivo && ACH.objetivo.diario) ACH.objetivo.diario(n.id, n.t, n.tx, { silent: true });
+    if (ACH.objetivo && ACH.objetivo.diario) { ACH.objetivo.diario(n.id, n.t, n.tx, { silent: true }); if (dorso) ACH.objetivo.diario(n.id + '-dorso', 'Al dorso del papel', dorso, { quiet: true }); }
   }
   function close() { if (!S.open || performance.now() - S.t < 350) return; S.open = null; if (S.box && S.box.parentNode) S.box.parentNode.removeChild(S.box); S.box = null; sfx('terror.papel'); if (ACH.input && ACH.input.releaseAll) ACH.input.releaseAll(); }
   window.addEventListener('keydown', function (e) { if (!S.open) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) close(); }, true);
