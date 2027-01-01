@@ -91,7 +91,8 @@ server.listen(0, async () => {
         await page.waitForTimeout(400);
       }
       await page.evaluate(() => { try { ACH.debug.teleport(187.5 * 16, 53.6 * 16); } catch (e) { /* no debug API */ } });   // onto the elevator doors
-      await page.waitForTimeout(3200);   // the elevator ride (fade, floor counter) and the boss's entrance
+      await page.waitForFunction(() => ACH.world.tramoAt(ACH.G.player.x, ACH.G.player.y) === 'helipuerto', null, { timeout: 20000 }).catch(() => 0);   // the elevator ride takes 2.2 s, plus the frames a busy machine loses; checked below
+      await page.waitForTimeout(700);   // the fade
       const r = await page.evaluate(async () => {
         const wait = ms => new Promise(res => setTimeout(res, ms));
         const W = ACH.world, p = ACH.G.player;
