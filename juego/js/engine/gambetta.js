@@ -481,20 +481,32 @@
           sfx('gb.choque', { x: z.x, y: z.y }); sfx('prop.break.car', { x: z.x + z.dir * 30, y: z.y });
           call(ACH.fx, 'shake', 5, 0.45); call(ACH.fx, 'text', z.x, z.y - 46, '¡CRASH!', '#ffe500');
           if (!St.stunTip) { St.stunTip = true; bubble(p.x, p.y - 34, '¡Se estrelló! ¡Ahora, guitarrazo!', 2.4); }
-        } else if (z.run > CH.maxRun || z.x < 58 * T || z.x > 122 * T) { z.cs = 'frena'; z.csT = 0; }
+        } else if (z.run > CH.maxRun || z.x < 58 * T || z.x > 122 * T) {
+          if (z.p2 && !z.doble && alive) { z.doble = true; z.cs = 'aviso'; z.csT = CH.warn * 0.4; z.dir = p.x > z.x ? 1 : -1; z.flip = z.dir < 0; sfx('gb.bocina', { x: z.x, y: z.y }); call(ACH.fx, 'text', z.x, z.y - 46, '¡MARCHA ATRÁS!', '#ffb020'); return; }   // media pelea: da la vuelta y repite
+          z.cs = 'frena'; z.csT = 0;
+        }
         return;
       }
       case 'frena':
         z.zpose = null; z.moving = false;
-        if (z.csT > 0.7) { z.cs = 'acecho'; z.csT = 0; z.flip = p.x < z.x; }
+        if (z.csT > 0.7) { z.cs = 'acecho'; z.csT = 0; z.doble = false; z.flip = p.x < z.x; }
         return;
       case 'aturdida':
         z.zpose = 'stun'; z.zposeF = Math.floor(z.csT * 5) % 2; z.moving = false;
         if (z.csT >= CH.stun) {
-          z.cs = 'acecho'; z.csT = 0;
+          z.cs = 'acecho'; z.csT = 0; z.doble = false;
           W.moveCircle(z, -z.dir * 10, 0, CH.r);   // retrocede del choque
+          if (!z.p2 && z.hp <= CH.hp * 0.5) { z.p2 = true; bajan(G, z); }
         }
         return;
+    }
+  }
+  // a media pelea abre la puerta: bajan los pasajeros, y desde ahí repite cada carrera que no choca
+  function bajan(G, z) {
+    sfx('gb.bocina', { x: z.x, y: z.y }); call(ACH.fx, 'text', z.x, z.y - 50, '¡BAJAN, BAJAN!', '#ffb020'); bubble(z.x, z.y - 40, '¡BAJAN, BAJAN! ¡PASAJE EN MANO!', 2.4);
+    for (var i = 0; i < 3; i++) {
+      var x = z.x - z.dir * (10 + i * 16), y = z.y + 16, W = Wd(); if (W.collideCircle(x, y, 7)) y = z.y - 16; if (W.collideCircle(x, y, 7)) continue;
+      var o = ACH.ent.makeZombie('caminante', x, y); o._jefe = 1; o.state = 'perseguir'; o.lastX = G.player.x; o.lastY = G.player.y; G.zombies.push(o);
     }
   }
   // el golpe de guitarra deja al zombi en 'golpeado' un paso: lo devolvemos a su estado (sin empuje)

@@ -194,7 +194,6 @@
     var go = function () {
       if (J.state !== 'entrada') return; J.state = 'pelea'; showBar(true);
       if (id === 'invicto') { banner('ROUND 1', '¡PELEA!', 1500); J.b.invulT = 1.2; J.b.cd = 2.2; }
-      else toast('LA CASERITA MAYOR');
       try { if (ACH.objetivo && ACH.objetivo.set) ACH.objetivo.set(id === 'invicto' ? 'Gánale al Invicto: esquiva el combo y castiga el LAG' : 'Vence a la Caserita Mayor: si falla el balanzazo, se atasca'); } catch (e) { /* nada */ }
     };
     if (M.talk) M.talk(ENTRADA[id], go, { id: 'ln.jefe.' + id }); else go();

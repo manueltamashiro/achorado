@@ -3,6 +3,9 @@
   'use strict';
   var ACH = window.ACH; if (!ACH || !ACH.i18nFilas) return;
   ACH.i18nFilas([
+    ['Fue la primera a la que le cantaste al bajar del cerro, como prometiste. Yesenia le sostuvo la mano.', 'She was the first one you sang to when you came down the hill, as you promised. Yesenia held her hand.', '丘を下りて、約束どおり最初に歌ってあげたのは彼女だった。イェセニアが手を握っていた。'],
+    ['Me ofrecieron tu turno con un lapicero de oro, mamá. Lo rompí. Aquí están todos, contigo.', 'They offered me your turn with a gold pen, Mom. I tore it up. Everyone\'s here, with you.', '金のペンで、母さんの順番をくれるって言われた。破ったよ。みんな、ここにいる。母さんと。'],
+    ['Me ofrecieron tu turno con un lapicero de oro, mamá. Firmé, y después lo taché. Tarde, pero lo taché.', 'They offered me your turn with a gold pen, Mom. I signed, and then I crossed it out. Late, but I crossed it out.', '金のペンで、母さんの順番をくれるって言われた。署名して、それから線を引いて消した。遅かったけど、消したんだ。'],
     ['ACHORADO — El gran concierto', 'ACHORADO — The big concert', 'ACHORADO — 大コンサート'], ['ENTER ▸', 'ENTER ▸', 'ENTER ▸'],
     ['Nivel: el gran concierto', 'Level: the big concert', 'レベル：大コンサート'], ['EL GRAN CONCIERTO', 'THE BIG CONCERT', '大コンサート'], ['El gran concierto', 'The big concert', '大コンサート'],
     ['La última noche. Cuatro cuerdas, tres canciones, una ciudad que no puede dormir.', 'The last night. Four strings, three songs, a city that can\'t sleep.', '最後の夜。四本の弦、三つの歌、眠れない街。'],

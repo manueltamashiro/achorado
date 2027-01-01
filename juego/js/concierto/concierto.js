@@ -58,7 +58,7 @@
   }
   var CUB = { jaranon: 'Don Jaranón te hace la segunda.', presidenta: 'La Presidenta marca el compás.', general: 'El General sostiene el paso.', invicto: 'El Invicto te ilumina la cuerda.', guardia: 'El Dr. Guardia te cuenta los tiempos.', quispe: 'La doctora tararea contigo.' };
   function falla(n) {
-    var m = G.m; n.mal = 1; if (m.cub > 0) { m.cub--; var k = AM[m.cub % Math.max(1, AM.length)]; aviso(tr(CUB[k] || 'Un amigo te cubre la nota.')); SG.nota(n, 0.5); m.s += 0.6 / m.N; info(); return; }
+    var m = G.m; n.mal = 1; if (m.cub > 0) { m.cub--; var qs = d0.quispe === 1 ? AM.concat('quispe') : AM, k = qs[m.cub % Math.max(1, qs.length)]; aviso(tr(CUB[k] || 'Un amigo te cubre la nota.')); SG.nota(n, 0.5); m.s += 0.6 / m.N; info(); return; }
     m.mal++; if (m.rac > 9) sfx('cn.uy'); m.rac = 0; m.s = Math.max(0, m.s - 0.35 / m.N); ST.cerca = Math.min(1, (ST.cerca || 0) + 0.08); info();
   }
   function pulsa(l) {

@@ -201,7 +201,7 @@
       // LB: tocar la melodía al soltar, si no se usó como modificador con la cruceta
       // LB apretado también es la guardia (Ⓐ = estocada, Ⓑ = quite); un toque corto sigue tocando la melodía
       if (edge(s, 'LB')) { lbUsed = false; lbT = now; keyDown('gLB', phys('KeyN')); } else if (up(s, 'LB')) keyUp('gLB');
-      if (s.LB && (now - lbT > 240 || edge(s, 'A') || edge(s, 'B'))) lbUsed = true;
+      if (s.LB && (now - lbT > 240 || edge(s, 'A') || edge(s, 'B') || edge(s, 'X'))) lbUsed = true;
       if (s.LB && habOk() && (edge(s, 'LEFT') || edge(s, 'RIGHT'))) { melCycle(edge(s, 'LEFT') ? -1 : 1); lbUsed = true; }
       else {
         var DP = { UP: 'Digit1', RIGHT: 'Digit2', DOWN: 'Digit3', LEFT: 'Digit4' };   // cruceta: barra rápida 1-4

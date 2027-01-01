@@ -34,6 +34,7 @@
       el = document.getElementById('chefBar'); if (el && el.classList.contains('on')) return 'chef';
       // turista del dron
       try { d = ACH.cv && ACH.cv.dron; if (d && d.on && d.z && d.z.state !== 'muerto') return 'dron'; } catch (e3) { /* nada */ }
+      try { d = ACH.jefes && ACH.jefes.on(); if (d) return d; } catch (e4) { /* nada */ }   // los demás
       return null;
     }
     function tick() {

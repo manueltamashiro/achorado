@@ -10,7 +10,7 @@
   'use strict';
   var ACH = window.ACH = window.ACH || {}, KEY = 'achorado.historia.v1', D = null;
   var JEFES = ['chofer', 'presidenta', 'chancaca', 'wantan', 'jaranon', 'caserita', 'guardia', 'tinajon', 'general', 'caseritamayor', 'invicto', 'ceo'];
-  function fresh() { return { v: 1, perdon: {}, quispe: 0, enc: {}, rec: {}, eq: [], callos: 0, oidas: {}, fin: 0 }; }
+  function fresh() { return { v: 1, perdon: {}, quispe: 0, enc: {}, rec: {}, eq: [], callos: 0, oidas: {}, jf: {}, firma: 0, mana: '', fin: 0 }; }
   function limpia(o) { var d = fresh(), k; if (o && typeof o === 'object') for (k in d) if (o[k] !== undefined && typeof o[k] === typeof d[k] && Array.isArray(o[k]) === Array.isArray(d[k])) d[k] = o[k]; d.eq = d.eq.filter(function (id) { return d.rec[id]; }).slice(0, 4); return d; }
   function data() { if (D) return D; var o = null; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { o = null; } return (D = limpia(o)); }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(data())); } catch (e) { /* queda en memoria */ } }
@@ -79,7 +79,7 @@
   function decidido(id, op) {
     var d = data(), v = op === 'si' ? 1 : -1, antes = d.perdon[id], S = DESP[id]; if (!S) return; d.perdon[id] = v; save();
     if (!d.oidas['lata-' + id]) { d.oidas['lata-' + id] = 1; save(); }
-    if (op === 'si') { if (ACH.recuerdos) ACH.recuerdos.dar(S.rec); }
+    if (op === 'si') { if (ACH.recuerdos) ACH.recuerdos.dar(S.rec); aprende(id); }
     else if (!antes) { if (ACH.recuerdos) ACH.recuerdos.callo(1); var G = ACH.G, p = G && G.player, n = 15; try { n = ACH.inv && ACH.inv.add ? ACH.inv.add('sencillo', 15) : 0; if (n > 0 && p && ACH.inv.drop) ACH.inv.drop(p.x, p.y + 6, [{ id: 'sencillo', n: n }], false); } catch (e) { /* nada */ } if (ACH.hab) ACH.hab.addXP(60, true); luego(function () { toast('+15 sencillo · CALLO: pegas más fuerte'); }); }
     if (id === 'chofer' || id === 'presidenta') diario('cura-lata', 'La lata de TRASNOCHE', '«Rinde el doble, duerme después». La regalaban en los paraderos y en las asambleas. El sello de la caja dice GRUPO LUCRO.', true);
     if (id === 'jaranon') diario('cura-vals', 'No los tumba: los duerme', 'Don Jaranón dice que mi guitarra duerme a la gente, y que el valsecito de mi abuela es una canción de cuna.', true);
@@ -87,6 +87,31 @@
     if (id === 'general') diario('cura-firma', 'La firma', 'La receta del TRASNOCHE la firmó la doctora Inés Quispe. La misma que está haciendo la cura. Se lo voy a preguntar de frente.', true);
     if (id === 'ceo') { diario('cura-zoila', 'El fotocheck', 'En el ascensor de la torre estaba el fotocheck de mi mamá. Zoila, limpieza, tres turnos. En la foto está sonriendo.', true); if (ACH.recuerdos) ACH.recuerdos.dar('fotocheck'); }
   }
+  // el que se durmió tranquilo también te enseñó su golpe (manas.js)
+  function aprende(id) {
+    var m = ACH.manas && ACH.manas.BY[id], d = data(); if (!m) return; if (!d.mana) { d.mana = id; save(); } diario('mana-' + id, m.name, m.desc, true);
+    luego(function () { setTimeout(function () { toast(tr('Maña nueva') + ': ' + tr(m.name) + '. ' + (d.mana === id ? tr('Guardia + E para usarla') : tr('Póntela en Pausa ▸ MAÑAS'))); ACH.manas.R.k = null; }, 2600); });
+  }
+  /* ---- lo que dicen de ti: los puestos te cobran según a quién dejaste dormir (tienda.js) ---- */
+  var RUMOR = {
+    chofer: ['Dicen que el de la 52 al fin se bajó a dormir. Que alguien le cantó.', 'Al de la 52 lo desplumaron y lo dejaron dando vueltas. Qué gente, ¿no?'],
+    presidenta: ['La Presidenta está durmiendo en su silla, con el libro abierto. Nadie la quiere despertar.', 'A la Presidenta le robaron la caja del comité. Con ella ahí, mirando.'],
+    chancaca: ['En el Kennedy huele a picarones y a siesta. Chancaca ronca, caserito.', 'Chancaca sigue batiendo una paila vacía. Le vaciaron la gaveta.'],
+    wantan: ['Las doce cocinas están apagadas. Wantán duerme. Ya era hora.', 'Wantán no encuentra la caja de propinas. Dicen que fue un chico con guitarra.'],
+    jaranon: ['Se acabó la jarana en Barranco, y nadie lloró. Dicen que fue bonito.', 'Jaranón sigue cantando solo. Le quitaron hasta el anillo.'],
+    caserita: ['En la feria hay un puesto con la manta puesta. Caserita duerme debajo.', 'La Caserita busca su monedero en la feria. Todas las noches.'],
+    guardia: ['El doctor colgó la bata. Veintidós días, oiga. Ya le tocaba.', 'El doctor sigue llamando a «siguiente». Y no hay nadie.'],
+    tinajon: ['En la Queirolo apagaron la luz. El compadre se durmió en la mesa, con su gente.', 'El compadre Tinajón sigue sirviendo. Le vaciaron la caja, y él igual invita.'],
+    general: ['Dicen que al General le tocaron silencio, y que se cuadró antes de dormirse.', 'Las medallas del General están en la cachina. Él, todavía en la puerta.'],
+    caseritamayor: ['La madrina bajó su reja. Con ayuda, dicen. De un joven de buena familia.', 'A la madrina del mercado le bajaron el monedero. ¡A la madrina!'],
+    invicto: ['El Invicto guardó la partida. Perdió, y sonreía.', 'El Invicto sigue jugando contra nadie. Le quitaron el premio.'],
+    ceo: ['En la torre apagaron las luces. Todas. Yo nunca la había visto apagada.', 'En la torre queda una luz prendida, arriba. Alguien camina.']
+  };
+  function fama() {
+    var d = data(), si = cuenta(1), no = cuenta(-1), u = null; JEFES.forEach(function (j) { if (d.perdon[j]) u = j; });
+    return { k: si - no >= 3 ? 'bien' : no - si >= 3 ? 'mal' : '', rumor: u ? RUMOR[u][d.perdon[u] === 1 ? 0 : 1] : '' };
+  }
+  function precio(n) { var k = fama().k; return k === 'bien' && n >= 3 ? n - Math.max(1, Math.round(n * 0.15)) : k === 'mal' ? n + Math.max(1, Math.round(n * 0.2)) : n; }
   function toast(t) { try { ACH.hud.toast(t); } catch (e) { /* nada */ } }
   function luego(f) { var n = 0, h = setInterval(function () { var G = ACH.G; if ((G && (G.state === 'playing' || G.state === 'won') && !(ACH.dialogo && ACH.dialogo.active())) || ++n > 120) { clearInterval(h); f(); } }, 250); }
   function cuenta(v) { var d = data(), n = 0; JEFES.forEach(function (j) { if (d.perdon[j] === v) n++; }); return n; }
@@ -160,6 +185,6 @@
   // completo: la mayoría duerme por ti y la doctora viene · bueno: te quedaste con varios · solo: seguiste de largo casi siempre
   function final() { var p = cuenta(1), n = cuenta(-1), e = encargos(), q = data().quispe; if (p >= 9 && e >= 5 && q === 1) return 'completo'; if (p < 4 && n >= 6) return 'solo'; return 'bueno'; }
   ACH.radio = { call: call, on: function () { return !!R.cur; }, extra: function (nivel, c) { (R.extra[nivel] = R.extra[nivel] || []).push(c); }, state: function () { return { q: R.q.length, cur: R.cur, calma: R.calma, sig: R.sig }; } };
-  ACH.historia = { KEY: KEY, JEFES: JEFES, DESP: DESP, LLAMADAS: LLAMADAS, data: data, save: save, nuevaPartida: nuevaPartida, snap: snap, merge: merge, despedir: despedir, decidido: decidido, quispe: quispe, quispeDice: quispeDice,
+  ACH.historia = { fama: fama, precio: precio, KEY: KEY, JEFES: JEFES, DESP: DESP, LLAMADAS: LLAMADAS, data: data, save: save, nuevaPartida: nuevaPartida, snap: snap, merge: merge, despedir: despedir, decidido: decidido, quispe: quispe, quispeDice: quispeDice,
     perdon: function (id) { return data().perdon[id] || 0; }, perdonados: function () { return cuenta(1); }, duros: function () { return cuenta(-1); }, encargos: encargos, voces: function () { return Object.keys(data().oidas).filter(function (k) { return /^rd-[a-z]+0$/.test(k); }).length; }, final: final, vals: vals };
 })();

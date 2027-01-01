@@ -27,6 +27,7 @@
       ['', '(En primera fila hay una señora con uniforme de limpieza. Ha estado ahí desde la primera canción.)', 'mama'], ['alexander', '…Mamá.', 'cara'],
       ['alexander', 'Yo estuve parado aquí la primera noche. A diez pasos de ella. Y me quedé mirando la ciudad.', 'cara']];
     o.push(oi >= 6 ? ['alexander', 'Me dejaste tus mensajes, mamá. Ya los escuché. Todos los que pude.', 'mama'] : ['alexander', 'Me dejaste mensajes, mamá. No los escuché todos. Perdóname.', 'mama']);
+    var f = h.data().firma; if (f) o.push(['alexander', f > 0 ? 'Me ofrecieron tu turno con un lapicero de oro, mamá. Firmé, y después lo taché. Tarde, pero lo taché.' : 'Me ofrecieron tu turno con un lapicero de oro, mamá. Lo rompí. Aquí están todos, contigo.', 'cara']);
     o.push(['mama', '…', 'mama'], ['alexander', 'Algo lento. Como tú querías.', 'cara']); return o;
   }
   var FIN = {
@@ -55,7 +56,7 @@
   var TITULO = { completo: 'TODO LIMA DUERME', bueno: 'LA PRIMERA NOCHE', solo: 'FALTA GENTE' };
   function epilogo(h, fin) {
     var d = h.data(), o = []; Object.keys(EPI).forEach(function (k) { var v = k === 'quispe' ? d.quispe : d.perdon[k]; if (v) o.push([NOM[k], EPI[k][v === 1 ? 0 : 1], v === 1, k]); });
-    if (d.enc && d.enc.trenza === 'si') o.forEach(function (e) { if (e[3] === 'caserita' && e[2]) e[1] = 'Encontró a su hija. Ahora es ella la que dice: «una venta más, mamá, y nos vamos».'; });
+    if (d.enc && d.enc.yesenia === 'si') o.forEach(function (e) { if (e[3] === 'caserita') e[1] = e[2] ? 'Encontró a su hija. Ahora es ella la que dice: «una venta más, mamá, y nos vamos».' : 'Fue la primera a la que le cantaste al bajar del cerro, como prometiste. Yesenia le sostuvo la mano.'; });
     if (ACH.encargos && ACH.encargos.epilogo) ACH.encargos.epilogo(d.enc || {}).forEach(function (e) { o.push(e); });
     o.push(['ZOILA', ZOILA[fin], true, 'mama']); o.push(['TITINA', 'Grrú.', true, 'titina']); return o;
   }

@@ -30,7 +30,7 @@
       ['Etiqueta del museo', 'Manto de seda, siglo XVIII. Procedencia: tumba sin nombre. PIEZA AUSENTE. La vitrina se rompió desde adentro.'],
       ['Diario de un guardia', 'Le puse la linterna en la cara y tembló como papel quemado. Se deshizo. Gritó con mi voz.']],
     loreto: [
-      ['Apuntes de una enfermera', 'Los que mordieron en el puerto llegaron primero. Les tomamos el pulso: nada. Y nos agarraban la mano para que no la soltáramos.'],
+      ['Apuntes de una enfermera', 'Los que mordieron en el puerto llegaron primero. Les dimos algo para dormir: nada. Y nos agarraban la mano para que no la soltáramos.'],
       ['Pared de una bodega', 'Pilas. Compra pilas. No arroz, no agua: pilas.']],
     galeon: [
       ['Bitácora', 'Noche nueve. Falta un hombre y sobra una pasajera. Va cubierta y no come. La tripulación ha dejado de dormir para poder vigilarla.'],

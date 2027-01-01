@@ -10,6 +10,7 @@ const root = path.join(__dirname, '..', 'dist');
 const pages = ['index.html', 'miraflores.html', 'costaverde.html', 'barranco.html', 'jesusmaria.html', 'sanfelipe.html', 'pueblolibre.html', 'loreto.html', 'sanisidro.html', 'pueblolibre.html?lang=en', 'loreto.html?lang=ja', 'sanisidro.html?lang=en', 'sanisidro.html?lang=ja', 'viaexpresa.html', 'cima.html',
   'galeon.html', 'lancha.html', 'galeon.html?lang=en', 'lancha.html?lang=ja',   // CHORRILLOS.md
   'lince.html', 'lince.html?lang=en', 'lince.html?lang=ja',   // LINCE.md
+  'concierto.html', 'concierto.html?lang=en', 'concierto.html?lang=ja',   // HISTORIA.md: el final
   'index.html?lang=en', 'index.html?lang=ja',   // v0.16: idioma.js (IDIOMAS.md)
   'index.html?iso=1',   // v0.18: vista 3D isométrica (ISO3D.md)
   'index.html?vista=1p',   // vista en primera persona de la Gambetta (PRIMERA-PERSONA.md)

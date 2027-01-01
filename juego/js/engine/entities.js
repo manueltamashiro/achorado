@@ -436,6 +436,7 @@
     }
     if (p.agacha && ACH.agrUI && (!opts || !opts.from)) hdmg *= ACH.agrUI.sneak(G, z);   // golpe callado (AGRESTE.md)
     var dz = +difCall(isBossZ(z) ? 'bossDmgMul' : 'zDmgMul'); if (dz > 0 && dz !== 1 && isFinite(dz)) hdmg *= dz;   // v0.16 PAPAYA
+    if (ACH.manas && !(opts && /^(mana|jefe|chofer|enc)$/.test(opts.src || ''))) { hdmg *= ACH.manas.dmgMul(); ACH.manas.onHit(); }   // ¡FIRMES! y el descanso de la maña
     z.hp -= hdmg; z.lungeT = 0; z.lungeTell = 0;
     if (z.tell > 0 && !armored) { z.tell = 0; z.atkCD = Math.max(z.atkCD, CFG.zStun); }   // v0.18: el golpe le corta el amago (al macizo no)
     if (z.xTell > 0) { z.xTell = 0; if (typeof z.xTellCut === 'function') { try { z.xTellCut(z); } catch (eX) { hookWarn('xTellCut', eX); } } }   // v0.19: también el de los niveles

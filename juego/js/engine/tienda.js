@@ -99,7 +99,7 @@
     (d && d.stock || []).forEach(function (s) {
       if (!s || !s.id) return;
       if (!furn(s.id) && !itemDef(s.id)) return;   // ni objeto ni mueble (otra página sin ese archivo): no se ofrece
-      out.push({ id: s.id, precio: s.precio | 0, n: s.n || 1 });
+      out.push({ id: s.id, precio: ACH.historia && ACH.historia.precio ? ACH.historia.precio(s.precio | 0) : s.precio | 0, n: s.n || 1 });
     });
     return out;
   }
@@ -158,7 +158,9 @@
     S.title.textContent = d.titulo || d.name || id;
     S.frase.textContent = d.frase ? '«' + d.frase + '»' : ''; S.frase.classList.remove('intro');
     S.el.classList.toggle('dos', S.rows.length > 5);
-    renderRows(); refresh(); say('');
+    var fa = ACH.historia && ACH.historia.fama ? ACH.historia.fama() : null;   // el barrio ya sabe lo que hiciste (HISTORIA.md «Lo que dicen de ti»)
+    if (fa && fa.rumor && open.ult !== fa.rumor) { open.ult = fa.rumor; S.frase.textContent = '«' + fa.rumor + '»'; }
+    renderRows(); refresh(); say(!fa ? '' : fa.k === 'bien' ? 'Precio de vecino: se sabe lo que haces por la gente.' : fa.k === 'mal' ? 'Para usted, otro precio. Aquí nos contamos todo.' : '', fa && fa.k === 'mal' ? 'no' : '');
     S.open = true;
     S.el.classList.add('on');
     if (S.list) S.list.scrollTop = 0;
@@ -246,7 +248,7 @@
   ACH.tienda = {
     open: open, close: close, isOpen: isOpen, buy: buy,
     // arreglos v0.11: la línea de presentación del vendedor va DENTRO del panel (en el lugar de la frase), no en un globo encima
-    line: function (text, who) { if (!S.open || !S.frase || !text) return false; S.frase.textContent = (who ? who + ': ' : '') + '«' + text + '»'; S.frase.classList.add('intro'); return true; },
+    line: function (text, who) { if (!S.open || !S.frase || !text) return false; open.ult = null;   /* el rumor queda para la próxima visita */ S.frase.textContent = (who ? who + ': ' : '') + '«' + text + '»'; S.frase.classList.add('intro'); return true; },
     vendor: function () { return S.open ? S.id : null; },
     rows: function () { return S.rows.map(function (r) { return { id: r.id, precio: r.precio, n: r.n, mueble: !!furn(r.id), name: itemName(r.id) }; }); },
     nomoney: nomoney

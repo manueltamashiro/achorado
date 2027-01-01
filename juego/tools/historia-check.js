@@ -1,4 +1,4 @@
-// node juego/tools/historia-check.js [--src] [--only=jefes|finales|radio|encargos]
+// node juego/tools/historia-check.js [--src] [--only=jefes|finales|radio|encargos|peleas|manas]
 // La historia de punta a punta (HISTORIA.md): las 12 despedidas con sus dos decisiones, los recuerdos, la doctora, las notas de voz,
 // los encargos de cada barrio y los tres finales del concierto. Cada parte es una página aparte; van de a tres.
 const http = require('http'), fs = require('fs'), path = require('path'); const { chromium } = require('playwright');
@@ -47,6 +47,49 @@ for (const [f, d] of [['completo', { si: 10, enc: 5, q: 1 }], ['bueno', { si: 6,
   await p.evaluate(() => { ACH.cn.empieza(); window.__v = []; const t = setInterval(() => { const g = ACH.cn.G; if (window.__v[window.__v.length - 1] !== g.fase) window.__v.push(g.fase); ACH.cn.avanza(); if (g.fase === 'salida') clearInterval(t); }, 30); });
   await p.waitForFunction(() => ACH.cn.G.fase === 'salida', null, { timeout: 100000 }).catch(() => 0); const r = await p.evaluate(() => ({ fin: ACH.cn.FIN, fase: ACH.cn.G.fase, notas: ACH.cn.G.notas, dfin: ACH.historia.data().fin, v: window.__v.join('>'), bt: document.querySelectorAll('#cnPan.on button').length }));
   ok(r0 === f && r.fin === f && r.fase === 'salida' && r.dfin === { solo: 1, bueno: 2, completo: 3 }[f] && r.bt === 3, `final «${f}»: ${JSON.stringify(r)}`);
+}]);
+// las peleas: la regla propia de cada jefe, con las teclas de verdad y el juego avanzando paso a paso
+const PELEA = { jesusmaria: 'caserita', sanfelipe: 'guardia', pueblolibre: 'tinajon', loreto: 'general', sanisidro: 'ceo', index: 'chofer' };
+for (const lv of Object.keys(PELEA)) T.push(['peleas', lv + '.html?terror=0&film=0&realista=0&vista=0', async p => {
+  await juega(p); const r = await p.evaluate(async id => {
+    window.requestAnimationFrame = () => 0; const G = ACH.G, P = G.player, D = ACH.dialogo, X = ACH.jefes, I = ACH.input, W = ACH.world, out = {}, zz = f => new Promise(r => setTimeout(r, f));
+    const st = (n, f) => { for (let i = 0; i < n; i++) { P.hp = 100; P.stamina = 100; if (!out.hablan && D.active()) D.close(); ACH.game.step(1); if (f) f(i); } }, K = (k, n) => { I.press(k); st(n || 2); I.release(k); };
+    const calla = () => { let n = 0; while (D.active() && n++ < 50) D.close(); };
+    if (id === 'chofer') {
+      ACH.debug.gb.chofer(); st(5); calla(); st(260); const z = G.zombies.find(q => q.type === 'gb_chofer'); out.on = X.on(); z.hp = 12; z.cs = 'aturdida'; z.csT = 2.4; const n0 = G.zombies.length; st(20); out.bajan = G.zombies.length - n0; out.p2 = z.p2;
+      let dobles = 0; for (let k = 0; k < 40 && !dobles; k++) { P.x = z.x + z.dir * 60; P.y = z.y; z.cs = 'carrera'; z.run = 9999; z.csT = 0; z.doble = false; st(2); if (z.cs === 'aviso' && z.doble) dobles++; } out.ok = out.on === 'chofer' && out.bajan >= 2 && z.p2 && dobles === 1; return out;
+    }
+    const J = (ACH.jm || ACH.pl || ACH.si).jefe, A = W.arena; const libre = (x, y) => { for (let r = 0; r < 90; r += 6) for (let a = 0; a < 12; a++) { const u = x + Math.cos(a / 1.91) * r, v = y + Math.sin(a / 1.91) * r; if (u > A.x0 + 10 && u < A.x1 - 10 && v > A.y0 + 10 && v < A.y1 - 10 && !W.collideCircle(u, v, 7)) return [u, v]; } return [x, y]; };
+    const pon = (x, y) => { [P.x, P.y] = libre(x, y); }, cx = (A.x0 + A.x1) / 2, cy = (A.y0 + A.y1) / 2; pon(cx, cy); st(3); if (J.state === 'espera') J.start(); calla(); st(3); out.on = X.on(); X.tick(); out.carta = !!document.querySelector('.jf-carta b'); out.dif = ACH.dif.bossFight();
+    const sin = () => { J.hp = J.hpMax; J.cd = 9; G.zombies.length = 0; }; const clavado = () => { J.summoned = 9; J.cd = 9; };
+    // ¡DEVUELTA!: dispara de verdad y se le pega cuando llega
+    const dev = vez => { for (let k = 0; k < 30 && J.dev < vez; k++) { clavado(); J.hp = J.hpMax; J.dizzyT = 0; pon(J.x + 74, J.y + 4); J.atk = { k: 'shot', t: 0, wind: 0.02, done: id === 'ceo' ? 0 : false }; st(8); P.x > J.x && (I.press('KeyA'), st(2), I.release('KeyA')); for (let q = 0; q < 7 && J.dev < vez; q++) K('Space', 6); } return J.dev; };
+    if (id !== 'tinajon') { const V = { caserita: 3, guardia: 2, general: 1, ceo: 1 }[id]; out.dev = dev(V); out.diz = +(J.dizzyT || 0).toFixed(1); out.ciego = J.ciego > 0; out.okDev = out.dev >= V && (id === 'caserita' || id === 'guardia' ? J.dizzyT > 2 : id === 'general' ? out.ciego : true); } else out.okDev = true;
+    // ¡PARADA! de cerca
+    sin(); clavado(); J.dizzyT = 0; J.atk = null; pon(J.x + 30, J.y); P.face = Math.PI; st(4); X.parada(G); out.parada = J.dizzyT > 1; J.dizzyT = 0; sin(); clavado(); st(3);
+    if (id === 'guardia') { J.pacN = 0; st(3); const z = J.pac && J.pac.z; out.cita = !!z; if (z) out.z0 = [z.x | 0, z.y | 0, J.x | 0, J.y | 0, z.state, z.hp]; if (z) { J.hp = 20; pon(z.x > cx ? A.x0 + 30 : A.x1 - 30, A.y1 - 30); st(60 * 15, () => { clavado(); J.atk = null; }); out.cura = J.hp; out.z1 = [z.x | 0, z.y | 0, z.state, z.hp, G.zombies.indexOf(z), !!J.pac]; J.dizzyT = 0; J.pacN = 0; st(3); const y = J.pac.z; ACH.ent.hitZombie(G, y, 0, 0, { dmg: 99 }); st(2); out.pierde = J.dizzyT > 1.5; } out.ok = out.cita && out.cura > 20 && out.pierde; }
+    else if (id === 'tinajon') { let n = 0; for (let k = 0; k < 20 && !n; k++) { clavado(); J.dizzyT = 0; pon(J.x + 80, J.y); J.atk = { k: 'shot', t: 0, wind: 0.02, done: false }; I.press('KeyA'); st(2); I.release('KeyA'); for (let q = 0; q < 14 && !n; q++) { K('Space', 5); st(1); n = (window.__rota = (ACH.fx && 0)) || J.rotas || 0; } } out.rotas = n; J.atk = null; J.dizzyT = 0; st(40, clavado); const ch = J.charcos()[J.charcos().length - 1]; if (ch) { J.x = ch.x - 60; J.y = ch.y; J.atk = { k: 'dash', t: 0, wind: 0.02, dx: 1, dy: 0, salta: [] }; pon(A.x0 + 20, A.y0 + 20); st(40); } out.res = +J.dizzyT.toFixed(1); out.ok = n > 0 && J.dizzyT > 2.3; }
+    else if (id === 'general') { J.atk = { k: 'summon', t: 0, wind: 0.02, done: false }; st(4); const f = G.zombies.filter(z => z.plDelGeneral); out.fila = f.length; const [jx, jy] = libre(cx, cy); J.x = jx; J.y = jy; f.forEach((z, i) => { z.x = jx + 40 + i * 14; z.y = jy; }); pon(A.x0 + 20, A.y1 - 20); J.atk = { k: 'dash', t: 0, wind: 0.02, dx: 1, dy: 0 }; st(100); out.caen = f.filter(z => z.state === 'muerto' || z.hp <= 0).length; out.diz2 = J.dizzyT; out.ok = out.caen >= 1 && J.dizzyT > 1; }
+    else if (id === 'ceo') { const f = async i => { J.ofrecio = false; J.heli = 0; J.hp = J.hpMax * 0.45; J.summoned = 9; J.cd = 0; J.atk = null; J.dizzyT = 0; out.hablan = true; let n = 0; while (!D.active() && n++ < 40) st(1); n = 0; while (D.active() && !D.choosing() && n++ < 60) D.advance(); const c = D.choosing(); await zz(600); D.choose(i); n = 0; while (D.active() && n++ < 60) D.advance(); out.hablan = false; return [c && c.length, ACH.historia.data().firma, +(J.hp / J.hpMax).toFixed(2), +J.dizzyT.toFixed(1)]; };
+      out.firma = await f(1); out.rompe = await f(0); J.dizzyT = 0; const t0 = [P.x, P.y]; pon(600, 130); const a0 = P.x, hx = 42 * 16; J.atk = { k: 'rotor', t: 0, wind: 0.02, done: 0 }; st(60, () => clavado()); out.empuja = Math.round(Math.abs(P.x - hx) - Math.abs(a0 - hx)); out.viento = !!document.querySelector('.jf-viento'); st(140, () => clavado()); out.calma = !document.querySelector('.jf-viento');
+      out.ok = out.firma[0] === 2 && out.firma[1] === 1 && out.firma[2] > 0.6 && out.rompe[1] === -1 && out.rompe[3] > 2 && out.empuja > 20 && out.viento && out.calma; }
+    else out.ok = true;
+    if (id === 'ceo') { const jn = v => { const H = ACH.historia; H.JEFES.forEach((j, i) => { H.data().perdon[j] = v(i); }); sin(); J.summoned = 0; J.dizzyT = 0; J.atk = { k: 'summon', t: 0, wind: 0.02, done: 0 }; st(4); return [J.info().junta, J.dizzyT > 1]; }; out.hablan = false; out.junta = [jn(i => i < 4 ? 1 : 0), jn(i => i < 10 ? 1 : 0), jn(() => -1)]; out.ok = out.ok && JSON.stringify(out.junta) === '[[2,false],[0,true],[4,false]]'; ACH.historia.JEFES.forEach(j => delete ACH.historia.data().perdon[j]); J.dizzyT = 0; }
+    // morir: se acuerda, y los que llamó se van
+    sin(); J.state = 'pelea'; J.dizzyT = 0; J.atk = { k: 'summon', t: 0, wind: 0.02, done: id === 'ceo' ? 0 : false }; st(4); const n1 = out.n1 = G.zombies.length; X.tick(); P.hp = 0; X.tick(); out.jf = X.veces(J.id); ACH.nivel.onRespawn(G); out.quedan = G.zombies.length; P.hp = 100; X.tick(); J.start(); calla(); X.tick(); const q = document.querySelector('.jf-carta q'); out.memoria = q && q.textContent;
+    out.regla = out.ok; out.ok = out.ok && out.okDev && out.parada && out.on === J.id && out.carta && out.dif && n1 > 0 && out.jf === 1 && out.quedan === 0 && !!out.memoria; return out;
+  }, PELEA[lv]); ok(r.ok, `pelea ${PELEA[lv]}: ${JSON.stringify(r)}`);
+}]);
+// las mañas: las doce, con guardia + E de verdad; y lo que cobran los puestos según a quién dejaste dormir
+T.push(['manas', 'miraflores.html?terror=0&film=0&realista=0&vista=0', async p => {
+  await juega(p); const r = await p.evaluate(() => {
+    window.requestAnimationFrame = () => 0; const G = ACH.G, P = G.player, I = ACH.input, M = ACH.manas, H = ACH.historia, out = { mal: [] }; G.zombies.length = 0; for (let k = 0; k < 9; k++) if (ACH.dialogo.active()) ACH.dialogo.close();
+    const st = n => { for (let i = 0; i < n; i++) { if (ACH.dialogo.active()) ACH.dialogo.close(); ACH.game.step(1); } }; out.nada = M.cual(); out.antes = H.precio(10);
+    for (const m of M.LIST) { H.data().perdon[m.id] = 1; M.pon(m.id); M.R.t = 0; M.R.fuerza = 0; P.hp = 40; P.stamina = 50; G.zombies.length = 0; st(4); const a = ACH.ent.facingAng(P), z = ACH.ent.makeZombie('caminante', P.x + Math.cos(a) * 24, P.y + Math.sin(a) * 24); z.hp = z.hpMax = 30; G.zombies.push(z); const hp = z.hp, v = P.hp, x = P.x, y = P.y;
+      I.press('KeyN'); st(3); I.press('KeyE'); st(2); I.release('KeyE'); I.release('KeyN'); const q = { dmg: +(hp - z.hp).toFixed(1), stun: +(z.stunT || 0).toFixed(1), slow: z.habSlowT > 0, cura: P.hp - v, aire: P.stamina > 90, mueve: Math.hypot(P.x - x, P.y - y) | 0, cd: M.R.t > 1 };
+      const ok = q.cd && ({ chofer: q.mueve > 20 && q.dmg > 1, presidenta: q.stun > 2, chancaca: q.dmg > 0 && q.slow, wantan: q.dmg >= 4, jaranon: q.stun > 3, caserita: q.dmg > 1, guardia: q.cura > 20, tinajon: q.dmg > 1, general: M.dmgMul() === 1.5, caseritamayor: q.dmg > 7, invicto: q.slow, ceo: z.hp <= 0 })[m.id]; out[m.id] = JSON.stringify(q); if (!ok) out.mal.push(m.id); }
+    out.bien = [H.fama().k, H.precio(10), !!H.fama().rumor]; H.JEFES.forEach(j => H.data().perdon[j] = -1); out.malo = [H.fama().k, H.precio(10)]; out.olvida = M.cual(); M.open(); out.tarjetas = document.querySelectorAll('#mnOver .rc-card').length; M.close(); return out;
+  }); ok(!r.mal.length && !r.nada && !r.olvida && r.antes === 10 && r.bien[0] === 'bien' && r.bien[1] === 8 && r.malo[1] === 12 && r.tarjetas === 12, 'mañas: ' + JSON.stringify(r));
 }]);
 srv.listen(0, async () => {
   const b = await chromium.launch(), cola = T.filter(t => (!only || t[0] === only) && (!LV || t[1].startsWith(LV)));
