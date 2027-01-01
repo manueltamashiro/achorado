@@ -56,10 +56,11 @@
   // v0.8: armas.js
   function ctxAct() { try { return ACH.armas && ACH.armas.context ? ACH.armas.context() : null; } catch (e) { return null; } }
   function ctxHeld() { var g = ACH.G; return g && g.player && g.player.held; }
-  var GUIT_LBL = { guit: 'GUITA-<br>RRAZO', punch: 'PUÑETE', skate: 'SKATE-<br>TAZO' };
+  var GUIT_LBL = { guit: 'GUITA-<br>RRAZO', punch: 'PUÑETE', skate: 'SKATE-<br>TAZO', fuego: 'DISPA-<br>RAR' };
   function guitLabel() {
     var g = ACH.G, p = g && g.player; if (!p) return 'guit';
     if (p.held && p.held.id === 'skate') return 'skate';
+    if (ACH.arsenal && ACH.arsenal.armed(p) && !ACH.arsenal.vacia(p)) return 'fuego';
     if (p.held) return 'guit';
     return ACH.armas && ACH.armas.guitarState(p) >= 3 ? 'punch' : 'guit';
   }

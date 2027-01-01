@@ -57,7 +57,7 @@
     cachinero: { name: 'DON POCHO', titulo: 'LA CACHINA DE DON POCHO', nivel: 'gambetta', frase: 'Todo usadito pero funciona, joven. Bueno, casi todo.',
       stock: [{ id: 'uhu', precio: 5 }, { id: 'cuerdas', precio: 2 }, { id: 'piedras', precio: 1, n: 10 }, { id: 'mesa', precio: 8 }, { id: 'silla', precio: 4 },
         { id: 'baulLata', precio: 10 }, { id: 'colchon', precio: 6 }, { id: 'foco', precio: 3 }, { id: 'radio', precio: 8 }, { id: 'aficheChicha', precio: 3 }, { id: 'armero', precio: 12 }, { id: 'mesaLuthier', precio: 12 },
-        { id: 'linterna', precio: 6 }, { id: 'pilas', precio: 2, n: 2 }] },   // v0.17
+        { id: 'linterna', precio: 6 }, { id: 'pilas', precio: 2, n: 2 }, { id: 'balas', precio: 5, n: 12 }, { id: 'cartuchos', precio: 6, n: 6 }] },   // v0.17 · munición (ARSENAL.md)
     meche: { name: 'DOÑA MECHE', titulo: 'BODEGUITA DOÑA MECHE', nivel: 'cerro', frase: 'Aquí arriba todo cuesta subirlo, hijito. Por eso el precio.',
       stock: [{ id: 'gasolina', precio: 3 }, { id: 'uhu', precio: 5 }, { id: 'agua', precio: 1 }, { id: 'gaseosa', precio: 2 }, { id: 'botella', precio: 1 }, { id: 'trapo', precio: 1 },   // v0.13 T2 (C3): gasolina
         { id: 'baldePlantas', precio: 3 }, { id: 'lamparin', precio: 5 }, { id: 'banderaBlanquiazul', precio: 4 }, { id: 'petate', precio: 3 }, { id: 'estante', precio: 4 }, { id: 'palomar', precio: 6 }, { id: 'pilas', precio: 2, n: 2 }] },

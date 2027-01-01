@@ -419,6 +419,7 @@
     // v0.8: de noche la Inca Kola es más común; la Cola Inglesa es rara (5 %)
     if (nightOn() && Math.random() < CFG.nightGaseosa && !out.some(function (o) { return o.id === 'gaseosa'; })) out.push({ id: 'gaseosa', n: 1 });
     if (Math.random() < CFG.colaLoot) out.push({ id: 'colaInglesa', n: 1 });
+    if (ACH.arsenal) ACH.arsenal.botin(out);   // munición (ARSENAL.md)
     if (DEFS.pilas && Math.random() < (nightOn() ? 0.10 : 0.05)) out.push({ id: 'pilas', n: 1 });   // v0.17: pilas para la linterna
     return out;
   }

@@ -396,6 +396,7 @@
     }
     return false;
   }
+  function opts2(o) { return !!(o && (o.from || (o.src && o.src !== 'guitar'))); }   // ¿no fue un golpe de Alexander?
   function hitZombie(G, z, nx, ny, opts) {
     var p = (opts && opts.from) || G.player;
     // v0.9: gancho de comportamiento (senoras.js): 'block' = rebote sin daño, 'parry' = la interrumpiste: daño doble
@@ -435,6 +436,7 @@
       if (ACH.compas) ACH.compas.add(ACH.compas.P.tech);
     }
     if (p.agacha && ACH.agrUI && (!opts || !opts.from)) hdmg *= ACH.agrUI.sneak(G, z);   // golpe callado (AGRESTE.md)
+    if (ACH.arsenal && !opts2(opts)) hdmg *= ACH.arsenal.espalda(G, z);   // cuchillo por la espalda (ARSENAL.md)
     var dz = +difCall(isBossZ(z) ? 'bossDmgMul' : 'zDmgMul'); if (dz > 0 && dz !== 1 && isFinite(dz)) hdmg *= dz;   // v0.16 PAPAYA
     if (ACH.manas && !(opts && /^(mana|jefe|chofer|enc)$/.test(opts.src || ''))) { hdmg *= ACH.manas.dmgMul(); ACH.manas.onHit(); }   // ¡FIRMES! y el descanso de la maña
     z.hp -= hdmg; z.lungeT = 0; z.lungeTell = 0;
@@ -586,6 +588,7 @@
     if (ACH.terror && ACH.terror.playerStep(G, p, dt)) return;   // agarrado, escondido o con la Tapada encima (TERROR.md)
     if (ACH.coche && ACH.coche.step(G, p, dt)) return;   // al volante, reparando o nadando (VEHICULOS-MANEJAR.md)
     if (ACH.compas) ACH.compas.step(G, p, dt, I);
+    if (ACH.arsenal) ACH.arsenal.step(G, p, dt, I);   // armas de fuego: apuntar, disparar, recargar (ARSENAL.md)
     var ES = ACH.esgrima; if (ES) ES.step(G, p, dt, I);   // guardia, parada y bolos
     if (ACH.equipo && ACH.equipo.playerStep) { var eqs = false; try { eqs = ACH.equipo.playerStep(G, p, dt, I, ax, len); } catch (eE) { hookWarn('equipo.playerStep', eE); } if (eqs) return; }   // v0.17: el quite (V017.md)
     p.moving = len > 0;
@@ -600,6 +603,7 @@
     var analog = !!(I.analog && I.analog());   // v0.17: joystick táctil: poco recorrido = camina más despacio (correr va siempre a fondo)
     var spd = (wantRun ? CFG.run : CFG.walk * (analog ? Math.min(1, len) : 1)) * (mods ? mods.spd : 1) * (ACH.nivel && ACH.nivel.speedMul ? ACH.nivel.speedMul(G) : 1) * (AU ? AU.spdMul(p) : 1);   // Miraflores: miel
     if (ES) spd *= ES.speedMul(p, ax, len);
+    if (ACH.arsenal) spd *= ACH.arsenal.spd(p);
     if (p.atkT >= 0) spd *= 0.5; // se frena un poco al guitarrear
     if (p.habStrumT > 0) spd *= 0.5;   // v0.11: tocando una melodía camina al 50 %
     var slinging = !!(ACH.inter && ACH.inter.slingActive && ACH.inter.slingActive(G));
@@ -611,7 +615,7 @@
       var vx = ax.x / len * spd * dt, vy = ax.y / len * spd * dt, gl = ES ? ES.glide(p, vx / dt, vy / dt, dt) : null;
       if (gl) { vx = gl[0] * dt; vy = gl[1] * dt; }
       slideMove(p, vx, vy);   // REVISION-JUEGO-2 it. 1: se pega a la pared y resbala por las esquinas
-      if (p.atkT < 0 && !slinging) {
+      if (p.atkT < 0 && !slinging && !p.apunta) {
         faceTo(p, Math.atan2(ax.y, ax.x), dt);
         if (typeof p.fpYaw === 'number') p.dir = dirFromVec(Math.cos(p.fpYaw), Math.sin(p.fpYaw));   // primera persona: mira adonde mira la cámara
         else if (ACH.iso3d && ACH.iso3d.on && ACH.iso3d.on()) p.dir = dirFromVec(Math.cos(p.faceAng), Math.sin(p.faceAng));   // vista 3D: la mirada asentada manda

@@ -107,7 +107,8 @@
   }
   function defOf(id) { return defs[id] || null; }
   // v0.11: golpes máximos reales de lo que va en la mano (hits × durMul) y durabilidad máxima de la guitarra (60 × durMul)
-  function holdMax(d) { return d && d.hold && d.hold.hits ? Math.max(1, Math.round(d.hold.hits * durMul())) : 0; }
+  function holdMax(d) { if (d && d.balas) return d.balas + 1;   // arma de fuego (arsenal.js): balas puestas + 1
+    return d && d.hold && d.hold.hits ? Math.max(1, Math.round(d.hold.hits * durMul())) : 0; }
   function gMax() { return Math.round(K.guitarMax * durMul()); }
   function grabbable(d) { return d && (d.mode === 'hand' || d.mode === 'push' || d.mode === 'carry'); }
 
@@ -262,7 +263,8 @@
   // null = no puede golpear (empujando la bici o la moto, o cargando algo pesado)
   function weapon(p) {
     ensure(p);
-    if (p.held) { var d = defOf(p.held.id); return d && d.mode === 'hand' && d.hold ? d.hold : null; }
+    if (p.held) { var d = defOf(p.held.id); if (d && d.balas && ACH.arsenal && !ACH.arsenal.vacia(p)) return null;   // con balas dispara (arsenal.js); sin ninguna, culatazo
+      return d && d.mode === 'hand' && d.hold ? d.hold : null; }
     if (p.guitar.dur <= 0) return K.punch;
     return guitarParams();
   }
@@ -367,8 +369,9 @@
       hits: [], pierced: 0, flip: (vx || 0) < 0, loop: null, pr: null, inProps: false, t: 0 };
     L.pr = mkPr(L);
     loose.push(L);
-    while (loose.length > K.looseMax) {
-      var j = 0; while (j < loose.length && (loose[j].state === 'held' || loose[j].thrown)) j++;
+    var fijos = 0; for (var fj = 0; fj < loose.length; fj++) if (loose[fj].fijo) fijos++;   // las armas puestas en la calle no cuentan ni se barren
+    while (loose.length - fijos > K.looseMax) {
+      var j = 0; while (j < loose.length && (loose[j].state === 'held' || loose[j].thrown || loose[j].fijo)) j++;
       if (j >= loose.length - 1) break;
       removeLoose(loose[j]);
     }
@@ -568,6 +571,7 @@
       ctx.act = { label: 'LANZAR', code: 'KeyF' };
       if (hd && hd.mode === 'carry') ctx.prompt = p.carryCharging ? null : 'F mantener: tirar ' + hd.name;
       else if (p.held.push) ctx.prompt = 'F lanzar ' + (hd ? hd.name : p.held.id);
+      else { var ac = armaCerca(G); if (ac) { ctx.prompt = 'E agarrar ' + ac.def.name; ctx.act = { label: 'AGARRAR', code: 'KeyE' }; } }
       return;
     }
     var n = nearest(G); if (!n) return;
@@ -598,15 +602,20 @@
     var p = G.player, h = p.held; if (!h) return;
     p.held = null;
     var L = h.L; if (!L) return;
-    if (L.def.hold && L.def.hold.hits) L.dur = h.dur;
+    if (holdMax(L.def)) L.dur = h.dur;
     L.state = 'idle'; L.vx = L.vy = 0; L.z = L.vz = 0;
     var v = ACH.ent.DIRV[p.dir] || [1, 0], x = p.x + v[0] * 8, y = p.y + v[1] * 5 + 1;
     if (W().collideCircle(x, y, K.radius)) { x = p.x; y = p.y + 1; }
     L.x = x; L.y = y; syncPr(L);
   }
+  function armaCerca(G) { var p = G.player, b = null, bd = 20; for (var i = 0; i < loose.length; i++) { var L = loose[i]; if (!L.def.arma || L.state !== 'idle' || (p.held && p.held.L === L)) continue; var d = dist(p.x, p.y, L.x, L.y); if (d < bd) { bd = d; b = L; } } return b; }
   function pressE(G) {
     var p = G.player;
-    if (p.held) { drop(G); return true; }
+    if (p.held) {
+      var ar = p.held.mode === 'hand' ? armaCerca(G) : null;   // con algo en la mano y un arma a los pies: lo de la mano a la correa (o al piso) y se agarra
+      if (ar) { if (!(ACH.equipo && ACH.equipo.guarda && ACH.equipo.guarda())) drop(G); grab(G, ar); return true; }
+      drop(G); return true;
+    }
     var n = ctx.near || nearest(G); if (!n) return false;
     if (n.food) { var f = cartTakeFn(); if (f) { try { f.call(ACH.inv, n.food, G); } catch (e) { console.warn('[ACHORADO] cartTake', e); } } return true; }
     if (n.prop) return takeProp(G, n.prop, n.id);
@@ -744,7 +753,7 @@
     if (p.held) {
       var h = p.held, L = h.L; p.held = null;
       if (!L) return false;
-      if (L.def.hold && L.def.hold.hits) L.dur = h.dur;
+      if (holdMax(L.def)) L.dur = h.dur;
       launch(G, L, ux, uy, 'throw');
       return true;
     }
@@ -980,6 +989,7 @@
       if (fc && fc.getContext) { if (fc.ax === undefined) { fc.ax = fc.width >> 1; fc.ay = fc.height >> 1; } blit(g, fc, Math.round(L.x) - cx, Math.round(L.y - L.z) - cy, false); return; }
     }
     var s = curSprite(L); if (!s) return;
+    if (L.def.balas && ACH.arsenal && L.state === 'held' && ACH.arsenal.draw2d(g, L, s, cx, cy)) return;
     var sp = swingArtOn(L); if (sp) { drawSwingArt(g, L, sp, s, cx, cy); return; }
     var hp = holdArtOn(L); if (hp) { drawHoldArt(g, L, hp, s, cx, cy); return; }
     if (!heldPlaceholderVisible(L)) return;
@@ -1005,6 +1015,7 @@
   }
   // Después de la luz (lo llama interaccion.js): astillas, chispas, textos y el aviso flotante «E agarrar skate».
   function drawFx(g, G, cx, cy) {
+    if (ACH.arsenal) ACH.arsenal.drawFx(g, G, cx, cy);
     var i;
     for (i = 0; i < parts.length; i++) {
       var q = parts[i], life = q.t / q.life;
@@ -1067,7 +1078,7 @@
     var p = ensure(G.player), g = p.guitar, gAdd = opts.guitar !== undefined ? +opts.guitar : 40, hf = opts.heldFrac !== undefined ? +opts.heldFrac : 0.6;
     var out = { guitar: 0, held: 0 };
     if (g && g.dur < g.max && gAdd > 0) { var g0 = g.dur; g.dur = Math.min(g.max, g.dur + gAdd); out.guitar = g.dur - g0; }
-    var h = p.held, d = h && defOf(h.id), mx = holdMax(d);
+    var h = p.held, d = h && defOf(h.id), mx = d && d.balas ? 0 : holdMax(d);
     if (h && mx > 0 && h.dur < mx && hf > 0) { var h0 = h.dur; h.dur = Math.min(mx, h.dur + Math.ceil(mx * hf)); out.held = h.dur - h0; if (h.L) h.L.dur = h.dur; }
     if (!out.guitar && !out.held) return false;
     return out;

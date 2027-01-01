@@ -925,6 +925,8 @@
     parts.push({ x: x, y: y, z: z + 3, vx: 0, vy: 0, vz: 3, t: 0, life: 0.4, s: kill ? 17 : 11, c: [0.075, 0.0045, 0.0035], mist: true });
     if (parts.length > 200) parts.splice(0, parts.length - 200);
   }
+  var glow = [];
+  function chispa(x, y, z, vx, vy, vz, life, s, c, a) { glow.push({ x: x, y: y, z: z, vx: vx, vy: vy, vz: vz, life: life, s: s, c: c, a: a, t: 0 }); if (glow.length > 260) glow.splice(0, glow.length - 260); }
   function drawAir(X, cam, now, dt) {
     var gl = X.gl, o = 0, E = cam.orbit ? cam.at : cam.eye, i, U;
     if (!ptBuf) ptBuf = gl.createBuffer();
@@ -943,6 +945,11 @@
       var h1 = hash(i, 1), h2 = hash(i, 2), h3 = hash(i, 3), sx = h1 * bx + now * (3 + 5 * h3) + Math.sin(now * 0.7 + i) * 3, sy = h2 * bx + Math.sin(now * 0.5 + i * 2) * 4, z = 2 + h3 * 52 + Math.sin(now * 0.6 + i) * 3;
       var x = E[0] - bx / 2 + ((sx - E[0]) % bx + bx * 1.5) % bx, y = E[1] - bx / 2 + ((sy - E[1]) % bx + bx * 1.5) % bx, d = Math.hypot(x - E[0], y - E[1]);
       put(x, y, z, 0.42 + 0.3 * h1, ENV.sfog[0], ENV.sfog[1], ENV.sfog[2], k * (cam.orbit ? 0.5 : ss(4, 16, d) * (1 - ss(60, 85, d))) * (0.5 + 0.5 * Math.sin(now * 1.1 + i * 4)));
+    }
+    for (i = glow.length - 1; i >= 0; i--) {   // chispas y estelas de bala (arsenal.js): brillan solas
+      var w = glow[i]; w.t += dt; if (w.t >= w.life) { glow.splice(i, 1); continue; }
+      if (w.vx || w.vy || w.vz) { w.vz -= 150 * dt; w.x += w.vx * dt; w.y += w.vy * dt; w.z = Math.max(0.3, w.z + w.vz * dt); }
+      put(w.x, w.y, w.z, w.s, w.c[0] * 2.2, w.c[1] * 2.2, w.c[2] * 2.2, w.a * (1 - w.t / w.life));
     }
     flush(true);
     var amb = ENV.sky[1] + ENV.sun[1] * 0.45 + 0.04 * ENV.nt;
@@ -1194,7 +1201,12 @@
       return { P: [q.P[0] + off[0], q.P[1] + off[1], q.P[2] + off[2]], D: D, N: q.N, l: q.l };
     }
     function guitM(q) { return camM(X, chain(basis(q.P, q.D, q.N), SC(0.80), T3(0, 0.95, -GR))); }
-    if (guit || (held && held.mode !== 'push' && held.mode !== 'carry')) {
+    var AR = ACH.arsenal, arma = held && held.balas && AR && !EH.swing && !(EH.guard > 0.05);
+    if (arma && AR.lente()) return out;   // por la mira del rifle no se ven las manos
+    if (arma) {   // arma de fuego (arsenal.js): la derecha en el mango, la izquierda en el guardamano o abrazando
+      var gq = place(EH.q), gm = AR.mesh(p.held.id), fm = AR.flashM(), iz = AR.izq(gq), gb = basis(gq.P, gq.D, gq.N); hold(X, out, gq.P, AR.mango(gq), 1); if (!lz) hold(X, out, iz[0], iz[1], -1);
+      if (gm) out.push({ mesh: gm, mats: camM(X, gb) }); if (fm) out.push({ mesh: AR.flashMesh(), mats: camM(X, mul(gb, fm)) });
+    } else if (guit || (held && held.mode !== 'push' && held.mode !== 'carry')) {
       var q = place(EH.q), two = guit && !lz ? q.l : 0;
       hold(X, out, q.P, q.D, 1);
       if (guit) {
@@ -1437,6 +1449,7 @@
   function lampsIn(X, cam) {
     var L = [], A = cam.orbit ? cam.at : X.C.eye, t = ENV.t, all = ACH.render.iso.lights() || [], nt = ENV.nt;
     if (nt > 0.05) for (var i = 0; i < all.length && L.length < 40; i++) { var l = all[i]; if (l.k !== 'lampLight') continue; var dx = l.x - A[0], dy = l.y - A[1]; if (dx * dx + dy * dy > 620 * 620) continue; var fk = 1; try { fk = ACH.render.iso.flick(l, t); } catch (e) { fk = 1; } if (ACH.terror) fk *= ACH.terror.lampMul(l); L.push([l.x, l.y, X.zAt(l.x, l.y), (l.s === undefined ? 1 : l.s) * nt * fk]); }
+    if (ACH.arsenal && ACH.arsenal.S.flash > 0 && ACH.G && ACH.G.player) { var bc = ACH.arsenal.boca(ACH.G.player); L.unshift([bc[0], bc[1], bc[2] - 46, 2.2]); }   // el fogonazo alumbra la calle
     if (ACH.rumbo) ACH.rumbo.lamps().forEach(function (v) { L.push([v.x, v.y, X.zAt(v.x, v.y), v.s * (0.35 + 0.65 * nt)]); });   // el foco de las puertas que se abren
     if (ACH.animitas) ACH.animitas.lamps().forEach(function (v) { L.unshift([v.x, v.y, X.zAt(v.x, v.y), v.s * (0.35 + 0.65 * nt)]); });   // la vela de una animita
     X._lights = L;
@@ -1507,7 +1520,7 @@
     if (Math.abs(c.tp - want) < 0.004) c.tp = want;
     c.body = null; if (c.tp <= 0) { c.tpD = 0; return; }
     var V = ACH.coche && ACH.coche.cam ? ACH.coche.cam() : null;   // al volante (coche.js): más lejos y más alto
-    var DI = V ? V.dist : TP.dist + TP.run * c.run - 12 * c.cr, UP = V ? V.up : TP.up, SD = V ? 0 : TP.side, tl = V ? V.tilt : TP.tilt;
+    var apu = ACH.arsenal ? ACH.arsenal.S.aim : 0, DI = V ? V.dist : TP.dist + TP.run * c.run - 12 * c.cr - 26 * apu, UP = V ? V.up : TP.up, SD = V ? 0 : TP.side, tl = V ? V.tilt : TP.tilt;
     var pt = clamp(pitch + tl, -1.2, dead ? -0.45 : 0.75), yw = S.yaw, cy = Math.cos(yw), sy = Math.sin(yw), cp = Math.cos(pt), sp = Math.sin(pt);
     var bz = c.zs + (V ? 20 : lerp(lerp(25, 15, c.cr), 8, c.dead)) + Math.min(14, (p.z || 0) * 0.8) + UP, px = p.x, py = p.y;
     // del cuerpo al hombro y del hombro hacia atrás: cada tramo para antes de la pared
@@ -1515,7 +1528,7 @@
     var to = [hx - cy * cp * DI, hy - sy * cp * DI, Math.max(c.zs + 4, bz - sp * DI)], k2 = ACH.iso3d.tapado([hx, hy, bz], to, 5), d = Math.max(9, DI * k2);
     c.tpD = !c.tpD || d < c.tpD ? d : c.tpD + (d - c.tpD) * (1 - Math.exp(-dt * 5)); var q = Math.min(1, c.tpD / DI), e = ss(0, 1, c.tp);
     c.eye = [lerp(c.eye[0], lerp(hx, to[0], q), e), lerp(c.eye[1], lerp(hy, to[1], q), e), lerp(c.eye[2], lerp(bz, to[2], q), e)];
-    c.pitch = lerp(c.pitch, clamp(pt + (G.shakeY || 0) * 0.003, -1.3, 1.3), e); c.yaw = lerp(c.yaw, yw + (G.shakeX || 0) * 0.0035, e); c.roll *= 1 - e; c.vfov = lerp(c.vfov, (V ? V.fov : TP.fov) + P.fovRun * 0.6 * c.run * (calm() ? 0.25 : 1), e); c.hide = c.tpD < 15;
+    c.pitch = lerp(c.pitch, clamp(pt + (G.shakeY || 0) * 0.003, -1.3, 1.3), e); c.yaw = lerp(c.yaw, yw + (G.shakeX || 0) * 0.0035, e); c.roll *= 1 - e; c.vfov = lerp(c.vfov, (V ? V.fov : TP.fov - 8 * apu) + P.fovRun * 0.6 * c.run * (calm() ? 0.25 : 1), e); c.hide = c.tpD < 15;
     // el cuerpo mira adonde camina; al pelear, apuntar o cubrirse, adonde mira la cámara
     var I = ACH.input, a = null, lucha = p.atkT >= 0 || p.guard > 0 || (G.sling && G.sling.charging) || p.apunta;
     if (V) a = V.ang; else if (p.moving && !lucha && I) { var ax = I.axis(); if (ax.x || ax.y) a = Math.atan2(ax.y, ax.x); }
@@ -1666,6 +1679,6 @@
     return shoot(G, t0);
   }
 
-  ACH.agreste = { P: P, TP: TP, tp: function () { return CAM.tp || 0; }, CAM: CAM, ENV: ENV, Q8: Q8, tier: tier, pace: pace, KEYS: KEYS, want: want, on: on, render: render, cine: cine, draw: draw, world: world, cover: cover, burst: burst, hit: function () { CAM.kick = 1; }, able: able, gpu: gpu, gpuClass: gpuClass, waterAt: function (x, y) { var V = VEG; if (!V || !V.wm) return 0; var i = Math.floor(x / CELL), j = Math.floor(y / CELL); return i < 0 || j < 0 || i >= V.cw || j >= V.ch ? 0 : V.wm[j * V.cw + i] / 255; },   /* v0.21: cuánto es agua (0..1) en (x, y) px de mundo */ orbitOk: orbitOk, orbitTick: orbitTick, orbitScale: orbitScale, orbit: orbit, retry: function () { if (failed === 'lento') failed = ''; Q8.n = -20; Q8.avg = 16; Q8.tries = 0; try { window.localStorage.removeItem(LK); } catch (e) { /* memoria */ } },
+  ACH.agreste = { P: P, TP: TP, tp: function () { return CAM.tp || 0; }, CAM: CAM, ENV: ENV, Q8: Q8, tier: tier, pace: pace, KEYS: KEYS, want: want, on: on, render: render, cine: cine, draw: draw, world: world, cover: cover, burst: burst, chispa: chispa, hit: function () { CAM.kick = 1; }, able: able, gpu: gpu, gpuClass: gpuClass, waterAt: function (x, y) { var V = VEG; if (!V || !V.wm) return 0; var i = Math.floor(x / CELL), j = Math.floor(y / CELL); return i < 0 || j < 0 || i >= V.cw || j >= V.ch ? 0 : V.wm[j * V.cw + i] / 255; },   /* v0.21: cuánto es agua (0..1) en (x, y) px de mundo */ orbitOk: orbitOk, orbitTick: orbitTick, orbitScale: orbitScale, orbit: orbit, retry: function () { if (failed === 'lento') failed = ''; Q8.n = -20; Q8.avg = 16; Q8.tries = 0; try { window.localStorage.removeItem(LK); } catch (e) { /* memoria */ } },
     stats: function () { return { on: on(), failed: failed, frames: STAT.frames, ms: +STAT.ms.toFixed(1), pace: +Q8.avg.toFixed(1), lv: Q8.lv, tiers: TIERS.length, hd: Q8.hd, sh: Q8.sh, slow: +Q8.slow.toFixed(1), gpu: GPU ? +GPU.avg.toFixed(2) : null, gpuKeep: Q8.gpuKeep || 0, gl: ACH.gl2 ? ACH.gl2.info().v : 1, log: Q8.log, scale: Q8.scale, size: [PP.w, PP.h], chunks: VEG ? VEG.n : 0, vegTris: VEG ? Math.round(VEG.tris) : 0, shadow: SMAP ? SMAP.n : 0, far: farOn, gpuClass: gpuK, water: WM.tex ? 1 : (VEG && VEG.wm ? -1 : 0), seaT: seaT, wcells: VEG && VEG.wm ? Array.prototype.reduce.call(VEG.wm, function (a, v) { return a + (v > 127 ? 1 : 0); }, 0) : 0, nt: ENV.nt }; } };
 })();

@@ -645,6 +645,7 @@
     if (s.cd > 0) s.cd -= dt;
     if (s.relT > 0) s.relT -= dt;
     if (s.noAmmoT > 0) s.noAmmoT -= dt;
+    if (ACH.arsenal && ACH.arsenal.armed(p)) { if (s.charging) stopCharge(s); s.buf = 0; return; }   // el clic y la R son del arma (arsenal.js)
     var air = (p.z || 0) > 0;
     if (I.pressed('KeyR') && p.hp > 0) cycleRanged(G);
     var kind = s.charging ? s.kind : ensureRanged(p), C = PR(kind);

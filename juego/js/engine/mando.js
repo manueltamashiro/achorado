@@ -213,7 +213,9 @@
       var fpv = !!(ACH.primera && ACH.primera.active() && ACH.agreste && ACH.agreste.on());
       if (fpv && rs.m > 0 && !sling) { var PS = ACH.primera.S, cu = rs.m * rs.m; PS.mdx += Math.cos(rs.a) * cu * 17; PS.mdy += Math.sin(rs.a) * cu * 7; }   // primera y tercera persona: el stick derecho mira
       if (s.LB && edge(s, 'UP') && ACH.primera) { ACH.primera.toggle(); lbUsed = true; }   // LB + ✚ ↑: primera / tercera persona
-      if (edge(s, 'RT') && !sling && state() === 'playing' && hasSling()) { sling = { t0: now }; aimX = 0; aimY = 0; aim(rs); inp.mousePress(); }
+      var gun = !!(ACH.arsenal && ACH.arsenal.armed());   // con un arma de fuego, RT dispara
+      if (gun && edge(s, 'RT')) keyDown('gRT', phys('Space')); else if (up(s, 'RT')) keyUp('gRT');
+      if (!gun && edge(s, 'RT') && !sling && state() === 'playing' && hasSling()) { sling = { t0: now }; aimX = 0; aimY = 0; aim(rs); inp.mousePress(); }
       if (sling) {
         if (s.RT) aim(rs);
         else { aim(rs); inp.mouseRelease(); sling = null; }

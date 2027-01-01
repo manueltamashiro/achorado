@@ -931,6 +931,7 @@
   }
   // un arma de la mano (sprite inflado: casi todas en diagonal, el mango abajo a la izquierda) puesta a lo largo de +Z, con el mango en el origen
   function heldGrip(m, len) {
+    if (m.arma) return mS(0.85, 0.85, 0.85);
     var a = m.min, b = m.max, w = b[0] - a[0], h = b[2] - a[2], diag = h > w * 0.7, L = diag ? Math.hypot(w, h) : w, k = Math.min(0.85, (len || 15) / L);
     return chain(mS(k, k, k), mRy(diag ? -Math.atan2(w, h) : -Math.PI / 2), mT(-a[0] - w * (diag ? 0.16 : 0.12), 0, -a[2] - (diag ? h * 0.16 : h / 2)));
   }
@@ -995,7 +996,8 @@
     if (guitar === 'hand' && !held) { var gm = guitarFor(p); if (gm) atts.push({ mesh: gm, m: gripM ? chain(H.Mt, gripM, mT(0, 0, 1.4)) : mMul(H.hand(1), mRy(-0.25)) }); }
     else { var gb = guitarFor(p); if (gb) atts.push({ mesh: gb, m: chain(H.Mt, mT(rig.v2 ? rig.backX - 0.7 : -4.3, rig.v2 ? 0.6 : 2.2, rig.torsoH + (rig.v2 ? 1.5 : 2.5)), mRx(-0.42), mRz(Math.PI)) }); }
     if (held) {
-      var hm = heldMesh(held.spr);
+      var hm = heldMesh(held.spr), fgo = hm && hm.arma && EB ? ACH.arsenal.flashM() : null;
+      if (fgo) atts.push({ mesh: ACH.arsenal.flashMesh(), m: chain(H.Mt, heldBasis([EB.R[0], EB.R[1], rig.shZ + EB.R[2]], EB.D, EB.N), heldGrip(hm), fgo) });
       if (hm && !held.push) {   // la bici / moto empujada la dibuja su objeto suelto (loose), no la mano
         if (held.carry) atts.push({ mesh: hm, m: chain(H.Mt, mT(0, 0, rig.torsoH + rig.headH + 1.5)) });
         else if (EB) atts.push({ mesh: hm, m: chain(H.Mt, heldBasis([EB.R[0], EB.R[1], rig.shZ + EB.R[2]], EB.D, EB.N), heldGrip(hm, 20)) });
@@ -1012,6 +1014,7 @@
   }
   // lo que Alexander lleva en la mano: su sprite de prop inflado (skate, escoba, tele…)
   function heldMesh(k) {
+    var am = ACH.arsenal && /^ar_/.test(k) ? ACH.arsenal.mesh(k.slice(3)) : null; if (am) return am;   // modelo propio (arsenal.js)
     var c = null; try { c = ACH.render && ACH.render.fp ? ACH.render.fp.propSprite(k) : null; } catch (e) { c = null; }
     if (!c || !c.width) return null;
     return acc('held|' + k, function () { return inflate(c, { maxT: 2.5 }); });
@@ -1418,7 +1421,10 @@
       }
       case 'skate': if (held) return null; mesh = acc('lskate', function () { return skateMesh([180, 40, 40, 255]); }); if (broken) m = mS(0.55, 1, 1); break;
       case 'silla': mesh = acc('chair', chairMesh); if (broken) m = lying(mesh, Math.PI / 2); break;
-      default: return undefined;   // no es de los de forma propia
+      default: {
+        var ar = ACH.arsenal && L.def && L.def.arma ? ACH.arsenal.mesh(id) : null; if (!ar) return undefined;   // no es de los de forma propia
+        return { mesh: ar, m: chain(mT(0, 0, lift + 0.7), mRz(L.fijo ? (L.x * 7 + L.y * 3) % 6.28 : s.ang), mRy(Math.PI / 2), L.thrown && L.z > 0 ? mRy(((G && G.clock) || 0) * 16) : mI()), shadow: true };
+      }
     }
     if (!mesh) return null;
     if (L.thrown && L.z > 0) m = mMul(mRy(((G && G.clock) || 0) * 9), m);   // por el aire, dando vueltas

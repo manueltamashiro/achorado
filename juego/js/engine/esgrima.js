@@ -206,6 +206,7 @@
   var R = { on: false, t: 0, id: 0, sling: false };
   function rDown(e) {
     if (code(e) !== 'KeyR' || !playing()) return false;
+    if (ACH.arsenal && ACH.arsenal.armed()) return false;   // con un arma de fuego, R recarga (arsenal.js)
     if (e.repeat || R.on) return true;
     R.on = true; R.sling = false;
     R.id = setTimeout(function () { if (R.on && playing()) { R.sling = true; call(ACH.primera, 'aimNow'); ACH.input.mousePress(); call(ACH.tuto, 'hecho', 'resortera'); } }, 160);
@@ -258,7 +259,7 @@
   function mix(a, b, k) { return { P: l3(a.P, b.P, k), D: unit(l3(a.D, b.D, k)), N: unit(l3(a.N, b.N, k)), l: a.l + (b.l - a.l) * k }; }
   function flat(q) { return q.P.concat(q.D, q.N, [q.l]); }
   function pose(f) { return { P: f.slice(0, 3), D: unit(f.slice(3, 6)), N: unit(f.slice(6, 9)), l: clamp(f[9], 0, 1) }; }
-  function rest() { return mix(REST, GUARD, V.gw); }
+  function rest() { var a = ACH.arsenal ? ACH.arsenal.pose() : null; return a && !(V.gw > 0.05) ? a : mix(REST, GUARD, V.gw); }
   function keysOf(tr, frame, k0) {
     var o = [[0].concat(flat(k0))];
     tr.pre.forEach(function (k) { o.push([k[0] * frame].concat(k[1], unit(k[2]), unit(k[3]), [k[4]])); });
@@ -314,6 +315,7 @@
       else if (V.name === 'estocada') { t.fwd = (q.P[1] - r.P[1]) * 0.30; t.up = -1.6 * clamp((q.P[1] - 12) / 7, 0, 1); t.fov = -3 * clamp((q.P[1] - 12) / 7, 0, 1); }
     }
     if (p.guard > 0) { t.up -= 1.0; t.fov -= 1.5; }
+    if (ACH.arsenal) ACH.arsenal.cam(t);
     if (p.blk > 0) { t.fwd -= 2.2 * p.blk; t.roll += (p.blkA || 0) * 0.05 * p.blk; t.pitch += 0.02 * p.blk; }
     var l = local(p, (p.gvx || 0) / 80, (p.gvy || 0) / 80);
     if (p.dashT > 0 && isFp(p)) { var d = local(p, p.dashVX, p.dashVY); t.roll += d[1] * 0.13; t.up -= p.dashKind === 'barrida' ? 0 : 3.4; t.fov += 5 * Math.abs(d[0]); t.pitch -= p.dashKind ? 0 : d[0] * 0.05; if (p.dashKind) t.roll -= 0.10; k = 1 - Math.exp(-dt * 24); }
@@ -326,12 +328,13 @@
   /* ---------------- el muñeco 3D (vista 3D y la sombra en primera persona): las mismas poses, llevadas a los hombros ---------------- */
   // rig = medidas de humanos3d.js. Devuelve {R, L: [adelante, a la derecha, arriba] desde el centro de los hombros, D, N, lean, twist, legs}
   function body(p, rig) {
-    if (!(V.tr || V.gw > 0.05)) return null;
-    var q = V.cur || REST, k = (rig.ua + rig.fa) / 24;
+    var ar = ACH.arsenal && !V.tr && !(V.gw > 0.05) ? ACH.arsenal.pose(true) : null;   // arma de fuego en las manos
+    if (!(V.tr || V.gw > 0.05 || ar)) return null;
+    var q = ar || V.cur || REST, k = (rig.ua + rig.fa) / 24;
     function m(a) { return [(a[1] + 1) * k, a[0] * k, (a[2] + 7.5) * k]; }
     function v(a) { return [a[1], a[0], a[2]]; }
     var L = [q.P[0] - q.D[0] * 3.0, q.P[1] - q.D[1] * 3.0, q.P[2] - q.D[2] * 3.0], st = V.name === 'estocada' && V.tr ? clamp((q.P[1] - 11) / 8, 0, 1) : 0;
-    L = l3([-9, 0, -12], L, q.l);
+    L = l3([-9, 0, -12], L, q.l); if (ar) L = ACH.arsenal.izq(ar)[0];
     var dx = (q.P[0] + q.D[0] * 5 - 5) / 14, on = V.tr ? 1 : 0;
     return { R: m(q.P), L: m(L), D: v(q.D), N: v(q.N), fR: V.fcur && m(V.fcur[0]), fL: V.fcur && m(V.fcur[1]), twist: on * clamp(dx * 0.7, -0.6, 0.6), lean: 0.06 + 0.24 * st + (V.name === 'katana' && V.tr ? clamp((-1 - q.P[2]) / 9, -0.15, 0.32) : 0), lunge: st, guard: V.gw };
   }

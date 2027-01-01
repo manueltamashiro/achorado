@@ -467,6 +467,12 @@
     hudDirty();
     return true;
   }
+  // lo de la mano a la correa (armas.js, al agarrar otra). false si está llena
+  function guarda() {
+    var hi = heldInfo(), i = beltFree(); if (!hi || i < 0) return false;
+    var got = call(ACH.armas, 'stow'); if (!got) return false;
+    S.belt[i] = { id: got.id, dur: got.dur, max: got.max }; S.cur = 0; hudDirty(); return true;
+  }
   function nameOf(id) {
     if (WEAPONS[id]) return WEAPONS[id].name;
     if (ARMOR[id]) return ARMOR[id].name;
@@ -477,7 +483,7 @@
   // un arma nueva (mesa de trabajo): a la correa; si está llena, a la percha del cuarto
   function giveWeapon(id) {
     var d = weaponDef(id); if (!d) return false;
-    var max = d.hold && d.hold.hits ? Math.round(d.hold.hits * ((ACH.cfg && ACH.cfg.durMul) || 1)) : 0, it = { id: id, dur: max, max: max };
+    var max = d.balas ? d.balas + 1 : d.hold && d.hold.hits ? Math.round(d.hold.hits * ((ACH.cfg && ACH.cfg.durMul) || 1)) : 0, it = { id: id, dur: max, max: max };
     var i = beltFree();
     if (i >= 0) { S.belt[i] = it; hudDirty(); return 'correa'; }
     if (ACH.base && typeof ACH.base.armeroAdd === 'function' && ACH.base.armeroAdd(it)) return 'percha';
@@ -1038,7 +1044,7 @@
     });
   })();
 
-  ACH.equipo = {
+  ACH.equipo = { guarda: guarda, correa: function () { return S.belt; },
     CFG: CFG, WEAPONS: WEAPONS, ARMOR: ARMOR, SLOTS: SLOTS, KEYS: KEYS,
     playerStep: playerStep, filterHurt: filterHurt, update: update, carry: carry, restore: restore, reset: reset,
     swapWeapon: swapWeapon, giveWeapon: giveWeapon, equipArmor: equipArmor, unequipArmor: unequipArmor, armorDef: armorDef,
