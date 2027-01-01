@@ -622,7 +622,7 @@ var A = ACH.audio = ACH.audio || {};
   }
 
   // ---- LAMENTO (muerte): guitarra sola, lenta, que cae
-  var DEAD_MEL = ['0:E5:1.5v 1.5:D5:0.5 2:C5:1', '0:B4:1.5 1.5:C5:0.5 2:A4:1v'].map(P);
+  var DEAD_MEL = ['0:C5:1.5v 1.5:B4:0.5 2:A4:1', '0:D5:1.5 1.5:C5:0.5 2:B4:1v'].map(P);
   function deadBar(b, c) {
     line(c, DEAD_MEL[b], 'mel', function (t, m, d, x) { gtr(t, m, d * 1.1, { kind: 'punt', vel: 0.7, vib: x.d >= 1.5, scoop: true, layer: 'lead', rel: 0.3 }); });
     var vo = voicing(chord(b ? 'E7' : 'Am'), M('G3'), 3);
@@ -638,101 +638,99 @@ var A = ACH.audio = ACH.audio || {};
 
   // PLAYA · vals criollo suave, 3/4, 92 bpm, La menor → Do · 16 compases
   var PLA = {
-    ch: ['Am', 'Am', 'Dm', 'E7', 'Am', 'C', 'F', 'E7', 'C', 'G7', 'C', 'A7', 'Dm', 'F', 'E7', 'E7'], sc: SC_AM,
-    mel: ['0:E5:1 1:A5:1.5v 2.5:G5:0.5', '0:E5:0.5 0.5:F5:0.5 1:E5:1 2:C5:1', '0:D5:1 1:F5:1 2:A5:1', '0:G#5:1.5 1.5:B5:0.5 2:E5:1',
-      '0:E5:1 1:A5:1 2:C6:1', '0:C6:1 1:G5:0.5 1.5:E5:0.5 2:G5:1', '0:A5:1 1:F5:1 2:C5:1', '0:B4:1 1:D5:0.5 1.5:E5:0.5 2:G#5:1',
-      '0:E5:1 1:G5:1 2:C6:1', '0:B5:1.5 1.5:A5:0.5 2:G5:1', '0:E5:0.5 0.5:G5:0.5 1:C6:1.5 2.5:B5:0.5', '0:A5:1 1:C#6:1 2:E6:1',
-      '0:D6:1.5 1.5:C6:0.5 2:A5:1', '0:F5:0.5 0.5:A5:0.5 1:C6:1 2:A5:1', '0:B5:1 1:G#5:1 2:E5:1', '0:D5:1 1:B4:1 2:G#4:1'].map(P)
+    ch: ['Am', 'E7', 'Am', 'A7', 'Dm', 'G7', 'C', 'E7', 'F', 'C', 'Dm', 'Am', 'Dm', 'E7', 'Am', 'E7'], sc: SC_AM,
+    mel: ['0:A4:0.5 0.5:C5:0.5 1:E5:1.5v 2.5:D5:0.5', '0:D5:1.5 1.5:C5:0.5 2:B4:1', '0:C5:1 1:E5:1 2:A5:1', '0:G5:1.5v 1.5:E5:0.5 2:C#5:1',
+      '0:D5:0.5 0.5:F5:0.5 1:A5:1.5 2.5:G5:0.5', '0:F5:1 1:D5:0.5 1.5:B4:0.5 2:G5:1', '0:E5:1 1:G5:1 2:C6:1', '0:B5:1.5 1.5:A5:0.5 2:G#5:1',
+      '0:F5:0.5 0.5:A5:0.5 1:C6:1.5v 2.5:B5:0.5', '0:C6:1 1:G5:1 2:E5:1', '0:F5:1 1:A5:0.5 1.5:D6:1.5', '0:C6:1 1:A5:1 2:E5:1',
+      '0:D5:0.5 0.5:F5:0.5 1:A5:1 2:D6:1', '0:B5:1 1:G#5:0.5 1.5:B5:0.5 2:D6:1', '0:C6:1.5 1.5:B5:0.5 2:A5:1', '0:G#5:1 1:E5:1 2:B4:1'].map(P)
   };
   // BAJADA · vals con contracanto y toques de festejo suave (hemiola en el cajón), 3/4, 104 bpm, Re menor → Fa · 16 compases
   var BAJ = {
-    ch: ['Dm', 'Dm', 'Gm', 'A7', 'Dm', 'Bb', 'Gm', 'A7', 'F', 'C7', 'F', 'D7', 'Gm', 'Dm', 'A7', 'A7'], sc: SC_DM,
+    ch: ['Dm', 'A7', 'Dm', 'D7', 'Gm', 'C7', 'F', 'A7', 'Bb', 'F', 'Gm', 'Dm', 'Gm', 'A7', 'Dm', 'A7'], sc: SC_DM,
     hemi: function (i) { return (i >= 4 && i <= 6) || (i >= 12 && i <= 13); },
-    mel: ['0:A4:0.5 0.5:D5:0.5 1:F5:1 2:E5:0.5 2.5:D5:0.5', '0:A5:1.5 1.5:F5:0.5 2:D5:1', '0:G5:1 1:Bb5:1 2:A5:0.5 2.5:G5:0.5', '0:E5:1 1:G5:0.5 1.5:E5:0.5 2:C#5:1',
-      '0:D5:0.5 0.5:F5:0.5 1:A5:1 2:D6:1', '0:D6:1.5 1.5:Bb5:0.5 2:F5:1', '0:G5:0.5 0.5:Bb5:0.5 1:D6:1 2:C6:0.5 2.5:Bb5:0.5', '0:A5:1 1:E5:0.5 1.5:G5:0.5 2:C#6:1',
-      '0:C6:1 1:A5:0.5 1.5:F5:0.5 2:A5:1', '0:G5:1 1:Bb5:1 2:E5:1', '0:F5:0.5 0.5:A5:0.5 1:C6:1.5 2.5:D6:0.5', '0:F#5:1 1:A5:0.5 1.5:C6:0.5 2:D6:1',
-      '0:Bb5:1 1:A5:0.5 1.5:G5:0.5 2:D5:1', '0:F5:0.5 0.5:A5:0.5 1:D6:1.5 2.5:C6:0.5', '0:A5:1 1:G5:1 2:E5:1', '0:C#5:1 1:E5:0.5 1.5:G5:0.5 2:A5:1'].map(P)
+    mel: ['0:F5:1 1:A5:0.5 1.5:G5:0.5 2:F5:0.5 2.5:E5:0.5', '0:E5:1.5 1.5:C#5:0.5 2:A4:1', '0:D5:0.5 0.5:E5:0.5 1:F5:1 2:A5:1', '0:C6:1.5v 1.5:A5:0.5 2:F#5:1',
+      '0:G5:0.5 0.5:A5:0.5 1:Bb5:1 2:D6:1', '0:C6:1 1:Bb5:0.5 1.5:G5:0.5 2:E5:1', '0:F5:1 1:A5:1 2:C6:1', '0:C#6:1.5 1.5:Bb5:0.5 2:A5:1',
+      '0:D6:1 1:Bb5:0.5 1.5:F5:1.5', '0:A5:1 1:C6:0.5 1.5:A5:0.5 2:F5:1', '0:Bb5:1.5 1.5:A5:0.5 2:G5:1', '0:F5:0.5 0.5:A5:0.5 1:D6:1.5v 2.5:C6:0.5',
+      '0:Bb5:1 1:G5:1 2:D5:1', '0:E5:0.5 0.5:G5:0.5 1:A5:1 2:C#6:1', '0:D6:1.5 1.5:C6:0.5 2:A5:1', '0:G5:1 1:E5:1 2:C#5:1'].map(P)
   };
   // PARQUE · vals alegre, 3/4, 108 bpm, Sol mayor · 16 compases
   var PAR = {
-    ch: ['G', 'D7', 'G', 'C', 'G', 'Em', 'A7', 'D7', 'G', 'B7', 'Em', 'C', 'G', 'D7', 'G', 'D7'], sc: SC_G,
+    ch: ['G', 'Em', 'C', 'D7', 'G', 'G7', 'C', 'A7', 'D7', 'G', 'Em', 'A7', 'C', 'D7', 'G', 'D7'], sc: SC_G,
     hemi: function (i) { return i >= 8 && i <= 10; },
-    mel: ['0:D5:0.5 0.5:G5:0.5 1:B5:1 2:A5:0.5 2.5:G5:0.5', '0:F#5:1 1:A5:1 2:C6:1', '0:B5:1.5 1.5:G5:0.5 2:D5:1', '0:E5:0.5 0.5:G5:0.5 1:C6:1 2:B5:1',
-      '0:A5:0.5 0.5:B5:0.5 1:D6:1.5 2.5:B5:0.5', '0:G5:1 1:E5:0.5 1.5:G5:0.5 2:B5:1', '0:C#6:1 1:E6:1 2:A5:1', '0:F#5:0.5 0.5:A5:0.5 1:C6:1.5 2.5:A5:0.5',
-      '0:G5:1 1:D6:1 2:B5:1', '0:D#6:1 1:F#6:1 2:B5:1', '0:G5:1 1:B5:0.5 1.5:E6:1.5', '0:E6:1 1:C6:1 2:G5:1',
-      '0:D6:0.5 0.5:B5:0.5 1:G5:1 2:B5:1', '0:A5:1 1:F#5:0.5 1.5:A5:0.5 2:C6:1', '0:B5:1.5 1.5:A5:0.5 2:G5:1', '0:A5:1 1:F#5:1 2:D5:1'].map(P)
+    mel: ['0:G5:0.5 0.5:A5:0.5 1:B5:1 2:D6:1', '0:E6:1.5 1.5:D6:0.5 2:B5:1', '0:C6:0.5 0.5:B5:0.5 1:A5:0.5 1.5:G5:0.5 2:E5:1', '0:F#5:1 1:A5:1 2:C6:1',
+      '0:B5:1 1:G5:0.5 1.5:B5:0.5 2:D6:1', '0:F5:1.5 1.5:G5:0.5 2:B5:1', '0:C6:1 1:E6:1 2:G5:1', '0:C#6:1 1:A5:0.5 1.5:G5:0.5 2:E5:1',
+      '0:D5:0.5 0.5:F#5:0.5 1:A5:1 2:C6:1', '0:B5:1.5v 1.5:A5:0.5 2:G5:1', '0:G5:0.5 0.5:B5:0.5 1:E6:1.5 2.5:D6:0.5', '0:C#6:1 1:E6:1 2:G5:1',
+      '0:E6:1 1:C6:0.5 1.5:A5:0.5 2:G5:1', '0:F#5:0.5 0.5:A5:0.5 1:C6:1 2:A5:1', '0:B5:1 1:D6:1 2:G5:1', '0:A5:1 1:C6:0.5 1.5:A5:0.5 2:F#5:1'].map(P)
   };
   // BOHEMIA · calles de noche, 3/4, 84 bpm, Si menor · 8 compases
   var BOH = {
-    ch: ['Bm', 'Bm', 'Em', 'F#7', 'Bm', 'G', 'F#7', 'F#7'], sc: SC_BM,
-    mel: ['0:F#5:1 1:B5:1.5v 2.5:A5:0.5', '0:F#5:1 1:D5:1 2:F#5:1', '0:G5:1 1:E5:1 2:B4:1', '0:A#5:1 1:C#6:1 2:F#5:1',
-      '0:D6:1 1:B5:0.5 1.5:A5:0.5 2:F#5:1', '0:G5:1 1:B5:1 2:D6:1', '0:C#6:1.5 1.5:A#5:0.5 2:E5:1', '0:F#5:1 1:A#5:1 2:C#6:1'].map(P)
+    ch: ['Bm', 'G', 'Em', 'F#7', 'Bm', 'D', 'Em', 'F#7'], sc: SC_BM,
+    mel: ['0:D5:1 1:F#5:1.5v 2.5:E5:0.5', '0:D5:1 1:B4:1 2:G5:1', '0:G5:1.5 1.5:F#5:0.5 2:E5:1', '0:C#5:1 1:E5:1 2:A#5:1',
+      '0:B5:1 1:F#5:0.5 1.5:D5:0.5 2:B4:1', '0:A5:1.5v 1.5:F#5:0.5 2:D5:1', '0:E5:1 1:G5:1 2:B5:1', '0:A#5:1.5 1.5:G5:0.5 2:F#5:1'].map(P)
   };
   // CHASE · festejo rápido, 6/8, 138 bpm (pulso = negra con puntillo), Mi menor · 8 compases
   var CHS = {
-    ch: ['Em', 'Em', 'Am', 'B7', 'Em', 'Am', 'B7', ['Em', 'B7']], sc: SC_EM, strong: true, cajVel: 1.05, scoop: true,
-    mel: ['0:E5:0.333 0.333:G5:0.333 0.667:B5:0.333 1:A5:0.667 1.667:G5:0.333', '0:E5:0.667 0.667:G5:0.333 1:B5:0.667 1.667:D6:0.333', '0:C6:0.333 0.333:B5:0.333 0.667:A5:0.333 1:E5:0.667 1.667:A5:0.333',
-      '0:D#6:0.667 0.667:F#6:0.333 1:B5:0.667 1.667:A5:0.333', '0:G5:0.333 0.333:B5:0.333 0.667:E6:0.333 1:D6:0.667 1.667:B5:0.333', '0:A5:0.667 0.667:C6:0.333 1:E6:0.667 1.667:C6:0.333',
-      '0:B5:0.333 0.333:A5:0.333 0.667:F#5:0.333 1:D#5:0.667 1.667:F#5:0.333', '0:E5:1.333 1.333:B4:0.667'].map(P)
+    ch: ['Em', 'Am', 'D', 'G', 'C', 'Am', 'B7', 'B7'], sc: SC_EM, strong: true, cajVel: 1.05, scoop: true,
+    mel: ['0:B5:0.667 0.667:G5:0.333 1:E5:0.333 1.333:G5:0.333 1.667:B5:0.333', '0:C6:0.667 0.667:B5:0.333 1:A5:0.667 1.667:E5:0.333', '0:F#5:0.333 0.333:A5:0.333 0.667:D6:0.333 1:C6:0.667 1.667:A5:0.333', '0:B5:0.667 0.667:D6:0.333 1:G5:0.667 1.667:B5:0.333',
+      '0:E6:0.333 0.333:D6:0.333 0.667:C6:0.333 1:G5:0.667 1.667:E5:0.333', '0:A5:0.667 0.667:C6:0.333 1:E6:0.667 1.667:D6:0.333', '0:D#6:0.333 0.333:C6:0.333 0.667:B5:0.333 1:F#5:0.667 1.667:A5:0.333', '0:B5:1.333 1.333:D#5:0.667'].map(P)
   };
   // HORDA · landó oscuro y pesado, 12/8, 72 bpm (pulso = negra con puntillo), Re menor → La frigio · 8 compases
   var HRD = {
-    ch: ['Dm', 'Dm', 'Bb', 'A7', 'Dm', 'Gm', 'A', 'A7'], sc: SC_DM, heavy: true, strong: true, drone: true, cajVel: 1.05,
-    mel: ['0:A4:1.667 1.667:D5:0.333 2:F5:1.333v 3.333:E5:0.667', '0:D5:2v 2:C5:0.667 2.667:D5:0.667 3.333:A4:0.667', '0:Bb4:1.333 1.333:D5:0.667 2:F5:1.667v 3.667:E5:0.333', '0:E5:1 1:C#5:1 2:A4:2v',
-      '0:F5:1.333 1.333:A5:0.667 2:G5:1 3:F5:1', '0:G5:1.333v 1.333:Bb5:0.667 2:A5:1.333 3.333:G5:0.667', '0:E5:1 1:A5:1 2:G5:1 3:E5:1', '0:C#5:1.333 1.333:E5:0.667 2:A5:2v'].map(P)
+    ch: ['Dm', 'C', 'Bb', 'A7', 'Gm', 'Dm', 'Bb', 'A7'], sc: SC_DM, heavy: true, strong: true, drone: true, cajVel: 1.05,
+    mel: ['0:D5:1.333 1.333:F5:0.667 2:A5:1.333v 3.333:G5:0.667', '0:E5:2v 2:G5:0.667 2.667:E5:0.666 3.333:C5:0.667', '0:D5:1.333 1.333:F5:0.667 2:Bb5:1.667v 3.667:A5:0.333', '0:G5:1 1:E5:1 2:C#5:2v',
+      '0:Bb4:1.333 1.333:D5:0.667 2:G5:1 3:F5:1', '0:F5:1.333v 1.333:A5:0.667 2:D6:1.333 3.333:C6:0.667', '0:D6:1 1:Bb5:1 2:F5:1 3:D5:1', '0:E5:1.333 1.333:G5:0.667 2:A5:2v'].map(P)
   };
   // JEFE 1 · vals de la Voz de Oro, 3/4, 100 bpm, Sol menor · 8 compases
   var JF1 = {
-    ch: ['Gm', 'Gm', 'Cm', 'D7', 'Gm', 'Eb', 'Cm', 'D7'], sc: SC_GM, strong: true, cajVel: 1.15, rhyVel: 1.15, melVel: 0.86, scoop: true,
-    mel: ['0:D5:1 1:G5:1 2:Bb5:1!', '0:A5:1.5 1.5:G5:0.5 2:D5:1', '0:C5:0.5 0.5:Eb5:0.5 1:G5:1 2:C6:1', '0:Bb5:1 1:A5:1 2:F#5:1',
-      '0:G5:1 1:Bb5:0.5 1.5:D6:1.5!', '0:Bb5:1 1:G5:1 2:Eb5:1', '0:Eb5:1 1:G5:1 2:C6:1', '0:A5:0.5 0.5:C6:0.5 1:D6:1 2:F#5:1'].map(P)
+    ch: ['Gm', 'D7', 'Gm', 'G7', 'Cm', 'Gm', 'D7', 'Gm'], sc: SC_GM, strong: true, cajVel: 1.15, rhyVel: 1.15, melVel: 0.86, scoop: true,
+    mel: ['0:G5:1 1:Bb5:1 2:D6:1!', '0:C6:1.5 1.5:A5:0.5 2:F#5:1', '0:G5:0.5 0.5:A5:0.5 1:Bb5:1 2:G5:1', '0:F5:1 1:B5:1 2:D6:1',
+      '0:Eb6:1.5! 1.5:D6:0.5 2:C6:1', '0:Bb5:1 1:G5:1 2:D5:1', '0:F#5:0.5 0.5:A5:0.5 1:C6:1 2:D6:1', '0:Bb5:1.5 1.5:A5:0.5 2:G5:1'].map(P)
   };
   // JEFE 2 · festejo en la pista, 6/8, 108 bpm (pulso), La menor · 8 compases
   var JF2 = {
-    ch: ['Am', 'Am', 'Dm', 'E7', 'Am', 'Dm', 'E7', 'Am'], sc: SC_AM, strong: true, cajVel: 1.15, rhyVel: 1.15, melVel: 0.86, scoop: true,
-    mel: ['0:A4:0.333 0.333:C5:0.333 0.667:E5:0.333 1:A5:0.667 1.667:G5:0.333', '0:E5:0.667 0.667:G5:0.333 1:A5:0.333 1.333:C6:0.333 1.667:B5:0.333', '0:A5:0.333 0.333:F5:0.333 0.667:D5:0.333 1:F5:0.667 1.667:A5:0.333',
-      '0:G#5:0.667 0.667:B5:0.333 1:E5:0.667 1.667:D5:0.333', '0:C6:0.667 0.667:B5:0.333 1:A5:0.667 1.667:E5:0.333', '0:D5:0.333 0.333:F5:0.333 0.667:A5:0.333 1:D6:0.667 1.667:C6:0.333',
-      '0:B5:0.333 0.333:G#5:0.333 0.667:E5:0.333 1:G#5:0.667 1.667:B5:0.333', '0:A5:1.333 1.333:E5:0.667'].map(P)
+    ch: ['Am', 'G', 'F', 'E7', 'Am', 'G', 'F', 'E7'], sc: SC_AM, strong: true, cajVel: 1.15, rhyVel: 1.15, melVel: 0.86, scoop: true,
+    mel: ['0:E5:0.333 0.333:A5:0.333 0.667:C6:0.333 1:E6:0.667 1.667:C6:0.333', '0:D6:0.667 0.667:B5:0.333 1:G5:0.667 1.667:B5:0.333', '0:C6:0.333 0.333:A5:0.333 0.667:F5:0.333 1:A5:0.667 1.667:C6:0.333', '0:B5:0.667 0.667:G#5:0.333 1:E5:0.667 1.667:D5:0.333',
+      '0:C5:0.333 0.333:E5:0.333 0.667:A5:0.333 1:C6:0.667 1.667:B5:0.333', '0:B5:0.333 0.333:D6:0.333 0.667:G6:0.333 1:D6:0.667 1.667:B5:0.333', '0:A5:0.667 0.667:C6:0.333 1:F6:0.667 1.667:E6:0.333', '0:E6:1.333 1.333:G#5:0.667'].map(P)
   };
   // JEFE 3 · landó del pecho, 12/8, 66 bpm (pulso), Mi menor · 8 compases
   var JF3 = {
-    ch: ['Em', 'Em', 'C', 'B7', 'Em', 'Am', 'B7', ['Em', 'B7']], sc: SC_EM, heavy: true, strong: true, drone: true, cajVel: 1.1, rhyVel: 1.1, melVel: 0.86,
-    mel: ['0:B4:1.667 1.667:E5:0.333 2:G5:1.333v 3.333:F#5:0.667', '0:E5:2v 2:D5:0.667 2.667:E5:0.667 3.333:B4:0.667', '0:C5:1.333 1.333:E5:0.667 2:G5:1.667v 3.667:F#5:0.333', '0:D#5:1 1:F#5:1 2:B5:2v',
-      '0:G5:1.333 1.333:B5:0.667 2:A5:1 3:G5:1', '0:A5:1.333v 1.333:C6:0.667 2:B5:1.333 3.333:A5:0.667', '0:F#5:1 1:D#5:1 2:F#5:1 3:A5:1', '0:E5:1.333 1.333:G5:0.667 2:F#5:1.333 3.333:D#5:0.667'].map(P)
+    ch: ['Em', 'D', 'C', 'B7', 'Am', 'Em', 'C', 'B7'], sc: SC_EM, heavy: true, strong: true, drone: true, cajVel: 1.1, rhyVel: 1.1, melVel: 0.86,
+    mel: ['0:E5:1.333 1.333:G5:0.667 2:B5:1.333v 3.333:A5:0.667', '0:F#5:2v 2:A5:0.667 2.667:F#5:0.666 3.333:D5:0.667', '0:E5:1.333 1.333:G5:0.667 2:C6:1.667v 3.667:B5:0.333', '0:A5:1 1:F#5:1 2:D#5:2v',
+      '0:C5:1.333 1.333:E5:0.667 2:A5:1 3:G5:1', '0:G5:1.333v 1.333:B5:0.667 2:E6:1.333 3.333:D6:0.667', '0:E6:1 1:C6:1 2:G5:1 3:E5:1', '0:F#5:1.333 1.333:A5:0.667 2:B5:1.333 3.333:D#5:0.667'].map(P)
   };
   // FINAL · La última jarana, vals lento, 3/4, 66 bpm, Sol mayor · 8 compases (guitarra, bordones y «mmm»)
   var FIN = {
-    ch: ['G', 'D', 'Em', 'C', 'G', 'D7', 'C', 'G'], sc: SC_G, melVel: 0.74, rhyVel: 0.8, humVel: 1,
-    mel: ['0:B4:1 1:D5:1 2:G5:1', '0:F#5:1.5 1.5:E5:0.5 2:D5:1', '0:E5:1 1:G5:1 2:B5:1', '0:C6:1.5 1.5:B5:0.5 2:G5:1',
-      '0:D5:1 1:G5:1 2:B5:1', '0:A5:1.5 1.5:F#5:0.5 2:D5:1', '0:E5:1 1:G5:1 2:E5:1', '0:D5:3v'].map(P)
+    ch: ['G', 'Bm', 'C', 'G', 'Em', 'Am', 'D7', 'G'], sc: SC_G, melVel: 0.74, rhyVel: 0.8, humVel: 1,
+    mel: ['0:D5:1 1:G5:1 2:B5:1', '0:D6:1.5 1.5:C#6:0.5 2:B5:1', '0:C6:1 1:G5:1 2:E5:1', '0:D5:1.5 1.5:E5:0.5 2:G5:1',
+      '0:G5:1 1:B5:1 2:E6:1', '0:C6:1.5 1.5:B5:0.5 2:A5:1', '0:F#5:1 1:A5:1 2:C6:1', '0:B5:3v'].map(P)
   };
 
   // capas por intensidad (0..1): lo que entra al avanzar por el mapa
   var PIECES = {
-    playa:   { song: 'playa', bpm: 92, nb: 3, len: 16, loop: true, resume: 4, name: 'Playa al atardecer', def: PLA, bar: valsBar,
+    playa:   { song: 'playa', bpm: 92, nb: 3, len: 16, loop: true, resume: 4, name: 'Atardecer en Barranquito', def: PLA, bar: valsBar,
       layers: function (I) { return { contra: I >= 0.35, cajon: I >= 0.55, palmas: I >= 0.75 }; } },
-    bajada:  { song: 'bajada', bpm: 104, nb: 3, len: 16, loop: true, resume: 4, name: 'Bajada de Baños', def: BAJ, bar: valsBar,
+    bajada:  { song: 'bajada', bpm: 104, nb: 3, len: 16, loop: true, resume: 4, name: 'Escalera de Baños', def: BAJ, bar: valsBar,
       layers: function (I) { return { contra: I >= 0.1, cajon: I >= 0.25, palmas: I >= 0.6, quij: I >= 0.85 }; } },
-    parque:  { song: 'parque', bpm: 108, nb: 3, len: 16, loop: true, resume: 4, name: 'Parque Municipal', def: PAR, bar: valsBar,
+    parque:  { song: 'parque', bpm: 108, nb: 3, len: 16, loop: true, resume: 4, name: 'Retreta en el parque', def: PAR, bar: valsBar,
       layers: function (I) { return { contra: true, cajon: I >= 0.1, palmas: I >= 0.45, quij: I >= 0.8 }; } },
-    bohemia: { song: 'bohemia', bpm: 84, nb: 3, len: 8, loop: true, resume: 2, name: 'Calles bohemias', def: BOH, bar: boheBar,
+    bohemia: { song: 'bohemia', bpm: 84, nb: 3, len: 8, loop: true, resume: 2, name: 'Peña a media luz', def: BOH, bar: boheBar,
       layers: function (I) { return { contra: I >= 0.5, palmas: I >= 0.3 }; } },
-    chase:   { song: 'chase', bpm: 138, nb: 2, len: 8, loop: true, resume: 0, name: 'Corre, que se arma la jarana', def: CHS, bar: festBar,
+    chase:   { song: 'chase', bpm: 138, nb: 2, len: 8, loop: true, resume: 0, name: 'Jarana a la carrera', def: CHS, bar: festBar,
       layers: function (I) { return { cajon: true, quij: true, palmas: I >= 0.25, checo: I >= 0.5, fill: I >= 0.5, contra: I >= 0.75, coro: I >= 0.9 }; } },
-    horde:   { song: 'horde', bpm: 72, nb: 4, len: 8, loop: true, resume: 0, name: 'Landó de los muertos', def: HRD, bar: landoBar,
+    horde:   { song: 'horde', bpm: 72, nb: 4, len: 8, loop: true, resume: 0, name: 'Landó de las ánimas', def: HRD, bar: landoBar,
       layers: function (I) { return { cajon: true, quij: I >= 0.2, coro: I >= 0.5, palmas: I >= 0.8 }; } },
-    jefe1:   { song: 'jefe1', bpm: 100, nb: 3, len: 8, loop: true, resume: 0, name: 'Vals de la Voz de Oro', def: JF1, bar: valsBar,
+    jefe1:   { song: 'jefe1', bpm: 100, nb: 3, len: 8, loop: true, resume: 0, name: 'Vals de la garganta de oro', def: JF1, bar: valsBar,
       layers: function () { return { cajon: true, tick: true, palmas: true, contra: true, quij: true }; } },
-    jefe2:   { song: 'jefe2', bpm: 108, nb: 2, len: 8, loop: true, resume: 0, name: 'Festejo en la pista', def: JF2, bar: festBar,
+    jefe2:   { song: 'jefe2', bpm: 108, nb: 2, len: 8, loop: true, resume: 0, name: 'Zapateo en la pista', def: JF2, bar: festBar,
       layers: function () { return { cajon: true, tick: true, quij: true, palmas: true, checo: true, fill: true, contra: true }; } },
-    jefe3:   { song: 'jefe3', bpm: 66, nb: 4, len: 8, loop: true, resume: 0, name: 'Landó del pecho', def: JF3, bar: landoBar,
+    jefe3:   { song: 'jefe3', bpm: 66, nb: 4, len: 8, loop: true, resume: 0, name: 'Landó del corazón', def: JF3, bar: landoBar,
       layers: function () { return { cajon: true, tick: true, quij: true, coro: true, contra: true }; } },
-    final:   { song: 'final', bpm: 66, nb: 3, len: 8, loop: true, resume: 0, name: 'La última jarana', def: FIN, bar: valsBar,
+    final:   { song: 'final', bpm: 66, nb: 3, len: 8, loop: true, resume: 0, name: 'La jarana que no se acaba', def: FIN, bar: valsBar,
       layers: function () { return { contra: true, hum: true }; } },
     dead:    { song: 'dead', bpm: 56, nb: 3, len: 2, loop: false, resume: 0, name: 'lamento', def: {}, bar: deadBar, layers: function () { return {}; } },
     won:     { song: 'won', bpm: 90, nb: 3, len: 0, loop: false, resume: 0, name: 'final', def: {}, bar: function () {}, layers: function () { return {}; } }
   };
-  PIECES.title = { song: 'playa', bpm: 92, nb: 3, len: 16, loop: true, resume: 0, name: 'Playa al atardecer (título)', def: PLA, bar: valsBar, layers: function () { return PIECES.playa.layers(0.6); } };
+  PIECES.title = { song: 'playa', bpm: 92, nb: 3, len: 16, loop: true, resume: 0, name: 'Atardecer en Barranquito (título)', def: PLA, bar: valsBar, layers: function () { return PIECES.playa.layers(0.6); } };
   var OVERRIDES = { jefe1: 1, jefe2: 1, jefe3: 1, final: 1, chase: 1, horde: 1 };       // temas que se piden por nombre (ACH.audio.br.play)
   var ZONE_PIECE = { playa: 'playa', bajada: 'bajada', puente: 'bajada', ermita: 'bajada', parque: 'parque', bohemia: 'bohemia', pena: 'bohemia' };
   var ZONE_NEAR = { bohemia: 0.3, pena: 0.85 };
@@ -754,7 +752,7 @@ var A = ACH.audio = ACH.audio || {};
   // =========================================================================================================
   // COMBO DE LA CALLE (diegetic): un trío criollo (guitarra, bordón y cajón) tocando un vals en La menor, 96 bpm, en una posición del mundo.
   var BAND_BPM = 96, BAND_CH = ['Am', 'Dm', 'E7', 'Am'], BAND_VOL = 0.9;
-  var BAND_LICK = ['0:E5:1 1:A5:1 2:G5:1', '0:F5:1 1:A5:1 2:D5:1', '0:G#5:1.5 1.5:B5:0.5 2:E5:1', '0:C6:1 1:A5:1 2:E5:1'].map(P);
+  var BAND_LICK = ['0:A4:0.5 0.5:C5:0.5 1:E5:1 2:A5:1', '0:D5:1 1:F5:1 2:A5:1', '0:B5:1 1:G#5:1 2:E5:1', '0:A5:1.5 1.5:E5:0.5 2:C5:1'].map(P);
   function buildBand() {
     var c = S.ctx, B = S.B = { x: 0, y: 0, state: 'off', bar: 0, nextBar: 0, queue: [], late: 0, dropped: 0, starts: 0, cuts: 0, d: 9999, g: 0, a: 0, duckDb: 0, last: {}, lastSp: -1, fadeEnd: 0 };
     B.fade = c.createGain(); B.fade.gain.value = 0;
@@ -1389,7 +1387,7 @@ var A = ACH.audio = ACH.audio || {};
     },
     _pieces: PIECES,
     _layers: LAYERS,
-    _theory: function () { return { PLA: PLA, BAJ: BAJ, PAR: PAR, BOH: BOH, CHS: CHS, HRD: HRD, JF1: JF1, JF2: JF2, JF3: JF3, FIN: FIN, chord: chord, isTone: isTone, segs: segs, M: M, third: third }; }
+    _theory: function () { return { PLA: PLA, BAJ: BAJ, PAR: PAR, BOH: BOH, CHS: CHS, HRD: HRD, JF1: JF1, JF2: JF2, JF3: JF3, FIN: FIN, DEAD_MEL: DEAD_MEL, BAND_CH: BAND_CH, BAND_LICK: BAND_LICK, chord: chord, isTone: isTone, segs: segs, M: M, third: third }; }
   };
   A.musicEngine = engine;
 

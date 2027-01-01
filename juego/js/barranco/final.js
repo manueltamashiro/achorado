@@ -1316,8 +1316,10 @@
       var master = c.createGain(), comp = c.createDynamicsCompressor(), verb = c.createConvolver(), vg = c.createGain(), dry = c.createGain(), vin = c.createGain();
       master.gain.value = .0001; master.gain.linearRampToValueAtTime(.85, c.currentTime + .6);
       comp.threshold.value = -18; comp.ratio.value = 3.5; comp.attack.value = .006; comp.release.value = .25;
-      master.connect(comp); comp.connect(dest);
-      verb.buffer = auIR(c); vg.gain.value = .8; verb.connect(vg); vg.connect(master);
+      master.connect(comp);
+      // v1.0 (js/audio/estudio.js): sala de peña real y mezcla final, como la música del nivel (MUSICA-ESTUDIO.md)
+      var ES = ACH.audio && ACH.audio.estudio, esm = ES ? ES.chain(c, comp, dest, { low: -1, mud: -2, pres: 1.5, air: 3, excite: 0.1, width: 1.25 }) : null; if (!esm) comp.connect(dest);
+      verb.buffer = (function (c, ir, o) { var E = ACH.audio && ACH.audio.estudio; if (!E) return ir; var r = { match: ir }; for (var k in o) r[k] = o[k]; try { return E.room(c, r); } catch (e) { return ir; } })(c, auIR(c), { secs: 1.9, pre: 12, er: 0.65, hf: 0.38, lf: 1.25, width: 0.85, bright: 0.4, seed: 1930 }); vg.gain.value = .8; verb.connect(vg); vg.connect(master);
       dry.gain.value = 1; dry.connect(master); vin.connect(verb);
       AU = { c: c, master: master, dry: dry, verb: vin, A0: c.currentTime + .08 - off, nb: null, ext: false, next: 0, timer: 0 };
       AU.nb = auNoise(c);

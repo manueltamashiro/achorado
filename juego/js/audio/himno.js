@@ -1,17 +1,17 @@
-/* ACHORADO - js/audio/himno.js  (v1.0: tema heroico criollo-andino de 18 s + bucle del mapa)
+/* ACHORADO - js/audio/himno.js  (v1.1: tema heroico criollo-andino de 18 s + bucle del mapa; melodías y armonías nuevas, mismos tiempos)
  * Dueño: compositor.  ACH.audio.himno = { start(), t(), toMap(fade), stop(fade), unlock() }  (+ playing(), _offline(), _dbg())
  * Todo sintetizado con Web Audio, sin samples, y original: melodías, armonías y ritmos escritos para este juego.
  *
  * Forma (vals 3/4, 120 bpm: negra 0,5 s, compás 1,5 s, 12 compases = 18 s):
  *   comp.  1-2   (0,0-3,0 s)   La menor. Viento, quena sola (pentatónica, soplo, vibrato retardado, portamento corto), trémolo de charango.
  *   comp.  3-6   (3,0-9,0 s)   La menor. Vals criollo: bordones de guitarra (corridas), rasgueo en 2 y 3, cajón; melodía de quena + 2.ª guitarra
- *                              en terceras; entran bajo y cuerdas. Armonía: Am | Dm | F-E7 | E7 (E7 = dominante de La, pivote hacia el mayor).
+ *                              en terceras; entran bajo y cuerdas. Armonía: Am-G | F | Dm-E7 | E7 (E7 = dominante de La, pivote hacia el mayor).
  *   comp.  7-11  (9,0-16,5 s)  LA MAYOR. Heroico: cuerdas, trompeta (melodía) y trombón, timbal, bajo, quena y guitarra a la octava.
- *                              A | F#m | D | Bm-E | E7.  Acento tutti en 12,0 s (1.er tiempo del comp. 9, con subida de ruido antes).
+ *                              A | C#m | D | F#m-E | E7.  Acento tutti en 12,0 s (1.er tiempo del comp. 9, con subida de ruido antes).
  *                              Comp. 11: se aligera (cuerdas suaves + arpegio de guitarra) para que se oiga el arrullo «grrú» a 15,6 s;
  *                              redoble de timbal 16,05-16,5 s.
  *   comp. 12     (16,5-18 s)   Cadencia V7 -> I con golpe tutti de A mayor, cajón y platillo en 16,5 s; la resonancia se apaga.
- *   Bucle del mapa: 8 compases (12 s) en La menor «Am Dm E7 Am | C G F E7» (cadencia andaluza al final; E7 -> Am cierra el bucle sin costura):
+ *   Bucle del mapa: 8 compases (12 s) en La menor «Am F C G | Dm Am F E7» (frigio al final; E7 -> Am cierra el bucle sin costura):
  *                   guitarra de bordones y picados suaves + charango (melodía y trémolos). Sin percusión.
  *
  * Mezcla: capas -> (seco + envío) -> reverb propia (convolución) -> compresor -> ganancia -> techo suave (-3,0 dBFS, nunca recorta) -> salida.
@@ -211,7 +211,8 @@
     'A':   { b: 'A2',  up: ['E3', 'A3', 'C#4', 'E4'] },
     'F#m': { b: 'F#2', up: ['A3', 'C#4', 'F#4', 'A4'] },
     'D':   { b: 'D3',  up: ['A3', 'D4', 'F#4', 'A4'] },
-    'Bm':  { b: 'B2',  up: ['F#3', 'B3', 'D4', 'F#4'] }
+    'Bm':  { b: 'B2',  up: ['F#3', 'B3', 'D4', 'F#4'] },
+    'C#m': { b: 'C#3', up: ['G#3', 'C#4', 'E4', 'G#4'] }
   };
   Object.keys(CH).forEach(function (k) {
     var c = CH[k]; c.bm = M(c.b); c.um = c.up.map(M);
@@ -221,12 +222,12 @@
   });
   // compás -> [[pulso, acorde], ...]
   var THC = [
-    [[0, 'Am']], [[0, 'Am']], [[0, 'Am']], [[0, 'Dm']], [[0, 'F'], [2, 'E7']], [[0, 'E7']],
-    [[0, 'A']], [[0, 'F#m']], [[0, 'D']], [[0, 'Bm'], [2, 'E']], [[0, 'E7']], [[0, 'A']]
+    [[0, 'Am']], [[0, 'Am']], [[0, 'Am'], [2, 'G']], [[0, 'F']], [[0, 'Dm'], [2, 'E7']], [[0, 'E7']],
+    [[0, 'A']], [[0, 'C#m']], [[0, 'D']], [[0, 'F#m'], [2, 'E']], [[0, 'E7']], [[0, 'A']]
   ];
-  var THW = { 2: 'C3', 3: 'E2', 5: 'G#2' };                 // corridas de bordón a la corchea final del compás (índice 0)
-  var MCH = ['Am', 'Dm', 'E7', 'Am', 'C', 'G', 'F', 'E7'];
-  var MW = { 0: 'C3', 3: 'B2' };
+  var THW = { 2: 'F#2', 3: 'C3', 5: 'G#2' };                 // corridas de bordón a la corchea final del compás (índice 0)
+  var MCH = ['Am', 'F', 'C', 'G', 'Dm', 'Am', 'F', 'E7'];
+  var MW = { 0: 'G2', 3: 'C3', 5: 'G2' };
 
   function segs(ch) {                                        // [[desde, hasta, acorde]]
     var o = [], k;
@@ -236,28 +237,28 @@
 
   // melodías: [pulso, nota, duración en pulsos, opciones]. Pulsos globales (0 = inicio del tema; 3 por compás).
   var QUENA = [
-    [0.4, 'E5', 1.8, { gl: 1.6, v: 0.8, vib: 12 }], [2.3, 'D5', 0.7, { gl: 0.3, v: 0.8 }],
-    [3.0, 'C5', 1.0, { gl: 0.3, v: 0.85 }], [4.0, 'D5', 0.4, { gl: 0, v: 0.8 }], [4.4, 'C5', 0.5, { gl: 0, v: 0.75 }], [4.9, 'A4', 1.1, { gl: 0.5, v: 0.9, vib: 18 }],
-    [6, 'E5', 1], [7, 'E5', 0.5], [7.5, 'D5', 0.5], [8, 'C5', 1],
-    [9, 'D5', 1], [10, 'F5', 0.5], [10.5, 'E5', 0.5], [11, 'D5', 1],
-    [12, 'C5', 1], [13, 'A4', 0.5], [13.5, 'C5', 0.5], [14, 'B4', 1],
-    [15, 'G#4', 1], [16, 'B4', 0.5], [16.5, 'D5', 0.5], [17, 'B4', 0.5], [17.5, 'C#5', 0.5],
-    [18, 'E5', 1.5], [19.5, 'F#5', 0.5], [20, 'A5', 1],
-    [21, 'A5', 1.5], [22.5, 'G#5', 0.5], [23, 'F#5', 1],
-    [24, 'D6', 1.5, { v: 1.1 }], [25.5, 'C#6', 0.5], [26, 'B5', 1],
-    [27, 'A5', 1], [28, 'F#5', 0.5], [28.5, 'D5', 0.5], [29, 'E5', 2.0, { vib: 14 }],
+    [0.4, 'A4', 1.6, { gl: 1.2, v: 0.8, vib: 12 }], [2.0, 'C5', 0.5, { gl: 0.2, v: 0.8 }], [2.5, 'D5', 0.5, { gl: 0, v: 0.8 }],
+    [3.0, 'E5', 1.4, { gl: 0.3, v: 0.9, vib: 16 }], [4.4, 'G5', 0.4, { gl: 0, v: 0.8 }], [4.8, 'E5', 0.5, { gl: 0, v: 0.75 }], [5.3, 'D5', 0.7, { gl: 0.3, v: 0.85 }],
+    [6, 'C5', 1], [7, 'E5', 0.5], [7.5, 'A5', 0.5], [8, 'G5', 1],
+    [9, 'F5', 1.5], [10.5, 'E5', 0.5], [11, 'C5', 1],
+    [12, 'D5', 1], [13, 'F5', 0.5], [13.5, 'A5', 0.5], [14, 'G#5', 1],
+    [15, 'B5', 1], [16, 'G#5', 0.5], [16.5, 'E5', 0.5], [17, 'D5', 0.5], [17.5, 'C#5', 0.5],
+    [18, 'A5', 1.5], [19.5, 'B5', 0.5], [20, 'C#6', 1],
+    [21, 'G#5', 1], [22, 'C#6', 1], [23, 'E6', 1],
+    [24, 'F#6', 1.5, { v: 1.1 }], [25.5, 'E6', 0.5], [26, 'D6', 1],
+    [27, 'C#6', 1], [28, 'A5', 0.5], [28.5, 'F#5', 0.5], [29, 'G#5', 2.0, { vib: 14 }],
     [33, 'A5', 4.5, { v: 1.05, vib: 20, att: 0.05, rel: 0.5 }]
   ];
   // mapa (pulsos 0..24 del bucle): nota, duración
   var MEL = [
-    [0, 'A4', 0.5], [0.5, 'C5', 0.5], [1, 'E5', 1.0], [2, 'D5', 0.5], [2.5, 'C5', 0.5],
-    [3, 'D5', 1.5], [4.5, 'E5', 0.5], [5, 'F5', 1.0],
-    [6, 'E5', 1.0], [7, 'D5', 0.5], [7.5, 'B4', 0.5], [8, 'G#4', 1.0],
-    [9, 'A4', 1.5], [10.5, 'B4', 0.5], [11, 'C5', 1.0],
-    [12, 'E5', 1.5], [13.5, 'D5', 0.5], [14, 'C5', 1.0],
-    [15, 'D5', 1.0], [16, 'B4', 0.5], [16.5, 'G4', 0.5], [17, 'B4', 1.0],
-    [18, 'A4', 1.5], [19.5, 'C5', 0.5], [20, 'F5', 1.0],
-    [21, 'E5', 1.0], [22, 'D5', 0.5], [22.5, 'B4', 0.5], [23, 'G#4', 0.5], [23.5, 'B4', 0.5]
+    [0, 'E5', 1.0], [1, 'A5', 0.5], [1.5, 'G5', 0.5], [2, 'E5', 1.0],
+    [3, 'F5', 1.5], [4.5, 'E5', 0.5], [5, 'C5', 1.0],
+    [6, 'E5', 0.5], [6.5, 'G5', 0.5], [7, 'C6', 1.0], [8, 'G5', 1.0],
+    [9, 'B4', 1.5], [10.5, 'C5', 0.5], [11, 'D5', 1.0],
+    [12, 'F5', 1.0], [13, 'A5', 0.5], [13.5, 'F5', 0.5], [14, 'D5', 1.0],
+    [15, 'C5', 1.5], [16.5, 'B4', 0.5], [17, 'A4', 1.0],
+    [18, 'A4', 0.5], [18.5, 'C5', 0.5], [19, 'F5', 1.0], [20, 'E5', 1.0],
+    [21, 'D5', 1.0], [22, 'B4', 0.5], [22.5, 'G#4', 0.5], [23, 'E4', 0.5], [23.5, 'G#4', 0.5]
   ];
   function inBar(list, i) { var a = i * 3 - 1e-6, b = i * 3 + 3 - 1e-6; return list.filter(function (n) { return n[0] >= a && n[0] < b; }); }
 
@@ -565,7 +566,7 @@
       if (bar >= 7 && bar <= 10) op.v *= 0.85;
       quena(G, sc, tt, nt, dd, op);
       if (bar >= 3 && bar <= 6) {                                                      // 2.ª guitarra: terceras por debajo
-        pluck(G, sc, 'gtr2', 'gtr', thirdBelow(nt, n[0] >= 14.5 && n[0] < 18), tt, 0.8, 0, dd + 0.12);
+        pluck(G, sc, 'gtr2', 'gtr', thirdBelow(nt, n[0] >= 14 && n[0] < 18), tt, 0.8, 0, dd + 0.12);
       } else if (bar >= 7 && bar <= 10) {                                              // unísono: guitarra y trompeta una octava abajo
         pluck(G, sc, 'gtr2', 'gtr', nt - 12, tt, 0.95, 0, dd + 0.15);
         brass(G, sc, tt, [nt - 12], dd, 0.5 * (o.v || 1), 'tpt', dd > 0.9);
@@ -636,9 +637,9 @@
 
     // ---- timbal
     if (bar === 7) { timp(G, sc, t, 110, 0.75); timp(G, sc, T(2), 110, 0.45); }
-    if (bar === 8) { timp(G, sc, t, 92.5, 0.7); timpRoll(G, sc, T(1.2), 1.7, 92.5, 0.18, 0.8); }
+    if (bar === 8) { timp(G, sc, t, 138.6, 0.7); timpRoll(G, sc, T(1.2), 1.7, 138.6, 0.18, 0.8); }
     if (bar === 9) { timp(G, sc, t, 146.8, 1.0); timpRoll(G, sc, t + 0.28, 1.2, 146.8, 0.5, 0.45); timp(G, sc, T(2.6), 146.8, 0.5); }
-    if (bar === 10) { timp(G, sc, t, 123.5, 0.55); timpRoll(G, sc, T(0.3), 1.2, 123.5, 0.42, 0.5); timp(G, sc, T(2), 82.4, 0.75); }
+    if (bar === 10) { timp(G, sc, t, 92.5, 0.55); timpRoll(G, sc, T(0.3), 1.2, 92.5, 0.42, 0.5); timp(G, sc, T(2), 82.4, 0.75); }
 
     // ---- compás 8: subida de ruido hacia el acento de 12,0 s; compás 9: acento «MIRAFLORES»
     if (bar === 8) riser(G, sc, T(1.2), 0.9, 0.9);
@@ -863,6 +864,7 @@
     }
     return g.ev;
   };
+  H._theory = function () { return { THC: THC, QUENA: QUENA, MCH: MCH, MEL: MEL }; };     // para tools/musica-teoria.js
   H._dbg = function () {
     if (!G) return null;
     var n = 0, s = {}; Object.keys(G.scenes).forEach(function (k) { s[k] = G.scenes[k].nodes.length; n += s[k]; });
