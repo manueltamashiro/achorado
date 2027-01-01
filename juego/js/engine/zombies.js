@@ -596,7 +596,7 @@
     if (!z.loco || z.state === 'muerto') return;
     if (z.loco === 'carretilla') {
       var a = Math.atan2(fromY - z.y, fromX - z.x), f = z.face === undefined ? (z.flip ? Math.PI : 0) : z.face;
-      if (Math.abs(wrap(a - f)) <= K.shieldArc) {
+      if (Math.abs(wrap(a - f)) <= K.shieldArc && Math.hypot(fromX - z.x, fromY - z.y) > 9) {   // pegado a ti la carretilla ya no tapa: si no, era invencible
         sfx('shield.clang', { x: z.x, y: z.y });
         clangFx(G, z, fromX, fromY, '¡CLANG!');
         z.clangT = 0.2; z.lungeT = 0;

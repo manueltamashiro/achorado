@@ -42,7 +42,7 @@ server.listen(0, async () => {
   page.on('pageerror', e => errors.push(`${page.url()}: ${e.message}`));
   page.on('console', m => { if ((m.type() === 'warning' || m.type() === 'error') && /\[ACHORADO|Error/.test(m.text())) errors.push(`${page.url()}: ${m.text().split('\n')[0]}`); });
   for (const p of pages) {
-    await page.goto(`http://localhost:${port}/${p}`);
+    await page.goto(`http://localhost:${port}/${p}`, { timeout: 75000 });   // the 3D pages take 20–30 s to start without a GPU when other tests share the machine
     await page.waitForTimeout(1500);
     if (!/realista=1/.test(p)) await page.evaluate(() => { if (window.ACH && ACH.gente3d) ACH.gente3d.P.on = 0; });   // sculpting people keeps every core busy: only the realista=1 pages test it
     // 3D view (ISO3D.md): play the Gambetta in 3D for a moment, walk past the buildings of both sidewalks, then switch to first person

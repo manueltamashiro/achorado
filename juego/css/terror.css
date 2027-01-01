@@ -26,3 +26,36 @@ html.agr #death{animation:trMuerte 2.1s linear both}
 body:has(#terUI .tr-zafa.on) #compas,body:has(#terUI .tr-frio.on) #compas,body:has(#terUI .tr-bajo.on) #compas{opacity:0!important}
 body.touch #terUI .tr-zafa{left:41%;bottom:7%}
 body.touch #terUI .tr-zafa i{width:clamp(110px,20vw,190px)}
+/* el baúl y su candado de tres ruedas (baules.js) */
+#terNota p.dorso{margin-top:.9em;font-style:italic;color:#5a3a52}
+#terBaul{position:absolute;inset:0;z-index:40;display:grid;place-items:center;background:rgba(3,2,4,.78);color:#f3ece2;font:clamp(14px,2.7vh,21px)/1.35 'Barlow Condensed',sans-serif}
+#terBaul .caja{box-sizing:border-box;width:min(80%,430px);padding:1.1em 1.3em;text-align:center;border:1px solid #6b5230;border-radius:.5em;background:linear-gradient(#2b1d13,#170f0a);box-shadow:0 14px 50px #000}
+#terBaul h3{margin:0 0 .3em;font-size:1.15em;letter-spacing:.04em}
+#terBaul .sabe{margin:0 0 .7em;color:#d8c69a;text-wrap:balance}
+#terBaul .ruedas{display:flex;justify-content:center;gap:.7em}
+#terBaul .rueda{display:grid;justify-items:center;padding:.1em .25em;border-radius:.4em;border:2px solid transparent}
+#terBaul .rueda.sel{border-color:#d8b45a}
+#terBaul .rueda b{display:block;width:1.5em;font-size:2.1em;line-height:1.35;border-radius:.16em;color:#f6efdc;background:linear-gradient(#0c0a0a,#3b3633 50%,#0c0a0a)}
+#terBaul button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-width:44px;min-height:34px;padding:.2em .6em}
+#terBaul .pie{display:flex;justify-content:center;gap:.8em;margin-top:.9em}
+#terBaul .ok{background:#b98d36;color:#1a1008;border-radius:.3em;font-weight:600}
+#terBaul .no{border:1px solid #6b5230;border-radius:.3em}
+#terBaul small{display:block;margin-top:.7em;opacity:.7}
+#terBaul .mal{animation:trMal .3s linear}
+@keyframes trMal{25%{transform:translateX(-7px)}50%{transform:translateX(6px)}75%{transform:translateX(-4px)}}
+body.opt-calma #terBaul .mal{animation:none;border-color:#c04030}
+/* el tablero de luz (tableros.js): deja ver alrededor, porque el mundo sigue */
+#terTablero{position:absolute;inset:0;z-index:40;display:grid;place-items:end center;padding-bottom:7%;background:radial-gradient(ellipse at 50% 90%,rgba(3,4,6,.72),rgba(3,4,6,0) 70%);color:#eef0ea;font:clamp(14px,2.6vh,20px)/1.3 'Barlow Condensed',sans-serif}
+#terTablero .caja{box-sizing:border-box;width:min(84%,380px);padding:.8em 1em;text-align:center;border:1px solid #59625c;border-radius:.4em;background:linear-gradient(#2a2f2d,#151917);box-shadow:0 10px 40px #000}
+#terTablero h3{margin:0;font-size:1.1em;letter-spacing:.04em}
+#terTablero p{margin:.1em 0 .6em;color:#c6cdc4;text-wrap:balance}
+#terTablero .fila{display:flex;justify-content:center;gap:.6em}
+#terTablero button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-width:44px;min-height:34px}
+#terTablero .cuch{position:relative;width:3.1em;height:5em;border:2px solid #4b524e;border-radius:.35em;background:#0d0f0e}
+#terTablero .cuch.sel{border-color:#e0b84a}
+#terTablero .cuch i{position:absolute;left:50%;top:50%;width:1.1em;height:1.9em;margin:.05em 0 0 -.55em;border-radius:.2em;background:linear-gradient(#a8483a,#6a241c);transition:transform .09s,background .09s}
+#terTablero .cuch.on i{transform:translateY(-1.9em);background:linear-gradient(#7fd07a,#2f7a38)}
+#terTablero .cuch b{position:absolute;right:.3em;bottom:.1em;font-size:.8em;opacity:.7}
+#terTablero .no{margin-top:.6em;padding:.1em .9em;border:1px solid #59625c;border-radius:.3em}
+#terTablero small{display:block;margin-top:.4em;opacity:.7}
+body.opt-calma #terTablero .cuch i{transition:none}

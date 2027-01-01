@@ -136,6 +136,13 @@ El relieve que salía del dibujo (lo claro sale, lo oscuro se hunde) baja en el 
 como bultos. De lejos (más de ~720 px), sin «HD» o con gráficos CLÁSICO todo queda como antes. Unidades de textura: 1–3 asfalto, concreto, tierra; 4 ladrillo; 5 sombras; 6 el mapa de sombras de WebGL 2; 7 tarrajeo; 8 metal; 9 sombras lejanas; 10 máscara del agua.
 **Suposición**: el color dice el material. Una pared pintada de naranja oscuro puede salir de ladrillo.
 
+## Los cerros y la maleza
+- **Cerros del fondo** (`fsSky`): quebradas con filo (`gul`) y la ladera del lado del sol encendida; antes parecían vetas de madera.
+- **Césped** (`cesped` y `seco` en `COMMON`): el piso y las hojas usan la misma cuenta de color, así no se nota dónde termina el dibujo y
+  empieza la hierba. Manchas secas, parches altos y bajos, florcitas sueltas.
+- **Dónde crece:** según el nombre del azulejo de suelo (`W.sueloDe` o `W.groundTile`): `BAJO` = nada (interiores, agua, cancha), `DURO` = solo en
+  los bordes (vereda, pista). Los lugares cerrados están en `INTERIORES.md`.
+
 ## El agua
 
 v0.21. El mar, la playa y las lagunas son agua de verdad en las tres vistas (`P.water`, 0 la apaga):
@@ -176,6 +183,16 @@ Cada look (el mismo de `cuerpos3d.js`) da una cara distinta según su semilla.
 - Poros, venas, tejido, salpicaduras e iris salen en el sombreador (`fsModel`, rama `u_gen`).
 - Cada zombie camina distinto: un brazo busca y el otro cuelga, cabeza ladeada, una pierna que arrastra (`zombiePose`).
 - `humanos3d.js` y `gente3d.js` se copian enteros al Worker: no pueden usar nada de la página al armar una persona.
+
+**La quijada.** Cada cara tiene una mandíbula que se mueve (hueso 11: `jawW` en `gente3d.js` dice cuánto la sigue cada punto, `jawMat` en `modelos3d.js` la gira en la bisagra). Los dientes de abajo y la barba van con ella.
+Los zombies gruñen a su tiempo, abren la boca durante el amago y la cierran de golpe al morder; el que te agarra o te come, mastica. Los vecinos la mueven al hablar. Los vivos se esculpen con los labios apenas separados y en reposo la quijada los cierra (`rig.jaw[3]`): sin eso la malla sale con los labios pegados y la boca se estira en vez de abrirse.
+
+**Los párpados.** Los vivos pestañean (hueso 12: una cáscara entre el globo y la carne, esculpida cerrada; `jawMat(…, lid)` la gira en el eje que comparten los dos ojos; `blink` en `modelos3d.js` da el ritmo). El golpe le cierra los ojos a Alexander, y el que se acurruca o se echa los tiene cerrados.
+Los zombies no pestañean nunca: no tienen párpado que baje. `ACH.modelos3d.P.pest = 0|1` los deja fijos para las fotos.
+**La mirada.** El vecino que tienes cerca te sigue con la cabeza aunque el cuerpo mire a otro lado (`s.mira` en `modelos3d.js`: hasta 110 px, 60° de giro, suavizado).
+**Los ojos y las cejas.** Cada ojo gira en su propio centro (huesos 13 y 14) y las cejas suben y bajan con la piel de la frente (hueso 15): `ojosMat` y `vista` en `modelos3d.js`. El vecino te mira y de rato en rato aparta la vista,
+de un salto, como en la vida; el zombie que te persigue no te la quita de encima, y el que se hace el muerto te sigue con los ojos. Con 16 huesos se llega al tope de `a_bone` (4 bits por hueso).
+Los vivos también tienen cachete, la quijada en curva hasta la barbilla y el blanco del ojo más claro que los zombies.
 
 ## Interfaz
 
