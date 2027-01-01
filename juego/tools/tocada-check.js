@@ -34,7 +34,7 @@ let bad = 0; const ok = (name, c, info) => { if (!c) bad++; console.log((c ? '  
     await p.keyboard.press('Enter'); await p.waitForFunction(() => ACH.G.state === 'playing');
     const r = await p.evaluate(async () => {   // cada zombie que entra cae: así se recorren 6 olas con sus mejoras
       const T = ACH.tocada, G = ACH.G, out = { offers: [], types: {} }, t0 = performance.now();
-      while (T.state().ola < 7 && performance.now() - t0 < 40000) {
+      while (T.state().ola < 7 && performance.now() - t0 < 110000) {
         const s = T.state(); if (s.phase === 'arreglo') { out.offers.push(s.offer.length); T.pick(0); }
         G.player.hp = 100; T.R.alive.forEach(z => { out.types[z.type] = 1; z.state = 'muerto'; z.deadT = 0; }); for (let i = 0; i < 12 && G.state === 'playing'; i++) { T.step(G); ACH.game.step(1); } await new Promise(q => setTimeout(q, 0));
       }

@@ -160,7 +160,7 @@
     }
     for (var i = 0; i < 3; i++) {
       var type = FICHA.summon[i === 2 ? 1 : 0], x = rand(A.x0 + 30, A.x1 - 30), y = rand(A.y0 + 30, A.y1 - 30);
-      for (var k = 0; k < 10 && dist(x, y, p.x, p.y) < 80; k++) { x = rand(A.x0 + 30, A.x1 - 30); y = rand(A.y0 + 30, A.y1 - 30); }
+      for (var k = 0; k < 40 && (dist(x, y, p.x, p.y) < 80 || W().collideCircle(x, y, 6)); k++) { x = rand(A.x0 + 30, A.x1 - 30); y = rand(A.y0 + 30, A.y1 - 30); }
       var z2 = Z.spawn(type, x, y); if (z2) { z2._jefe = 1; z2.state = 'perseguir'; z2.lastX = p.x; z2.lastY = p.y; parts.push({ x: x, y: y - 10, t: 0, ring: 1 }); }
     }
   }

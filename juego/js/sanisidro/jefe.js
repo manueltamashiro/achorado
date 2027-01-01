@@ -136,7 +136,7 @@
     if (van > 3) sayLine('¿Ve? Nadie le debe nada a usted, joven. ¡Horas extras!'); else if (fuera === 3) { ACH.jefes.abre(J, 3, '¿Nadie? …¿Nadie?', sayLine); } else if (fuera) sayLine('¿Renuncia? ¿Con qué permiso?');
     for (var i = 0; i < van; i++) {
       var x = rand(A.x0 + 40, A.x1 - 40), y = rand(A.y0 + 30, A.y1 - 36);
-      for (var k = 0; k < 12 && dist(x, y, p.x, p.y) < 90; k++) { x = rand(A.x0 + 40, A.x1 - 40); y = rand(A.y0 + 30, A.y1 - 36); }
+      for (var k = 0; k < 40 && (dist(x, y, p.x, p.y) < 90 || W().collideCircle(x, y, 6)); k++) { x = rand(A.x0 + 40, A.x1 - 40); y = rand(A.y0 + 30, A.y1 - 36); }
       if (i < fuera) { if (ACH.fx && ACH.fx.text) ACH.fx.text(x, y - 34, '¡RENUNCIO!', '#1fe07a'); for (var h = 0; h < 5; h++) papeles.push({ x: x, y: y - 20, vx: rand(-40, 40), vy: rand(-50, -20), t: 0, r: rand(0, 6) }); continue; }
       var z = Z.spawn('si_ejecutivo', x, y);
       if (z) { z.siJunta = juntaN; z.siDelCeo = true; z.state = 'perseguir'; z.lastX = p.x; z.lastY = p.y; parts.push({ x: x, y: y - 10, t: 0, ring: 1 }); }
