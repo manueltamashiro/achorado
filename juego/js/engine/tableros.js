@@ -11,23 +11,28 @@
   function neg() { var T = ACH.terror; return T && T.P.on && T.S.neg && T.S.neg.st === 'negra' ? T.S.neg : null; }
   /* ---- dónde están: junto a una pared, repartidos, siempre en el mismo sitio ---- */
   function place() {
-    S.id = levelId(); S.list = []; if (!(ACH.terror && ACH.terror.P.on && ACH.terrorNotas) || (ACH.tocada && ACH.tocada.on && ACH.tocada.on())) return;
+    S.id = levelId(); S.list = []; S.R = null; if (!(ACH.terror && ACH.terror.P.on && ACH.terrorNotas) || (ACH.tocada && ACH.tocada.on && ACH.tocada.on())) return;
     // se riega el mapa desde la partida: solo cuenta lo que se puede caminar. Van pegados a una pared que quede al norte, con vereda libre delante
-    var W = ACH.world, TN = ACH.terrorNotas, A = W.arena, B2 = ACH.baules, otros = TN.list().concat(ACH.animitas ? ACH.animitas.list() : [], B2 ? B2.list() : []), K = 16, seen = {}, Q = [W.start].concat(TN.base()).map(function (b) { return [Math.round(b.x / K), Math.round(b.y / K)]; }), n = 0, c;
-    Q.forEach(function (q) { seen[q[0] + ',' + q[1]] = 1; });
-    for (; n < Q.length && n < 40000; n++) {
+    var W = ACH.world, TN = ACH.terrorNotas, B2 = ACH.baules, otros = TN.list().concat(ACH.animitas ? ACH.animitas.list() : [], B2 ? B2.list() : []), seen = {}, K = 16, Q = [W.start].concat(TN.base()).map(function (b) { return [Math.round(b.x / K), Math.round(b.y / K)]; });
+    Q.forEach(function (q) { seen[q[0] + ',' + q[1]] = 1; }); S.R = { Q: Q, seen: seen, n: 0, otros: otros };
+  }
+  function riega(m) {   // de a pocos por paso: entero costaría un tirón de 0,1 s al empezar (más en un celular)
+    var R = S.R; if (!R) return; var W = ACH.world, TN = ACH.terrorNotas, A = W.arena, Q = R.Q, seen = R.seen, otros = R.otros, K = 16, n = R.n, c, fin = n + m;
+    for (; n < Q.length && n < 40000 && n < fin; n++) {
       var cx = Q[n][0], cy = Q[n][1], x = cx * K, y = cy * K; if (n > 4 && W.collideCircle(x, y, 5)) continue;
       [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var k = (cx + d[0]) + ',' + (cy + d[1]); if (!seen[k]) { seen[k] = 1; Q.push([cx + d[0], cy + d[1]]); } });
       if (W.collideCircle(x, y, 6) || !W.collideCircle(x, y - 13, 3) || W.collideCircle(x, y + 18, 7) || W.collideCircle(x, y + 36, 7) || Math.hypot(x - W.start.x, y - W.start.y) < 110 || S.list.some(function (o) { return Math.hypot(o.x - x, o.y - y) < SEP; })) continue;
       c = { x: x, y: y, sp: 0 }; if (A && A.x0 !== undefined && x > A.x0 - 80 && x < A.x1 + 80 && y > A.y0 - 80 && y < A.y1 + 80 || otros.some(function (o) { return Math.hypot(o.x - x, o.y - y) < 46; }) || TN.jefeCerca(c) || !llega(c)) continue;
       S.list.push(c);
     }
+    R.n = n; if (n >= Q.length || n >= 40000) S.R = null;
   }
   function llega(c) {
     var W = ACH.world, a, ok = false, n = (ACH.G && ACH.G.npcs) || {}; for (a = 0; a < 16 && !ok; a++) ok = !W.collideCircle(c.x + Math.cos(a / 2.55) * 16, c.y + Math.sin(a / 2.55) * 16, 5);
     return ok && !Object.keys(n).some(function (k) { var o = n[k]; return o && Math.hypot(o.x - c.x, o.y - c.y) < 50; });
   }
-  function list() { if (S.id === null) place(); return S.list; }
+  function list() { if (S.id === null) place(); if (S.R) riega(1e9); return S.list; }   // entera, ya
+  function vistas() { if (S.id === null) place(); return S.list; }   // las que ya se encontraron
   function cerca(p) { var L = list(), b = null, bd = 1e9; L.forEach(function (o) { var d = Math.hypot(o.x - p.x, o.y - p.y); if (d < bd) { bd = d; b = o; } }); return b && { b: b, d: bd }; }
   function near(G) { if (!neg()) return null; var c = cerca(G.player); return c && c.d < 23 ? c.b : null; }
   /* ---- el panel ---- */
@@ -65,7 +70,7 @@
     return !!S.open;
   }
   function update(G, dt) {   // chispas y zumbido: se oye por dónde está el más cercano
-    var L = list(), i; for (i = 0; i < L.length; i++) if (L[i].sp > 0) L[i].sp -= dt; if (!neg()) { S.dicho = false; return; } var c = cerca(G.player); if (!c || c.d > 620) return; S.chT -= dt;
+    if (S.id === null) place(); if (S.R) riega(260); var L = S.list, i; for (i = 0; i < L.length; i++) if (L[i].sp > 0) L[i].sp -= dt; if (!neg()) { S.dicho = false; return; } var c = cerca(G.player); if (!c || c.d > 620) return; S.chT -= dt;
     if (S.chT <= 0) { S.chT = (0.5 + Math.random() * 0.9) * (c.d > 260 ? 1.5 : 1); c.b.sp = 0.10 + Math.random() * 0.16; sfx('terror.chispa', { x: c.b.x, y: c.b.y }); try { ACH.fx.sparks(c.b.x, c.b.y - 14, 5); } catch (e) { /* nada */ } }
     if (!S.dicho) { S.dicho = true; try { if (ACH.tuto && ACH.tuto.vez) ACH.tuto.vez('ter.tablero', 'Una caja de luz chisporrotea cerca: arréglala y vuelve la luz', 'KeyE'); } catch (e2) { /* sin pistas */ } }
   }
@@ -74,7 +79,7 @@
     var R = function (c, a, q, w, h) { g.fillStyle = c; g.fillRect(x + a, y + q, w, h); }; R('#15161a', -6, -23, 12, 23); R('#6d7470', -5, -22, 10, 19); R('#565c58', -5, -4, 10, 4); R('#454a48', 0, -21, 1, 17); R('#d8b02a', -4, -18, 3, 3); R('#2a2410', -3, -17, 1, 1); R('#2c302e', 2, -13, 1, 3);
     if (b.sp > 0) { R('#fff2b0', -1, -12, 2, 2); R('#ffc440', -4, -9, 1, 1); R('#ffc440', 4, -15, 1, 1); R('#8fd4ff', 2, -8, 1, 2); }
   }
-  function drawables(G) { var p = G.player; return list().filter(function (b) { return Math.abs(b.x - p.x) < 560 && Math.abs(b.y - p.y) < 460; }).map(function (b) { return { x: b.x, y: b.y, mob3d: b.sp > 0 ? 'tablero_chispa' : 'tablero', draw: function (g, cx, cy) { draw(g, Math.round(b.x - cx), Math.round(b.y - cy), b); } }; }); }
+  function drawables(G) { var p = G.player; return vistas().filter(function (b) { return Math.abs(b.x - p.x) < 560 && Math.abs(b.y - p.y) < 460; }).map(function (b) { return { x: b.x, y: b.y, mob3d: b.sp > 0 ? 'tablero_chispa' : 'tablero', draw: function (g, cx, cy) { draw(g, Math.round(b.x - cx), Math.round(b.y - cy), b); } }; }); }
   (ACH.levelHooks = ACH.levelHooks || []).push(function () { S.id = null; S.list = []; S.chT = 0; S.dicho = false; if (S.open) close(); });
   ACH.tableros = { S: S, list: list, near: near, open: open, close: close, toca: toca, tecla: tecla, step: step, update: update, drawables: drawables, lamps: lamps };
 })();
