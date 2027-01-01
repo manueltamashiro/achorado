@@ -10,7 +10,7 @@
   'use strict';
   var ACH = window.ACH = window.ACH || {}, KEY = 'achorado.historia.v1', D = null;
   var JEFES = ['chofer', 'presidenta', 'chancaca', 'wantan', 'jaranon', 'caserita', 'guardia', 'tinajon', 'general', 'caseritamayor', 'invicto', 'ceo'];
-  function fresh() { return { v: 1, perdon: {}, quispe: 0, enc: {}, rec: {}, eq: [], callos: 0, oidas: {}, jf: {}, firma: 0, mana: '', fin: 0 }; }
+  function fresh() { return { v: 1, perdon: {}, quispe: 0, enc: {}, rec: {}, eq: [], callos: 0, oidas: {}, jf: {}, firma: 0, mana: '', paz: {}, vidas: {}, fin: 0 }; }
   function limpia(o) { var d = fresh(), k; if (o && typeof o === 'object') for (k in d) if (o[k] !== undefined && typeof o[k] === typeof d[k] && Array.isArray(o[k]) === Array.isArray(d[k])) d[k] = o[k]; d.eq = d.eq.filter(function (id) { return d.rec[id]; }).slice(0, 4); return d; }
   function data() { if (D) return D; var o = null; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { o = null; } return (D = limpia(o)); }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(data())); } catch (e) { /* queda en memoria */ } }
@@ -77,7 +77,7 @@
     out = out.slice(0, at); var i = Math.min(S.lata[0], out.length); return out.slice(0, i).concat(S.lata[1].map(c), out.slice(i), [eleg]);
   }
   function decidido(id, op) {
-    var d = data(), v = op === 'si' ? 1 : -1, antes = d.perdon[id], S = DESP[id]; if (!S) return; d.perdon[id] = v; save();
+    var d = data(), v = op === 'si' ? 1 : -1, antes = d.perdon[id], S = DESP[id]; if (!S) return; d.perdon[id] = v; delete d.paz[id]; save();
     if (!d.oidas['lata-' + id]) { d.oidas['lata-' + id] = 1; save(); }
     if (op === 'si') { if (ACH.recuerdos) ACH.recuerdos.dar(S.rec); aprende(id); }
     else if (!antes) { if (ACH.recuerdos) ACH.recuerdos.callo(1); var G = ACH.G, p = G && G.player, n = 15; try { n = ACH.inv && ACH.inv.add ? ACH.inv.add('sencillo', 15) : 0; if (n > 0 && p && ACH.inv.drop) ACH.inv.drop(p.x, p.y + 6, [{ id: 'sencillo', n: n }], false); } catch (e) { /* nada */ } if (ACH.hab) ACH.hab.addXP(60, true); luego(function () { toast('+15 sencillo · CALLO: pegas más fuerte'); }); }
@@ -108,8 +108,8 @@
     ceo: ['En la torre apagaron las luces. Todas. Yo nunca la había visto apagada.', 'En la torre queda una luz prendida, arriba. Alguien camina.']
   };
   function fama() {
-    var d = data(), si = cuenta(1), no = cuenta(-1), u = null; JEFES.forEach(function (j) { if (d.perdon[j]) u = j; });
-    return { k: si - no >= 3 ? 'bien' : no - si >= 3 ? 'mal' : '', rumor: u ? RUMOR[u][d.perdon[u] === 1 ? 0 : 1] : '' };
+    var d = data(), si = cuenta(1), no = cuenta(-1), u = null; JEFES.forEach(function (j) { if (d.perdon[j]) u = j; if (d.perdon[j] === -1 && d.paz[j] === 1) no--; });
+    return { k: si - no >= 3 ? 'bien' : no - si >= 3 ? 'mal' : '', rumor: !u ? '' : d.paz[u] === 1 && d.perdon[u] === -1 ? 'Dicen que devolviste una plata que no era tuya. Aquí esas cosas se saben.' : RUMOR[u][d.perdon[u] === 1 ? 0 : 1] };
   }
   function precio(n) { var k = fama().k; return k === 'bien' && n >= 3 ? n - Math.max(1, Math.round(n * 0.15)) : k === 'mal' ? n + Math.max(1, Math.round(n * 0.2)) : n; }
   function toast(t) { try { ACH.hud.toast(t); } catch (e) { /* nada */ } }
@@ -170,7 +170,7 @@
     if (ACH.tocada && ACH.tocada.on && ACH.tocada.on()) return; var id = hereId(); if (id !== R.nivel) { R.nivel = id; R.calma = 0; R.sig = 0; }
     var L = (LLAMADAS[id] || []).concat(R.extra[id] || []); if (R.sig >= L.length || R.cur || (ACH.dialogo && ACH.dialogo.active()) || pelea(G)) return; R.calma += dt;
     var c = L[R.sig]; if (R.calma < c[0]) return; var cid = 'rd-' + id + R.sig; R.sig++; if (data().oidas[cid] || (c[3] && !c[3]())) return;
-    call({ id: cid, quien: c[1], lineas: c[2], nombre: c[4], tipo: c[5], fin: c[1] === M ? function () { diario('voz-' + id, 'Nota de voz de mamá', c[2].map(tr).join(' '), true); vals(Object.keys(data().oidas).filter(function (k) { return /^rd-[a-z]+0$/.test(k); }).length); } : null });
+    call({ id: cid, quien: c[1], lineas: c[2], nombre: c[4], tipo: c[5], fin: c[1] === M ? function () { diario('voz-' + id, 'Nota de voz de mamá', c[2].map(tr).join(' '), true); vals(Object.keys(data().oidas).filter(function (k) { return /^rd-[a-z]+0$/.test(k); }).length); } : c[6] || null });
   }
   R.extra = {};
   // el vals de la abuela, en cajita: cada nota de voz toca una frase más
@@ -183,8 +183,8 @@
 
   /* ---- el final que te toca (concierto.html) ---- */
   // completo: la mayoría duerme por ti y la doctora viene · bueno: te quedaste con varios · solo: seguiste de largo casi siempre
-  function final() { var p = cuenta(1), n = cuenta(-1), e = encargos(), q = data().quispe; if (p >= 9 && e >= 5 && q === 1) return 'completo'; if (p < 4 && n >= 6) return 'solo'; return 'bueno'; }
-  ACH.radio = { call: call, on: function () { return !!R.cur; }, extra: function (nivel, c) { (R.extra[nivel] = R.extra[nivel] || []).push(c); }, state: function () { return { q: R.q.length, cur: R.cur, calma: R.calma, sig: R.sig }; } };
+  function final() { var z = data().paz, paz = JEFES.filter(function (j) { return z[j] === 1 && data().perdon[j] === -1; }).length, p = cuenta(1) + Math.min(paz, 3), n = cuenta(-1) - paz, e = encargos(), q = data().quispe;   /* la deuda pagada cuenta, hasta tres: no reemplaza haberte quedado (huella.js) */ if (p >= 9 && e >= 5 && q === 1) return 'completo'; if (p < 4 && n >= 6) return 'solo'; return 'bueno'; }
+  ACH.radio = { call: call, on: function () { return !!R.cur; }, extra: function (nivel, c) { (R.extra[nivel] = R.extra[nivel] || []).push(c); }, calma: function (s) { R.calma = s; }, state: function () { return { q: R.q.length, cur: R.cur, calma: R.calma, sig: R.sig }; } };
   ACH.historia = { fama: fama, precio: precio, KEY: KEY, JEFES: JEFES, DESP: DESP, LLAMADAS: LLAMADAS, data: data, save: save, nuevaPartida: nuevaPartida, snap: snap, merge: merge, despedir: despedir, decidido: decidido, quispe: quispe, quispeDice: quispeDice,
     perdon: function (id) { return data().perdon[id] || 0; }, perdonados: function () { return cuenta(1); }, duros: function () { return cuenta(-1); }, encargos: encargos, voces: function () { return Object.keys(data().oidas).filter(function (k) { return /^rd-[a-z]+0$/.test(k); }).length; }, final: final, vals: vals };
 })();

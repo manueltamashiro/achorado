@@ -74,7 +74,7 @@ function logic() {
     z = mk(12); T.startGrab(G, z, { dmg: 10 }); step(20, 100); check('score: hunt while grabbed', now() === 'caza', now()); calm(); T.negStart(G); step(60, 100); check('score: music box in the blackout', now() === 'caja', now()); calm();
     const w = A.S.was; A.S.was = A.S.was || V[0]; T.S.hushT = 0; const u = A.update; A.update = () => {}; step(20, 100); check('score: safe waltz at the shrine', now() === 'calma', now()); A.update = u; A.S.was = w; ACH.opciones.set('sustos', 'off'); calm(); T.negStart(G); step(30, 100); check('score: off with SIN SUSTOS', now() === '', now()); ACH.opciones.set('sustos', 'normal'); calm(); E2.paso = o; }
   // 6c limbs: an armless one cannot grab, a headless one never comes back
-  calm(); T.P.cut = 1e3; z = mk(20); E.hitZombie(G, z, 1, 0, { dmg: 1, src: 'comba' }); check('heavy blow takes an arm', z.manco && z.cortes.length === 1); { const r = Math.random; Math.random = () => 0; check('and it cannot grab', !T.tryGrab(G, z, { dmg: 10 })); Math.random = r; }
+  calm(); T.P.cut = 1e3; z = mk(20); E.hitZombie(G, z, 1, 0, { dmg: 1, src: 'comba' }); check('by default the arm only goes limp', z.manco && !(z.cortes && z.cortes.length) && z.brazoMal); ACH.opciones.set('sustos', 'crudo'); calm(); T.P.cut = 1e3; z = mk(20); E.hitZombie(G, z, 1, 0, { dmg: 1, src: 'comba' }); check('heavy blow takes an arm', z.manco && z.cortes.length === 1); { const r = Math.random; Math.random = () => 0; check('and it cannot grab', !T.tryGrab(G, z, { dmg: 10 })); Math.random = r; }
   E.hitZombie(G, z, 1, 0, { dmg: 99, src: 'comba' }); T.rise(G, z); check('headless never rises', z.state === 'muerto' && z.cortes.length === 2);
   // 7 every scare, every sound
   p.x = X0; p.y = Y0;

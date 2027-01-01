@@ -100,7 +100,7 @@
   function nearZ(G, r, chasing) {
     var p = G.player, n = 0, zs = G.zombies || [];
     for (var i = 0; i < zs.length; i++) {
-      var z = zs[i]; if (z.dead || z.hp <= 0) continue;
+      var z = zs[i]; if (z.dead || z.duerme || z.hp <= 0) continue;
       if (chasing && z.state !== 'perseguir' && z.state !== 'atacar') continue;
       var dx = z.x - p.x, dy = z.y - p.y; if (dx * dx + dy * dy < r * r) n++;
     }

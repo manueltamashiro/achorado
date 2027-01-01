@@ -275,7 +275,7 @@
     o.push({ k: 'cuenta', t: 'CUÉNTAME DE LINCE', s: n >= m ? 'YA TE LO CONTÓ TODO' : n + '/' + m });
     if (v.shop) o.push({ k: 'compra', t: 'COMPRAR', s: '' });
     o.push({ k: 'chau', t: 'CHAU', s: '' });
-    return o;
+    return ACH.vidas ? ACH.vidas.opt(v, o) : o;
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function renderMenu() {
@@ -313,6 +313,7 @@
     var o = menu.opts[i], v = menu.v; if (!o) return;
     closeMenu(true);
     if (o.k === 'cuenta') tell(v);
+    else if (o.k === 'vida') { busy = true; ACH.vidas.cuenta(v, talk, function () { busy = false; reopen(v); }); }   // lo suyo (js/engine/vidas.js)
     else if (o.k === 'compra') { if (!openShop(v.shop, { x: v.x, y: v.y })) toast(v.name + ': «Ahorita no tengo nada, casero.»'); }
     else sfx('ui.back');
   }

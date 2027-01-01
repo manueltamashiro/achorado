@@ -568,7 +568,7 @@
       // capas del puente: uno abajo no muerde a Alexander arriba (ni al revés)
       if (z.state !== 'muerto' && (inOZ(z) || inOZ(p)) && !!z.brUp !== !!p.brUp && dist(z.x, z.y, p.x, p.y) < 30) { z.atkCD = Math.max(z.atkCD || 0, 0.3); if (z.state === 'atacar') z.state = 'perseguir'; }
       // XP extra al morir
-      if (z.state === 'muerto' && !z._brXp) {
+      if (z.state === 'muerto' && !z.duerme && !z._brXp) {
         z._brXp = true;
         var xp = XP[z.type]; if (xp && xp > 8 && ACH.hab && ACH.hab.addXP) { try { ACH.hab.addXP(xp - 8, true); } catch (e) { /* nada */ } }
         if (z.brCuaderno && BR.emit) BR.emit('poetaRojo.muerto', z);

@@ -170,7 +170,7 @@
     var zs = G.zombies, best = null, bd = K.eatR;
     for (var i = 0; i < zs.length; i++) {
       var z = zs[i];
-      if (z.state !== 'muerto' || z._ave || z.deadT > K.corpseMaxT - K.eatT * 0.5) continue;
+      if (z.state !== 'muerto' || z.duerme || z._ave || z.deadT > K.corpseMaxT - K.eatT * 0.5) continue;
       var d = dist(b.x, b.y, z.x, z.y); if (d < bd) { bd = d; best = z; }
     }
     return best;

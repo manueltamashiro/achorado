@@ -36,6 +36,8 @@
   function tipOk(id) { try { if (ACH.tuto && ACH.tuto.hecho) ACH.tuto.hecho(id); } catch (e) { /* sin pistas */ } }   // ya pasó: que no salga tarde
   function opt(k) { try { return ACH.opciones ? ACH.opciones.get(k) : undefined; } catch (e) { return undefined; } }
   function mode() { var m = opt('sustos'); return m === 'off' || m === 'suave' ? m : 'normal'; }
+  // los golpes pesados arrancan brazos y cabezas solo si el jugador lo pide (SUSTOS: CRUDO). La gente está despierta, no muerta: de fábrica el brazo queda dormido, colgando
+  function crudo() { return opt('sustos') === 'crudo'; }
   function soft() { return mode() !== 'normal' || !!opt('calma'); }
   function nt() { return (ACH.noche && ACH.noche.t) || 0; }
   function shake(a, d) { try { if (ACH.fx && ACH.fx.shake) ACH.fx.shake(a, d); } catch (e) { /* nada */ } }
@@ -108,7 +110,7 @@
 
   /* =============== 2. LOS QUE VUELVEN =============== */
   function onKill(G, z, opts) {   // entities.js, al morir
-    if (!P.on || endless() || !walker(z) || z.vuelto || z.burnT > 0 || z.macizo) return;
+    if (!P.on || endless() || !walker(z) || z.deuda || z.vuelto || z.burnT > 0 || z.macizo) return;
     var src = (opts && opts.src) || '', hard = src === 'fire' || src === 'molotov' || (opts && opts.dmg >= 3) || (opts && opts.from);
     var ch = P.rise.day + (P.rise.night - P.rise.day) * nt(); if (G.time < 60) ch = 0;
     if (hard) ch *= 0.25; if (mode() === 'off') ch *= 0.5;
@@ -118,6 +120,10 @@
   function onHit(G, z, nx, ny, opts, dmg, dead) {
     if (!P.on || mode() !== 'normal' || !walker(z) || endless() || (opts && opts.from && !/stone|carretilla/.test(opts.src || ''))) return;
     var src = (opts && opts.src) || '', w = src === 'fist' || src === 'stone' ? 0 : /machete|katana|comba|hacha|fierro|bate|palo/.test(src) ? 0.16 : 0.05; w = Math.min(0.42, w + Math.max(0, dmg - 1) * 0.16) * P.cut; if (w <= 0) return;
+    if (!crudo()) {
+      if (dead || z.manco || Math.random() >= w) return; z.manco = true; z.brazoMal = Math.random() < 0.5 ? 7 : 8; sfx('hit', { x: z.x, y: z.y, type: z.type }); if (ACH.fx && ACH.fx.text) ACH.fx.text(z.x, z.y - 34, '¡BRAZO DORMIDO!', '#a8c8ff'); if (G.stats) G.stats.cortes = (G.stats.cortes || 0) + 1;
+      tip('ter.manco', 'Un golpe pesado les duerme el brazo: así ya no te agarran', ''); return;
+    }
     z.cortes = z.cortes || []; var b = 0;
     if (dead) { if (Math.random() < w * 1.1) { b = 2; z.vuelve = 0; z.vuelto = true; } }
     else if (!z.manco && Math.random() < w) { b = Math.random() < 0.5 ? 7 : 8; z.manco = true; }
@@ -530,7 +536,7 @@
   });
 
   var T = ACH.terror = { P: P, S: S, pre: pre, playerStep: playerStep, update: update, tryGrab: tryGrab, startGrab: startGrab, zUpdate: zUpdate, deadStep: deadStep, onKill: onKill, onHit: onHit, calm: calm, onSwing: onSwing, hidden: hidden, lead: lead,
-    lampMul: lampMul, flMul: flMul, close: close, env: env, cam: cam, mode: mode, scare: scare, onRespawn: calm0, rise: rise, tapSpawn: tapSpawn, enterHide: enterHide, carNear: carNear, TAPLOOK: TAPLOOK, negra: negra, negStart: negStart };
+    lampMul: lampMul, flMul: flMul, close: close, env: env, cam: cam, mode: mode, crudo: crudo, scare: scare, onRespawn: calm0, rise: rise, tapSpawn: tapSpawn, enterHide: enterHide, carNear: carNear, TAPLOOK: TAPLOOK, negra: negra, negStart: negStart };
   ACH.debug = ACH.debug || {};
   ACH.debug.terror = function () { return { stress: +S.stress.toFixed(2), grab: !!S.grab, hide: !!S.hide, tap: S.tap && { st: S.tap.st, d: Math.round(S.tap.d || 0) }, next: +S.next.toFixed(1), scares: S.scares, neg: S.neg && S.neg.st, negK: +S.negK.toFixed(2), mode: mode() }; };
 })();

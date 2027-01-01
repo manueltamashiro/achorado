@@ -216,9 +216,9 @@
     function vistaStep(d) { var i = vistas.indexOf(vistaCur()); vistaSet(vistas[((i < 0 ? 0 : i) + (d < 0 ? -1 : 1) + vistas.length) % vistas.length]); render(); }
     if (I3 || FP) optRow('VISTA', vistas.length < 2 ? '2D (NO DISPONIBLE AQUÍ)' : VNAME[vistaCur()], function () { vistaStep(1); }, function (d) { vistaStep(d); });
     // SUSTOS (TERROR.md): va después de VISTA
-    var tMode = ACH.terror ? ACH.terror.mode() : null, tIdx = rows.length, TM = ['normal', 'suave', 'off'];
-    function sustos(d) { OP().set('sustos', TM[(TM.indexOf(tMode) + d + 3) % 3]); render(); }
-    if (tMode) optRow('SUSTOS', { normal: 'NORMAL', suave: 'SUAVE', off: 'SIN SUSTOS' }[tMode], function () { sustos(1); }, sustos);
+    var tMode = ACH.terror ? (ACH.terror.crudo() ? 'crudo' : ACH.terror.mode()) : null, tIdx = rows.length, TM = ['normal', 'suave', 'off', 'crudo'];
+    function sustos(d) { OP().set('sustos', TM[(TM.indexOf(tMode) + d + 4) % 4]); render(); }
+    if (tMode) optRow('SUSTOS', { normal: 'NORMAL', suave: 'SUAVE', off: 'SIN SUSTOS', crudo: 'CRUDO (CORTES)' }[tMode], function () { sustos(1); }, sustos);
     if (ACH.compas) btn('COMPÁS ▸', function () { cIdx = rows.length - 2; go('compas'); }, true);   // COMPAS.md: ayuda de ritmo y sincronía
     btn('◀ VOLVER', function () { go('menu', backSel()); }, true, 'alt');
     var f = rows[sel] && rows[sel].b; el('p', 'pz-note pz-msg', box, '');
