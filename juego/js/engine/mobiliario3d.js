@@ -300,9 +300,20 @@
     b.box(-1.7, Y, H - 2.6, 1.7, Y + 0.35, H + 1.5, BR, MET, 0.08); b.tube([[-0.9, Y + 0.8, H - 1.4], [-0.9, Y + 0.8, H - 0.1], [0, Y + 0.8, H + 0.5], [0.9, Y + 0.8, H - 0.1], [0.9, Y + 0.8, H - 1.4]], 0.24, [190, 190, 186], MET, 6);
     b.box(-1.7, Y + 0.35, H - 3.9, 1.7, Y + 1.5, H - 1.4, k_(BR, 0.9), MET, 0.2); for (i = -1; i <= 1; i++) { b.box(i * 1.05 - 0.38, Y + 1.5, H - 3.3, i * 1.05 + 0.38, Y + 1.75, H - 2, [36, 34, 34], 0, 0.06); b.box(i * 1.05 - 0.1, Y + 1.75, H - 2.95, i * 1.05 + 0.1, Y + 1.8, H - 2.35, [236, 228, 206], 0, 0); } return true;
   }
+  // tablero de luz de vereda (tableros.js): caja de fierro gris con dos hojas, una entreabierta, zócalo de cemento, tubo, rejillas y el triángulo del rayo
+  function tablero(b, r, ch) {
+    var G = [112, 120, 116], D = [74, 80, 78], i, a = 0.62, ca = Math.cos(a), sa = Math.sin(a);
+    b.box(-6.6, -3.6, 0, 6.6, 3.6, 2.6, [128, 124, 116], STO, 0.35); b.box(-6, -3, 2.6, 6, 2.4, 21, G, MET, 0.25); b.box(-6.7, -3.6, 21, 6.7, 3.4, 22, D, MET, 0.25); b.box(0.2, 2.35, 3.4, 5.6, 2.46, 20.2, [22, 22, 24], 0, 0);
+    b.box(-5.7, 2.4, 3.2, -0.1, 2.85, 20.4, k_(G, 1.06), MET, 0.1); for (i = 0; i < 5; i++) b.box(-4.9, 2.85, 5 + i * 0.9, -1.1, 2.98, 5.4 + i * 0.9, D, MET, 0);
+    var h = function (u, z) { return [5.7 - u * ca, 2.5 + u * sa, z]; }, n = [sa, ca, 0]; b.quad(h(0, 3.2), h(5.6, 3.2), h(5.6, 20.4), h(0, 20.4), n, k_(G, 0.96), MET); b.quad(h(0, 3.2), h(5.6, 3.2), h(5.6, 20.4), h(0, 20.4), [-n[0], -n[1], 0], k_(G, 0.6), MET);   // la hoja abierta
+    b.tri([-4.6, 2.99, 12.6], [-1.4, 2.99, 12.6], [-3, 2.99, 15.6], [0, 1, 0], [226, 178, 36], 0); b.box(-3.2, 2.98, 13.1, -2.8, 3.04, 14.6, [24, 20, 12], 0, 0);
+    for (i = 0; i < 4; i++) { b.box(0.9 + i * 1.15, 2.4, 11, 1.6 + i * 1.15, 2.7, 14, [196, 190, 176], 0, 0.05); b.box(1.05 + i * 1.15, 2.7, i % 2 ? 11.4 : 12.6, 1.45 + i * 1.15, 3.1, i % 2 ? 12.3 : 13.5, [34, 34, 36], 0, 0); }
+    b.tube([[-5, -3.2, 21.5], [-5, -3.4, 34], [-4.6, -3.6, 46]], 0.5, D, MET, 6); [[2, 150, 40, 36], [3.2, 40, 60, 140], [4.2, 190, 160, 50]].forEach(function (c) { b.tube([[c[0], 2.5, 11], [c[0] + r() - 0.5, 3.1, 8.4], [c[0] + r() * 1.6 - 0.8, 2.6, 5.2]], 0.14, [c[1], c[2], c[3]], 0, 4); });
+    if (ch) { b.ell(2.9, 3.0, 9.4, 0.6, 0.6, 0.6, [255, 240, 190], 1, 7); for (i = 0; i < 13; i++) { var t = r() * 6.28, q = 1.4 + r() * 4, z = 9.4 + (r() - 0.35) * 5; b.tube([[2.9, 3.1, 9.4], [2.9 + Math.cos(t) * q * 0.5, 3.4 + r() * 1.6, (9.4 + z) / 2 + 0.6], [2.9 + Math.cos(t) * q, 3.8 + r() * 2.4, z]], 0.07, i % 3 ? [255, 206, 110] : [170, 220, 255], 1, 4); } }
+  }
   // mallas propias, sin sprite: la animita (animitas.js), con la vela apagada o prendida
   function propio(k) {
-    if (CACHE['p|' + k] !== undefined) return CACHE['p|' + k]; var b = new B(), r = rng(77), viva = /viva/.test(k), W = [214, 206, 188], BA = /^baul/.test(k) && baul(b, r, /abierto/.test(k)), TJ = [138, 60, 46], WX = [236, 228, 206], i; if (BA) return (CACHE['p|' + k] = b.done()); if (!/^animita/.test(k)) return null;
+    if (CACHE['p|' + k] !== undefined) return CACHE['p|' + k]; var b = new B(), r = rng(77), viva = /viva/.test(k), W = [214, 206, 188], BA = /^baul/.test(k) && baul(b, r, /abierto/.test(k)), TJ = [138, 60, 46], WX = [236, 228, 206], i; if (BA) return (CACHE['p|' + k] = b.done()); if (/^tablero/.test(k)) { tablero(b, r, /chispa/.test(k)); return (CACHE['p|' + k] = b.done()); } if (!/^animita/.test(k)) return null;
     b.box(-8, -5.5, 0, 8, 6.5, 2.2, [122, 116, 106], STO, 0.4); b.box(-6.6, -4.6, 2.2, 6.6, -3.4, 11, W, STO, 0.2); b.box(-6.6, -4.6, 2.2, -5.2, 4.2, 11, W, STO, 0.25); b.box(5.2, -4.6, 2.2, 6.6, 4.2, 11, W, STO, 0.25);   // zócalo, fondo y costados: un nicho abierto al sur
     [-1, 1].forEach(function (s) { var n = nrm([s * 0.62, 0, 0.78]); b.quad([0, -5.6, 16.2], [0, 5.4, 16.2], [s * 8, 5.4, 10.4], [s * 8, -5.6, 10.4], n, TJ, STO); b.quad([0, -5.6, 15.4], [0, 5.4, 15.4], [s * 8, 5.4, 9.6], [s * 8, -5.6, 9.6], [-n[0], 0, -n[2]], k_(TJ, 0.6), STO); b.quad([0, 5.4, 16.2], [0, 5.4, 15.4], [s * 8, 5.4, 9.6], [s * 8, 5.4, 10.4], [0, 1, 0], k_(TJ, 0.8), STO); });
     b.tri([-6.6, -4.4, 11], [6.6, -4.4, 11], [0, -4.4, 15.6], [0, 1, 0], W, STO); b.tri([-6.6, -4.6, 11], [6.6, -4.6, 11], [0, -4.6, 15.6], [0, -1, 0], W, STO);
@@ -315,6 +326,14 @@
     for (i = 0; i < 15; i++) { var s = i % 2 ? 1 : -1, x = s * (4.7 + r() * 3.2), y = 4.4 + r() * 2.2, z = 2.4 + r() * 2.6; b.tube([[x, y, 0.4], [x + (r() - 0.5), y + 0.3, z]], 0.12, [70, 96, 52], 0, 4); flower(b, r, x, y + 0.3, z, 0.95 + r() * 0.4, [[196, 40, 58], [226, 160, 48], [232, 226, 214], [150, 60, 130]][i % 4]); }
     return (CACHE['p|' + k] = b.done());
   }
+  // los bajos de un carro, para mirar desde el escondite (terror.js): cuatro llantas, chasis, cardán, tanque y escape
+  function bajos(w, h) {
+    var key = 'bajos|' + Math.round(w) + 'x' + Math.round(h); if (CACHE[key]) return CACHE[key]; var b = new B(), L = w > h * 1.3, X = w / 2 * (L ? 0.64 : 0.84), y0 = L ? -h + 1.6 : -h * 0.80, y1 = L ? -1.6 : -h * 0.20, G = [20, 20, 22], F = [58, 52, 48], R = 3.9, t = 1.5;
+    [-X, X].forEach(function (x) { [y0, y1].forEach(function (y) { var e = L ? [0, t] : [t, 0]; b.tube([[x - e[0], y - e[1], R], [x + e[0], y + e[1], R]], R, G, 0, 16); b.tube([[x - e[0] * 1.06, y - e[1] * 1.06, R], [x + e[0] * 1.06, y + e[1] * 1.06, R]], R * 0.55, [120, 120, 118], MET, 12); }); if (L) b.tube([[x, y0, R], [x, y1, R]], 0.5, F, MET, 6); });
+    if (!L) [y0, y1].forEach(function (y) { b.tube([[-X, y, R], [X, y, R]], 0.5, F, MET, 6); });
+    b.box(-w / 2 + 1, -h + 0.6, 7.6, w / 2 - 1, -0.6, 8.4, F, MET, 0.2); var c = -h / 2; if (L) { b.tube([[-w * 0.3, c, 6.9], [w * 0.3, c, 6.9]], 0.7, F, MET, 7); b.tube([[-w * 0.44, c + 3, 6.9], [-w * 0.1, c + 3, 7.1]], 0.55, [92, 70, 52], MET, 6); } else b.tube([[3, -h * 0.05, 6.9], [3, -h * 0.9, 7.1]], 0.55, [92, 70, 52], MET, 6);
+    return (CACHE[key] = b.done());
+  }
   // pelota de fútbol de verdad: esfera con sus pentágonos (12 vértices del icosaedro) y costuras; radio en px de mundo
   function ball(col, R) {
     var key = 'ball|' + col + '|' + R; if (CACHE[key]) return CACHE[key]; var b = new B(), g = 1.618, V = []; [-1, 1].forEach(function (s) { [-g, g].forEach(function (t) { V.push(nrm([0, s, t]), nrm([s, t, 0]), nrm([t, 0, s])); }); }); var c0 = col || [232, 230, 222], n = 26, h = 16, i, j;
@@ -322,5 +341,5 @@
     for (i = 0; i < h; i++) for (j = 0; j < n; j++) { var q = [u(i, j), u(i + 1, j), u(i + 1, j + 1), u(i, j + 1)], m = nrm([q[0][0] + q[2][0], q[0][1] + q[2][1], q[0][2] + q[2][2]]), d1 = -1; V.forEach(function (v) { d1 = Math.max(d1, v[0] * m[0] + v[1] * m[1] + v[2] * m[2]); }); b.quad(q[0].map(sc), q[1].map(sc), q[2].map(sc), q[3].map(sc), q, d1 > 0.935 ? [34, 34, 38] : d1 > 0.915 ? k_(c0, 0.7) : c0, GLO); }
     function sc(x) { return x * R; } b.mn[2] = -R; return (CACHE[key] = b.done());
   }
-  ACH.mobiliario3d = { P: P, model: model, ball: ball, propio: propio, Pieza: B, flor: flower, azar: rng, F: F, has: function (k) { return !!find(k); }, stats: function () { return { built: ST.built, ms: Math.round(ST.ms), fails: ST.fails }; } };
+  ACH.mobiliario3d = { P: P, model: model, ball: ball, propio: propio, bajos: bajos, Pieza: B, flor: flower, azar: rng, F: F, has: function (k) { return !!find(k); }, stats: function () { return { built: ST.built, ms: Math.round(ST.ms), fails: ST.fails }; } };
 })();

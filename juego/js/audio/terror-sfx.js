@@ -87,6 +87,14 @@
     var t = T0(ctx), o = L.bus(ctx, out, 0.4); modal(L, ctx, o, t, { modes: [[rr(880, 960), 0.07, 0.6], [2150, 0.05, 0.5], [3900, 0.03, 0.3]], gain: 0.5 }); if (d.no) { modal(L, ctx, o, t + 0.09, { modes: [[840, 0.06, 0.6], [2050, 0.04, 0.4]], gain: 0.4 }); return; }
     modal(L, ctx, o, t + 0.16, { modes: [[520, 0.16, 0.6], [1460, 0.12, 0.5], [3100, 0.07, 0.3]], gain: 0.7 }); for (var i = 0; i < 14; i++) modal(L, ctx, o, t + 0.42 + i * 0.055 + rr(0, 0.02), { modes: [[300 + i * 16, 0.03, 0.5], [760 + i * 30, 0.02, 0.3]], gain: 0.16 }); L.tone(ctx, o, t + 1.25, { f0: 110, f1: 60, d: 0.16, a: 0.002, gain: 0.5 });
   }, { cooldown: 0.1, dur: 1.6, priority: 5 });
+  // el tablero: la chispa (un arco que muerde y su zumbido de 60 Hz) y la cuchilla de cobre
+  def('terror.chispa', function (ctx, out, d, L) {
+    var t = T0(ctx), o = L.bus(ctx, out, d.k ? 0.42 : 0.30), i, s = ctx.createOscillator(), g = ctx.createGain(), D = d.k ? 0.9 : rr(0.18, 0.4); for (i = 0; i < (d.k ? 9 : 5); i++) L.noiseHit(ctx, o, t + rr(0, D), { type: 'bandpass', f: rr(2600, 6800), q: 1.6, a: 0.0006, d: rr(0.012, 0.05), gain: rr(0.5, 1) });
+    s.type = 'sawtooth'; s.frequency.value = 120; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.09, t + 0.02); g.gain.setValueAtTime(0.09, t + D); g.gain.exponentialRampToValueAtTime(0.0001, t + D + 0.12); s.connect(g); g.connect(o); s.start(t); s.stop(t + D + 0.15);
+  }, { cooldown: 0.2, dur: 1.2, priority: 4 });
+  // un cuello que cruje, seco, y una nota muy baja debajo
+  def('terror.cuello', function (ctx, out, d, L) { var t = T0(ctx), o = L.bus(ctx, out, 0.36), i; for (i = 0; i < 6; i++) L.noiseHit(ctx, o, t + i * 0.045 + rr(0, 0.03), { type: 'bandpass', f: rr(900, 2400), q: 3, a: 0.0006, d: rr(0.008, 0.02), gain: rr(0.4, 0.9) }); L.tone(ctx, o, t + 0.1, { f0: 62, f1: 40, d: 1.6, a: 0.2, gain: 0.5 }); }, { cooldown: 1, dur: 2, priority: 5 });
+  def('terror.cuchilla', function (ctx, out, d, L) { var t = T0(ctx), o = L.bus(ctx, out, 0.42); modal(L, ctx, o, t, { modes: [[rr(330, 370), 0.06, 0.6], [1240, 0.05, 0.5], [2900, 0.02, 0.4]], gain: 0.7 }); L.noiseHit(ctx, o, t, { type: 'bandpass', f: 2200, q: 1.2, a: 0.0008, d: 0.03, gain: 0.7 }); L.tone(ctx, o, t, { f0: 130, f1: 70, d: 0.06, gain: 0.5 }); }, { cooldown: 0.03, dur: 0.3, priority: 4 });
   def('terror.papel', function (ctx, out, d, L) { var t = T0(ctx), o = L.bus(ctx, out, 0.2); for (var i = 0; i < 5; i++) L.noiseHit(ctx, o, t + i * 0.045, { type: 'highpass', f: rr(2200, 4200), a: 0.004, d: 0.035, gain: rr(0.3, 0.7) }); }, { cooldown: 0.2, dur: 0.5, priority: 4 });
   // zumbido: un aire grave, dos senos desafinados que baten y metal lejano. Se encadena solo (7 s con cola)
   def('terror.zumbido', function (ctx, out, d, L) {

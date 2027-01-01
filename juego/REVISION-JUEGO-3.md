@@ -10,15 +10,17 @@ La meta pedida era ~9,5 en juego, gráficos y miedo. **No se llegó**: abajo est
 
 ## Puntajes
 
-| Criterio | Al empezar | Vuelta 1 | Vuelta 2 | Vuelta 3 | Qué lo frena |
-|---|---|---|---|---|---|
-| Juego (control, pelea, reglas, errores) | 8,3 | 8,8 ⚠ | 8,9 | **9,0** | falta que lo jueguen personas: dificultad y ritmo del miedo están puestos a ojo |
-| Disfrute y experiencia | 8,3 | 8,8 | 8,8 | **9,0** | el humor y el miedo a veces se pisan; un solo tipo de acertijo |
-| Escenario y luz (3D realista) | 7,6 | 7,8 | 8,1 | **8,4** | texturas procedurales, vegetación repetida |
-| Personajes (3D realista) | 6,5 | 7,2 | 7,7 | **8,3** | la boca, los párpados y la cabeza ya se mueven, pero las cejas y los ojos no; sin captura de movimiento |
-| Miedo | 4,5 | 8,3 | 8,5 | **8,7** | sin voces actuadas; la partitura nueva se midió pero nadie la escuchó; los sustos se aprenden |
+| Criterio | Al empezar | Vuelta 1 | Vuelta 2 | Vuelta 3 | Vuelta 4 | Qué lo frena |
+|---|---|---|---|---|---|---|
+| Juego (control, pelea, reglas, errores) | 8,3 | 8,8 ⚠ | 8,9 | 9,0 ⚠ | **9,1** | falta que lo jueguen personas: dificultad y ritmo del miedo están puestos a ojo |
+| Disfrute y experiencia | 8,3 | 8,8 | 8,8 | 9,0 | **9,1** | el humor y el miedo a veces se pisan; dos tipos de acertijo, el género suele traer más |
+| Escenario y luz (3D realista) | 7,6 | 7,8 | 8,1 | 8,4 | **8,4** | texturas procedurales, vegetación repetida |
+| Personajes (3D realista) | 6,5 | 7,2 | 7,7 | 8,3 | **8,6** | la cara ya se mueve entera (boca, párpados, ojos, cejas), pero la piel y el pelo siguen siendo de fórmula; sin captura de movimiento |
+| Miedo | 4,5 | 8,3 | 8,5 | 8,7 | **8,9** | sin voces actuadas; la partitura nueva se midió pero nadie la escuchó; los sustos se aprenden |
 
 ⚠ **El 8,8 de la vuelta 1 estaba inflado**: el galeón no se podía terminar y no me di cuenta, porque probé a sus jefes empezando la pelea directamente.
+
+⚠ **El 9,0 de la vuelta 3 también**: en primera persona, escondido bajo un carro casi no se veía nada (la carrocería por dentro tapaba la pantalla) y las pruebas no lo notaban, porque miden reglas y no imágenes. Salió al fotografiar el escondite en la vuelta 4.
 
 ## Qué tenían ellos y no este juego → qué se hizo
 | Referencia | Función | Ahora |
@@ -27,7 +29,8 @@ La meta pedida era ~9,5 en juego, gráficos y miedo. **No se llegó**: abajo est
 | RE2 | los muertos vuelven; heridas y lisiados | tendidos, remate en el piso, los que se arrastran, heridas que se acumulan |
 | RE2 (Mr. X), Alien: Isolation | alguien que te persigue | La Tapada: solo avanza si no la miras |
 | Silent Hill | la sirena y la oscuridad | La Negrura, en los 8 distritos donde nunca anochecía |
-| Alien, Outlast | esconderse | bajo los carros |
+| Alien, Outlast | esconderse | bajo los carros; a veces alguien pasa y se detiene |
+| Alan Wake 2, Silent Hill 2 | arreglar la luz con el peligro encima | los tableros de la Negrura |
 | TLOU, RE | notas que cuentan qué pasó | 24 papeles, 2 por distrito |
 | Dead Space, Left 4 Dead | director de tensión, silencio antes del susto | director, corazón y respiración, la música que se aleja |
 | Dead Space | muerte que se ve | en primera persona, 1,3 s viendo quién te come |
@@ -76,4 +79,4 @@ Lo jugó un programa con las teclas del juego; las capturas se miraron una por u
 1. Que 3 a 5 personas lo jueguen de noche y con audífonos, y ajustar `P` en `terror.js` con eso.
 2. Medir los cuadros por segundo con tarjeta de video y en un celular (grano de heridas y ojos suman algo de costo por píxel).
 3. Caras y movimientos hechos por un artista o capturados: es lo que separa a los personajes de un 9.
-4. Cejas y ojos que se muevan (la cabeza ya te sigue). En 3D siguen como láminas los carteles, murales y banderas, el escenario y la pantalla de Lince, el ficus de Barranco y la manga de viento de la Costa Verde.
+4. En 3D siguen como láminas los carteles, murales y banderas, el escenario y la pantalla de Lince, el ficus de Barranco y la manga de viento de la Costa Verde.

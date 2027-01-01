@@ -325,7 +325,7 @@
   // color (rgb + emisivo), hueso. u_B = las matrices de los huesos (de mundo). La luz: la del sol por la normal (la cara que mira
   // al noroeste, clara; la de atrás, en sombra), el cielo desde arriba, los postes por posición, la niebla. u_shadow = 1: la misma
   // malla aplastada en el suelo a lo largo del sol (su sombra de verdad, con el stencil para no oscurecer dos veces).
-  var NB = 13;
+  var NB = 16;   // tope: a_bone guarda cada hueso en 4 bits
   var VS_M =
     'attribute vec3 a_pos; attribute vec3 a_nrm; attribute vec2 a_uv; attribute vec4 a_col; attribute float a_bone;\n' +
     'uniform mat4 u_mvp; uniform mat4 u_B[' + NB + ']; uniform float u_shadow; uniform vec3 u_sd; uniform float u_gz;\n' +
@@ -2243,6 +2243,11 @@
       if (e.prop) {
         var pr = e.prop; if (!near(pr.x, pr.y)) continue;
         var s = ISO.curSpr(pr); if (!s || !s.width) continue;
+        var bajo = FP && ACH.terror && ACH.terror.S.hide && ACH.terror.S.hide.h.pr === pr;
+        if (bajo) {   // escondido debajo (TERROR.md): desde adentro su carrocería taparía todo; quedan las llantas, los bajos y la sombra
+          var bj = ACH.mobiliario3d && ACH.mobiliario3d.bajos(pr.fw || 40, pr.fh || 16), zbj = zAt(pr.x, pr.y); if (bj) addModel({ mesh: bj, mats: wmat(pr.x, pr.y, zbj, null) }, pr.x, pr.y, zbj, false, { prop: pr, kind: 'veh' });
+          shadows.push({ x: pr.x, y: pr.y - (pr.fh || 16) / 2, z: zbj, w: (pr.fw || 40) * 1.02, a: 0.8 }); continue;
+        }
         var sp = solidSpec(pr, s);
         if (M && progM && P.real && ACH.vehiculos3d) {   // VEHICULOS.md: carros, combis, mototaxis y tráileres modelados pieza por pieza
           var vh = ACH.vehiculos3d.model(pr, s);

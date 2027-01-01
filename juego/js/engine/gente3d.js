@@ -145,6 +145,8 @@
       var ay = Math.abs(y), c = mix(0.0820, 0.0600 - mo * 0.75, ss(0.0, 0.085, x)), w = mix(0.0022, 0.020, zom ? ss(0.019, 0.042, ay) : ss(0.0165, 0.0290, ay)) + 0.016 * ss(0.066, 0.030, x);
       return ss(c + w, c - w, z) * ss(-0.014, 0.004, z) * ss(-0.012, 0.030, x);
     }
+    // las cejas (hueso 15): suben y bajan con la piel de la frente que tienen encima
+    function cejaW(x, y, z) { var ay = Math.abs(y); return ss(0.1395, 0.1470, z) * ss(0.1720, 0.1560, z) * ss(0.045, 0.060, x + ay * 0.35) * ss(0.064, 0.050, ay); }
     function eyes(x, y, z, f) {   // párpados: una cáscara alrededor del globo, abierta entre los dos
       var ay = Math.abs(y), zz = z - ez - (y > 0 ? asym * 0.3 : 0), e = sph(x, ay, zz, exx, ex, 0, er + 0.0024), oy = ay - ex, sl = oy * 0.10;
       f = mn(f, e, 0.0065);
@@ -419,7 +421,7 @@
         if (x > 0.05 && lx < 0.0865 && ay < (zom ? 0.023 : 0.0165) && z < 0.0625 && jz > 0.056 && mo > 0) { C0 = [34, 12, 12]; m = M.SKIN; }   // la boca por dentro
         var h = hairAt(x, y, z); if (h > 0.02) { C0 = mixc(C0, shc(hairC, 0.60), h * 0.97); if (h > 0.5) m = M.HAIR; }
       }
-      if (z > -0.014) { var jw2 = jawW(x, y, z); if (jw2 > 0.004) b = [2, 11, jw2]; }
+      if (z > -0.014) { var jw2 = jawW(x, y, z); if (jw2 > 0.004) b = [2, 11, jw2]; else { var cw = cejaW(x, y, z); if (cw > 0.004) b = [2, 15, cw]; } }
       return [C0, m, b[0], b[1], b[2], w];
     }, 0.012);
 
@@ -429,7 +431,7 @@
     var ec = L.eyes === 'blind' || (zom && R(30) > 0.72) ? [196, 200, 194] : (zom ? [150, 140, 96] : (L.eyeC ? lib.colOf(L.eyeC, [70, 46, 30]) : [[62, 38, 22], [48, 30, 20], [84, 56, 30]][Math.floor(R(31) * 3)]));
     if (L.eyes !== 'shades') [1, -1].forEach(function (s) {
       var nu = lod ? 8 : 14, nv = lod ? 6 : 10, base = O.n, i, j, C1 = [exx, ex * s, ez + (s > 0 ? asym * 0.3 : 0)], look = zom ? 0.10 * (R(32) - 0.5) : 0;
-      for (j = 0; j <= nv; j++) for (i = 0; i <= nu; i++) { var a = i / nu * 6.28318, r = j / nv * 1.45, sn = Math.sin(r), n = [Math.cos(r), Math.cos(a) * sn, Math.sin(a) * sn]; O.put(toB([C1[0] + n[0] * er, C1[1] + n[1] * er, C1[2] + n[2] * er]), n, ec, M.EYE, 2, 0, 0, 0.5 + 0.5 * (n[1] + look), 0.5 + 0.5 * (n[2] + (zom ? 0.06 : 0.02))); }
+      for (j = 0; j <= nv; j++) for (i = 0; i <= nu; i++) { var a = i / nu * 6.28318, r = j / nv * 1.45, sn = Math.sin(r), n = [Math.cos(r), Math.cos(a) * sn, Math.sin(a) * sn]; O.put(toB([C1[0] + n[0] * er, C1[1] + n[1] * er, C1[2] + n[2] * er]), n, ec, M.EYE, s > 0 ? 13 : 14, 0, 0, 0.5 + 0.5 * (n[1] + look), 0.5 + 0.5 * (n[2] + (zom ? 0.06 : 0.02))); }
       for (j = 0; j < nv; j++) for (i = 0; i < nu; i++) { var q = base + j * (nu + 1) + i; O.i.push(q, q + 1, q + nu + 2, q, q + nu + 2, q + nu + 1); }
     });
     // los párpados (hueso 12, modelos3d.js lidMat): una cáscara entre el globo y la carne, esculpida cerrada; abierta, gira hacia arriba y se esconde bajo la ceja. Los zombies no pestañean
@@ -480,7 +482,7 @@
     }
     // cejas, barba, bigote
     if (lod < 2) {
-      [1, -1].forEach(function (s) { for (var k = 0; k < (lod ? 12 : 34); k++) { var t = (k + 0.5) / (lod ? 12 : 34), by = 0.013 + t * 0.035, bz = 0.1475 + 0.0045 * Math.sin(t * 2.4) + (h1(k, s + 3, 1) - 0.5) * 0.0045, q = march(Math.cos(by / 0.09), s * Math.sin(by / 0.09), (bz - 0.135) / 0.1); strand([q[0], q[1], bz], [0.9, s * 0.35, 0.2], [-0.10 - t * 0.35, s * 0.85, 0.42 - t * 0.5], 0.0085, (lod ? 0.004 : 0.0020) * (fem ? 0.7 : 1), 2, 0, 0, shc(hairC, 0.8), 2, 0); } });
+      [1, -1].forEach(function (s) { for (var k = 0; k < (lod ? 12 : 34); k++) { var t = (k + 0.5) / (lod ? 12 : 34), by = 0.013 + t * 0.035, bz = 0.1475 + 0.0045 * Math.sin(t * 2.4) + (h1(k, s + 3, 1) - 0.5) * 0.0045, q = march(Math.cos(by / 0.09), s * Math.sin(by / 0.09), (bz - 0.135) / 0.1); strand([q[0], q[1], bz], [0.9, s * 0.35, 0.2], [-0.10 - t * 0.35, s * 0.85, 0.42 - t * 0.5], 0.0085, (lod ? 0.004 : 0.0020) * (fem ? 0.7 : 1), 2, 0, 0, shc(hairC, 0.8), 15, 0); } });
       if (beard || L.mustache) for (var bi = 0; bi < (lod ? 200 : 620); bi++) {
         var bu = h1(bi, 21, 3), bv = h1(bi, 22, 3), an = (bu - 0.5) * 2.5, bz2 = beard ? mix(0.008, 0.088, bv) : mix(0.071, 0.080, bv), q2 = march(Math.cos(an), Math.sin(an), (bz2 - 0.135) / 0.085); if (q2[2] > 0.071 + 0.025 * Math.abs(Math.sin(an)) + 0.010) continue; if (Math.abs(q2[1]) < 0.025 && q2[2] > 0.047 && q2[2] < 0.070 && q2[0] > 0.05) continue; if (!beard && Math.abs(q2[1]) > 0.027) continue;
         strand(q2, [Math.cos(an) * 0.9, Math.sin(an) * 0.9, -0.2], [Math.cos(an) * 0.45, Math.sin(an) * 0.45 + (h1(bi, 1, 9) - 0.5) * 0.7, -0.8], (beard ? 0.026 : 0.013) * (0.6 + 0.8 * h1(bi, 2, 9)), lod ? 0.008 : 0.0042, 2, 0.2, 0.1, shc(hairC, 0.7 + 0.6 * h1(bi, 3, 9)), jawW(q2[0], q2[1], q2[2]) > 0.5 ? 11 : 2, bi);
@@ -503,7 +505,7 @@
 
     AOF = null;
     var s = d.s, V = new Float32Array(O.v), i0; for (i0 = 0; i0 < V.length; i0 += 13) { V[i0] *= s; V[i0 + 1] *= s; V[i0 + 2] *= s; }
-    return { v: V, n: O.n, idx: O.n < 65536 ? new Uint16Array(O.i) : new Uint32Array(O.i), ni: O.i.length, d: { s: s, hip: d.hip, neck: d.neck, knee: kz, ankle: az, shY: shY, shZ: shZ, legY: leg, ua: ua, fa: fa, hand: d.hand, H: d.H, hipW: d.hipW, chin: ch, hk: hk, mo: mo, lid: lid ? [(exx + hx0) * hk, ch + ez * hk] : null } };
+    return { v: V, n: O.n, idx: O.n < 65536 ? new Uint16Array(O.i) : new Uint32Array(O.i), ni: O.i.length, d: { s: s, hip: d.hip, neck: d.neck, knee: kz, ankle: az, shY: shY, shZ: shZ, legY: leg, ua: ua, fa: fa, hand: d.hand, H: d.H, hipW: d.hipW, chin: ch, hk: hk, mo: mo, lid: lid ? [(exx + hx0) * hk, ch + ez * hk] : null, eye: L.eyes === 'shades' ? null : [(exx + hx0) * hk, ex * hk, ch + ez * hk, asym * 0.3 * hk], blind: L.eyes === 'blind' } };
   }
 
   /* ================= PEDIDOS ================= */
@@ -512,7 +514,7 @@
     return { v2: true, nb: 11, s: s, abd: P.abd, hipZ: d.hip * s, torsoH: (d.neck - d.hip) * s, neckZ: d.neck * s, shY: d.shY * s, shZ: (d.shZ - d.hip) * s, legY: d.legY * s, ua: d.ua * s, fa: d.fa * s, hand: d.hand * s,
       thigh: (d.hip - d.knee) * s, shin: (d.knee - d.ankle) * s, armL: (d.ua + d.fa + d.hand * 0.5) * s, H: d.H, headH: (1.75 - d.neck) * s, backX: -0.145 * s, chestX: 0.13 * s, hipW: d.hipW * s, headO: [0.014 * d.hk * s, 0, (d.chin - d.neck) * s], hk: d.hk,
       jaw: d.mo === undefined ? null : [0.020 * d.hk * s, 0, (d.chin + 0.072 * d.hk) * s, d.mo === 0.0055 ? -0.095 : 0],
-      lid: d.lid ? [d.lid[0] * s, 0, d.lid[1] * s] : null };
+      lid: d.lid ? [d.lid[0] * s, 0, d.lid[1] * s] : null, eye: d.eye ? d.eye.map(function (v) { return v * s; }) : null, blind: d.blind };
   }
   function meshOf(r) { return { v: r.v, n: r.n, idx: r.idx, ni: r.ni, gen: 1, skin2: true, min: [-6, -6, 0], max: [6, 6, r.d.H] }; }
   if (typeof document === 'undefined') {   // dentro del Worker: un pedido = una persona y sus niveles

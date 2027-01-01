@@ -13,6 +13,8 @@ Todo es sintetizado y dibujado aquí: sin archivos de audio ni de imagen. Funcio
 | **Esconderse** | E junto a un carro: te metes debajo y ves pasar los pies. Si uno que te persigue te vio entrar, te saca | `P.hide` |
 | **El director** | Mide la tensión (0–1): corazón, respiración, zumbido, viñeta, color. En la calma suelta un susto distinto cada vez: pasos, susurro, apagón, silueta, portazo, grito, aves, linterna que falla | `P.dir`, `SCARES` |
 | **El silencio** | La música se aleja (hasta −20 dB) en la Negrura, con la Tapada cerca, en el agarre, escondido y justo antes de los sustos; de noche, sin nadie encima, baja un poco. Con jefe suena entera | `hush`, `ACH.audio.fearMusic(k)` en `motor.js` |
+| **Los cuerpos quedan** | Los 6 muertos más cercanos ya no se esfuman a los 10 s: siguen en el piso hasta 75 s más | `P.cuerpos` |
+| **La que pasa** | Escondido bajo un carro, a veces unos tacones cruzan despacio por delante, se detienen y siguen. Si sales antes de que se vaya, ya te vio | `P.pasa` |
 | **Heridas** | Cada golpe abre carne en el infectado: a menos vida, más sangre y chorreo (`u_wnd` en `agreste.js`) | `wndOf` en `iso3d.js` |
 | **Papeles** | 24 notas (2 por distrito, `terror-notas.js`) que van contando la misma historia; quedan en el diario | `NOTAS` |
 | **Muerte** | En primera persona, 1,3 s en el piso viendo quién te come, a la luz del encendedor caído, antes del cartel | `game.js`, `terror.css` |
@@ -56,6 +58,8 @@ queda en el piso; en el cuerpo queda el muñón. Solo con SUSTOS en NORMAL. Bote
 - **El que cruza**: una silueta corre delante de ti, de un lado al otro, con sus pasos, y ya no está.
 - **El tarareo**: una canción de cuna detrás, cada vez más cerca. Se calla si volteas. La Tapada también tararea cuando no la miras: se la ubica de oído.
 
+- **miran** (primera persona): los muertos que dejaste atrás giran la cara hacia ti mientras no los ves. Cuando volteas, un cuello que cruje (`z.gira`; la pose, en `modelos3d.js`).
+
 ## La partitura (`js/audio/partitura.js`, `ACH.audio.partitura`)
 Un vals criollo propio que entra solo cuando la música del barrio se retira (`hush` en terror.js); con jefe, o si todo está bien, no suena.
 
@@ -73,6 +77,16 @@ Al empezar un nivel, al continuar (9 s) y al revivir (6 s), los zombies deambula
 - Se acaba antes si pegas, tiras algo o te alejas 130 px. Los jefes y la TOCADA no lo respetan. Tampoco pican los gallinazos ni los loros del galeón.
 - Antes, quieto, te pegaban al segundo 1–2 y morías al 9–13 en cinco distritos.
 - Los zombies de la historia (`z.lucho`, `z.gbMancha`) nunca se hacen los muertos ni se levantan (`walker`): Don Lucho «moría» solo al empezar y soltaba las llaves.
+
+## Los tableros (`js/engine/tableros.js`, `ACH.tableros`)
+El segundo acertijo, y este no espera. Cada distrito tiene de 5 a 14 cajas de luz pegadas a una pared, siempre en el mismo sitio (se riega el mapa caminable desde la partida; nunca junto a un jefe, un papel o un vecino).
+- Solo sirven en la **Negrura**: la más cercana chisporrotea y se oye de lejos. Al llegar, E (en el celular, ARREGLAR LA LUZ).
+- Cuatro cuchillas que deben quedar **arriba**; cada una mueve también a sus vecinas. Siempre tiene salida, en 2 o 3 jugadas. Teclas 1 a 4, flechas y E, el control o el dedo.
+- El mundo **sigue**: un golpe o un agarre te saca del tablero. El panel va abajo y deja ver alrededor.
+- Al resolverlo vuelve la luz al toque (+25 XP, además de los 40 de la Negrura).
+
+## La vista desde el escondite
+En primera persona, el carro que te tapa no se dibuja entero (su carrocería, vista por dentro, cubría casi toda la pantalla): se ven sus bajos, las cuatro llantas y la sombra (`bajos` en `mobiliario3d.js`, `bajo` en `iso3d.js`).
 
 ## Los baúles (`js/engine/baules.js`, `ACH.baules`)
 Un baúl con candado de tres ruedas por distrito. La combinación está a lápiz **al dorso de los dos papeles** del distrito: uno dice los dos primeros números, el otro el último.

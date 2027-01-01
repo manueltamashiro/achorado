@@ -186,6 +186,8 @@ Los zombies gruñen a su tiempo, abren la boca durante el amago y la cierran de 
 **Los párpados.** Los vivos pestañean (hueso 12: una cáscara entre el globo y la carne, esculpida cerrada; `jawMat(…, lid)` la gira en el eje que comparten los dos ojos; `blink` en `modelos3d.js` da el ritmo). El golpe le cierra los ojos a Alexander, y el que se acurruca o se echa los tiene cerrados.
 Los zombies no pestañean nunca: no tienen párpado que baje. `ACH.modelos3d.P.pest = 0|1` los deja fijos para las fotos.
 **La mirada.** El vecino que tienes cerca te sigue con la cabeza aunque el cuerpo mire a otro lado (`s.mira` en `modelos3d.js`: hasta 110 px, 60° de giro, suavizado).
+**Los ojos y las cejas.** Cada ojo gira en su propio centro (huesos 13 y 14) y las cejas suben y bajan con la piel de la frente (hueso 15): `ojosMat` y `vista` en `modelos3d.js`. El vecino te mira y de rato en rato aparta la vista,
+de un salto, como en la vida; el zombie que te persigue no te la quita de encima, y el que se hace el muerto te sigue con los ojos. Con 16 huesos se llega al tope de `a_bone` (4 bits por hueso).
 Los vivos también tienen cachete, la quijada en curva hasta la barbilla y el blanco del ojo más claro que los zombies.
 
 ## Interfaz
