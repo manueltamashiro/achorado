@@ -30,6 +30,9 @@ add('audio/musica.js', 'lince', ['explore', 'chase', 'horde']);
 add('miraflores/rock.js', 'miraflores', ['explore', 'chase', 'horde', 'boss']);
 add('miraflores/rock.js', 'jesusmaria', ['explore', 'chase', 'horde']);
 add('costaverde/surf.js', 'costaverde', ['explore', 'chase', 'horde', 'boss']);
+[['larco', { zone: 'larcomar', dirt: 0.4 }], ['caida', { play: 'caida' }], ['heroe', { play: 'heroe' }]].forEach(function (q) {
+  JOBS.push({ name: 'costaverde-' + q[0], eng: 'costaverde/surf.js', level: 'costaverde', script: [Object.assign({ t: 0, mood: 'explore', intensity: I, level: 'costaverde' }, q[1])] });
+});
 add('barranco/criolla.js', 'barranco', ['explore', 'chase', 'horde', 'boss']);
 JOBS.push({ name: 'titulo-himno', himno: true });
 if (only) JOBS = JOBS.filter(function (j) { return only.some(function (o) { return j.name.indexOf(o) === 0; }); });

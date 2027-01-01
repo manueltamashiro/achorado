@@ -5,22 +5,22 @@
  * setDirt, cvPlay y cvStop. Parte del motor de rock.js (mismo secuenciador, mismas capas y mismo limitador); los temas son nuevos y originales.
  *
  * ÁNIMOS DEL JUEGO (los que ya pide game.js; setIntensity 0..1 como siempre). v0.18: ELECTRÓNICA (antes surf rock); sintes, pad y caja de ritmos sintetizados aquí.
- *   explore «Malecón de neón»     118 bpm, Mi menor, 16 compases. House suave y playero: bombo en negras, charles a contratiempo, pad con sidechain, bajo sintético a contratiempo,
+ *   explore «Luces del Malecón» 118 bpm, Mi menor, 16 compases. House suave y playero: bombo en negras, charles a contratiempo, pad con sidechain, bajo sintético a contratiempo,
  *                                 arpegio con eco de corchea con puntillo, melodía de sinte y oleaje de fondo.
  *                                 Intensidad (= avance por el mapa): arpegio desde 0,04 · palmas 0,25 · melodía 0,4 · charles abierto 0,55 · segunda voz 0,8.
- *   chase   «Ola de bits»         138 bpm, La menor → Do. Bajo rodante en semicorcheas, gancho de sinte, arpegio, golpes de acorde, subida de ruido y redoble.
- *   horde   «Tsunami»             142 bpm, Mi menor. Bombo duro, bajo «acid» con el filtro chillando, pad oscuro y sirena de sinte.
- *   boss    (setBoss(true))       «Mesa cuatro» = el tema del chef (ver cv.chef). Con setBoss(true), el ánimo horde/chase toca el tema del chef; con false vuelve.
+ *   chase   «Corre la resaca»     138 bpm, La menor → Do. Bajo rodante en semicorcheas, gancho de sinte, arpegio, golpes de acorde, subida de ruido y redoble.
+ *   horde   «Marejada»            142 bpm, Mi menor. Bombo duro, bajo «acid» con el filtro chillando, pad oscuro y sirena de sinte.
+ *   boss    (setBoss(true))       «Wok de fuego» = el tema del chef (ver cv.chef). Con setBoss(true), el ánimo horde/chase toca el tema del chef; con false vuelve.
  *
  * ZONAS DE EXPLORE (Larcomar)
- *   larco   «Terraza Larcomar»    104 bpm, bossa nova de centro comercial (nailon, piano eléctrico, cuerdas, clave de rim, huevito) que se va ENSUCIANDO con la suciedad
+ *   larco   «Bossa del tercer piso»    104 bpm, bossa nova de centro comercial (nailon, piano eléctrico, cuerdas, clave de rim, huevito) que se va ENSUCIANDO con la suciedad
  *                                 S.dirt 0..1 (ingreso → arena del chifa): entran charles, bombo, caja, guitarra con crunch, fuzz, órgano y picado trémolo; el tempo sube hasta +18 %.
  *                                 Se activa solo en el ánimo explore. Lo pide el nivel con setZone('larcomar') + setDirt(d), o solo (autodetección por la posición de Alexander, ver CFG).
  *
  * TEMAS POR NOMBRE (se pisan sobre cualquier ánimo hasta stop; el juego puede seguir llamando setMood/setIntensity: no los cambia)
- *   cv.chef   «Mesa cuatro»       144 bpm, Mi menor pentatónica: riff al fuzz, gong, wok y cucharón como percusión, melodía pentatónica con pluck. Intensidad = capas (0 / 0,5 / 0,75).
- *   cv.caida  «Caída libre»       176 bpm, Mi frigio dominante → Mi mayor épico: trémolo, cuerdas, órgano, coro, viento.
- *   cv.heroe  «Aterrizaje en Chorrillos»  104 bpm, pulso de 6/8 (hemiola criolla): guitarra de nailon rasgueada → cajón y trémolo → surf rock épico con coro. 16 compases (~37 s), en bucle.
+ *   cv.chef   «Wok de fuego»      144 bpm, Mi menor pentatónica: riff al fuzz, gong, wok y cucharón como percusión, melodía pentatónica con pluck. Intensidad = capas (0 / 0,5 / 0,75).
+ *   cv.caida  «Picada al mar»     176 bpm, Mi frigio dominante → Mi mayor épico: trémolo, cuerdas, órgano, coro, viento.
+ *   cv.heroe  «Tierra a la vista»  104 bpm, pulso de 6/8 (hemiola criolla): guitarra de nailon rasgueada → cajón y trémolo → surf rock épico con coro. 16 compases (~37 s), en bucle.
  *   API pública (también en ACH.audio.cv): cv.play(id) · cv.stop() · cv.playing() · cv.setZone('malecon'|'larcomar') · cv.setDirt(0..1) · cv.auto(on) · cv.info().
  *
  * Cambio de ánimo: en el siguiente tiempo (<= ~0,5 s), nunca en barras largas. Se corta la cola de eventos y las notas vivas en ese tiempo, con una
@@ -815,10 +815,10 @@ var A = ACH.audio = ACH.audio || {};
   // =========================================================================================================
   // v0.18 — ELECTRÓNICA DE LA COSTA VERDE (explore, título, persecución y horda). Sintes sustractivos hechos aquí mismo: dos sierras desafinadas con filtro de envolvente,
   // pad «supersaw» con sidechain, bajo sintético (redondo o «acid»), arpegio en semicorcheas con eco de corchea con puntillo y una caja de ritmos propia. Todo original.
-  //   explore «Malecón de neón»   118 bpm, Mi menor, 16 compases (Em-C-G-D dos veces; puente Am-C-Em-D · Am-C-B7-B7). House suave y playero con el oleaje de fondo.
+  //   explore «Luces del Malecón» 118 bpm, Mi menor, 16 compases (Em-C-Am-B7 · Em-C-D-G; puente C-D-Bm-Em · Am-C-B7-B7). House suave y playero con el oleaje de fondo.
   //            Intensidad: pad + bombo + charles + bajo siempre · arpegio 0,04 · palmas 0,25 · melodía 0,4 · charles abierto 0,55 · segunda voz 0,8.
-  //   chase  «Ola de bits»          138 bpm, La menor → Do, 16 compases. Bajo rodante en semicorcheas, gancho de sinte, arpegio, subida de ruido y redoble antes del compás 1.
-  //   horde  «Tsunami»              142 bpm, Mi menor, 8 compases. Bajo «acid» con filtro que chilla, bombo duro, pad oscuro, sirena de sinte.
+  //   chase  «Corre la resaca»      138 bpm, La menor → Do, 16 compases. Bajo rodante en semicorcheas, gancho de sinte, arpegio, subida de ruido y redoble antes del compás 1.
+  //   horde  «Marejada»             142 bpm, Mi menor, 8 compases. Bajo «acid» con filtro que chilla, bombo duro, pad oscuro, sirena de sinte.
   // sinte de dos sierras: o {vel, layer, cut (x f), env (apertura extra del filtro), q, pluck (caída corta), dec, att, rel, det (cents), sq (cuadrada en vez de sierra), sub}
   function syn(t, midi, dur, o) {
     o = o || {};
@@ -895,24 +895,24 @@ var A = ACH.audio = ACH.audio || {};
     });
   }
 
-  var EL_CH = ['Em', 'C', 'G', 'D', 'Em', 'C', 'G', 'D', 'Am', 'C', 'Em', 'D', 'Am', 'C', 'B7', 'B7'];
+  var EL_CH = ['Em', 'C', 'Am', 'B7', 'Em', 'C', 'D', 'G', 'C', 'D', 'Bm', 'Em', 'Am', 'C', 'B7', 'B7'];
   var EL_MEL = [
-    '0:B4:1.5 1.5:E5:1 2.5:G5:1 3.5:F#5:0.5',
-    '0:E5:2 2:G5:0.5 2.5:E5:0.5 3:C5:1',
-    '0:D5:1.5 1.5:G5:1 2.5:B5:1 3.5:A5:0.5',
-    '0:F#5:2 2:A5:0.5 2.5:F#5:0.5 3:D5:1',
-    '0:B5:1.5! 1.5:A5:0.5 2:G5:0.5 2.5:F#5:0.5 3:E5:1',
-    '0:G5:1.5 1.5:E5:0.5 2:C5:2',
-    '0:D5:0.5 0.5:G5:0.5 1:B5:1 2:A5:0.5 2.5:G5:0.5 3:D5:1',
-    '0:F#5:3 3:E5:0.5 3.5:F#5:0.5',
-    '0:A5:1.5! 1.5:G5:0.5 2:E5:1 3:C5:1',
-    '0:E5:1.5 1.5:G5:0.5 2:C6:2',
-    '0:B5:1.5 1.5:G5:0.5 2:E5:1 3:G5:1',
-    '0:F#5:1.5 1.5:A5:0.5 2:D6:2',
+    '0:E5:1 1:G5:0.5 1.5:B5:1 2.5:A5:0.5 3:G5:1',
+    '0:E5:1.5 1.5:D5:0.5 2:C5:1 3:G5:1',
+    '0:A5:1 1:C6:0.5 1.5:B5:0.5 2:A5:1 3:E5:1',
+    '0:F#5:2 2:D#5:1 3:B4:0.5 3.5:D#5:0.5',
+    '0:G5:1 1:B5:0.5 1.5:E6:1.5! 3:D6:0.5 3.5:B5:0.5',
+    '0:C6:1 1:G5:1 2:E5:1.5 3.5:G5:0.5',
+    '0:F#5:1 1:A5:0.5 1.5:D6:1 2.5:C6:0.5 3:A5:1',
+    '0:B5:3v 3:A5:0.5 3.5:G5:0.5',
+    '0:G5:1.5 1.5:E5:0.5 2:G5:1 3:C6:1',
+    '0:A5:1.5 1.5:F#5:0.5 2:A5:1 3:D6:1',
+    '0:B5:1 1:D6:0.5 1.5:B5:0.5 2:F#5:2',
+    '0:G5:1 1:E5:1 2:B4:1.5 3.5:E5:0.5',
     '0:C6:1.5! 1.5:B5:0.5 2:A5:1 3:E5:1',
-    '0:G5:1.5 1.5:E5:0.5 2:C5:1 3:E5:1',
-    '0:D#5:1.5 1.5:F#5:0.5 2:A5:1 3:B5:1',
-    '0:F#5:2 2:D#5:1 3:B4:1'
+    '0:E5:0.5 0.5:G5:0.5 1:C6:1 2:B5:0.5 2.5:A5:0.5 3:G5:1',
+    '0:F#5:1.5 1.5:A5:0.5 2:B5:1 3:D#6:1!',
+    '0:B5:2 2:A5:1 3:F#5:1'
   ].map(P);
   function elBar(b, c, L, ent, N) {
     var i = b % 16, sg = segs(EL_CH[i]), ch = sg[0].ch, nxt = chord(firstSym(EL_CH[(i + 1) % 16])), d = 1 - 0.35 * N, k, r = fitBass(rootIn(ch, 38)), fill = i % 8 === 7;
@@ -933,28 +933,28 @@ var A = ACH.audio = ACH.audio || {};
   }
 
   // =========================================================================================================
-  // LARCOMAR · «Terraza Larcomar» · 104 bpm (hasta ~123 con la suciedad), bossa nova de centro comercial que se va ensuciando · 16 compases
+  // LARCOMAR · «Bossa del tercer piso» · 104 bpm (hasta ~123 con la suciedad), bossa nova de centro comercial que se va ensuciando · 16 compases
   //   S.dirt 0..1 (0 = ingreso, 1 = la arena del chifa): <0,25 nailon + piano eléctrico + cuerdas + clave de rim + huevito; 0,25+ charles, bombo y guitarra de surf doblando;
   //   0,5+ el piano se va y entra la guitarra con crunch, caja de backbeat; 0,75+ fuzz en los acentos, órgano y picado trémolo; 1 = surf rock con ritmo de bossa.
-  //   forma: Am7 | D9 | GM7 | CM7 | F#m7b5 | B7b9 | Em7 | Em7 A9  ·  Dm7 | G9 | CM7 | CM7 | Bm7b5 | E7b9 | Am7 | Am7 E7b9
-  var LAR_CH = ['Am7', 'D9', 'GM7', 'CM7', 'F#m7b5', 'B7b9', 'Em7', ['Em7', 'A9'], 'Dm7', 'G9', 'CM7', 'CM7', 'Bm7b5', 'E7b9', 'Am7', ['Am7', 'E7b9']];
+  //   forma: Am7 | Am6 | Bm7b5 | E7b9 | Am7 | Dm9 | G9 | CM7  ·  FM7 | F#m7b5 | B7b9 | Em7 | Dm7 | E7b9 | Am7 | Am7 E7b9
+  var LAR_CH = ['Am7', 'Am6', 'Bm7b5', 'E7b9', 'Am7', 'Dm9', 'G9', 'CM7', 'FM7', 'F#m7b5', 'B7b9', 'Em7', 'Dm7', 'E7b9', 'Am7', ['Am7', 'E7b9']];
   var LAR_MEL = [
-    '0:C5:1 1:E5:0.5 1.5:G5:1.5 3:E5:1',
-    '0:F#5:1 1:A5:0.5 1.5:G5:0.5 2:E5:1 3:D5:1',
-    '0:B4:1.5 1.5:D5:0.5 2:F#5:2v',
-    '0:E5:1 1:G5:0.5 1.5:E5:0.5 2:D5:1 3:C5:1',
-    '0:A4:1 1:C5:0.5 1.5:E5:1.5 3:C5:1',
-    '0:D#5:1 1:F#5:0.5 1.5:A5:1.5 3:C6:1',
-    '0:B5:1.5 1.5:G5:0.5 2:E5:2v',
-    '0:G5:1 1:B4:1 2:E5:1 3:C#5:1',
-    '0:A4:1 1:D5:0.5 1.5:F5:1.5 3:A5:1',
-    '0:B5:1 1:G5:0.5 1.5:D5:0.5 2:F5:1 3:E5:1',
-    '0:E5:2v 2:G5:1 3:B5:1',
-    '0:C6:1.5 1.5:B5:0.5 2:G5:1 3:E5:1',
+    '0:E5:1 1:G5:0.5 1.5:A5:1.5 3:G5:1',
+    '0:F#5:1.5 1.5:E5:0.5 2:C5:1 3:A4:1',
     '0:D5:1 1:F5:0.5 1.5:A5:1.5 3:F5:1',
-    '0:G#5:1 1:B5:0.5 1.5:D6:1.5 3:F5:1',
-    '0:C6:1 1:B5:0.5 1.5:A5:0.5 2:E5:2v',
-    '0:E5:1 1:A5:1 2:G#5:1 3:B5:1'
+    '0:G#5:1 1:F5:0.5 1.5:D5:0.5 2:B4:2v',
+    '0:C5:1 1:E5:0.5 1.5:G5:1 2.5:A5:0.5 3:C6:1',
+    '0:E6:1.5 1.5:D6:0.5 2:A5:1 3:F5:1',
+    '0:F5:1 1:A5:0.5 1.5:B5:1.5 3:D6:1',
+    '0:B5:2v 2:G5:1 3:E5:1',
+    '0:A5:1 1:C6:0.5 1.5:E6:1.5 3:C6:1',
+    '0:A5:1 1:C6:0.5 1.5:E6:0.5 2:C6:1 3:A5:1',
+    '0:D#6:1.5 1.5:C6:0.5 2:A5:1 3:F#5:1',
+    '0:G5:1 1:B5:0.5 1.5:D6:0.5 2:E6:2v',
+    '0:F5:1 1:A5:0.5 1.5:C6:1.5 3:A5:1',
+    '0:G#5:1 1:B5:0.5 1.5:D6:0.5 2:F5:1 3:E5:1',
+    '0:C6:1.5 1.5:B5:0.5 2:A5:1 3:E5:1',
+    '0:A5:1 1:C6:1 2:B5:1 3:G#5:1'
   ].map(P);
   function clampD(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function larBar(b, c, L, ent, N) {
@@ -997,25 +997,25 @@ var A = ACH.audio = ACH.audio || {};
   }
 
   // =========================================================================================================
-  // v0.18 · CHASE «Ola de bits» · 138 bpm, La menor → Do · 16 compases · electrónica con bajo rodante, gancho de sinte, arpegio, subida y redoble
-  var ECH_CH = ['Am', 'F', 'C', 'G', 'Am', 'F', 'C', 'G', 'F', 'G', 'Am', 'Am', 'F', 'G', 'E7', 'E7'];
+  // v0.18 · CHASE «Corre la resaca» (v1.1, antes «Ola de bits») · 138 bpm, La menor → Do · 16 compases · electrónica con bajo rodante, gancho de sinte, arpegio, subida y redoble
+  var ECH_CH = ['Am', 'Am', 'F', 'G', 'Am', 'Am', 'Dm', 'E7', 'F', 'G', 'C', 'Am', 'Dm', 'F', 'E7', 'E7'];
   var ECH_MEL = [
-    '0:A5:0.5 0.5:A5:0.5 1:C6:0.5 1.5:A5:0.5 2:E5:0.5 2.5:G5:0.5 3:A5:1!',
-    '0:A5:0.5 0.5:A5:0.5 1:C6:0.5 1.5:A5:0.5 2:F5:0.5 2.5:G5:0.5 3:A5:1',
-    '0:G5:0.5 0.5:G5:0.5 1:C6:0.5 1.5:G5:0.5 2:E5:0.5 2.5:G5:0.5 3:C6:1!',
-    '0:B5:1 1:A5:0.5 1.5:G5:0.5 2:D5:1 3:G5:0.5 3.5:B5:0.5',
-    '0:A5:0.5 0.5:A5:0.5 1:C6:0.5 1.5:A5:0.5 2:E5:0.5 2.5:G5:0.5 3:A5:1!',
-    '0:A5:0.5 0.5:A5:0.5 1:C6:0.5 1.5:A5:0.5 2:F5:0.5 2.5:G5:0.5 3:A5:1',
-    '0:G5:0.5 0.5:G5:0.5 1:C6:0.5 1.5:G5:0.5 2:E5:0.5 2.5:G5:0.5 3:C6:1!',
-    '0:D6:1 1:B5:0.5 1.5:A5:0.5 2:G5:2',
-    '0:F5:1 1:A5:1 2:C6:1 3:A5:1',
-    '0:G5:1 1:B5:1 2:D6:1 3:B5:1',
-    '0:E6:2! 2:C6:1 3:A5:1',
-    '0:E5:0.5 0.5:A5:0.5 1:C6:0.5 1.5:E6:0.5 2:A6:2!',
-    '0:F5:0.5 0.5:A5:0.5 1:C6:0.5 1.5:F6:0.5 2:E6:1 3:C6:1',
-    '0:G5:0.5 0.5:B5:0.5 1:D6:0.5 1.5:G6:0.5 2:F6:1 3:D6:1',
-    '0:E6:1! 1:D6:0.5 1.5:B5:0.5 2:G#5:1 3:B5:1',
-    '0:E6:2 2:D6:0.5 2.5:B5:0.5 3:G#5:1'
+    '0:E6:0.5 0.5:C6:0.5 1:A5:0.5 1.5:C6:0.5 2:E6:0.5 2.5:D6:0.5 3:C6:1!',
+    '0:A5:0.5 0.5:B5:0.5 1:C6:0.5 1.5:E6:0.5 2:A5:1 3:E5:1',
+    '0:F5:0.5 0.5:A5:0.5 1:C6:0.5 1.5:A5:0.5 2:F6:1 3:C6:0.5 3.5:A5:0.5',
+    '0:D6:1 1:B5:0.5 1.5:G5:0.5 2:D6:0.5 2.5:B5:0.5 3:G5:1',
+    '0:E6:0.5 0.5:C6:0.5 1:A5:0.5 1.5:C6:0.5 2:E6:0.5 2.5:G6:0.5 3:E6:1!',
+    '0:A6:1! 1:G6:0.5 1.5:E6:0.5 2:C6:1 3:A5:1',
+    '0:F6:0.5 0.5:E6:0.5 1:D6:0.5 1.5:A5:0.5 2:F5:1 3:A5:1',
+    '0:G#5:1 1:B5:1 2:D6:1 3:E6:1!',
+    '0:C6:1 1:A5:1 2:F5:0.5 2.5:A5:0.5 3:C6:1',
+    '0:D6:1 1:B5:1 2:G5:0.5 2.5:B5:0.5 3:D6:1',
+    '0:E6:1.5! 1.5:D6:0.5 2:C6:1 3:G5:1',
+    '0:A5:0.5 0.5:C6:0.5 1:E6:0.5 1.5:A6:0.5 2:E6:2',
+    '0:D6:0.5 0.5:F6:0.5 1:A6:1 2:F6:1 3:D6:1',
+    '0:C6:0.5 0.5:F6:0.5 1:A6:1 2:F6:1 3:C6:1',
+    '0:B5:1! 1:G#5:0.5 1.5:B5:0.5 2:D6:1 3:E6:1',
+    '0:G#6:2 2:E6:0.5 2.5:D6:0.5 3:B5:1'
   ].map(P);
   function elChaseBar(b, c, L, ent, N) {
     var i = b % 16, sg = segs(ECH_CH[i]), ch = sg[0].ch, r = fitBass(rootIn(ch, 38)), k, build = i >= 14;
@@ -1041,17 +1041,17 @@ var A = ACH.audio = ACH.audio || {};
   }
 
   // =========================================================================================================
-  // v0.18 · HORDE «Tsunami» · 142 bpm, Mi menor · 8 compases · bombo duro, bajo «acid» con el filtro chillando, pad oscuro y sirena de sinte
-  var EHD_CH = ['Em', 'Em', 'C', 'B7', 'Em', 'Em', 'Am', 'B7'];
+  // v0.18 · HORDE «Marejada» (v1.1, antes «Tsunami») · 142 bpm, Mi menor · 8 compases · bombo duro, bajo «acid» con el filtro chillando, pad oscuro y sirena de sinte
+  var EHD_CH = ['Em', 'Em', 'G', 'D', 'C', 'C', 'B7', 'B7'];
   var EHD_MEL = [
-    '0:E5:1 1:G5:1 2:B5:1.5~ 3.5:A5:0.5',
-    '0:G5:1 1:F#5:1 2:E5:2',
-    '0:E5:1 1:G5:1 2:C6:1.5~ 3.5:B5:0.5',
-    '0:A5:1 1:F#5:1 2:D#5:2!',
-    '0:B5:1 1:E6:1~ 2:D6:0.5 2.5:B5:0.5 3:G5:1',
-    '0:A5:1 1:G5:1 2:F#5:1 3:E5:1',
-    '0:C6:1! 1:A5:1 2:E5:1 3:A5:1',
-    '0:B5:2~ 2:A5:1 3:D#6:1!'
+    '0:B5:1! 1:B5:0.5 1.5:A5:0.5 2:G5:1 3:E5:1',
+    '0:G5:0.5 0.5:A5:0.5 1:B5:1 2:E6:1.5~ 3.5:D6:0.5',
+    '0:D6:1 1:B5:1 2:G5:1.5 3.5:A5:0.5',
+    '0:F#5:1 1:A5:1 2:D6:2!',
+    '0:E6:1! 1:C6:1 2:G5:1 3:E5:1',
+    '0:G5:0.5 0.5:C6:0.5 1:E6:1.5~ 2.5:D6:0.5 3:C6:1',
+    '0:D#6:1 1:F#6:1 2:B5:1 3:A5:1',
+    '0:B5:2~ 2:F#5:1 3:D#5:1!'
   ].map(P);
   // bajo acid: [semitonos sobre la raíz, acento] en semicorcheas; null = silencio
   var ACID = [[0, 1], [0, 0], [12, 0], [0, 0], null, [0, 1], [3, 0], [0, 0], [0, 1], [0, 0], [7, 1], [0, 0], [10, 0], [0, 0], [12, 1], [7, 0]];
@@ -1077,22 +1077,31 @@ var A = ACH.audio = ACH.audio || {};
   }
 
   // =========================================================================================================
-  // CHEF · «Mesa cuatro» (cv.chef, también setBoss(true) con ánimo horde) · 144 bpm, Mi menor pentatónica (E G A B D) · 8 compases
+  // CHEF · «Wok de fuego» (v1.1, antes «Mesa cuatro») (cv.chef, también setBoss(true) con ánimo horde) · 144 bpm, Mi menor pentatónica (E G A B D) · 8 compases
   //   riff de guitarra al fuzz (mayúscula = acorde abierto, minúscula = palm mute, . = silencio; e g a b d = Mi Sol La Si Re), bajo de púa, bombo de marcha, CAJA = el wok (agudo y grave en 2 y 4),
   //   el cucharón repica a corcheas (a semicorcheas en la fase 3), GONG cada 4 compases y en el 1.º. Melodía pentatónica de guitarra con vibrato; de la fase 2 en adelante la dobla un pluck una octava arriba.
   //   Intensidad: 0 = riff + percusión + gong + melodía  ·  0,5 = + pluck y órgano  ·  0,75 = cucharón doble y platillo en cada compás (el chef cansado o furioso).
-  var CHF_CH = ['Em', 'Em', 'Am', 'G', 'Em', 'Em', 'Am', 'B7'];
-  var CHF_RIFF = ['E.eeG.ea', 'E.eeG.gb', 'A.aaB.ag', 'G.ggA.ge', 'E.eeG.ea', 'E.eeG.gb', 'A.aaA.bd', 'b.bbD.bb'];
+  var CHF_CH = ['Em', 'G', 'Em', 'D', 'Am', 'G', 'Em', 'B7'];
+  var CHF_RIFF = [
+    'E.egE.ba',
+    'G.gbG.ag',
+    'E.egE.bd',
+    'D.daD.ba',
+    'A.aeA.gb',
+    'G.gdG.ba',
+    'E.eeB.ge',
+    'B.bbD.ab'
+  ];
   var CHF_OFF = { e: 0, g: 3, a: 5, b: 7, d: 10 };
   var CHF_MEL = [
-    '0:B4:0.5 0.5:B4:0.5 1:D5:1 2:B4:0.5 2.5:A4:0.5 3:G4:1',
-    '0:A4:1 1:G4:0.5 1.5:E4:0.5 2:G4:2v',
-    '0:E5:0.5 0.5:E5:0.5 1:G5:1 2:E5:0.5 2.5:D5:0.5 3:B4:1',
-    '0:D5:1 1:B4:0.5 1.5:A4:0.5 2:B4:2v',
-    '0:B4:0.5 0.5:D5:0.5 1:E5:1 2:G5:1.5! 3.5:E5:0.5',
-    '0:D5:1 1:B4:1 2:A4:2v',
-    '0:A4:0.5 0.5:B4:0.5 1:D5:1 2:E5:0.5 2.5:G5:0.5 3:A5:1!',
-    '0:G5:1 1:E5:0.5 1.5:D5:0.5 2:B4:2!'
+    '0:E5:0.5 0.5:G5:0.5 1:B5:1 2:A5:0.5 2.5:G5:0.5 3:E5:1',
+    '0:D5:1 1:B4:0.5 1.5:A4:0.5 2:G4:2v',
+    '0:B4:0.5 0.5:D5:0.5 1:E5:1 2:G5:1 3:E5:1',
+    '0:A5:1.5! 1.5:G5:0.5 2:D5:1 3:A4:1',
+    '0:E5:0.5 0.5:E5:0.5 1:G5:1 2:A5:1.5 3.5:G5:0.5',
+    '0:B5:1 1:A5:0.5 1.5:G5:0.5 2:D5:2v',
+    '0:E5:0.5 0.5:G5:0.5 1:A5:0.5 1.5:B5:0.5 2:D6:1 3:E6:1!',
+    '0:B5:1 1:A5:0.5 1.5:F#5:0.5 2:B5:2!'
   ].map(P);
   function chfBar(b, c, L, ent, N) {
     var i = b % 8, ch = chord(CHF_CH[i]), pat = CHF_RIFF[i], j, k, fill = i % 4 === 3;
@@ -1128,27 +1137,27 @@ var A = ACH.audio = ACH.audio || {};
   }
 
   // =========================================================================================================
-  // CAÍDA · «Caída libre» (cv.caida) · 176 bpm, Mi dominante frigia (E F G# A B C D#) → Mi mayor épico · 16 compases · surf épico y rápido
+  // CAÍDA · «Picada al mar» (v1.1, antes «Caída libre») (cv.caida) · 176 bpm, Mi dominante frigia (E F G# A B C D#) → Mi mayor épico · 16 compases · surf épico y rápido
   //   picado trémolo sobre la escala de la «ola», bajo a corcheas, riff de dobles cuerdas, caja en 2 y 4 con semicorcheas, cuerdas y órgano que suben con la intensidad, vuelo de viento de fondo.
-  //   forma: E | F | E | F | Am | B | E | B7  ·  A | B | C#m | B | A | B | E | E
-  var CAI_CH = ['E', 'F', 'E', 'F', 'Am', 'B', 'E', 'B7', 'A', 'B', 'C#m', 'B', 'A', 'B', 'E', 'E'];
+  //   forma: E | F | Dm | E | Am | F | E | B7  ·  A | E | F#m | B | C#m | A | B | E
+  var CAI_CH = ['E', 'F', 'Dm', 'E', 'Am', 'F', 'E', 'B7', 'A', 'E', 'F#m', 'B', 'C#m', 'A', 'B', 'E'];
   var CAI_MEL = [
-    '0:E5:0.25 0.25:F5:0.25 0.5:G#5:0.25 0.75:F5:0.25 1:E5:0.5 1.5:G#5:0.5 2:B5:1z 3:A5:0.5 3.5:G#5:0.5',
-    '0:F5:0.25 0.25:G#5:0.25 0.5:A5:0.25 0.75:G#5:0.25 1:F5:0.5 1.5:A5:0.5 2:C6:1z 3:B5:0.5 3.5:A5:0.5',
-    '0:G#5:0.5 0.5:B5:0.5 1:E6:1z 2:D#6:0.5 2.5:B5:0.5 3:G#5:1',
-    '0:A5:0.5 0.5:C6:0.5 1:F6:1z 2:E6:0.5 2.5:C6:0.5 3:A5:1',
-    '0:A5:0.5 0.5:C6:0.5 1:E6:1.5z 2.5:C6:0.5 3:A5:1',
-    '0:B5:0.5 0.5:D#6:0.5 1:F#6:1.5z 2.5:D#6:0.5 3:B5:1',
-    '0:E6:1z 1:B5:0.5 1.5:G#5:0.5 2:E5:0.5 2.5:F5:0.5 3:G#5:1',
-    '0:B5:0.5 0.5:D#6:0.5 1:A5:0.5 1.5:F#5:0.5 2:D#5:2z',
-    '0:E6:2z 2:C#6:1 3:E6:1',
-    '0:D#6:2z 2:F#6:1 3:D#6:1',
-    '0:E6:1.5z 1.5:C#6:0.5 2:G#5:1 3:C#6:1',
-    '0:D#6:1.5z 1.5:B5:0.5 2:F#5:1 3:B5:1',
-    '0:A5:0.5 0.5:C#6:0.5 1:E6:1z 2:A6:1z 3:E6:1',
-    '0:F#6:1z 1:D#6:1 2:B5:1 3:D#6:1',
-    '0:E6:1z 1:G#5:0.5 1.5:B5:0.5 2:E6:2z',
-    '0:G#6:1z 1:E6:1 2:B5:1 3:D#6:1'
+    '0:E5:0.5 0.5:F5:0.5 1:G#5:0.5 1.5:B5:0.5 2:E6:1.5z 3.5:D6:0.5',
+    '0:C6:0.5 0.5:A5:0.5 1:F5:0.5 1.5:A5:0.5 2:C6:1.5z 3.5:B5:0.5',
+    '0:A5:0.5 0.5:F5:0.5 1:D5:0.5 1.5:F5:0.5 2:D6:1z 3:A5:0.5 3.5:G#5:0.5',
+    '0:G#5:1z 1:E5:0.5 1.5:F5:0.5 2:G#5:0.5 2.5:B5:0.5 3:E6:1',
+    '0:A5:0.5 0.5:C6:0.5 1:E6:1.5z 2.5:D6:0.5 3:C6:1',
+    '0:A5:0.5 0.5:C6:0.5 1:F6:1.5z 2.5:E6:0.5 3:C6:1',
+    '0:B5:1z 1:G#5:0.5 1.5:F5:0.5 2:E5:0.5 2.5:F5:0.5 3:G#5:1',
+    '0:F#5:0.5 0.5:A5:0.5 1:B5:0.5 1.5:D#6:0.5 2:F#6:2z',
+    '0:E6:2z 2:C#6:1 3:A5:1',
+    '0:B5:1.5z 1.5:G#5:0.5 2:E6:1z 3:G#6:1',
+    '0:A6:1.5z 1.5:F#6:0.5 2:C#6:1 3:F#6:1',
+    '0:F#6:2z 2:D#6:1 3:B5:1',
+    '0:G#6:1.5z 1.5:E6:0.5 2:C#6:1 3:E6:1',
+    '0:E6:1 1:A6:1z 2:C#6:1 3:E6:1',
+    '0:D#6:1z 1:F#6:1z 2:B6:1.5z 3.5:A6:0.5',
+    '0:G#6:1z 1:E6:1 2:B5:1 3:E6:1'
   ].map(P);
   function caiBar(b, c, L, ent, N) {
     var i = b % 16, ch = chord(CAI_CH[i]), nx = chord(CAI_CH[(i + 1) % 16]), br = i >= 8, k, j, fill = i % 4 === 3, big = i === 7 || i === 15;
@@ -1183,27 +1192,27 @@ var A = ACH.audio = ACH.audio || {};
   }
 
   // =========================================================================================================
-  // HEROE · «Aterrizaje en Chorrillos» (cv.heroe) · 104 bpm con pulso de 6/8 (dos grupos de tres por pulso, hemiola de marinera/festejo), Re mayor · 16 compases
+  // HEROE · «Tierra a la vista» (v1.1, antes «Aterrizaje en Chorrillos») (cv.heroe) · 104 bpm con pulso de 6/8 (dos grupos de tres por pulso, hemiola de marinera/festejo), Re mayor · 16 compases
   //   compases 0-3 guitarra criolla de nailon rasgueada con bajo y cuerdas que crecen (el planeo); 4-7 entra el cajón y la melodía de picado trémolo (el aterrizaje);
   //   8-15 surf rock épico: crunch, batería, melodía alta con pluck y coro «aah» (la pose de héroe). Cierra en Re y vuelve al compás 0 sin corte.
-  //   forma: D | A | Bm | G | D | A | G | A7  ·  G | D | Em | A | G | D | A | D
-  var HER_CH = ['D', 'A', 'Bm', 'G', 'D', 'A', 'G', 'A7', 'G', 'D', 'Em', 'A', 'G', 'D', 'A', 'D'];
+  //   forma: D | G | A | D | Bm | G | Em | A7  ·  G | A | F#m | Bm | G | A7 | D | D
+  var HER_CH = ['D', 'G', 'A', 'D', 'Bm', 'G', 'Em', 'A7', 'G', 'A', 'F#m', 'Bm', 'G', 'A7', 'D', 'D'];
   var HER_MEL = [
-    '0:A4:1 1:D5:1 2:F#5:2z',
-    '0:E5:1 1:C#5:1 2:A4:2',
-    '0:D5:1 1:F#5:1 2:B5:2z',
-    '0:A5:1 1:G5:0.667 1.6667:F#5:0.3333 2:E5:2',
-    '0:F#5:1 1:A5:1 2:D6:2z',
-    '0:C#6:1 1:A5:1 2:E5:2',
-    '0:B5:1 1:D6:1 2:G5:2z',
-    '0:E5:1 1:G5:1 2:C#6:2!',
-    '0:D6:1.5z 1.5:B5:0.5 2:G5:1 3:B5:1',
-    '0:A5:1 1:D6:1 2:F#6:2z',
-    '0:E6:1.5z 1.5:D6:0.5 2:B5:1 3:G5:1',
-    '0:E6:1 1:C#6:1 2:A5:2z',
-    '0:D6:1 1:G6:1 2:F#6:1 3:D6:1',
-    '0:F#6:1.5z 1.5:E6:0.5 2:D6:1 3:A5:1',
-    '0:C#6:1 1:E6:1 2:A5:1 3:C#6:1',
+    '0:D5:0.666 0.667:E5:0.666 1.333:F#5:0.667 2:A5:2z',
+    '0:B5:1.333 1.333:A5:0.667 2:G5:2',
+    '0:A5:0.666 0.667:B5:0.666 1.333:C#6:0.667 2:E6:2z',
+    '0:D6:1.333 1.333:C#6:0.667 2:A5:2',
+    '0:F#5:1 1:B5:1 2:D6:2z',
+    '0:D6:0.666 0.667:B5:0.666 1.333:G5:0.667 2:B5:2',
+    '0:G5:1 1:B5:1 2:E6:2z',
+    '0:C#6:1 1:E6:1 2:G6:2!',
+    '0:D6:1.5z 1.5:E6:0.5 2:G6:1 3:D6:1',
+    '0:C#6:1.5z 1.5:D6:0.5 2:E6:2z',
+    '0:F#6:1.5z 1.5:E6:0.5 2:C#6:1 3:A5:1',
+    '0:B5:1 1:D6:1 2:F#6:2z',
+    '0:G6:1.5z 1.5:F#6:0.5 2:D6:1 3:B5:1',
+    '0:A5:1 1:C#6:1 2:E6:1 3:G6:1',
+    '0:F#6:2z 2:A6:1 3:F#6:1',
     '0:D6:2z 2:A5:1 3:F#5:1'
   ].map(P);
   var HER_PAT = [[0, false, 0.95], [0.667, true, 0.45], [1.333, false, 0.7], [2, false, 0.85], [2.667, true, 0.45], [3.333, false, 0.7]];   // rasgueo en seis pulsos
@@ -1251,7 +1260,7 @@ var A = ACH.audio = ACH.audio || {};
   }
   // =========================================================================================================
   // TÍTULO = el explore con la mezcla fija; MUERTE = lamento de saxo; GANÓ = silencio (el stinger `win` trae el final completo)
-  var DEAD_MEL = ['0:B4:1.5v 1.5:A4:0.5 2:G4:1 3:E4:1', '0:F#4:1 1:G4:1 2:E4:2v'].map(P);
+  var DEAD_MEL = ['0:G4:1.5v 1.5:A4:0.5 2:B4:1 3:D5:1', '0:B4:1 1:A4:1 2:E4:2v'].map(P);
   function deadBar(b, c) {
     line(c, DEAD_MEL[b], 'mel', function (t, m, d, x) { sax(t, m, d, { vel: 0.62, scoop: 40, vib: 18, fall: x.d >= 2 ? 0.8 : 0, layer: 'sax' }); });
     var vo = voicing(chord('Em'), M('G3'), 3);
@@ -1261,22 +1270,22 @@ var A = ACH.audio = ACH.audio || {};
 
   // temas: bpm, swing, compases, ánimo de reanudación (resume), ritmo nocturno (nt), suciedad (dt: el tempo sube con S.dirt), capas según la intensidad
   var PIECES = {
-    explore: { bpm: 118, sw: 0, len: 16, loop: true, resume: 4, nt: 0.12, name: 'Malecón de neón', bar: elBar,
+    explore: { bpm: 118, sw: 0, len: 16, loop: true, resume: 4, nt: 0.12, name: 'Luces del Malecón', bar: elBar,
       layers: function (I, b, N) { return { arp: I >= 0.04, palmas: I >= 0.25, lead: I >= 0.4, ohat: I >= 0.55, lead2: I >= 0.8 }; } },
-    larco: { bpm: 104, sw: 0, len: 16, loop: true, resume: 4, nt: 0.1, dt: 0.18, name: 'Terraza Larcomar', bar: larBar, layers: function () { return {}; } },
-    chase: { bpm: 138, sw: 0, len: 16, loop: true, resume: 0, nt: 0.04, name: 'Ola de bits', bar: elChaseBar,
+    larco: { bpm: 104, sw: 0, len: 16, loop: true, resume: 4, nt: 0.1, dt: 0.18, name: 'Bossa del tercer piso', bar: larBar, layers: function () { return {}; } },
+    chase: { bpm: 138, sw: 0, len: 16, loop: true, resume: 0, nt: 0.04, name: 'Corre la resaca', bar: elChaseBar,
       layers: function (I, b, N) { return { lead: I >= 0.2, stab: I >= 0.5, lead2: I >= 0.75 }; } },
-    horde: { bpm: 142, sw: 0, len: 8, loop: true, resume: 0, nt: 0.03, name: 'Tsunami', bar: elHordeBar, layers: function () { return {}; } },
-    boss: { bpm: 144, sw: 0, len: 8, loop: true, resume: 0, nt: 0.04, name: 'Mesa cuatro (chef)', bar: chfBar,
+    horde: { bpm: 142, sw: 0, len: 8, loop: true, resume: 0, nt: 0.03, name: 'Marejada', bar: elHordeBar, layers: function () { return {}; } },
+    boss: { bpm: 144, sw: 0, len: 8, loop: true, resume: 0, nt: 0.04, name: 'Wok de fuego (chef)', bar: chfBar,
       layers: function (I, b, N) { return { lead: true, pluck: I >= 0.5, organ: I >= 0.5, fast: I >= 0.75 }; } },
-    caida: { bpm: 176, sw: 0, len: 16, loop: true, resume: 0, nt: 0, name: 'Caída libre', bar: caiBar,
+    caida: { bpm: 176, sw: 0, len: 16, loop: true, resume: 0, nt: 0, name: 'Picada al mar', bar: caiBar,
       layers: function (I, b, N) { return { strings: I >= 0.25, organ: I >= 0.5, coro: I >= 0.75 }; } },
-    heroe: { bpm: 104, sw: 0, len: 16, loop: true, resume: 0, nt: 0, name: 'Aterrizaje en Chorrillos', bar: herBar, layers: function () { return {}; } },
+    heroe: { bpm: 104, sw: 0, len: 16, loop: true, resume: 0, nt: 0, name: 'Tierra a la vista', bar: herBar, layers: function () { return {}; } },
     dead: { bpm: 66, sw: 0, len: 2, loop: false, resume: 0, nt: 0, name: 'lamento', bar: deadBar, layers: function () { return {}; } },
     won: { bpm: 138, sw: 0, len: 0, loop: false, resume: 0, nt: 0, name: 'final', bar: function () {}, layers: function () { return {}; } }
   };
   PIECES.chef = PIECES.boss;                            // cv.chef: el mismo tema que setBoss(true)
-  PIECES.title = { bpm: 118, sw: 0, len: 16, loop: true, resume: 0, nt: 0.12, name: 'Malecón de neón (título)', bar: elBar,
+  PIECES.title = { bpm: 118, sw: 0, len: 16, loop: true, resume: 0, nt: 0.12, name: 'Luces del Malecón (título)', bar: elBar,
     layers: function (I, b, N) { return PIECES.explore.layers(0.55, b, N); } };
   var OVERRIDES = { chef: 1, caida: 1, heroe: 1 };      // temas que se piden por nombre (ACH.audio.cv.play)
 
@@ -1307,10 +1316,10 @@ var A = ACH.audio = ACH.audio || {};
   // COMBO DE LA CALLE (diegetic): un saxo, guitarra, bajo y escobillas tocando un blues de bar en Mi, 104 bpm con shuffle, en una posición del mundo.
   var BAND_BPM = 104, BAND_CH = ['E7', 'A7', 'E7', 'B7'], BAND_VOL = 0.9;
   var BAND_LICK = [
-    '0:G4:0.5 0.5:B4:0.5 1:E5:1 2:D5:0.5 2.5:B4:0.5 3:G4:1',
-    '0:A4:0.5 0.5:C5:0.5 1:E5:1 2:D5:0.5 2.5:C5:0.5 3:A4:1',
-    '0:E5:1.5 1.5:D5:0.5 2:B4:1 3:G4:1',
-    '0:F#5:1 1:D#5:0.5 1.5:B4:0.5 2:A4:1 3:F#4:1'
+    '0:B4:0.5 0.5:D5:0.5 1:E5:0.5 1.5:G5:0.5 2:G#5:1 3:E5:1',
+    '0:C#5:1 1:E5:0.5 1.5:G5:0.5 2:A5:1 3:E5:1',
+    '0:G#5:1.5 1.5:G5:0.5 2:E5:1 3:D5:1',
+    '0:A5:1 1:F#5:0.5 1.5:D#5:0.5 2:B4:2'
   ].map(P);
   function buildBand() {
     var c = S.ctx, B = S.B = { x: 0, y: 0, state: 'off', bar: 0, nextBar: 0, queue: [], late: 0, dropped: 0, starts: 0, cuts: 0, d: 9999, g: 0, a: 0, duckDb: 0, last: {}, lastSp: -1, fadeEnd: 0 };
@@ -1861,7 +1870,7 @@ var A = ACH.audio = ACH.audio || {};
     },
     _pieces: PIECES,
     _layers: LAYERS,
-    _theory: function () { return { EL_CH: EL_CH, EL_MEL: EL_MEL, LAR_CH: LAR_CH, LAR_MEL: LAR_MEL, ECH_CH: ECH_CH, ECH_MEL: ECH_MEL, EHD_CH: EHD_CH, EHD_MEL: EHD_MEL, CHF_CH: CHF_CH, CHF_MEL: CHF_MEL, CAI_CH: CAI_CH, CAI_MEL: CAI_MEL, HER_CH: HER_CH, HER_MEL: HER_MEL, chord: chord, isTone: isTone, segs: segs, M: M }; }
+    _theory: function () { return { EL_CH: EL_CH, EL_MEL: EL_MEL, LAR_CH: LAR_CH, LAR_MEL: LAR_MEL, ECH_CH: ECH_CH, ECH_MEL: ECH_MEL, EHD_CH: EHD_CH, EHD_MEL: EHD_MEL, CHF_CH: CHF_CH, CHF_MEL: CHF_MEL, CAI_CH: CAI_CH, CAI_MEL: CAI_MEL, HER_CH: HER_CH, HER_MEL: HER_MEL, DEAD_MEL: DEAD_MEL, BAND_CH: BAND_CH, BAND_LICK: BAND_LICK, chord: chord, isTone: isTone, segs: segs, M: M }; }
   };
   A.musicEngine = engine;
 

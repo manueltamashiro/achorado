@@ -29,6 +29,15 @@ var sc = win.ACH.audio.musicEngine._score(), bad = 0, soft = 0, total = 0;
     sc.parts.push({ name: q[0], ch: split(q[1]), mel: beats(q[2]), pair: 'auto', chordFn: R.chord });
   });
 })();
+// surf.js (Costa Verde): igual que rock.js
+(function () {
+  var R = load('costaverde/surf.js')._theory();
+  function beats(list) { return list.map(function (bar) { return bar.map(function (x) { return { s: x.s * 4, n: x.n[0], d: x.d * 4, f: x.f, all: x.n }; }); }); }
+  [['surf.explore', R.EL_CH, R.EL_MEL], ['surf.larcomar', R.LAR_CH, R.LAR_MEL], ['surf.chase', R.ECH_CH, R.ECH_MEL], ['surf.horde', R.EHD_CH, R.EHD_MEL], ['surf.chef', R.CHF_CH, R.CHF_MEL],
+   ['surf.caida', R.CAI_CH, R.CAI_MEL], ['surf.heroe', R.HER_CH, R.HER_MEL], ['surf.muerte', ['Em', 'Em'], R.DEAD_MEL], ['surf.combo', R.BAND_CH, R.BAND_LICK]].forEach(function (q) {
+    sc.parts.push({ name: q[0], ch: q[1], mel: beats(q[2]), pair: 'auto', chordFn: R.chord });
+  });
+})();
 var NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 sc.parts.forEach(function (p) {
   p.mel.forEach(function (bar, b) {
