@@ -1,11 +1,11 @@
-// Per-place acoustics check (motor.js «Espacios», v0.19). For every level page, in the top-down view and in first person:
+// Per-place acoustics check (motor.js «Espacios», v0.19). For every level page, in the 3D view and in first person:
 //   · the sound unlocks and the level picks its own place (ACH.audio.space().now = the level's default from LEVEL_SPACE);
 //   · first person hands the listener a facing direction (3D panning);
 //   · a burst of the loudest effects (hits, kills, a car breaking, a horde) never gets past the limiter's −1 dBFS ceiling,
 //     and the output carries no NaN; it also reports how hard the limiter worked;
 //   · walking to each named stretch of the map (tramoAt) switches the reverb to that stretch's place;
 //   · no JavaScript errors.
-// Usage (after building dist/):  node juego/tools/acustica-check.js
+// Usage (after building dist/):  node juego/tools/acustica-check.js [n/m]     (n/m: one share of the levels; about two at once, each level is drawn in 3D)
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -24,6 +24,7 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(f).pipe(res);
 });
 
+const SHARE = (/^(\d+)\/(\d+)$/.exec(process.argv[2] || '') || [0, 1, 1]).slice(1).map(Number); SHARE[0]--;   // n/m: one share of the levels
 server.listen(0, async () => {
   const port = server.address().port;
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
@@ -32,7 +33,7 @@ server.listen(0, async () => {
   let cur = '';
   page.on('pageerror', e => errors.push(`${cur}: ${e.message}`));
   page.on('console', m => { if ((m.type() === 'warning' || m.type() === 'error') && /\[ACHORADO|\[audio|Error/.test(m.text())) errors.push(`${cur}: ${m.text().split('\n')[0]}`); });
-  for (const [file, id, extra, ownEngine] of LEVELS) {
+  for (const [file, id, extra, ownEngine] of LEVELS.filter((l, i) => i % SHARE[1] === SHARE[0])) {
     for (const view of ownEngine ? [''] : ['iso=1', 'vista=1p']) {
       const q = [extra, view, 'cuerpos=0'].filter(Boolean).join('&');
       cur = `${file}?${q}`;

@@ -67,7 +67,7 @@ Whole levels played from start to finish with real keys, no teleports (every str
 
 Per-place acoustics (every level starts its sound, picks its place, never passes −1 dBFS; see `juego/ACUSTICA.md`), and before/after WAV files to listen to:
 
-    node juego/tools/acustica-check.js
+    node juego/tools/acustica-check.js 1/6     # 6 shares, two at a time (slow: 3D in software)
     node juego/tools/acustica-render.js [output dir]
 
 On-screen motion smoothness at 60/120/144 Hz and corner snagging (see `juego/REVISION-JUEGO-2.md`; `--src` runs without building):
