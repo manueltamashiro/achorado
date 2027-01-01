@@ -1437,6 +1437,7 @@
   function lampsIn(X, cam) {
     var L = [], A = cam.orbit ? cam.at : X.C.eye, t = ENV.t, all = ACH.render.iso.lights() || [], nt = ENV.nt;
     if (nt > 0.05) for (var i = 0; i < all.length && L.length < 40; i++) { var l = all[i]; if (l.k !== 'lampLight') continue; var dx = l.x - A[0], dy = l.y - A[1]; if (dx * dx + dy * dy > 620 * 620) continue; var fk = 1; try { fk = ACH.render.iso.flick(l, t); } catch (e) { fk = 1; } if (ACH.terror) fk *= ACH.terror.lampMul(l); L.push([l.x, l.y, X.zAt(l.x, l.y), (l.s === undefined ? 1 : l.s) * nt * fk]); }
+    if (ACH.rumbo) ACH.rumbo.lamps().forEach(function (v) { L.push([v.x, v.y, X.zAt(v.x, v.y), v.s * (0.35 + 0.65 * nt)]); });   // el foco de las puertas que se abren
     if (ACH.animitas) ACH.animitas.lamps().forEach(function (v) { L.unshift([v.x, v.y, X.zAt(v.x, v.y), v.s * (0.35 + 0.65 * nt)]); });   // la vela de una animita
     X._lights = L;
   }

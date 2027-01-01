@@ -107,7 +107,7 @@
       else if (PU.walkIn(G, 'ln.' + d.id, d.at.x, d.at.y + (d.dy < 0 ? 5 : -5), d.dy, 12)) { goDoor(G, d); return; }
     }
   }
-  M.puertasLn = { list: function () { return DOORS.map(function (d) { return { id: d.id, x: d.at.x, y: d.at.y, name: d.name }; }); },
+  M.puertasLn = { list: function () { return DOORS.map(function (d) { return { id: d.id, x: d.at.x, y: d.at.y, name: d.name, dx: d.dx || 0, dy: d.dy || 0, to: d.to, sale: /sale$/.test(d.id), stairs: !!d.stairs, open: !(d.need && !d.need()), why: d.locked }; }); },
     go: function (id) { var d = BYDOOR[id], G = ACH.G; if (!d || !G) return false; return goDoor(G, d); } };
 
   /* =============================== LA TORRE GAMER =============================== */

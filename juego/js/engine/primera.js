@@ -58,7 +58,8 @@
     uiFont: '12px "Pixelify Sans", "DotGothic16", "Silkscreen", monospace',   // avisos y textos de golpe (la letra del HUD; el tamaño se cambia en uiFont())
     ovEvery: 3,          // cada cuántos cuadros se rehace la capa dinámica del piso
     lightEvery: 2,       // cada cuántos cuadros se rehace el mapa de luz
-    minimap: true, crosshair: true, viewmodel: true,
+    minimap: false,   // el mapita es el de rumbo.js
+    crosshair: true, viewmodel: true,
     smooth: 1.6,         // de cerca (cada texel > 2 px de pantalla) se filtra entre texels: 1 = suave, 3+ = casi el píxel duro, 0 = sin filtro
     smoothAt: 3,         // desde cuántos px del raycaster por texel entra el filtro en piso y paredes (más cerca, los bloques ya se notan)
     smoothSpr: 1.0, smoothSprAt: 1.8   // ídem para personajes, props y vehículos (más suave: siluetas redondas de cerca)
@@ -643,6 +644,9 @@
       }
     }
   }
+  // rumbo.js: punto del mundo → px lógicos del último cuadro del raycaster
+  var LP = null;
+  function project(x, y, z) { if (!LP || LP.hy === undefined) return null; var dx = x - LP.px, dy = y - LP.py, d = dx * LP.c + dy * LP.s, k = ACH.render.VIEW.w / LP.rw; if (d < 2) return { x: 0, y: 0, d: d, s: 0 }; var s = LP.f / d; return { x: (LP.rw / 2 + (-dx * LP.s + dy * LP.c) * s) * k, y: (LP.hy + (LP.eye - z) * s) * k, d: d, s: s * k }; }
   function projP(x, y, h, px, py, cosY, sinY, focal, hy, eye, RW) {
     var dx = x - px, dy = y - py, d = dx * cosY + dy * sinY; if (d < 4) return null;
     var s = focal / d; return { x: RW / 2 + (-dx * sinY + dy * cosY) * s, y: hy + (eye - h) * s };
@@ -924,6 +928,7 @@
       var bx0 = p.x - Math.cos(S.yaw) * bk0, by0 = p.y - Math.sin(S.yaw) * bk0;
       if (!(W.collideCircle && W.collideCircle(bx0, by0, 2))) { px = bx0; py = by0; }
     }
+    LP = { px: px, py: py, c: cosY, s: sinY, f: focal, rw: RW, hy: hy, eye: eye };
     var i, x, y;
     for (x = 0; x < RW; x++) {
       var cx = (2 * (x + 0.5) / RW - 1) * tanH;
@@ -1963,7 +1968,7 @@
   window.addEventListener('load', function () { wrapInput(); wrapFx(); syncPostfx(); });
 
   function stats() { return { on: S.on, active: active(), yaw: +(S.yaw / DEG).toFixed(1), pitch: +S.pitch.toFixed(1), q: STAT.q, ms: +STAT.ms.toFixed(2), msAvg: +STAT.msAvg.toFixed(2), bills: STAT.bills, scratch: STAT.scr, locked: isLocked(), buildMs: B ? B.ms : null, walls: B ? B.walls.length : 0, sea: B && B.sea ? B.sea.map(function (y) { return Math.round(y / DEG); }) : [], cranes: SKYCFG.cranes, prof: STAT.prof ? JSON.parse(JSON.stringify(STAT.prof, function (k, v) { return typeof v === 'number' ? +v.toFixed(2) : v; })) : null }; }
-  ACH.primera = { tp: tp, tercera: tercera, aimNow: aimNow, on: function () { return S.on; }, active: active, levelOk: levelOk, set: set, toggle: toggle, step: step, render: render, P: P, S: S, stats: stats,
+  ACH.primera = { project: project, tp: tp, tercera: tercera, aimNow: aimNow, on: function () { return S.on; }, active: active, levelOk: levelOk, set: set, toggle: toggle, step: step, render: render, P: P, S: S, stats: stats,
     look: function (yawDeg, pitch) { var G = G0(); if (G && G.player) { S.lpx = G.player.x; S.lpy = G.player.y; } if (typeof yawDeg === 'number') S.yaw = yawDeg * DEG; if (typeof pitch === 'number') S.pitch = pitch; return stats(); } };
   // para agreste.js: los cables y hacia dónde queda el mar
   ACH.primera.wires = function (lotH) {

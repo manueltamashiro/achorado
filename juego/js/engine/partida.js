@@ -82,13 +82,14 @@
   function continuando() {
     if (cont) return true;
     var lv = call(ACH.viaje, 'last');
-    return !!(lv && lv.extra && lv.extra.continuar);
+    return !!(lv && lv.extra && (lv.extra.continuar || lv.extra.mundo));   // mundo: llegó por una calle o un portal (mundo-abierto.js)
   }
   var FLc = false;   // QA-2 v0.13: FL se armó ya sabiendo que se CONTINÚA. game.js init() hace resetWorld() ANTES de viaje.take(): en Kennedy el 1.er reset veía continuando()=false y dejaba FL={} (la jefa vencida revivía al CONTINUAR)
-  function flagsInit() { var c = continuando(); if (FL && (FLc || !c)) return; var r = c ? load() : null; FL = (r && r.flags) ? JSON.parse(JSON.stringify(r.flags)) : {}; FLc = c; }
+  function flagsInit() { var c = continuando(); if (FL && (FLc || !c)) return; var lv = call(ACH.viaje, 'last'), M = c && !cont && lv && lv.extra && lv.extra.mundo && ACH.mundo; var r = M ? { flags: M.flags(M.here()) } : c ? load() : null; FL = (r && r.flags) ? JSON.parse(JSON.stringify(r.flags)) : {}; FLc = c; }
   function flag(k, v) { flagsInit(); if (v === undefined) return FL[k]; FL[k] = v; return v; }
   function flagsFor(level) { flagsInit(); var o = {}, pre = String(level) + '.'; for (var k in FL) if (k.indexOf(pre) === 0) o[k] = FL[k]; return o; }
   function markContinue() { cont = true; FL = null; flagsInit(); }   // game.continuar() en la misma página
+  function reponer(level) { flagsInit(); var f = ACH.mundo && ACH.mundo.flags(level); for (var k in f || {}) FL[k] = f[k]; }   // Gambetta ↔ Cerro, en la misma página
   function freshLevel(level) { flagsInit(); var pre = String(level) + '.'; for (var k in FL) if (k.indexOf(pre) === 0) delete FL[k]; cont = false; }
   function write(rec) {
     var json = '';
@@ -339,7 +340,7 @@
 
   ACH.partida = { KEY: KEY, save: save, load: load, has: has, clear: clear, info: info, canSave: canSave, tick: tick, mergeProg: mergeProg,
     bossActive: bossActive, onState: onState, menuOn: menuOn, renderTitle: renderTitle, titleView: function () { return T.view; },
-    NAMES: NAMES, PAGEOF: PAGEOF, flag: flag, continuando: continuando, markContinue: markContinue, freshLevel: freshLevel };
+    NAMES: NAMES, PAGEOF: PAGEOF, flag: flag, continuando: continuando, markContinue: markContinue, freshLevel: freshLevel, reponer: reponer, flagsFor: flagsFor };
 
   /* ---------------- Debug (QA) ---------------- */
   ACH.debug = ACH.debug || {};

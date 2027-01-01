@@ -181,7 +181,8 @@
   }
   function giveKit() { var iv = ACH.inv; if (!iv || !iv.add) return; TEST_KIT.forEach(function (k) { tryCall(iv, 'add', k[0], k[1]); }); }
   // inventario.js vacía la mochila al ver el estado 'intro' (partida nueva): se lo hacemos ver ya, y después se llena
-  function introThenBag(k, kit) { playIntro(); tryCall(ACH.inv, 'sync', G); if (k) restoreBag(k); if (kit) giveKit(); }
+  function introThenBag(k, kit) { if (tryCall(ACH.mundo, 'llego', G) === true) { ACH.input.reset(); setState('playing'); } else playIntro();   // MUNDO-ABIERTO.md: llegó caminando
+    tryCall(ACH.inv, 'sync', G); if (k) restoreBag(k); if (kit) giveKit(); }
   // La noche de cada nivel: el mundo trae cfgNoche {atTime, triggerX, triggerY, kicker}; triggerX/Y null = solo por tiempo.
   function applyLevelCfg(W) {
     var N = ACH.noche, c = W.cfgNoche;
@@ -362,6 +363,7 @@
         G.time += dt;
         ACH.input.setCam(Math.round(G.cam.x), Math.round(G.cam.y));
         tryCall(ACH.primera, 'step', G, dt);                      // vista en primera persona: la mirada manda (PRIMERA-PERSONA.md)
+        tryCall(ACH.coche, 'pre', G, dt); tryCall(ACH.mundo, 'update', G, dt);   // subirse a carros y botes · calles y portales (MUNDO-ABIERTO.md)
         tryCall(ACH.terror, 'pre', G, dt);                        // TERROR.md: E lee papeles y mete a Alexander bajo un carro
         ACH.ent.updatePlayer(G, dt);
         if (ACH.armas) ACH.armas.update(G, dt);                   // v0.8: E / F, objetos sueltos y lanzados, temporizadores
@@ -394,7 +396,7 @@
           sfx('player.death', { x: G.player.x, y: G.player.y }); if (music()) music().stinger('death');
           setState('dead');
         }
-        else if (ACH.world.inExit(G.player.x, G.player.y)) doWin();
+        else if (!G.quedo && ACH.world.inExit(G.player.x, G.player.y)) doWin();
         break;
       case 'paused':
         if (I.pressed('Escape')) { var back = G.resumeTo || 'playing'; G.resumeTo = null; sfx('ui.back'); setState(back); }
@@ -473,6 +475,7 @@
   var NEXT_LV = { gambetta: 'cerro', cerro: 'miraflores', miraflores: 'costaverde', costaverde: 'mapa' };   // v0.13: destino de la partida al ganar
   function viaje() { return ACH.viaje || null; }
   function doWin() {
+    if (G.quedo) return;   // ya ganó y se quedó en el barrio (mundo-abierto.js)
     if (IS_MIRA) { tryCall(viaje(), 'setDone', 'miraflores'); tryCall(viaje(), 'visitDistrict', 'miraflores'); }
     else if (levelId === 'cerro') tryCall(viaje(), 'setDone', 'cerro');
     else if (levelId === 'gambetta') tryCall(viaje(), 'setDone', 'gambetta');   // v0.11: el mapa de la pausa se abre al salir de la Gambetta
@@ -1013,7 +1016,7 @@
     // v0.11 (agente C): pausa, mapa desde la pausa, viajes y el cuarto
     state: function () { return G.state; }, resume: resume, goBase: goBase, openMapPause: openMapPause, travel: travel, toTitle: toTitle,
     // v0.13 (A1): guardado y título
-    hereId: hereId, continuar: continuar, newGame: newGame, resumeAt: resumeAt, mapReady: mapReady, autoSave: autoSave,
+    revisit: revisit, hereId: hereId, continuar: continuar, newGame: newGame, resumeAt: resumeAt, mapReady: mapReady, autoSave: autoSave,
     titleMap: function () { if (G.state === 'title' && mapReady()) { pendingMap = true; return true; } return false; },
     titleLevel: function (id) { if (G.state === 'title') { pendingLevel = id || 'cerro'; return true; } return false; } };
 

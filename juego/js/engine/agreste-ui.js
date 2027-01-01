@@ -130,18 +130,8 @@
   }
   // GPS: el suelo horneado, girado con la mirada; los que te siguen, la bolsa, la escalera
   function gps(G, p, yaw) {
-    var g = H.gps.getContext('2d'), ground = ACH.render.layers().ground, W = ACH.world, r = 124, k = 0.72, i; if (!ground) return;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = '#0b0f0c'; g.fillRect(0, 0, 248, 248);
-    g.translate(r, r); g.rotate(-yaw - Math.PI / 2); g.scale(k, k);
-    g.imageSmoothingEnabled = true; g.globalAlpha = 0.8; try { g.drawImage(ground, -p.x, -p.y); } catch (e) { /* nada */ }
-    g.globalCompositeOperation = 'color'; g.globalAlpha = 0.85; g.fillStyle = '#6f8f68'; g.fillRect(-190, -190, 380, 380); g.globalCompositeOperation = 'source-over';
-    g.globalAlpha = 0.4; g.strokeStyle = '#a9d39a'; g.lineWidth = 1; g.beginPath(); for (i = -4; i <= 4; i++) { var o = i * 64 - (p.x % 64), q = i * 64 - (p.y % 64); g.moveTo(o, -200); g.lineTo(o, 200); g.moveTo(-200, q); g.lineTo(200, q); } g.stroke();
-    g.globalAlpha = 1;
-    var Z = G.zombies || [];
-    for (i = 0; i < Z.length; i++) { var z = Z[i]; if (z.state !== 'perseguir' && z.state !== 'atacar') continue; g.fillStyle = '#ff5a3c'; g.beginPath(); g.arc(z.x - p.x, z.y - p.y, 5, 0, 7); g.fill(); }
-    function pin(x, y, c) { var dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy), l = (r - 10) / k; if (d > l) { dx *= l / d; dy *= l / d; } g.fillStyle = c; g.strokeStyle = '#0b0f0c'; g.lineWidth = 3; g.beginPath(); g.arc(dx, dy, 7, 0, 7); g.stroke(); g.fill(); }
-    var E = W.GB && W.GB.escalera; if (E) pin((E.x0 + E.x1) / 2, E.y - 8, '#e8c15a');
-    var b = call(ACH.inv, 'deathBag'); if (b) pin(b.x, b.y, '#f2f2ea');
+    var R = ACH.rumbo; if (!R) return; R.mapa(H.gps.getContext('2d'), G, yaw, 124, 0.72);
+    var d = R.S.dest && R.S.left > 0 ? Math.max(1, Math.round(R.S.left * R.P.m)) + ' m' : '', b = H.gps.parentNode.querySelector('b'); if (!b) { b = document.createElement('b'); H.gps.parentNode.appendChild(b); } if (b.textContent !== d) b.textContent = d;
   }
   // palabras que salen del golpe o del botín, y lo que Titina les hace a los zombis: pegadas a su sitio en el mundo
   function floats(G, dt) {

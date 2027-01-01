@@ -219,6 +219,9 @@
     var tMode = ACH.terror ? ACH.terror.mode() : null, tIdx = rows.length, TM = ['normal', 'suave', 'off'];
     function sustos(d) { OP().set('sustos', TM[(TM.indexOf(tMode) + d + 3) % 3]); render(); }
     if (tMode) optRow('SUSTOS', { normal: 'NORMAL', suave: 'SUAVE', off: 'SIN SUSTOS' }[tMode], function () { sustos(1); }, sustos);
+    var gIdx = rows.length, GM = ['si', 'mapa', 'no'];   // rumbo.js: mapita, ruta y rombo del destino
+    function guia(d) { ACH.rumbo.set(GM[(GM.indexOf(ACH.rumbo.mode()) + d + 3) % 3]); render(); }
+    if (ACH.rumbo) optRow('GUÍA', { si: 'MAPA Y RUTA', mapa: 'SOLO MAPA', no: 'APAGADA' }[ACH.rumbo.mode()], function () { guia(1); }, guia);
     if (ACH.compas) btn('COMPÁS ▸', function () { cIdx = rows.length - 2; go('compas'); }, true);   // COMPAS.md: ayuda de ritmo y sincronía
     btn('◀ VOLVER', function () { go('menu', backSel()); }, true, 'alt');
     var f = rows[sel] && rows[sel].b; el('p', 'pz-note pz-msg', box, '');
@@ -232,6 +235,7 @@
         : vc === '3p' ? 'La misma calle, con la cámara detrás de Alexander. Tecla J.' : vc === '3d' ? 'Cámara 3D como en los juegos de antes. Coma y punto giran; menos e igual acercan.' : 'Prueba la cámara 3D isométrica (F4) o la primera persona (J).');
     }
     if (tMode && sel === tIdx) msgSoft({ normal: 'Con todo: la Tapada, los apagones y los gritos.', suave: 'Menos seguido y sin golpes de volumen.', off: 'Sin apariciones ni sobresaltos. El agarre queda, más fácil.' }[tMode]);
+    if (ACH.rumbo && sel === gIdx) msgSoft('El mapita del costado y por dónde seguir.');
     void f;
   }
   function msgSoft(t) { var m = box && box.querySelector('.pz-msg'); if (m) m.textContent = t || ''; }

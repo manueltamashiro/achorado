@@ -620,7 +620,11 @@
   M.on('tp', function () { B.swing = null; B.fall = null; B.aim = null; B.swim = null; var G = ACH.G; if (G && G.player) G.player.z = 0; });
   window.addEventListener('pagehide', function () { applyTilt(0); });
 
+  // rumbo.js: escotillas y escalas con su foco (abierta / trabada y por qué)
+  var PASOS = { escotilla: ['bodega', 'A LA BODEGA'], subeBodega: ['escotilla', 'A CUBIERTA', 'bateria', 'Trabada: sal por la batería'], bajaBateria: ['bateria', 'A LA BATERÍA'], subeBodega2: ['escalaBat', 'A LA BODEGA'], subeCubierta: ['escalaPopa', 'A CUBIERTA', 'bateria', 'Primero hunde las chalanas'], bajaPopa: ['escalaCub', 'A LA BATERÍA'], trepar: ['jarcia', 'LA JARCIA', 'jefe', 'Primero, los jefes'], escalerilla: ['punta', 'AL MUELLE'] };
+  function puertas(G) { var o = []; SPOTS.forEach(function (s) { var d = PASOS[s.id], q = d && spotXY(s); if (!q) return; var ok = (!d[2] || !!flag(d[2])) && !(s.id !== 'trepar' && s.ok && !s.ok(G)); o.push({ x: q.x, y: q.y, open: ok, label: d[1], why: d[3] || 'El galeón se hunde', to: PL(d[0]) }); }); return o; }
   M.barco = {
+    puertas: puertas,
     state: function () {
       return { tilt: +B.tilt.toFixed(2), css: B.cssTilt, swing: B.swing ? { k: B.swing.k, t: +B.swing.t.toFixed(2) } : null, fall: !!B.fall, aim: B.aim ? B.aim.k : null, swim: !!B.swim,
         chalanas: B.chal ? { activas: B.chal.list.filter(function (c) { return !c.dead; }).length, hundidas: B.chal.sunk, meta: dif().chal } : null,

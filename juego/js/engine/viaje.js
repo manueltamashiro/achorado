@@ -40,7 +40,7 @@
   function go(to, carry, extra) {
     if (going) return false;
     var page = PAGES[to]; if (!page) { try { console.warn('[viaje] página desconocida: ' + to); } catch (e) { /* nada */ } return false; }
-    going = true;
+    going = true; try { if (ACH.mundo) ACH.mundo.keep(); } catch (e0) { /* nada */ }
     var rec = { to: to, from: here(), carry: carry || null, extra: extra || {}, t: Date.now(), prog: progSnap(), dist: distSnap(), hist: histSnap() };   // v0.12: el progreso también viaja (iOS sin almacenamiento)
     var json = '';
     try { json = JSON.stringify(rec); } catch (e) { rec.carry = null; try { json = JSON.stringify(rec); } catch (e2) { json = ''; } }

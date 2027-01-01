@@ -52,6 +52,7 @@
   function jump(to) {
     var V = ACH.viaje;
     if (busy || !V || !fnOk(V, 'go') || !(V.PAGES && V.PAGES[to])) return false;
+    if (from === 'portal' && ACH.mundo) { close(true); busy = false; return ACH.mundo.travel(to === 'main' ? 'gambetta' : to, null); }   // MUNDO-ABIERTO.md: el portal conserva lo hecho
     var k = carry();
     var ex = to === 'main' ? { nivel: 'gambetta', from: 'salto', salto: true } : { from: 'salto', salto: true };
     try { if (ACH.audio && ACH.audio.unlock) ACH.audio.unlock(); } catch (e) { /* nada */ }
@@ -92,7 +93,7 @@
       else btn(t, function () { sfx('ui.back'); }, 'alt locked', 'sl-' + L.id);   // it. 10: apagado hasta que llegues
     });
     btn('◀ VOLVER', function () { sfx('ui.back'); close(); }, 'alt', 'sl-volver');
-    focus(0);
+    var nx = from === 'portal' && ACH.mundo ? ACH.mundo.NEXT[ACH.mundo.here()] : null, ni = nx ? rows.map(function (r) { return r.b.id; }).indexOf('sl-' + nx) : -1; focus(ni > 0 ? ni : 0);
   }
   function btn(label, fn, cls, id) {
     var b = el('button', 'pz-btn' + (cls ? ' ' + cls : ''), over.querySelector('.pz'), label);
