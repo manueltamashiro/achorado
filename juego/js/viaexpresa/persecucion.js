@@ -42,7 +42,8 @@
     hueco: { hp: 99, w: 16, h: 9,  dmg: 5,  quieto: true, suelo: true },
     aceite:{ hp: 99, w: 24, h: 11, quieto: true, suelo: true },
     pick:  { hp: 1,  w: 13, h: 13, quieto: true },
-    llanta:{ hp: 1,  w: 10, h: 10 }
+    llanta:{ hp: 1,  w: 10, h: 10 },
+    mia:   { hp: 999, w: 44, h: 18, dmg: 4, mass: 1, fans: 0, quieto: true }   // un vehículo libre, para subirse (apie.js)
   };
   var VEHI = { moto: 1, combi: 1, bus: 1, metro: 1, auto: 1, wreck: 1 };
 
@@ -97,7 +98,8 @@
   function $(id) { return document.getElementById(id); }
   function kmh(v) { return Math.round(v * 0.3); }
   function overlap(a, b) { return Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2; }
-  function pbox() { var p = G.p; return { x: p.x, y: p.y, w: 42, h: 17 }; }
+  var PIE = VX.pie;   // subir, bajar, caminar y el destino (apie.js)
+  function pbox() { var p = G.p, q = PIE.spec(); return { x: p.x, y: p.y, w: q.w, h: q.h }; }
   function inStation(x) { for (var i = 0; i < PUENTES.length; i++) { var s = PUENTES[i].est; if (x > s.x0 && x < s.x1) return s; } return null; }
 
   /* ================= Sonidos propios (bocina, choque, motor) ================= */
@@ -177,7 +179,7 @@
   function chaser(k) {   // desde atrás, fuera de cámara
     var x = G.cam - 90, lanes = k === 'metro' ? BUS_LANES : (Math.random() < 0.2 ? LANES : ROAD_LANES), y = freeLane(lanes, x);
     if (y == null) return null;
-    return spawn(k, x, y, { v: Math.min(G.p.v + 60 * D.catMul, Math.max(D.vMax, 300)), ai: 'caza', off: k === 'bus' ? rnd(-60, -20) : rnd(-24, 24), side: Math.random() < 0.5 ? -1 : 1, cd: rnd(1.5, 3) * D.atk });
+    return spawn(k, x, y, { v: Math.min(PIE.tgt().v + 60 * D.catMul, Math.max(D.vMax, 300)), ai: 'caza', off: k === 'bus' ? rnd(-60, -20) : rnd(-24, 24), side: Math.random() < 0.5 ? -1 : 1, cd: rnd(1.5, 3) * D.atk });
   }
   function ahead(k, o) {   // adelante, fuera de cámara
     var x = G.cam + W + 70, lanes = (o && o.lanes) || (k === 'metro' ? BUS_LANES : LANES), y = freeLane(lanes, x);
@@ -189,8 +191,10 @@
   // ritmo: segundos entre apariciones según el tramo (k sube de 0 a 1 por la pista)
   function spawner(dt) {
     var p = G.p, k = clamp(p.x / LEN, 0, 1), S = G.spawn, boss = G.boss && !G.boss.dead;
-    if (p.x < 900) return;
+    if (!G.foot && p.x < 900) return;
     function every(id, sec, fn) { S[id] = (S[id] == null ? rnd(0.5, sec) : S[id]) - dt; if (S[id] <= 0) { S[id] = sec * rnd(0.75, 1.25); fn(); } }
+    if (G.foot) { PIE.aparece(dt, every); return; }
+    if (G.meta) return;   // tumbado el jefe, camino libre hasta la salida
     var vivos = 0; G.ents.forEach(function (e) { if (!e.dead && e.ai === 'caza') vivos++; });
     var tope = Math.max(2, Math.round((boss ? 3 : 3 + k * 5) * D.tope)), ev = D.every;
     if (vivos < tope) {
@@ -235,7 +239,8 @@
     if (w === 'llanta' && p.llan <= 0) { toast(TX.aviso.sinLlantas); G.weapon = 0; w = 'canon'; }
     var L = Math.sqrt(dx * dx + dy * dy) || 1; dx /= L; dy /= L;
     var ox = p.x - 2, oy = p.y + 9;   // la puerta, donde va Alexander
-    if (w === 'canon') {   // sale del techo, desde la torreta
+    if (w === 'canon' && p.veh && p.veh !== 'combi') { G.shots.push({ k: 'piedra', x: ox, y: oy - 6, vx: p.v + dx * 430, vy: dy * 430, life: 0.7, t: 0 }); p.cool = 0.24; p.aimX = dx; p.aimY = dy; sfx('throw.generic'); }   // sin cañón: piedras
+    else if (w === 'canon') {   // sale del techo, desde la torreta
       var cx0 = p.x + dx * 10, cy0 = p.y - 1 + dy * 6;
       G.shots.push({ k: 'canon', x: cx0, y: cy0, vx: p.v + dx * 540, vy: dy * 540, life: 0.8, t: 0 });
       p.cool = D.cd; p.aimX = dx; p.aimY = dy; p.recoil = 0.08;
@@ -279,7 +284,7 @@
   function hurt(e, d, why) {
     if (e.dead) return;
     var T = TIPOS[e.k];
-    if (e.k === 'pick' || e.k === 'hueco' || e.k === 'aceite' || e.k === 'wreck') return;
+    if (e.k === 'pick' || e.k === 'hueco' || e.k === 'aceite' || e.k === 'wreck' || e.k === 'mia') return;
     e.hp -= d; e.flash = 0.12;
     if (e.hp > 0) { if (VEHI[e.k]) sfx('stone.hit.metal'); return; }
     e.dead = true;
@@ -314,16 +319,18 @@
     var fw = key('KeyD') || key('ArrowRight') || TOUCH.right, bk = key('KeyA') || key('ArrowLeft') || TOUCH.left;
     var turbo = (key('ShiftLeft') || key('ShiftRight') || TOUCH.turbo) && p.turbo > 1;
     // velocidad
-    var target = turbo ? 540 : fw ? 410 : bk ? 190 : 300;
+    var SP = PIE.spec(), target = (turbo ? 540 : fw ? 410 : bk ? 190 : p.parado ? 0 : 300) * SP.v;
+    if (bk) { p.bkT = (p.bkT || 0) + dt; if (p.bkT > 0.9 && !(G.boss && !G.boss.dead)) { target = 0; p.parado = true; } } else p.bkT = 0;   // A un ratito: baja a 57 km/h; sostenida: se para
+    if (fw || turbo) { p.parado = false; p.parar = false; } if (p.parar) { target = 0; p.parado = true; if (p.v < 24) { PIE.bajar(); return; } }
     if (p.slow > 0) { p.slow -= dt; target = Math.min(target, 230); }
-    var acc = target > p.v ? (turbo ? 420 : 240) : 380;
+    var acc = target > p.v ? (turbo ? 420 : 240) : p.parar ? 620 : 380;
     p.v += clamp(target - p.v, -acc * dt, acc * dt);
     if (turbo) { p.turbo = Math.max(0, p.turbo - 34 * dt); if (Math.random() < 0.6) G.fx.push({ k: 'humo', x: p.x - 24, y: p.y + rnd(-4, 4), t: 0, life: 0.5, c: '#ff6a1c' }); }
     else p.turbo = Math.min(100, p.turbo + 7 * dt);
     // volante
     var steer = (dn ? 1 : 0) - (up ? 1 : 0);
     if (p.slip > 0) { p.slip -= dt; steer += Math.sin(G.t * 9) * 0.9; }
-    var vyT = steer * 175;
+    var vyT = steer * 175 * SP.lat * Math.min(1, p.v / 120);
     p.vy += clamp(vyT - p.vy, -900 * dt, 900 * dt);
     p.y += p.vy * dt; p.x += p.v * dt;
     // muros del zanjón: se raspa
@@ -340,7 +347,7 @@
       if (p.hitT <= 0) { hurtPlayer(10, 'muro'); p.hitT = 0.5; }
     }
     // dónde va en la pantalla: más rápido = más adelante
-    var sxT = 130 + (p.v - 300) * 0.42;
+    var sxT = 130 + Math.max(-60, p.v - 300) * 0.42;
     p.sx += (sxT - p.sx) * Math.min(1, dt * 2.5);
     G.cam = p.x - p.sx;
     p.cool -= dt; p.hitT -= dt; p.hornCd -= dt; p.flash -= dt; p.recoil = Math.max(0, (p.recoil || 0) - dt);
@@ -374,9 +381,11 @@
 
   /* ================= IA ================= */
   function updEnt(e, dt) {
-    var p = G.p, T = TIPOS[e.k];
+    var p = PIE.tgt(), T = TIPOS[e.k];
     e.t += dt; e.flash -= dt; e.hitCd -= dt;
     if (e.life != null) { e.life -= dt; if (e.life <= 0) { e.dead = true; e.gone = true; return; } }
+    if (e.k === 'zombi' && G.foot) { PIE.zombi(e, dt); return; }
+    if (e.k === 'mia') { if (e.viene) { e.v = clamp((e.viene - e.x) * 2, 0, 220); if (e.v < 4) e.viene = e.v = 0; } e.x += e.v * dt; return; }
     if (e.k === 'zombi') {   // caminan cruzando la pista, hacia la combi si está cerca
       var dz = p.x - e.x; if (Math.abs(dz) < 140) e.vy += clamp(p.y - e.y, -1, 1) * 40 * dt;
       e.vy = clamp(e.vy, -40, 40); e.y = clamp(e.y + e.vy * dt, ROAD_T + 5, ROAD_B - 5); e.x += 12 * dt; return;
@@ -424,7 +433,7 @@
     e.x += e.v * dt;
   }
   function enemyThrow(e) {
-    var p = G.p, sx = e.x - 4, sy = e.y + (e.y < p.y ? 9 : -9), t = 0.55;
+    var p = PIE.tgt(), sx = e.x - 4, sy = e.y + (e.y < p.y ? 9 : -9), t = 0.55;
     var px = p.x + p.v * t, py = p.y;
     G.eshots.push({ x: sx, y: sy, vx: (px - sx) / t, vy: (py - sy) / t, life: 1.0 });
     sfx('throw.generic');
@@ -448,7 +457,7 @@
           }
         }
       }
-      if (e.k === 'llanta') continue;
+      if (e.k === 'llanta' || G.foot) continue;   // a pie, los golpes son de Alexander (apie.js)
       if (!overlap(pb, e)) continue;
       if (e.k === 'pick') { e.dead = true; take(e.item); continue; }
       if (e.k === 'cono') { hurt(e, 1); sfx('prop.break.trash'); continue; }
@@ -479,7 +488,7 @@
       var sh = G.shots[k]; if (sh.dead) continue;
       var sb = { x: sh.x, y: sh.y, w: 5, h: 5 };
       for (var n = 0; n < G.ents.length; n++) {
-        var t = G.ents[n]; if (t.dead || t.mine || t.k === 'pick' || t.k === 'hueco' || t.k === 'aceite' || t.k === 'cono' || t.k === 'wreck') continue;
+        var t = G.ents[n]; if (t.dead || t.mine || t.k === 'pick' || t.k === 'hueco' || t.k === 'aceite' || t.k === 'cono' || t.k === 'wreck' || t.k === 'mia') continue;
         if (overlap(sb, t)) {
           sh.dead = true;
           if (sh.k === 'botella') boom(sh.x, sh.y, 30, 3, false);
@@ -498,7 +507,7 @@
       if (e.k === 'llanta' && !e.dead && Math.abs(e.x - G.boss.x) < 78 && Math.abs(e.y - G.boss.y) < 16) { e.dead = true; bossHurt(6); sfx('tire.burst'); G.shake = 5; }
     });
     // piedras de los zombies
-    G.eshots.forEach(function (s) { if (!s.dead && overlap({ x: s.x, y: s.y, w: 6, h: 6 }, pb)) { s.dead = true; hurtPlayer(6, 'golpe'); } });
+    if (!G.foot) G.eshots.forEach(function (s) { if (!s.dead && overlap({ x: s.x, y: s.y, w: 6, h: 6 }, pb)) { s.dead = true; hurtPlayer(6, 'golpe'); } });
     // el jefe contra la combi
     var B = G.boss;
     if (B && B.on && !B.dead && overlap(pb, { x: B.x, y: B.y, w: 146, h: 24 }) && p.hitT <= 0) {
@@ -560,7 +569,7 @@
     if (B.dead) {
       B.actT -= dt; B.v += (p.v - 80 - B.v) * dt; B.x += B.v * dt;
       if (Math.random() < dt * 14) boom(B.x + rnd(-70, 70), B.y + rnd(-10, 10), 14, 0, Math.random() < 0.3);
-      if (B.actT <= 0 && !B.wrecked) { B.wrecked = true; B.on = false; spawn('wreck', B.x, B.y, { w: 72, h: 20, v: B.v * 0.2, spr: ART.chatarra.l, life: 8 }); boom(B.x, B.y, 40, 0, true); setTimeout(outro, 1400); }
+      if (B.actT <= 0 && !B.wrecked) { B.wrecked = true; B.on = false; spawn('wreck', B.x, B.y, { w: 72, h: 20, v: B.v * 0.2, spr: ART.chatarra.l, life: 8 }); boom(B.x, B.y, 40, 0, true); G.p.hp = G.p.max; var hx = $('vxBoss'); if (hx) hx.classList.remove('on'); PIE.salida(); }
       return;
     }
     var ty = B.y, vT = p.v, hi = ROAD_B - 13, lo = ROAD_T + 13;
@@ -665,6 +674,7 @@
     G.p = newPlayer(c.x);
     if (keepAmmo && old) { G.p.bot = Math.max(old.bot, 4); G.p.llan = Math.max(old.llan, 2); }
     G.cp = cpIdx; G.ents = []; G.shots = []; G.eshots = []; G.fx = []; G.spawn = {}; G.boss = null; G.cam = c.x - 150;
+    G.foot = null; G.meta = null; G.fase = 'manejar'; G.pieHp = 100; G.llaves = 0; G.combiHp = 100; G.corrida = (G.corrida || 0) + 1;
     PUENTES.forEach(function (b) { b.dropped = b.x < c.x + 200; b.cpDone = b.x <= c.x; });
     G.ruta = 0; while (G.ruta < TX.ruta.length && TX.ruta[G.ruta].at < c.x) G.ruta++;
     var hb = $('vxBoss'); if (hb) hb.classList.remove('on');
@@ -678,12 +688,12 @@
     resetRun(ci, false);
     G.timePlayed = 0; G.fans = 0; G.deaths = 0; G.choques = 0; G.datos = {};
     if (ci > 0) { play(); return; }
-    dialog(TX.intro, play);
+    dialog(TX.intro, function () { play(); G.p.x = 150; G.cam = 0; PIE.bajar(); G.fase = 'subir'; G.foot.x = 78; G.foot.y = 201; });   // se empieza a pie, junto a la combi
   }
   function play() { setState('playing'); music('chase', 0.75); motorSound(true); sfx('vx.bocina'); }
   function die() {
-    var p = G.p; G.deaths++; setState('dead'); G.deadT = 0;
-    boom(p.x, p.y, 30, 0, true); motorSound(false); sfx('player.death');
+    G.deaths++; setState('dead'); G.deadT = 0;
+    boom(PIE.tgt().x, PIE.tgt().y, 30, 0, true); motorSound(false); sfx('player.death');
   }
   function respawn() { resetRun(G.cp, true); setState('playing'); music('chase', 0.75); motorSound(true); sfx('player.respawn'); }
   function outro() {
@@ -728,15 +738,16 @@
     if (G.state === 'won') { G.wonT += dt; return; }
     if (G.state !== 'playing') return;
     G.timePlayed += dt;
-    updPlayer(dt);
+    if (G.foot) { PIE.paso(dt); G.p.cool -= dt; } else updPlayer(dt);
     if (G.state !== 'playing') return;
+    PIE.estaciones(); PIE.llega(dt); if (G.state !== 'playing') return;
     // puntos de control y pistas
     PUENTES.forEach(function (b) {
       if (!b.cpDone && G.p.x > b.x) { b.cpDone = true; if (b.cp) { for (var i = 0; i < CPS.length; i++) if (CPS[i].id === b.cp) G.cp = Math.max(G.cp, i); toast(tr(TX.aviso.cp) + ' · ' + b.n); sfx('rest'); } }
       if (!b.warned && G.p.y > BUS_T && G.p.y < BUS_B && b.est.x0 - G.p.x < 520 && b.est.x0 > G.p.x) { b.warned = true; toast(TX.aviso.estacion); }
     });
     while (G.ruta < TX.ruta.length && G.p.x >= TX.ruta[G.ruta].at) { var r = TX.ruta[G.ruta++]; say(r.who, r.t, r.dato); }
-    if (G.p.x >= LEN && !G.boss) { bossStart(); for (var i = 0; i < CPS.length; i++) if (CPS[i].id === 'jefe') G.cp = i; }
+    if (G.p.x >= LEN && !G.boss && !G.foot) { bossStart(); for (var i = 0; i < CPS.length; i++) if (CPS[i].id === 'jefe') G.cp = i; }
     spawner(dt); bridgeDrops();
     for (var n = 0; n < G.ents.length; n++) updEnt(G.ents[n], dt);
     updBoss(dt);
@@ -899,12 +910,6 @@
       cx.fillStyle = '#d8202c'; cx.fillRect(bl, by + 8, bw2, 2);
       cx.font = '6px Silkscreen, monospace'; cx.fillStyle = '#131015'; cx.textAlign = 'center'; cx.fillText(txt, px + 6, by + 7); cx.textAlign = 'left';
     }
-    // la salida a Barranco (después del jefe)
-    var ex = LEN + 2400 - G.cam;
-    if (G.boss && G.boss.dead && ex < W + 80) {
-      cx.fillStyle = '#131015'; cx.fillRect(ex - 2, 4, 108, 17); cx.fillStyle = '#1d6b3a'; cx.fillRect(ex - 1, 5, 106, 15);
-      cx.font = '7px Silkscreen, monospace'; cx.fillStyle = '#f2f2f2'; cx.fillText('SALIDA BARRANCO ↗', ex + 4, 15);
-    }
   }
   function spr(img, x, y, flip) {
     var sx = Math.round(x - G.cam - img.width / 2), sy = Math.round(y - img.height / 2);
@@ -926,7 +931,7 @@
     if (e.k === 'pick') { var bob = Math.sin(G.t * 6 + e.ph) * 1.5; shadow(e.x, e.y + 2, 12, 10); spr(ART.pick[e.item], e.x, e.y + bob); return; }
     if (e.k === 'llanta') { spr(ART.llanta[((e.rot || 0) | 0) % 2], e.x, e.y); return; }
     if (e.k === 'wreck') { img = e.spr; shadow(e.x, e.y, img.width - 2, img.height - 4); spr(img, e.x, e.y); if (Math.random() < 0.3) G.fx.push({ k: 'humo', x: e.x + rnd(-8, 8), y: e.y, t: 0, life: 0.9, c: '#3a3540' }); return; }
-    img = TIPOS[e.k].spr(e);
+    img = e.k === 'mia' ? PIE.sprite(e.veh, e.vr | 0, 0) : TIPOS[e.k].spr(e);
     shadow(e.x, e.y, img.width - 2, img.height - 4);
     spr(img, e.x, e.y);
     if (e.flash > 0) whiteFlash(img, e.x, e.y);
@@ -941,13 +946,14 @@
     cx.fillStyle = '#131015'; cx.fillRect(x, y - 7, 1, 4); cx.fillRect(x, y - 1, 1, 1);
   }
   function drawPlayer() {
-    var p = G.p, img = ART.combi[p.frame];
+    var p = G.p, img = PIE.sprite(p.veh, p.vr | 0, p.frame);
     if (G.state === 'dead') return;
     shadow(p.x, p.y, img.width - 2, img.height - 4);
     var tilt = clamp(p.vy / 175, -1, 1) * 0.06;
     var sx = Math.round(p.x - G.cam), sy = Math.round(p.y);
     cx.save(); cx.translate(sx, sy); cx.rotate(tilt); cx.drawImage(img, -img.width / 2, -img.height / 2); cx.restore();
     if (p.flash > 0 && (G.t * 20 | 0) % 2) whiteFlash(img, p.x, p.y);
+    if (p.veh && p.veh !== 'combi') { mira(); return; }
     // el cañón del techo: base negra y el tubo apuntando adonde fue el último tiro
     var ax = p.aimX == null ? 1 : p.aimX, ay = p.aimY || 0, rc = p.recoil > 0 ? -2 : 0, tx0 = sx, ty0 = sy - 1;
     cx.fillStyle = '#131015'; cx.fillRect(tx0 - 4, ty0 - 4, 9, 8);
@@ -957,7 +963,9 @@
       cx.fillStyle = '#131015'; cx.fillRect(bx2 - 1, by2 - 1, 3, 3);
       cx.fillStyle = k > 7 ? '#ff6a1c' : '#8f8a80'; cx.fillRect(bx2, by2, 1, 1);
     }
-    // la mira (mouse)
+    mira();
+  }
+  function mira() {   // la mira (mouse)
     if (G.mouse.on && G.state === 'playing') {
       var mx = G.mouse.x | 0, my = G.mouse.y | 0; cx.fillStyle = '#ffe500';
       cx.fillRect(mx - 4, my, 3, 1); cx.fillRect(mx + 2, my, 3, 1); cx.fillRect(mx, my - 4, 1, 3); cx.fillRect(mx, my + 2, 1, 3);
@@ -1038,7 +1046,7 @@
     if (!p) { cx.fillStyle = '#131015'; cx.fillRect(0, 0, W, H); drawTitleBg(); return; }
     var sh = G.shake > 0 ? G.shake : 0;
     cx.setTransform(1, 0, 0, 1, Math.round(rnd(-sh, sh) * 0.6), Math.round(rnd(-sh, sh) * 0.6));
-    drawRoad(); drawStations();
+    drawRoad(); drawStations(); PIE.meta(cx);
     var ground = [], up = [];
     G.ents.forEach(function (e) { (TIPOS[e.k].suelo ? ground : up).push(e); });
     ground.forEach(drawEnt); drawFx(true);
@@ -1046,6 +1054,7 @@
     var drawnP = false, B = G.boss;
     up.forEach(function (e) { if (!drawnP && e.y > p.y) { drawPlayer(); drawnP = true; } drawEnt(e); });
     if (!drawnP) drawPlayer();
+    PIE.dibuja(cx);
     drawBoss(); drawShots(); drawFx(false); drawBridges(); drawSpeed(); drawEdgeWarnings();
     if (B && B.dead && B.actT > 0) { cx.fillStyle = 'rgba(255,240,200,' + clamp(B.actT - 1.2, 0, 0.4) + ')'; cx.fillRect(0, 0, W, H); }
   }
@@ -1064,7 +1073,7 @@
   function setW(id, f) { f = Math.round(clamp(f, 0, 1) * 1000) / 10; if (hudCache[id] === f) return; hudCache[id] = f; var el = $(id); if (el) el.style.width = f + '%'; }
   function hud() {
     var p = G.p; if (!p) return;
-    setW('vxHp', p.hp / p.max); setW('vxTurbo', p.turbo / 100);
+    PIE.hud(); setW('vxHp', G.foot ? G.foot.hp / 100 : p.hp / p.max); setTxt('vxHpT', tr(G.foot ? 'ALEXANDER' : 'CARROCERÍA')); setW('vxTurbo', p.turbo / 100);
     setTxt('vxKmh', String(kmh(p.v))); setTxt('vxFans', String(G.fans));
     setTxt('vxBot', String(p.bot)); setTxt('vxLlan', String(p.llan));
     for (var i = 0; i < 3; i++) { var el = $('vxW' + i); if (el && hudCache['w' + i] !== (G.weapon === i)) { hudCache['w' + i] = G.weapon === i; el.classList.toggle('sel', G.weapon === i); } }
@@ -1087,7 +1096,7 @@
     document.body.classList.add('touch');
     document.querySelectorAll('[data-t]').forEach(function (b) {
       var k = b.getAttribute('data-t');
-      function on(e) { e.preventDefault(); try { ACH.audio.unlock(); } catch (er) { /* nada */ } if (k === 'horn') horn(); else if (k === 'weap') cycleWeapon(); else TOUCH[k] = true; b.classList.add('on'); }
+      function on(e) { e.preventDefault(); try { ACH.audio.unlock(); } catch (er) { /* nada */ } if (k === 'use') { if (G.state === 'playing') PIE.usar(); } else if (k === 'horn') { if (!G.foot) horn(); } else if (k === 'weap') cycleWeapon(); else TOUCH[k] = true; b.classList.add('on'); }
       function off(e) { e.preventDefault(); if (TOUCH[k] !== undefined) TOUCH[k] = false; b.classList.remove('on'); }
       b.addEventListener('touchstart', on, { passive: false }); b.addEventListener('touchend', off, { passive: false }); b.addEventListener('touchcancel', off, { passive: false });
     });
@@ -1110,20 +1119,22 @@
     if (c === 'Enter' || c === 'NumpadEnter' || (c === 'Space' && G.state !== 'playing')) { if (!e.repeat && advance()) { e.preventDefault(); return; } }
     if (c === 'Escape' || c === 'KeyP') { if (G.state === 'playing') pause(true); else if (G.state === 'paused') pause(false); e.preventDefault(); return; }
     if (G.state !== 'playing') return;
+    if (c === 'KeyE' && !e.repeat) { PIE.usar(); return; }
+    if (G.foot) { if (/^(Arrow|Space|Tab)/.test(c)) e.preventDefault(); return; }
     if (c === 'Space' && !e.repeat) horn();
     if (c === 'Digit1') G.weapon = 0; if (c === 'Digit2' && G.p.bot > 0) G.weapon = 1; if (c === 'Digit3' && G.p.llan > 0) G.weapon = 2;
     if ((c === 'KeyQ' || c === 'Tab') && !e.repeat) cycleWeapon();
     if (/^(Arrow|Space|Tab)/.test(c)) e.preventDefault();
   });
   window.addEventListener('keyup', function (e) { K[e.code] = false; });
-  window.addEventListener('blur', function () { K = {}; G.mouse.down = false; pause(true); });
+  window.addEventListener('blur', function () { for (var kk in K) delete K[kk]; G.mouse.down = false; pause(true); });
   function mpos(e) {
     var r = cv.getBoundingClientRect(); G.mouse.x = (e.clientX - r.left) / r.width * W; G.mouse.y = (e.clientY - r.top) / r.height * H; G.mouse.on = true;
   }
   function setupMouse() {
     cv.addEventListener('mousemove', mpos);
     cv.addEventListener('mouseleave', function () { G.mouse.on = false; G.mouse.down = false; });
-    cv.addEventListener('mousedown', function (e) { if (document.body.classList.contains('touch')) return; mpos(e); if (G.state === 'playing') { if (e.button === 2) horn(); else G.mouse.down = true; } else advance(); });
+    cv.addEventListener('mousedown', function (e) { if (document.body.classList.contains('touch')) return; mpos(e); if (G.state === 'playing') { if (e.button === 2) { if (!G.foot) horn(); } else G.mouse.down = true; } else advance(); });
     window.addEventListener('mouseup', function () { G.mouse.down = false; });
     cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     cv.addEventListener('wheel', function (e) { if (G.state === 'playing') { cycleWeapon(); e.preventDefault(); } }, { passive: false });
@@ -1152,6 +1163,7 @@
     requestAnimationFrame(frame);
   }
   function init() {
+    PIE.init({ G: G, K: K, TOUCH: TOUCH, LANES: LANES, ROAD_T: ROAD_T, ROAD_B: ROAD_B, LEN: LEN, spawn: spawn, chaser: chaser, hurt: hurt, splat: splat, fans: addFans, toast: toast, sfx: sfx, motor: motorSound, take: take, die: die, outro: outro, rnd: rnd, clamp: clamp, tr: tr, dmg: function () { return D.dmg; } });
     cv = $('world'); cx = cv.getContext('2d'); cx.imageSmoothingEnabled = false;
     try { if (ACH.lienzo && ACH.lienzo.gpu) ACH.lienzo.gpu(cv); } catch (e) { /* nada */ }
     var rec = null; try { rec = ACH.viaje && ACH.viaje.take ? ACH.viaje.take() : null; } catch (e) { rec = null; }
@@ -1188,7 +1200,7 @@
     win: function () { if (!G.boss) { ACH.debug.vx.tp('jefe'); G.p.x = LEN; update(0.016); } if (G.boss) { G.boss.act = 'pausa'; bossHurt(999); } return 'jefe vencido'; },
     give: function (k, n) { if (!G.p) return; if (k === 'botella') G.p.bot += n || 5; if (k === 'llanta') G.p.llan += n || 5; if (k === 'vida') G.p.hp = G.p.max; return { bot: G.p.bot, llan: G.p.llan, hp: G.p.hp }; },
     dif: function (m) { if (m && DIFS[m]) { try { if (ACH.dif && ACH.dif.set) ACH.dif.set(m); else { var o = JSON.parse(window.localStorage.getItem('achorado.opciones.v1') || '{}'); o.dif = m; window.localStorage.setItem('achorado.opciones.v1', JSON.stringify(o)); } } catch (e) { /* nada */ } } readDif(); return difId(); },
-    state: function () { var p = G.p; return { state: G.state, dif: difId(), x: p && Math.round(p.x), kmh: p && kmh(p.v), hp: p && Math.round(p.hp), ents: G.ents.length, fans: G.fans, cp: CPS[G.cp].id, dmg: G.dmgLog, by: G.dmgBy, deaths: G.deaths, boss: G.boss ? { hp: G.boss.hp, act: G.boss.act } : null }; },
+    state: function () { var p = G.p; return { state: G.state, dif: difId(), x: p && Math.round(p.x), kmh: p && kmh(p.v), hp: p && Math.round(p.hp), ents: G.ents.length, fans: G.fans, pie: !!G.foot, veh: p && (p.veh || 'combi'), meta: G.meta || 0, cp: CPS[G.cp].id, dmg: G.dmgLog, by: G.dmgBy, deaths: G.deaths, boss: G.boss ? { hp: G.boss.hp, act: G.boss.act } : null }; },
     G: G
   };
   VX.LEN = LEN; VX.PUENTES = PUENTES; VX.CPS = CPS;

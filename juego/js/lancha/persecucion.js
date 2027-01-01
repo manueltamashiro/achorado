@@ -255,6 +255,7 @@
     barril:    { hp: 1,  ww: 5,  cw: 3,  cl: 3,  dmg: 8,  spr: 'barril' },
     red:       { hp: 1,  ww: 16, cw: 8,  cl: 3,  spr: 'red' },
     caja:      { hp: 1,  ww: 6,  cw: 5,  cl: 5,  spr: 'caja' },
+    nevera:    { hp: 1,  ww: 9,  cw: 4,  cl: 4,  deco: true },   // las neveras de la doctora, flotando (nado.js)
     lobo:      { hp: 1,  ww: 9,  cw: 4,  cl: 4,  dmg: 4,  spr: 'lobo' },
     pelicano:  { hp: 1,  ww: 7,  air: true, deco: true, spr: 'pelicano' },
     guanay:    { hp: 1,  ww: 3,  air: true, deco: true, spr: 'guanay' },
@@ -270,6 +271,7 @@
   var carryIn = null;
   var cam = { x: 0, y: 0, a: Math.PI / 2, h: CAM_H, hz: HZ, fx: 0, fy: 1, rx: 1, ry: 0 };
 
+  var NADO = LX.nado;   // nadar, subirse y el destino (nado.js)
   function newPlayer(s) {
     var o = { s: s, d: 0, x: 0, y: 0, a: headingAt(s), v: 0, st: 0, z: 0, vz: 0, hp: 100, max: 100, turbo: 100, heat: 0, hot: false, bot: 6, cool: 0, bcool: 0,
       hitT: 0, slowT: 0, flash: 0, inv: 1.5, balasT: 0, i: null, zone: 1, hopCd: 0, calmT: 0, frame: 0, ft: 0, bank: 0 };
@@ -361,7 +363,8 @@
 
   function spawner(dt) {
     var p = G.p, S = G.spawn, boss = G.boss && !G.boss.dead, k = clamp(p.s / S_BOSS, 0, 1);
-    if (p.s < 700 || G.salida > 0) return;
+    if (p.s < 700 || G.salida > 0 || (G.boss && G.boss.dead)) return;
+    if (G.nado && vivos('caza') > 0) return;
     function every(id, sec, fn) { S[id] = (S[id] == null ? rnd(0.5, sec) : S[id]) - dt; if (S[id] <= 0) { S[id] = sec * rnd(0.75, 1.25); fn(); } }
     var f = forkAt(p.s + 300), sec = SECS[secAt(p.s)].id;
     var tope = Math.max(1, Math.round((boss ? 1.5 : 2 + k * 3) * D.tope)), ev = D.every;
@@ -524,11 +527,13 @@
     var stIn = clamp((key('KeyD') || key('ArrowRight') || TOUCH.right ? 1 : 0) - (key('KeyA') || key('ArrowLeft') || TOUCH.left ? 1 : 0) + PAD.steer, -1, 1);
     var turbo = (key('ShiftLeft') || key('ShiftRight') || TOUCH.turbo || PAD.turbo) && p.turbo > 1 && go;
     // velocidad: crucero solo (como Don Olaya la dejó), W más rápido, S frena, SHIFT turbo
-    var target = !go ? 0 : brk ? 55 : thr ? 245 : 185;
+    if (brk) { p.brkT = (p.brkT || 0) + dt; if (p.brkT > 0.9 && !(G.boss && !G.boss.dead)) p.quieta = true; } else p.brkT = 0;   // S sostenida: se para del todo
+    if (thr || turbo) { p.quieta = false; p.parar = false; } if (p.parar) { p.quieta = true; if (p.v < 24 && p.z <= 0) { NADO.tirarse(); return; } }
+    var target = !go || p.quieta ? 0 : brk ? 55 : thr ? 245 : 185;
     if (turbo) target = 350;
     if (p.zone === 2 && p.z <= 0) target = Math.min(target, 105);
     if (p.slowT > 0) { p.slowT -= dt; target = Math.min(target, 70); }
-    var acc = target > p.v ? (turbo ? 300 : 170) : 240;
+    var acc = target > p.v ? (turbo ? 300 : 170) : p.parar ? 380 : 240;
     p.v += clamp(target - p.v, -acc * dt, acc * dt);
     if (turbo) { p.turbo = Math.max(0, p.turbo - 30 * dt); if (Math.random() < 0.7) G.fx.push({ k: 'gota', x: p.x - Math.cos(p.a) * 8 + rnd(-3, 3), y: p.y - Math.sin(p.a) * 8 + rnd(-3, 3), z: 3, vx: 0, vy: 0, vz: rnd(10, 40), t: 0, life: 0.5, c: '#ff8a1c' }); }
     else p.turbo = Math.min(100, p.turbo + 6 * dt);
@@ -594,7 +599,8 @@
     if (motorLoop) try { motorLoop.set({ speed: p.v / 300 }); } catch (e) { /* nada */ }
   }
   function updCam(dt) {
-    var p = G.p;
+    var p = G.p, n = G.nado;
+    if (n) { cam.a += angDiff(n.a, cam.a) * Math.min(1, dt * 4.2); cam.x = n.x - Math.cos(cam.a) * 44; cam.y = n.y - Math.sin(cam.a) * 44; cam.h = 17 + Math.sin(G.t * 1.7) * 0.5; cam.hz = HZ + Math.sin(G.t * 1.5) * 1.4; M7.prep(cam); return; }
     if (G.salida > 0) {   // la vuelta de cámara de la salida: del galeón (atrás) a la lancha
       var k = clamp(1 - (G.salida - 1.6) / 1.3, 0, 1), th = Math.PI * (1 - ss(k));
       cam.a = p.a + th;
@@ -620,7 +626,7 @@
 
   /* ================= IA ================= */
   function updEnt(e, dt) {
-    var p = G.p, T = TIPOS[e.k];
+    var p = NADO.tgt(), T = TIPOS[e.k];
     e.t += dt; e.flash -= dt; e.hitCd -= dt;
     if (e.life != null) { e.life -= dt; if (e.life <= 0) { e.dead = true; return; } }
     if (e.ai === 'vuela') { e.s += e.v * dt; e.d += e.vd * dt; return; }
@@ -668,14 +674,14 @@
     e.s += e.v * dt;
   }
   function lob(e, k, T, dmg, r) {
-    var p = G.p;
+    var p = NADO.tgt();
     G.eshots.push({ k: k, s0: e.s, d0: e.d, z0: 9, ts: p.s + p.v * T, td: p.d + rnd(-10, 10), T: T, t: 0, r: r || 14, dmg: dmg });
     sfx('throw.generic');
   }
 
   /* ================= Choques ================= */
   function collide(dt) {
-    var p = G.p;
+    var p = G.p; if (G.nado) return;   // en el agua, los golpes son de Alexander (nado.js)
     if (p.inv > 0 && G.salida <= 0) { /* invulnerable un ratito después de volver a la boya */ }
     // entidades
     for (var i = 0; i < G.ents.length; i++) {
@@ -792,7 +798,7 @@
         B.done = true; B.capitanOut = true;
         posAt(B.s, B.d); splash(PT.x, PT.y, true); sfx('lx.splash', { big: true });
         spawn('capitan', B.s - 6, B.d + 18, { ai: 'quieto', v: 0 });
-        setTimeout(outro, 1200);
+        NADO.neveras();
       }
       return;
     }
@@ -926,6 +932,7 @@
     G.p = newPlayer(c.s);
     if (keepAmmo && old) G.p.bot = Math.max(old.bot, 4);
     G.cp = cpIdx; G.ents = []; G.shots = []; G.eshots = []; G.fx = []; G.spawn = {}; G.boss = null; G.loro = null; G.board = null; G.warn = null;
+    G.nado = null; G.fase = null; G.meta = null; G.nev = 0; G.nadoHp = 100;
     G.olaDone = {}; G.stIdx = 0; while (G.stIdx < STATIC.length && STATIC[G.stIdx].s < c.s + 60) G.stIdx++;
     G.ruta = 0; while (G.ruta < TX.ruta.length && TX.ruta[G.ruta].at < c.s) G.ruta++;
     G.sec = secAt(c.s); G.secPrev = G.sec; G.secMix = 0; G.scene = null;
@@ -942,7 +949,7 @@
     G.timePlayed = 0; G.fans = 0; G.deaths = 0; G.datos = {};
     if (ci > 0) { play(true); return; }
     G.scene = 'galeon'; G.salida = 2.9;
-    dialog(TX.intro, function () { G.scene = null; play(false); });
+    dialog(TX.intro, function () { G.scene = null; play(true); G.p.v = 0; NADO.empieza(); });   // primero hay que nadar hasta la lancha
   }
   function play(quick) {
     setState('playing'); music('chase', 0.8); motorSound(true);
@@ -951,8 +958,8 @@
     G.goShown = false;
   }
   function die() {
-    var p = G.p; G.deaths++; setState('dead'); G.deadT = 0;
-    splash(p.x, p.y, true); boom(p.s, p.d, 20, 0, false); motorSound(false); sfx('player.death');
+    var p = NADO.tgt(); G.deaths++; setState('dead'); G.deadT = 0;
+    splash(p.x, p.y, true); if (!G.nado) boom(p.s, p.d, 20, 0, false); motorSound(false); sfx('player.death');
     G.board = null; G.loro = null;
   }
   function respawn() { resetRun(G.cp, true); setState('playing'); play(true); sfx('player.respawn'); toast(tr(TX.aviso.cp) + ' · ' + tr(CPS[G.cp].n)); }
@@ -1003,8 +1010,9 @@
     if (G.state !== 'playing') return;
     if (G.salida > 0) { G.salida -= dt; if (G.salida <= 0 && !G.goShown) { G.goShown = true; toast(TX.aviso.dale); sfx('vx.bocina'); } }
     G.timePlayed += dt;
-    updPlayer(dt);
+    if (G.nado) NADO.paso(dt); else updPlayer(dt);
     if (G.state !== 'playing') return;
+    NADO.llega(dt); if (G.state !== 'playing') return;
     updCam(dt);
     var p = G.p;
     // puntos de control y tramos
@@ -1117,7 +1125,7 @@
       G.shots.forEach(function (s) { var f = fOf(s.x, s.y); if (f > 6) dl(f, 'shot', s); });
       G.eshots.forEach(function (s) { var k = s.t / s.T, ss2 = s.s0 + (s.ts - s.s0) * k, dd = s.d0 + (s.td - s.d0) * k; posAt(ss2, dd); var f = fOf(PT.x, PT.y); if (f > 6) dl(f, 'eshot', s, PT.x, PT.y); });
       G.fx.forEach(function (fx) { var x = fx.x, y = fx.y; if (fx.s != null) { posAt(fx.s, fx.d); x = PT.x; y = PT.y; } var f = fOf(x, y); if (f > 6) dl(f, 'fx', fx, x, y); });
-      if (G.state !== 'dead' && !(G.salida > 1.9)) dl(fOf(p.x, p.y), 'player', p);
+      if (G.state !== 'dead' && !(G.salida > 1.9)) { var fp = fOf(p.x, p.y); if (!G.nado || fp > 6) dl(fp, 'player', p); } if (G.nado && G.state !== 'dead') dl(fOf(G.nado.x, G.nado.y), 'nado', G.nado);
     }
     // de atrás para adelante
     var arr = DL.slice(0, DLn).sort(function (a, b) { return b.f - a.f; });
@@ -1126,6 +1134,7 @@
   function drawItem(o) {
     var q = o.a;
     switch (o.kind) {
+      case 'nado': NADO.dibuja(bill); return;
       case 'decor': {
         var img;
         if (q.k === 'costa') { var set = ART.costa[q.img]; img = Array.isArray(set) ? set[q.v % set.length] : set; bill(img, o.b, o.c, 0, q.ww, false, 6200); return; }
@@ -1146,7 +1155,7 @@
         var e = q, T = TIPOS[e.k], im;
         if (e.k === 'caja') im = ART.caja[e.item];
         else if (e.k === 'lobo') { if (e.dive > 0) { if (e.dive > 1.8) splashBill(e.wx, e.wy); return; } im = ART.lobo[e.bark > 0 ? 1 : 0]; }
-        else if (e.k === 'barril') im = ART.barril; else if (e.k === 'red') im = ART.red; else if (e.k === 'balandra') im = ART.balandra;
+        else if (e.k === 'barril') im = ART.barril; else if (e.k === 'red') im = ART.red; else if (e.k === 'balandra') im = ART.balandra; else if (e.k === 'nevera') im = NADO.imagen();
         else { var a = ART[T.spr]; im = Array.isArray(a) ? a[((e.t * (T.air ? 3 : 5)) | 0) % a.length] : a; }
         var z = (e.z || 0) + (T.air ? 0 : Math.sin(G.t * 3 + e.ph) * 0.4);
         var pj2 = bill(im, e.wx, e.wy, z, T.ww, e.flash > 0, T.deco ? 2200 : 2600);
@@ -1298,7 +1307,7 @@
     M7.render(cx, cam, G.t);
     if (p) drawGround();
     drawWorld();
-    if (p) { drawSpeed(); drawEdgeWarnings(); drawLoro(); drawCountdown(); drawCrosshair(); }
+    if (p) { drawSpeed(); drawEdgeWarnings(); drawLoro(); drawCountdown(); if (!G.nado) drawCrosshair(); NADO.marca(cx, project); }
     if (G.flashT > 0) { cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = 'rgba(240,248,246,' + clamp(G.flashT * 2, 0, 0.8).toFixed(2) + ')'; cx.fillRect(0, 0, W, H); }
     if (G.boss && G.boss.dead && !G.boss.done) { cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = 'rgba(255,240,200,' + clamp(G.boss.actT - 1.4, 0, 0.35).toFixed(2) + ')'; cx.fillRect(0, 0, W, H); }
   }
@@ -1318,11 +1327,11 @@
   function setCls(id, c, on) { var k = id + '.' + c; if (hudCache[k] === on) return; hudCache[k] = on; var el = $(id); if (el) el.classList.toggle(c, on); }
   function hud() {
     var p = G.p; if (!p) return;
-    setW('lxHp', p.hp / p.max); setW('lxTurbo', p.turbo / 100); setW('lxHeat', p.balasT > 0 ? 0 : p.heat / 100);
+    NADO.hud(); setW('lxHp', G.nado ? G.nado.hp / 100 : p.hp / p.max); setTxt('lxHpT', tr(G.nado ? 'ALEXANDER' : 'CASCO')); setW('lxTurbo', p.turbo / 100); setW('lxHeat', p.balasT > 0 ? 0 : p.heat / 100);
     setTxt('lxKmh', String(kmh(p.v))); setTxt('lxFans', String(G.fans)); setTxt('lxBot', String(p.bot));
     setCls('lxHeatBar', 'hot', p.hot); setCls('lxHeatBar', 'balas', p.balasT > 0); setCls('lxHpBar', 'low', p.hp < 30);
     var f = clamp(p.s / S_BOSS, 0, 1), m = $('lxMe'); if (m && hudCache.me !== Math.round(f * 300)) { hudCache.me = Math.round(f * 300); m.style.left = (f * 100) + '%'; }
-    var B = G.boss; if (B) setW('lxBossHp', B.hp / B.max);
+    var B = G.boss; if (B) setW('lxBossHp', B.hp / B.max); if (B && B.dead) setCls('lxBoss', 'on', false); else if (B) setCls('lxBoss', 'on', true);
   }
   function buildProgress() {
     var t = $('lxTrack'); if (!t) return;
@@ -1337,7 +1346,7 @@
     document.body.classList.add('touch');
     document.querySelectorAll('[data-t]').forEach(function (b) {
       var k = b.getAttribute('data-t');
-      function on(e) { e.preventDefault(); try { ACH.audio.unlock(); } catch (er) { /* nada */ } if (k === 'hop') doHop(); TOUCH[k] = true; b.classList.add('on'); }
+      function on(e) { e.preventDefault(); try { ACH.audio.unlock(); } catch (er) { /* nada */ } if (k === 'use') { if (G.state === 'playing') NADO.usar(); } else if (k === 'hop') { if (!G.nado) doHop(); } TOUCH[k] = true; b.classList.add('on'); }
       function off(e) { e.preventDefault(); TOUCH[k] = false; b.classList.remove('on'); }
       b.addEventListener('touchstart', on, { passive: false }); b.addEventListener('touchend', off, { passive: false }); b.addEventListener('touchcancel', off, { passive: false });
     });
@@ -1350,14 +1359,15 @@
   }
   function pause(on) {
     if (on && G.state === 'playing') { setState('paused'); sfx('game.pause'); motorSound(false); }
-    else if (!on && G.state === 'paused') { setState('playing'); sfx('game.resume'); motorSound(true); }
+    else if (!on && G.state === 'paused') { setState('playing'); sfx('game.resume'); motorSound(!G.nado); }
   }
   window.addEventListener('keydown', function (e) {
     var c = e.code; K[c] = true;
     if (c === 'Enter' || c === 'NumpadEnter' || (c === 'Space' && G.state !== 'playing')) { if (!e.repeat && advance()) { e.preventDefault(); return; } }
     if (c === 'Escape' || c === 'KeyP') { if (G.state === 'playing') pause(true); else if (G.state === 'paused') pause(false); e.preventDefault(); return; }
     if (G.state !== 'playing') return;
-    if (c === 'Space' && !e.repeat) doHop();
+    if (c === 'KeyE' && !e.repeat) { NADO.usar(); return; }
+    if (c === 'Space' && !e.repeat && !G.nado) doHop();
     if (/^(Arrow|Space|Tab)/.test(c)) e.preventDefault();
   });
   window.addEventListener('keyup', function (e) { K[e.code] = false; });
@@ -1403,6 +1413,7 @@
     requestAnimationFrame(frame);
   }
   function init() {
+    NADO.init({ G: G, K: function () { return K; }, TOUCH: TOUCH, PAD: PAD, S_BOSS: S_BOSS, locate: locate, spawn: spawn, splash: splash, sfx: sfx, motor: motorSound, toast: toast, take: take, die: die, outro: outro, clamp: clamp, tr: tr, dmg: function () { return D.dmg; } });
     cv = $('world'); cx = cv.getContext('2d'); cx.imageSmoothingEnabled = false;
     try { if (ACH.lienzo && ACH.lienzo.gpu) ACH.lienzo.gpu(cv); } catch (e) { /* nada */ }
     ART = LX.arte.bake();
@@ -1454,7 +1465,7 @@
     },
     give: function (k, n) { if (!G.p) return; if (k === 'botellas') G.p.bot += n || 5; if (k === 'vida') G.p.hp = G.p.max; if (k === 'turbo') G.p.turbo = 100; if (k === 'balas') G.p.balasT = 8; return { bot: G.p.bot, hp: G.p.hp }; },
     dif: function (m) { if (m && DIFS[m]) { try { if (ACH.dif && ACH.dif.set) ACH.dif.set(m); else { var o = JSON.parse(window.localStorage.getItem('achorado.opciones.v1') || '{}'); o.dif = m; window.localStorage.setItem('achorado.opciones.v1', JSON.stringify(o)); } } catch (e) { /* nada */ } } readDif(); return difId(); },
-    state: function () { var p = G.p; return { state: G.state, scene: G.scene, dif: difId(), s: p && Math.round(p.s), d: p && Math.round(p.d), zone: p && p.zone, kmh: p && kmh(p.v), hp: p && Math.round(p.hp), heat: p && Math.round(p.heat), ents: G.ents.length, fans: G.fans, cp: CPS[G.cp].id, sec: SECS[G.sec].id, deaths: G.deaths, dmg: G.dmgLog, datos: Object.keys(G.datos).length, boss: G.boss ? { hp: G.boss.hp, act: G.boss.act, garua: G.boss.garua, ahead: Math.round(G.boss.s - p.s), d: Math.round(G.boss.d) } : null, board: !!G.board }; },
+    state: function () { var p = G.p; return { state: G.state, scene: G.scene, nado: !!G.nado, fase: G.fase, meta: G.meta || 0, dif: difId(), s: p && Math.round(p.s), d: p && Math.round(p.d), zone: p && p.zone, kmh: p && kmh(p.v), hp: p && Math.round(p.hp), heat: p && Math.round(p.heat), ents: G.ents.length, fans: G.fans, cp: CPS[G.cp].id, sec: SECS[G.sec].id, deaths: G.deaths, dmg: G.dmgLog, datos: Object.keys(G.datos).length, boss: G.boss ? { hp: G.boss.hp, act: G.boss.act, garua: G.boss.garua, ahead: Math.round(G.boss.s - p.s), d: Math.round(G.boss.d) } : null, board: !!G.board }; },
     headingAt: function (s) { return headingAt(s); },
     perf: function (reset) { if (reset) frameMax = 0; var m = M7.stats(); return { modo7: m.ms, modo7Avg: m.avg, q: m.q, frame: Math.round(frameMs * 100) / 100, frameAvg: Math.round(frameAvg * 100) / 100, frameMax: Math.round(frameMax * 100) / 100 }; },
     quality: function (q) { return M7.setQuality(q); },

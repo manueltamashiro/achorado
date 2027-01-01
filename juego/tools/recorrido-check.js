@@ -49,10 +49,15 @@ if(lv==='galeon'){const S=(n,xy,d,o)=>()=>go(n,xy,d,Object.assign({e:1},o));cons
 /* ---------------- the two chases: a clock that runs as fast as the machine can, and a driver ---------------- */
 const fastClock = ()=>{const q=[];let t=0,id=0;const ch=new MessageChannel();window.requestAnimationFrame=f=>{q.push(f);ch.port2.postMessage(0);return ++id;};ch.port1.onmessage=()=>{const f=q.shift();if(f){t+=16.67;f(t);}};};
 const drive = ([w, LIMIT])=>new Promise(res=>{const D=ACH.debug[w],G=D.G,out={states:[],deaths:0,trail:[]};D.rapido(4);D.god(true);const down={};const K=(c,on)=>{if(!!down[c]===!!on)return;down[c]=on;window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code:c,key:c,bubbles:true}));};
- const tap=c=>{K(c,true);K(c,false);};let st='',t0=performance.now(),n=0,cp=-1;
+ const tap=c=>{K(c,true);K(c,false);};let st='',t0=performance.now(),n=0,cp=-1,k0=0;
  const iv=setInterval(()=>{n++;if(G.state!==st){st=G.state;out.states.push(st+'@'+Math.round(G.timePlayed||0));}
   if(G.state==='title'||G.state==='intro'||G.state==='paused'){if(n%3===0)tap('Enter');}
   if(G.cp!==cp){cp=G.cp;out.trail.push('cp'+cp+'@'+Math.round(G.timePlayed||0)+'s hp'+Math.round(G.p?G.p.hp:0));}
+  /* VIAEXPRESA.md «A pie y al volante»: on foot walk to the combi (or, at the end, to the stairs); at the exit stop and get out */
+  if(w==='vx'&&G.state==='playing'&&G.p&&(G.foot||(G.meta&&G.p.x>G.meta-60))){const f=G.foot;['KeyA','KeyD','KeyW','KeyS','ShiftLeft','KeyJ'].forEach(c=>K(c,false));if(!f){if(n%8===0)tap('KeyE');}else{const X=G.meta||G.p.x,Y=G.meta?24:G.p.y,dx=X-f.x,dy=Y-f.y;K('KeyD',dx>6);K('KeyA',dx<-6);if(G.meta?Math.abs(dx)<22:1){K('KeyS',dy>4);K('KeyW',dy<-4);}if(!G.meta&&n%8===0)tap('KeyE');}out.pie=(out.pie||0)+1;return;}
+  /* CHORRILLOS.md «Nadar y subirse»: swim to the boat; at the floating fridges stop, dive, touch both and swim back */
+  if(w==='lx'&&G.state==='playing'&&G.p){const N=ACH.lx.nado,n=G.nado,nv=N.nevera();if(n||(G.fase==='neveras'&&nv&&nv.s-G.p.s<40)){['KeyA','KeyD','KeyW','KeyS','ShiftLeft','KeyJ'].forEach(c=>K(c,false));if(!n){if(k0++%8===0)tap('KeyE');return;}
+    let X=G.p.x,Y=G.p.y;if(nv&&G.fase==='neveras'){X=nv.wx;Y=nv.wy;}const da=Math.atan2(Math.sin(n.a-Math.atan2(Y-n.y,X-n.x)),Math.cos(n.a-Math.atan2(Y-n.y,X-n.x)));K('KeyD',da>.12);K('KeyA',da<-.12);K('KeyW',Math.abs(da)<1);if(!(nv&&G.fase==='neveras')&&k0++%8===0)tap('KeyE');return;}}
   if(G.state==='playing'&&G.p){const p=G.p;K('KeyJ',true);if(n%5===0)tap('KeyK');
    if(w==='lx'){const X=ACH.lx,ld=X.laneDist(p.s,p.d);let want=ld.c;const hw=20;let e=null,bd=260;for(const q of G.ents){const ds=q.s-p.s;if(ds>0&&ds<bd&&Math.abs(q.d-p.d)<22){bd=ds;e=q;}}if(e)want=p.d+(e.d>p.d?-34:34);
      const ha=D.headingAt(p.s+40),da=Math.atan2(Math.sin(p.a-ha),Math.cos(p.a-ha));/* d grows to the coast */const u=(want-p.d)/50+da*2.2;K('KeyD',u>.18);K('KeyA',u<-.18);K('KeyW',true);K('ShiftLeft',p.turbo>60);if(e&&bd<70)tap('Space');}

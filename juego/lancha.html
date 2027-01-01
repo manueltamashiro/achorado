@@ -23,7 +23,7 @@
   <!-- HUD de la lancha -->
   <div id="lxHud">
     <div class="lx-box">
-      <div class="lx-row"><span class="lx-lbl">CASCO</span><div id="lxHpBar" class="lx-bar hp"><i id="lxHp"></i></div></div>
+      <div class="lx-row"><span class="lx-lbl" id="lxHpT">CASCO</span><div id="lxHpBar" class="lx-bar hp"><i id="lxHp"></i></div></div>
       <div class="lx-row"><span class="lx-lbl">TURBO</span><div class="lx-bar tb"><i id="lxTurbo"></i></div></div>
       <div class="lx-row"><span class="lx-lbl">CAÑÓN</span><div id="lxHeatBar" class="lx-bar heat"><i id="lxHeat"></i></div></div>
       <div class="lx-row"><span class="lx-fans">FANS: <b id="lxFans">0</b></span></div>
@@ -36,6 +36,7 @@
     <div class="lx-prog"><span class="lx-from">CHORRILLOS</span><div id="lxTrack" class="lx-track"><i id="lxMe" class="lx-me"></i></div><span class="lx-to">SAN ISIDRO</span></div>
   </div>
   <div id="lxBoss" class="lx-boss"><span>EL CAPITÁN PANZAEBURRO</span><div class="lx-bar boss"><i id="lxBossHp"></i></div></div>
+  <div id="lxDest" class="lx-dest"></div><div id="lxUse" class="lx-use"></div><div id="lxHint" class="lx-hint"></div>
   <div id="lxSay" class="lx-say"><b id="lxSayWho"></b><p id="lxSayTxt"></p></div>
   <button type="button" tabindex="-1" id="lxPauseBtn" class="lx-pbtn" aria-label="Pausa">II</button>
   <!-- Táctil: el timón a la izquierda, los botones a la derecha -->
@@ -50,6 +51,7 @@
     <button type="button" tabindex="-1" data-t="brk">FRENO</button>
     <button type="button" tabindex="-1" data-t="hop">SALTA</button>
     <button type="button" tabindex="-1" data-t="turbo">TURBO</button>
+    <button type="button" tabindex="-1" data-t="use">SUBIR · NADAR</button>
   </div>
   <div id="toasts"></div>
   <!-- Título -->
@@ -58,7 +60,7 @@
       <p class="kicker">LIMA · CHORRILLOS · «LA LANCHA»</p>
       <h1>ACHORADO</h1>
       <p class="sub">Canciones para el fin del mundo</p>
-      <div class="row"><span>W acelerar</span><span>S frenar</span><span>A D timón</span><span>SHIFT turbo</span><span>J o clic disparar</span><span>K botellas atrás</span><span>ESPACIO saltar</span><span>ESC pausa</span></div>
+      <div class="row"><span>W acelerar</span><span>S frenar</span><span>E subir · nadar</span><span>A D timón</span><span>SHIFT turbo</span><span>J o clic disparar</span><span>K botellas atrás</span><span>ESPACIO saltar</span><span>ESC pausa</span></div>
       <p class="lvl">Nivel: en lancha, de la bahía de Chorrillos a San Isidro</p>
       <p class="go blink">ENTER para empezar</p>
     </div>
@@ -130,6 +132,7 @@
 <script src="js/lancha/arte.js"></script>
 <script src="js/lancha/modo7.js"></script>
 <script src="js/lancha/textos.js"></script>
+<script src="js/lancha/nado.js"></script>
 <script src="js/lancha/persecucion.js"></script>
 </body>
 </html>

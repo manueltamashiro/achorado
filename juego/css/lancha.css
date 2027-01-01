@@ -83,3 +83,10 @@ body.touch[data-state="playing"] .lx-touch { display: grid; }
 body.touch .lx-ammo { bottom: auto; top: calc(var(--u) * 46); }
 body.touch .lx-prog { bottom: calc(var(--u) * 3); margin-left: 0; }
 body.touch .lx-say { bottom: calc(var(--u) * 11); width: calc(var(--u) * 290); }   /* entre los dos grupos de botones, debajo de la lancha */
+/* nado.js: el destino (arriba), lo que hace la E (abajo) y la ayuda de la primera vez */
+.lx-dest, .lx-use, .lx-hint { position: absolute; left: 50%; transform: translateX(-50%); display: none; z-index: 4; white-space: nowrap; pointer-events: none; font: 400 calc(var(--u) * 7)/1 var(--pixel); }
+.lx-dest.on, .lx-use.on, .lx-hint.on { display: block; }
+.lx-dest { top: calc(var(--u) * 6); padding: calc(var(--u) * 2) calc(var(--u) * 4); background: rgba(19, 16, 21, .86); color: #ffe500; }
+.lx-use { bottom: calc(var(--u) * 62); padding: calc(var(--u) * 2) calc(var(--u) * 4); background: #ffe500; color: #131015; }
+.lx-hint { bottom: calc(var(--u) * 48); padding: calc(var(--u) * 2) calc(var(--u) * 4); background: rgba(19, 16, 21, .82); color: #f2f2f2; }
+body:not([data-state="playing"]) .lx-dest, body:not([data-state="playing"]) .lx-use, body:not([data-state="playing"]) .lx-hint { display: none; }

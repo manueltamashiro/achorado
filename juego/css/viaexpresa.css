@@ -78,3 +78,10 @@ body.touch[data-state="playing"] .vx-touch { display: grid; }
 body.touch .vx-ammo { bottom: auto; top: calc(var(--u) * 40); }
 body.touch .vx-prog { bottom: calc(var(--u) * 3); margin-left: 0; }
 body.touch .vx-say { bottom: calc(var(--u) * 70); }
+/* apie.js: el destino (arriba), lo que hace la E (abajo) y la ayuda de la primera vez */
+.vx-dest, .vx-use, .vx-hint { position: absolute; left: 50%; transform: translateX(-50%); display: none; z-index: 4; white-space: nowrap; pointer-events: none; font: 400 calc(var(--u) * 7)/1 var(--pixel); }
+.vx-dest.on, .vx-use.on, .vx-hint.on { display: block; }
+.vx-dest { top: calc(var(--u) * 6); padding: calc(var(--u) * 2) calc(var(--u) * 4); background: rgba(19, 16, 21, .86); color: #ffe500; }
+.vx-use { bottom: calc(var(--u) * 62); padding: calc(var(--u) * 2) calc(var(--u) * 4); background: #ffe500; color: #131015; }
+.vx-hint { bottom: calc(var(--u) * 48); padding: calc(var(--u) * 2) calc(var(--u) * 4); background: rgba(19, 16, 21, .82); color: #f2f2f2; }
+body:not([data-state="playing"]) .vx-dest, body:not([data-state="playing"]) .vx-use, body:not([data-state="playing"]) .vx-hint { display: none; }
