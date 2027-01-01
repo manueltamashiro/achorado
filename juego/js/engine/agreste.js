@@ -301,7 +301,7 @@
       '      vec2 vx = vec2(u_tts.x, 0.0); vec3 sl = vec3(dq(texture2D(u_tex, pm - vx).rgb, s0, h0), dq(texture2D(u_tex, pm - 3.0 * vx).rgb, s0, h0), dq(texture2D(u_tex, pm - 6.0 * vx).rgb, s0, h0));\n' +
       '      vec3 sr = vec3(dq(texture2D(u_tex, pm + vx).rgb, s0, h0), dq(texture2D(u_tex, pm + 3.0 * vx).rgb, s0, h0), dq(texture2D(u_tex, pm + 6.0 * vx).rgb, s0, h0)); sc = max(sc, min(max(sl.x, max(sl.y, sl.z)), max(sr.x, max(sr.y, sr.z))));\n' +
       '#endif\n' +
-      '      wB = brickL(lp) * max(max(brickW(e1), brickW(e2)), max(brickW(e3), brickW(e4))) * max(smoothstep(0.035, 0.09, sc), 1.0 - smoothstep(0.33, 0.40, hl(lp)));\n' +   // o es rojo oscuro: el ladrillo dibujado a media resolución queda parejo
+      '      wB = brickL(lp) * max(max(brickW(e1), brickW(e2)), max(brickW(e3), brickW(e4))) * max(smoothstep(0.035, 0.09, sc), (1.0 - smoothstep(0.33, 0.40, hl(lp))) * smoothstep(34.0, 40.0, h));\n' +   // o es rojo oscuro: el ladrillo dibujado a media resolución queda parejo. Menos en los 2 m de abajo: ahí va el zócalo pintado de paintWall() (rojo oscuro parejo, es pintura)
       '#ifdef MTL\n' +
       '      vec2 pc = (floor(v_uv / u_tts) + 0.5) * u_tts, oy = vec2(0.0, u_tts.y), ox = vec2(u_tts.x, 0.0);\n' +
       '      float y0 = hl(texture2D(u_tex, pc).rgb), y1 = hl(texture2D(u_tex, pc + oy).rgb), y2 = hl(texture2D(u_tex, pc + 2.0 * oy).rgb), y3 = hl(texture2D(u_tex, pc + 3.0 * oy).rgb), y4 = hl(texture2D(u_tex, pc + 4.0 * oy).rgb), y5 = hl(texture2D(u_tex, pc + 5.0 * oy).rgb);\n' +

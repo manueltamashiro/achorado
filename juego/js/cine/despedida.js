@@ -843,7 +843,10 @@
       var c = auCtx(); if (!c) return;
       try { if (c.state === 'suspended') c.resume(); } catch (e) { /* nada */ }
       var A = ACH.audio, dest = (A && A.ctx === c && A.bus && A.bus.music) ? A.bus.music : c.destination;
-      var bus = c.createGain(); bus.gain.value = .0001; bus.gain.linearRampToValueAtTime(.8, c.currentTime + .8); bus.connect(dest);
+      var bus = c.createGain(); bus.gain.value = .0001; bus.gain.linearRampToValueAtTime(.8, c.currentTime + .8);
+      // v1.0 (js/audio/estudio.js): la despedida de cada jefe pasa por la misma mezcla final que la música del juego (MUSICA-ESTUDIO.md)
+      var ES = ACH.audio && ACH.audio.estudio, esm = ES ? ES.chain(c, bus, dest, { low: -1, mud: -1.5, pres: 1.5, air: 3, excite: 0.1, width: 1.25 }) : null; if (!esm) bus.connect(dest);
+      if (esm) { try { var rv = c.createConvolver(), rg = c.createGain(); rv.buffer = ES.room(c, { secs: 2.0, pre: 18, er: 0.5, hf: 0.4, lf: 1.2, width: 0.9, bright: 0.45, seed: 777 }); rg.gain.value = 0.18; bus.connect(rv); rv.connect(rg); rg.connect(esm.input); } catch (e) { /* sin sala: solo la mezcla */ } }   // antes sonaba seca
       AU = { c: c, bus: bus, A0: c.currentTime + .1, next: 0, timer: 0, nb: noiseBuf(c) };
       Aud.pump(); AU.timer = setInterval(Aud.pump, 250);
     },

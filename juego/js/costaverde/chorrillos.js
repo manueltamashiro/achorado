@@ -1282,8 +1282,10 @@
       var master = c.createGain(), comp = c.createDynamicsCompressor(), verb = c.createConvolver(), vg = c.createGain(), dl = c.createDelay(.6), dfb = c.createGain(), dg = c.createGain();
       master.gain.value = .0001; master.gain.linearRampToValueAtTime(.8, c.currentTime + .08);
       comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = .005; comp.release.value = .2;
-      master.connect(comp); comp.connect(dest);
-      verb.buffer = auIR(c); vg.gain.value = .7; verb.connect(vg); vg.connect(master);
+      master.connect(comp);
+      // v1.0 (js/audio/estudio.js): sala abierta de playa y mezcla final, como la música del nivel (MUSICA-ESTUDIO.md)
+      var ES = ACH.audio && ACH.audio.estudio, esm = ES ? ES.chain(c, comp, dest, { low: -1, mud: -1.5, pres: 1.5, air: 3, excite: 0.1, width: 1.3 }) : null; if (!esm) comp.connect(dest);
+      verb.buffer = (function (c, ir, o) { var E = ACH.audio && ACH.audio.estudio; if (!E) return ir; var r = { match: ir }; for (var k in o) r[k] = o[k]; try { return E.room(c, r); } catch (e) { return ir; } })(c, auIR(c), { secs: 2.2, pre: 20, er: 0.3, hf: 0.5, lf: 1.1, width: 1.0, bright: 0.55, seed: 2004 }); vg.gain.value = .7; verb.connect(vg); vg.connect(master);
       dl.delayTime.value = .375; dfb.gain.value = .32; dg.gain.value = .5; dl.connect(dfb); dfb.connect(dl); dl.connect(dg); dg.connect(master); dl.connect(verb);
       var dry = c.createGain(); dry.gain.value = 1; dry.connect(master);
       var vin = c.createGain(); vin.connect(verb);

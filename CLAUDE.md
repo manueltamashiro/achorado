@@ -73,6 +73,10 @@ Music render and loudness check (every level and mood, WAV + peak / LUFS / clipp
 
     node juego/tools/musica-render.js /tmp/musica
 
+Music harmony check (notes that overlap, strong notes that clash with their chord; exits 1 on problems):
+
+    node juego/tools/musica-teoria.js
+
 To play manually: `cd juego && python3 -m http.server 8000`.
 
 ## Deploy
