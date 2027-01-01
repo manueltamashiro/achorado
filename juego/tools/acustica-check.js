@@ -15,6 +15,7 @@ const root = path.join(__dirname, '..', 'dist');
 const LEVELS = [['index.html', 'gambetta'], ['index.html', 'cerro', 'nivel=cerro'], ['miraflores.html', 'miraflores'], ['costaverde.html', 'costaverde'],
   ['barranco.html', 'barranco'], ['jesusmaria.html', 'jesusmaria'], ['sanfelipe.html', 'sanfelipe'], ['pueblolibre.html', 'pueblolibre'], ['loreto.html', 'loreto'],
   ['lince.html', 'lince'], ['galeon.html', 'galeon'], ['sanisidro.html', 'sanisidro'], ['lancha.html', 'lancha', '', true], ['viaexpresa.html', 'viaexpresa', '', true]];
+const part = /^(\d+)\/(\d+)$/.exec(process.argv[2] || ''); if (part) { const mine = LEVELS.filter((l, i) => i % +part[2] === +part[1] - 1); LEVELS.length = 0; LEVELS.push(...mine); }   // 1/3 … 3/3: equal shares, to run at the same time
 const PEAK = Math.pow(10, -1 / 20);
 
 const server = http.createServer((req, res) => {
@@ -36,7 +37,7 @@ server.listen(0, async () => {
     for (const view of ownEngine ? [''] : ['iso=1', 'vista=1p']) {
       const q = [extra, view, 'cuerpos=0'].filter(Boolean).join('&');
       cur = `${file}?${q}`;
-      await page.goto(`http://localhost:${port}/${cur}`);
+      await page.goto(`http://localhost:${port}/${cur}`, { timeout: 75000 });
       await page.waitForTimeout(1200);
       const r = await page.evaluate(async ({ id, fp }) => {
         const A = ACH.audio, wait = ms => new Promise(r => setTimeout(r, ms));

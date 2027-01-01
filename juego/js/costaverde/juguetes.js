@@ -1157,8 +1157,8 @@
     balls.length = 0; shots.length = 0; ground.length = 0; puddles.length = 0; banners.length = 0; sparks.length = 0;
     goalsDone = {}; chargeF = null; eff.wantanT = 0; eff.canillT = 0; eff.lastHp = null; saidV = {};
     GOALS = goalBoxes();
-    var L = place('losa') || (function () { var s = startXY(); return { x: s.x + 6 * T, y: s.y + 2 * T }; })();
-    [[-2, -0.6], [0, 0.8], [2.2, -0.2]].forEach(function (o) { var q = freeNear(L.x + o[0] * T, L.y + o[1] * T, 3); spawnBall(q.x, q.y, false); });
+    var L = place('losa');   // las pelotas son de la losa: en los otros distritos salían tres sueltas al costado de la llegada
+    if (L) [[-2, -0.6], [0, 0.8], [2.2, -0.2]].forEach(function (o) { var q = freeNear(L.x + o[0] * T, L.y + o[1] * T, 3); spawnBall(q.x, q.y, false); });
     helad.path = null; helad.on = null; helad.waitT = 0;
     spawnHeladero(true);
     spawnDogs();

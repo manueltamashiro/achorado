@@ -110,7 +110,7 @@
     cls(h.dot, 'hot', hot); cls(h.dot, 'off', !playing || dlgOn());
     var sl = G.sling, ch = !!(sl && sl.charging); cls(h.chg, 'on', ch); if (ch) { h.chgC.style.strokeDashoffset = (LEN * (1 - clamp(sl.c || 0, 0, 1))).toFixed(1); cls(h.chg, 'full', sl.c >= 1); }
     var s = playing && !dlgOn() && !(ACH.touch && ACH.touch.on) ? call(ACH.armas, 'prompt') : null; s = s || (!out && playing && !dlgOn() && !S.locked && !S.lockFailed && !(ACH.touch && ACH.touch.on) ? 'CLIC para mirar con el mouse' : '');
-    if (h.v.use !== s) { h.v.use = s; if (s) { var tr = call(ACH.i18n, 'tr', s) || s, m = /^(\S{1,3}|CLIC|CLICK|クリック)\s+(.+)$/.exec(tr); h.use.firstChild.textContent = m ? m[1] : ''; h.use.lastChild.textContent = m ? m[2] : tr; cls(h.use, 'nokey', !m); } cls(h.use, 'on', !!s); }
+    if (h.v.use !== s) { h.v.use = s; if (s) { var tr = call(ACH.i18n, 'tr', s) || s, m = /^(\S{1,3}|CLIC|CLICK|クリック)\s+(.+)$/.exec(tr); h.use.firstChild.textContent = m ? m[1] : ''; h.use.lastChild.textContent = m ? m[2] : tr; cls(h.use, 'nokey', !m); } cls(h.use, 'mira', s === 'CLIC para mirar con el mouse'); cls(h.use, 'on', !!s); }
     // de dónde vino el golpe
     if (hpWas !== null && p.hp < hpWas - 0.5) {
       var nd = 1e9; dirT = 0; for (i = 0; i < Z.length; i++) { z = Z[i]; if (z.state !== 'atacar' && z.state !== 'perseguir') continue; var q = (z.x - p.x) * (z.x - p.x) + (z.y - p.y) * (z.y - p.y); if (q < nd && q < 70 * 70) { nd = q; dirA = Math.atan2(z.y - p.y, z.x - p.x); dirT = 1.1; } }

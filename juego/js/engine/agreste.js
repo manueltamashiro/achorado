@@ -1454,8 +1454,8 @@
     build(X); var MT = ACH.optica.mats(X, COARSE), MV = new Float32Array(C.mvp); envFor(cam.ntForce !== undefined ? cam.ntForce : nt, now); targets(X, X.cv.width, X.cv.height);
     if (STAT.frames % 90 === 1 && ACH.modelos3d && ACH.modelos3d.prewarm) ACH.modelos3d.prewarm(G);
     if (cam.tp > 0.3 && !cam.orbit && G.player) {   // letreros, postes y troncos entre la cámara y él: no se dibujan (su sombra sí)
-      var ex3 = C.eye[0], ey3 = C.eye[1], vx3 = G.player.x - ex3, vy3 = G.player.y - ey3, l3 = Math.hypot(vx3, vy3) || 1; vx3 /= l3; vy3 /= l3;
-      for (i = 0; i < L.models.length; i++) { var o3 = L.models[i]; if (o3.player || o3.zom || o3.kind === 'veh') continue; var px3 = o3.x - ex3, py3 = o3.y - ey3, a3 = px3 * vx3 + py3 * vy3; if (a3 < -6 || a3 > l3 - 9) continue; if (Math.abs(px3 * vy3 - py3 * vx3) < (o3.kind === 'tree' ? 7 : Math.min(20, Math.max(6, radio(o3) * 0.4)))) o3.hide = true; }
+      var ex3 = C.eye[0], ey3 = C.eye[1], vx3 = G.player.x - ex3, vy3 = G.player.y - ey3, l3 = Math.hypot(vx3, vy3) || 1; vx3 /= l3; vy3 /= l3; var al3 = !!(ACH.coche && ACH.coche.on());   // al volante la cámara va alta, a la altura de las copas: el árbol que se le viene encima tampoco
+      for (i = 0; i < L.models.length; i++) { var o3 = L.models[i]; if (o3.player || o3.zom || o3.kind === 'veh') continue; var px3 = o3.x - ex3, py3 = o3.y - ey3, a3 = px3 * vx3 + py3 * vy3; if (al3 && o3.kind === 'tree' && a3 > -30 && a3 < 56 && Math.abs(px3 * vy3 - py3 * vx3) < 36) { o3.hide = true; continue; } if (a3 < -6 || a3 > l3 - 9) continue; if (Math.abs(px3 * vy3 - py3 * vx3) < (o3.kind === 'tree' ? 7 : Math.min(20, Math.max(6, radio(o3) * 0.4)))) o3.hide = true; }
     }
     L.models.orbit = !!cam.orbit; X._orb = !!cam.orbit; lampsIn(X, cam); indoorsIn(X, cam, now); handLamp(G, cam);
     waterTex(X); gl.activeTexture(gl.TEXTURE0 + 10); gl.bindTexture(gl.TEXTURE_2D, WM.tex); gl.activeTexture(gl.TEXTURE0);
