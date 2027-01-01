@@ -1539,6 +1539,11 @@
     if (m.zombie && anim !== 'zombie') { q.aR[0] += P.zReach * 0.9; q.aL[0] += P.zReach * 0.9; q.lean += 0.08; }
     if (m.dead > 0) { var fe = clamp(m.dead, 0, 1); q.root = mMul(mT(-fe * 1.5, 0, fe * 2.4), mRy(-fe * Math.PI / 2)); q.aR = [0.4 + fe * 2.2, 0.5]; q.aL = [0.4 + fe * 2, 0.6]; q.bob = 0; q.hip = null; }
     q.jaw = m.zombie ? groanJaw(now, seed) + (m.dead > 0 ? 0.1 : 0) : anim === 'talk' || anim === 'sell' ? talkJaw(t) : anim === 'cheer' ? 0.16 + 0.06 * Math.sin(t * 7) : 0;
+    // te sigue con la cabeza: el vecino que está ocupado (o mira a otro lado) gira la cara hacia Alexander si lo tiene cerca y no a la espalda
+    if (!m.zombie && !(m.dead > 0) && anim !== 'lie' && anim !== 'cower' && p) {
+      var gx = p.x - D.x, gy = p.y - D.y, gd = Math.hypot(gx, gy), ga = Math.atan2(gy, gx) - s.ang - q.twist, ok; while (ga > Math.PI) ga -= 2 * Math.PI; while (ga < -Math.PI) ga += 2 * Math.PI;
+      ok = gd > 6 && gd < 110 && Math.abs(ga) < 1.9; s.mira = (s.mira || 0) + ((ok ? clamp(ga, -1.05, 1.05) : 0) - (s.mira || 0)) * (1 - Math.exp(-(dt || 0) * 4)); q.hy = q.hy * (ok ? 0.3 : 1) + s.mira; if (ok) q.hp += 0.04;
+    }
     q.lid = m.dead > 0.3 || anim === 'lie' ? 1 : m.dead > 0 ? 0.5 : anim === 'cower' ? Math.max(0.75, blink(now, seed)) : blink(now, seed);
     var out = matsOf(rig), E = ent(D.x, D.y, zg + (m.z || 0), s.ang, m.scale || 1);
     var Hn = humanMats(rig, E, q, out); if (m.cara) who.cara = faceAt(rig, Hn.Mh);
