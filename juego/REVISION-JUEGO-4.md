@@ -58,3 +58,8 @@ gráficos, interfaz, personajes, vecinos, jefes) y repetir hasta llegar a 10 o h
 4. **La violencia contradice el tema**: las víctimas están despiertas, no muertas, y a los golpes fuertes se les sale un brazo. O se explica o se suaviza.
 5. **Las personas 3D no sostienen una escena emotiva**, y no hay voces grabadas. Eso pide artistas y actores, no más código.
 6. **Muchos vecinos viejos siguen siendo enciclopedias**: dicen el dato del distrito, no lo que les pasa.
+
+## Pruebas
+Las 26 partes de la batería pasaron sobre la versión final: humo (8), niveles enteros con teclas de verdad (3), historia (6), miedo (3), pelea, tocada,
+traducciones, acústica, música y movimiento. Prueban que funciona, no que sea divertido. `recorrido-check` no juega enteros Cerro, Costa Verde, Barranco,
+Jesús María, San Felipe, Pueblo Libre, Loreto ni San Isidro.
