@@ -426,9 +426,9 @@
       // personas esculpidas (gente3d.js): v_uv = sangre y sombra de contacto; aquí van los poros, el tejido, las salpicaduras y el ojo
       '    if (mat > 10.5) {\n' +
       '      vec2 e = v_uv * 2.0 - 1.0; float r = length(e), iris = smoothstep(0.50, 0.46, r), pup = smoothstep(0.20, 0.17, r), an = atan(e.y, e.x);\n' +
-      '      vec3 wh = mix(vec3(0.66, 0.61, 0.55), vec3(0.62, 0.50, 0.38), u_zom); wh = mix(wh, vec3(0.50, 0.12, 0.09), (0.18 + 0.5 * u_zom) * smoothstep(0.35, 0.95, r) * (0.4 + 0.9 * vn3(vec3(an * 5.0, r * 5.0, 2.0))));\n' +
+      '      vec3 wh = mix(vec3(0.74, 0.70, 0.65), vec3(0.62, 0.50, 0.38), u_zom); wh = mix(wh, vec3(0.50, 0.12, 0.09), (0.10 + 0.58 * u_zom) * smoothstep(0.35, 0.95, r) * (0.4 + 0.9 * vn3(vec3(an * 5.0, r * 5.0, 2.0))));\n' +
       '      vec3 ir = v_col.rgb * (0.65 + 0.7 * vn3(vec3(an * 14.0, r * 6.0, 4.0))) * (0.55 + 1.1 * smoothstep(0.15, 0.42, r)); ir *= 1.0 - 0.75 * smoothstep(0.40, 0.49, r);\n' +
-      '      base = mix(wh, ir, iris); base = mix(base, vec3(0.012), pup * (1.0 - 0.45 * step(0.6, v_col.g))); base *= 0.75; gA = 0.72 * (1.0 - 0.5 * smoothstep(0.1, 0.55, e.y)); mat = 6.0; eyeS = u_zom * smoothstep(0.62, 0.10, r);\n' +
+      '      base = mix(wh, ir, iris); base = mix(base, vec3(0.012), pup * (1.0 - 0.45 * step(0.6, v_col.g))); base *= mix(1.0, 0.75, u_zom); gA = mix(0.88, 0.72, u_zom) * (1.0 - 0.5 * smoothstep(0.1, 0.55, e.y)); mat = 6.0; eyeS = u_zom * smoothstep(0.62, 0.10, r);\n' +
       '    } else {\n' +
       '      vec3 q = v_o; float md = vn3(q * 1.7), fi = vn3(q * 6.0); gA = v_uv.y; float pat = floor(v_uv.x * 0.5 + 0.002), bld = mat == 3.0 && v_uv.x > 7.9 ? 0.0 : clamp(v_uv.x - 2.0 * pat, 0.0, 1.0), nF = u_vm > 0.5 ? 1.0 : 1.0 - smoothstep(22.0, 62.0, length(u_eye - v_p));\n' +
       '      if (mat == 1.0) { vec3 pq = q * 30.0; float p0 = vn3(pq); n = normalize(n + (vec3(vn3(pq + 9.0), vn3(pq + 21.0), p0) - 0.5) * 0.34 * nearD + (vec3(vn3(q * 9.0 + 9.0), vn3(q * 9.0 + 21.0), vn3(q * 9.0)) - 0.5) * 0.22 * nearD);\n' +

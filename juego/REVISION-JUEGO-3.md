@@ -15,7 +15,7 @@ La meta pedida era ~9,5 en juego, gráficos y miedo. **No se llegó**: abajo est
 | Juego (control, pelea, reglas, errores) | 8,3 | 8,8 ⚠ | 8,9 | **9,0** | falta que lo jueguen personas: dificultad y ritmo del miedo están puestos a ojo |
 | Disfrute y experiencia | 8,3 | 8,8 | 8,8 | **9,0** | el humor y el miedo a veces se pisan; un solo tipo de acertijo |
 | Escenario y luz (3D realista) | 7,6 | 7,8 | 8,1 | **8,4** | texturas procedurales, vegetación repetida |
-| Personajes (3D realista) | 6,5 | 7,2 | 7,7 | **8,0** | la boca ya se mueve, pero los párpados y las cejas no; sin captura de movimiento |
+| Personajes (3D realista) | 6,5 | 7,2 | 7,7 | **8,2** | la boca y los párpados ya se mueven, pero las cejas y la mirada no; sin captura de movimiento |
 | Miedo | 4,5 | 8,3 | 8,5 | **8,7** | sin voces actuadas; la partitura nueva se midió pero nadie la escuchó; los sustos se aprenden |
 
 ⚠ **El 8,8 de la vuelta 1 estaba inflado**: el galeón no se podía terminar y no me di cuenta, porque probé a sus jefes empezando la pelea directamente.
@@ -36,7 +36,7 @@ La meta pedida era ~9,5 en juego, gráficos y miedo. **No se llegó**: abajo est
 | Dead Space | desmembramiento | golpes fuertes que arrancan brazos y cabezas |
 | Silent Hill, Alien | música que dice cuánto peligro hay | la partitura del miedo |
 | RE, Silent Hill | cerraduras con la clave escrita en los papeles | un baúl con candado por distrito (vuelta 3) |
-| RE2, TLOU | caras que muerden y hablan | quijada con hueso propio en todas las personas (vuelta 3) |
+| RE2, TLOU | caras que muerden, hablan y pestañean | quijada con hueso propio; párpados en los vivos (vuelta 3) |
 | RE2 | un comienzo tranquilo para ubicarse | 9 s de respiro al empezar, 6 al revivir (vuelta 3) |
 
 Todavía faltan: munición realmente escasa, más tipos de acertijo, voces actuadas.
@@ -76,4 +76,4 @@ Lo jugó un programa con las teclas del juego; las capturas se miraron una por u
 1. Que 3 a 5 personas lo jueguen de noche y con audífonos, y ajustar `P` en `terror.js` con eso.
 2. Medir los cuadros por segundo con tarjeta de video y en un celular (grano de heridas y ojos suman algo de costo por píxel).
 3. Caras y movimientos hechos por un artista o capturados: es lo que separa a los personajes de un 9.
-4. Párpados y cejas que se muevan. En 3D siguen como láminas los carteles, murales y banderas, el escenario y la pantalla de Lince, el ficus de Barranco y la manga de viento de la Costa Verde.
+4. Cejas que se muevan y ojos que te sigan. En 3D siguen como láminas los carteles, murales y banderas, el escenario y la pantalla de Lince, el ficus de Barranco y la manga de viento de la Costa Verde.

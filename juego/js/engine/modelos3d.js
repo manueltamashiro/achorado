@@ -891,7 +891,7 @@
       var ab = rig.abd, ey = rig.shY + rig.ua * Math.sin(ab), eh = H0 + rig.shZ - rig.ua * Math.cos(ab); piv[7] = [0, ey, eh]; piv[8] = [0, -ey, eh];
       Ma = mMul(Ma, mRx(-ab)); Mfa = mMul(Mfa, mRx(-ab)); Mb = mMul(Mb, mRx(ab)); Mfb = mMul(Mfb, mRx(ab));
     }
-    [Mp, Mt, Mh, Ma, Mb, Ml, Mm, Mfa, Mfb, Msl, Msm].forEach(function (m, i) { out.set(mMul(m, mT(-piv[i][0], -piv[i][1], -piv[i][2])), i * 16); }); jawMat(rig, out, q.jaw);
+    [Mp, Mt, Mh, Ma, Mb, Ml, Mm, Mfa, Mfb, Msl, Msm].forEach(function (m, i) { out.set(mMul(m, mT(-piv[i][0], -piv[i][1], -piv[i][2])), i * 16); }); jawMat(rig, out, q.jaw, q.lid);
     return { Mp: Mp, Mt: Mt, Mh: Mh, Ma: Ma, Mb: Mb, v2: true,
       hand: function (side) { return chain(side < 0 ? Mb0 : Ma0, mT(0, 0, -rig.fa - rig.hand * 0.45)); } };
   }
@@ -900,19 +900,26 @@
     var H0 = rig.hipZ, piv = [[0, 0, H0], [0, 0, H0], [0, 0, H0 + rig.torsoH], [0, rig.shY, H0 + rig.shZ], [0, -rig.shY, H0 + rig.shZ], [0, rig.legY, H0], [0, -rig.legY, H0],
       [0, rig.shY, H0 + rig.shZ - rig.ua], [0, -rig.shY, H0 + rig.shZ - rig.ua], [0, rig.legY, H0 - rig.thigh], [0, -rig.legY, H0 - rig.thigh]], ab = rig.abd || 0;
     if (ab) { var ey = rig.shY + rig.ua * Math.sin(ab), eh = H0 + rig.shZ - rig.ua * Math.cos(ab); piv[7] = [0, ey, eh]; piv[8] = [0, -ey, eh]; }
-    B.forEach(function (m, i) { if (ab && (i === 3 || i === 7)) m = mMul(m, mRx(-ab)); else if (ab && (i === 4 || i === 8)) m = mMul(m, mRx(ab)); out.set(mMul(m, mT(-piv[i][0], -piv[i][1], -piv[i][2])), i * 16); }); jawMat(rig, out, rig.boca);
+    B.forEach(function (m, i) { if (ab && (i === 3 || i === 7)) m = mMul(m, mRx(-ab)); else if (ab && (i === 4 || i === 8)) m = mMul(m, mRx(ab)); out.set(mMul(m, mT(-piv[i][0], -piv[i][1], -piv[i][2])), i * 16); }); jawMat(rig, out, rig.boca, rig.ojo);
   }
   // la quijada (gente3d.js, hueso 11): gira en la bisagra, delante de la oreja. a = cuánto se abre (rad); los vivos se esculpen con los labios apartados y en reposo la cierran (jaw[3])
-  function jawMat(rig, out, a) {
+  function jawMat(rig, out, a, lid) {
     if (!rig.jaw || out.length < 192) return; var H = out.subarray(32, 48), h = rig.jaw;
     out.set(mMul(mMul(mMul(H, mT(h[0], 0, h[2])), mRy((a || 0) + h[3])), mT(-h[0], 0, -h[2])), 176);
+    if (out.length < 208) return; var l = rig.lid, c = clamp(lid || 0, 0, 1); if (!l) { out.set(H, 192); return; }   // los párpados (hueso 12): 0 abiertos, 1 cerrados
+    out.set(mMul(mMul(mMul(H, mT(l[0], 0, l[2])), mRy(-0.98 * (1 - c))), mT(-l[0], 0, -l[2])), 192);
+  }
+  // pestañear: cada 2–6 s, cada quien a su tiempo, a veces dos seguidas; cerrar es más rápido que abrir
+  function blink(now, seed) { if (P.pest !== undefined) return P.pest;   // P.pest: fijo, para las fotos de prueba
+    var P0 = 3.9, u = now / P0 + seed * 0.37, n = Math.floor(u), h = Math.abs(Math.sin(n * 12.9898 + seed * 78.233) * 43758.5453) % 1, t = (u - n) * P0 - 0.2 - h * 2.9, d = h > 0.72 ? 0.30 : 9;
+    var w = function (x) { return x < 0 || x > 0.20 ? 0 : x < 0.06 ? x / 0.06 : 1 - (x - 0.06) / 0.14; }; return Math.max(w(t), w(t - d));
   }
   // abrir la boca: gruñidos lentos, desiguales, cada uno a su tiempo
   function groanJaw(now, seed) { var s = Math.sin(now * 0.9 + seed * 3.7) + Math.sin(now * 1.57 + seed * 1.9); return 0.05 + 0.16 * clamp(s - 0.5, 0, 1) + 0.015 * Math.sin(now * 9 + seed) * clamp(s, 0, 1); }
   function talkJaw(t) { var v = Math.sin(t * 13.1) * 0.5 + Math.sin(t * 8.3 + 1) * 0.5, p = Math.sin(t * 1.9) > -0.55 ? 1 : 0.1; return Math.max(0, 0.06 + 0.11 * v) * p; }
-  var KJ = { mul: mMul, chain: chain, T: mT, S: mS, ent: function (x, y, z, a, s) { return ent(x, y, z, a, s); }, skin: skinOut };
+  var KJ = { mul: mMul, chain: chain, T: mT, S: mS, ent: function (x, y, z, a, s) { return ent(x, y, z, a, s); }, skin: skinOut, blink: blink };
   function faceAt(rig, m) { var h = (rig.H - rig.hipZ - rig.torsoH) * 0.52, f = rig.H * 0.05; return [m[0] * f + m[8] * h + m[12], m[1] * f + m[9] * h + m[13], m[2] * f + m[10] * h + m[14]]; }
-  function matsOf(rig) { return new Float32Array(16 * (rig.v2 ? 12 : 7)); }
+  function matsOf(rig) { return new Float32Array(16 * (rig.v2 ? 13 : 7)); }
   function ent(x, y, z, ang, s) { var E = mMul(mT(x, y, z), mRz(ang)); return s && s !== 1 ? mMul(E, mS(s, s, s)) : E; }
   function walkQ(q, ph, A, run) {
     var s = Math.sin(ph);
@@ -999,6 +1006,7 @@
     // caído
     var dead = p.hp <= 0;
     if (dead) { var ft = clamp((G && G.deadT || 0) / 0.35, 0, 1); q.root = mMul(mT(0, 0, ft * 2.6), mRx(ft * Math.PI / 2)); q.aR = [0.3, 0.9 * ft]; q.aL = [0.3, 0.9 * ft]; }
+    q.lid = dead ? 1 : p.hurtT > 0 ? 0.8 : blink(now, 1);   // el golpe le cierra los ojos
     var out = matsOf(rig), E = ent(p.x, p.y, zg + lift, s.ang), H = humanMats(rig, E, q, out), atts = [];
     if (guitar === 'hand' && !held) { var gm = guitarFor(p); if (gm) atts.push({ mesh: gm, m: gripM ? chain(H.Mt, gripM, mT(0, 0, 1.4)) : mMul(H.hand(1), mRy(-0.25)) }); }
     else { var gb = guitarFor(p); if (gb) atts.push({ mesh: gb, m: chain(H.Mt, mT(rig.v2 ? rig.backX - 0.7 : -4.3, rig.v2 ? 0.6 : 2.2, rig.torsoH + (rig.v2 ? 1.5 : 2.5)), mRx(-0.42), mRz(Math.PI)) }); }
@@ -1215,7 +1223,7 @@
       c.t += dt; var g = zg + (c.b === 2 ? rig.H * 0.055 : 1.1);
       if (c.v) { c.v[2] -= 260 * dt; c.p[0] += c.v[0] * dt; c.p[1] += c.v[1] * dt; c.p[2] += c.v[2] * dt; c.a += c.w * dt; if (c.p[2] < g) { c.p[2] = g; if (Math.abs(c.v[2]) < 34) c.v = null; else { c.v[2] *= -0.32; c.v[0] *= 0.5; c.v[1] *= 0.5; c.w *= 0.45; } } }
       var M2 = c.m || (c.m = new Float32Array(out.length)), i, F = chain(mT(c.p[0], c.p[1], c.p[2]), mRz(c.r), mRy(c.b === 2 ? c.a : Math.PI / 2 + c.a * (c.v ? 1 : 0)), c.b === 2 ? mRx(0.4) : mRx(c.b === 7 ? -ab : ab), mT(-pv[0], -pv[1], -pv[2]));
-      for (i = 0; i < M2.length / 16; i++) { M2.set(F, i * 16); if (i !== c.b && !(i === 11 && c.b === 2)) shrink(M2, i, pv); } if (c.b === 2) jawMat(rig, M2, 0.22); fa.push({ mesh: mesh, mats: M2 });
+      for (i = 0; i < M2.length / 16; i++) { M2.set(F, i * 16); if (i !== c.b && !(i >= 11 && c.b === 2)) shrink(M2, i, pv); } if (c.b === 2) jawMat(rig, M2, 0.22); fa.push({ mesh: mesh, mats: M2 });
     });
   }
   function potFor(type) { return /Balde/.test(type) ? acc('balde', function () { return potMesh([70, 120, 190, 255], true); }) : acc('olla', function () { return potMesh([120, 122, 128, 255], false); }); }
@@ -1531,6 +1539,7 @@
     if (m.zombie && anim !== 'zombie') { q.aR[0] += P.zReach * 0.9; q.aL[0] += P.zReach * 0.9; q.lean += 0.08; }
     if (m.dead > 0) { var fe = clamp(m.dead, 0, 1); q.root = mMul(mT(-fe * 1.5, 0, fe * 2.4), mRy(-fe * Math.PI / 2)); q.aR = [0.4 + fe * 2.2, 0.5]; q.aL = [0.4 + fe * 2, 0.6]; q.bob = 0; q.hip = null; }
     q.jaw = m.zombie ? groanJaw(now, seed) + (m.dead > 0 ? 0.1 : 0) : anim === 'talk' || anim === 'sell' ? talkJaw(t) : anim === 'cheer' ? 0.16 + 0.06 * Math.sin(t * 7) : 0;
+    q.lid = m.dead > 0.3 || anim === 'lie' ? 1 : m.dead > 0 ? 0.5 : anim === 'cower' ? Math.max(0.75, blink(now, seed)) : blink(now, seed);
     var out = matsOf(rig), E = ent(D.x, D.y, zg + (m.z || 0), s.ang, m.scale || 1);
     var Hn = humanMats(rig, E, q, out); if (m.cara) who.cara = faceAt(rig, Hn.Mh);
     return { mesh: mdl.mesh, mats: out, nb: 11, atts: [], alpha: m.alpha === undefined ? 1 : m.alpha, flash: m.hurt ? 0.5 : (m.flash || 0), tint: null, ang: s.ang, shadow: !(m.dead > 0.5), h: rig.H * (m.scale || 1), zom: !!m.zombie };

@@ -183,6 +183,10 @@ Cada look (el mismo de `cuerpos3d.js`) da una cara distinta según su semilla.
 **La quijada.** Cada cara tiene una mandíbula que se mueve (hueso 11: `jawW` en `gente3d.js` dice cuánto la sigue cada punto, `jawMat` en `modelos3d.js` la gira en la bisagra). Los dientes de abajo y la barba van con ella.
 Los zombies gruñen a su tiempo, abren la boca durante el amago y la cierran de golpe al morder; el que te agarra o te come, mastica. Los vecinos la mueven al hablar. Los vivos se esculpen con los labios apenas separados y en reposo la quijada los cierra (`rig.jaw[3]`): sin eso la malla sale con los labios pegados y la boca se estira en vez de abrirse.
 
+**Los párpados.** Los vivos pestañean (hueso 12: una cáscara entre el globo y la carne, esculpida cerrada; `jawMat(…, lid)` la gira en el eje que comparten los dos ojos; `blink` en `modelos3d.js` da el ritmo). El golpe le cierra los ojos a Alexander, y el que se acurruca o se echa los tiene cerrados.
+Los zombies no pestañean nunca: no tienen párpado que baje. `ACH.modelos3d.P.pest = 0|1` los deja fijos para las fotos.
+Los vivos también tienen cachete, la quijada en curva hasta la barbilla y el blanco del ojo más claro que los zombies.
+
 ## Interfaz
 
 - **Anillos** abajo a la derecha: Titina, sabor, guitarra, aliento y vida. Se apagan solos cuando están llenos y quietos.

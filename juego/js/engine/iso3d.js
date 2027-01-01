@@ -325,7 +325,7 @@
   // color (rgb + emisivo), hueso. u_B = las matrices de los huesos (de mundo). La luz: la del sol por la normal (la cara que mira
   // al noroeste, clara; la de atrás, en sombra), el cielo desde arriba, los postes por posición, la niebla. u_shadow = 1: la misma
   // malla aplastada en el suelo a lo largo del sol (su sombra de verdad, con el stencil para no oscurecer dos veces).
-  var NB = 12;
+  var NB = 13;
   var VS_M =
     'attribute vec3 a_pos; attribute vec3 a_nrm; attribute vec2 a_uv; attribute vec4 a_col; attribute float a_bone;\n' +
     'uniform mat4 u_mvp; uniform mat4 u_B[' + NB + ']; uniform float u_shadow; uniform vec3 u_sd; uniform float u_gz;\n' +
