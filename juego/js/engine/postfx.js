@@ -1,20 +1,18 @@
 /* ACHORADO v0.14 — js/engine/postfx.js  «Capa A: lente WebGL sobre el mundo» (contrato juego/V014.md)
- * SOLO PRESENTACIÓN: no toca lógica, posiciones ni colisiones. #world (2D, ~480×270) se sigue dibujando igual; aquí se sube como
- * textura cada cuadro y se presenta en <canvas id="worldfx"> (mismo rect, encima, pointer-events:none) con esta cadena:
+ * SOLO PRESENTACIÓN: no toca lógica, posiciones ni colisiones. #world (el cuadro de la primera persona de siempre, primera.js) se dibuja
+ * igual; aquí se sube como textura cada cuadro y se presenta en <canvas id="worldfx"> (mismo rect, encima, pointer-events:none) con esta cadena:
  *   1. escalado de pixel art xBR‑lv2 (Hyllian, reescrito aquí en GLSL ES 1.0) a escala entera N → textura A (bordes redondeados y
  *      diagonales limpias, SIN el borrón bilinear; el antialias de las líneas mide ~1 px de salida)
- *   2. A → Q (¼ de la salida, color completo: desenfoque del tilt‑shift y color de la bruma)
+ *   2. A → Q (¼ de la salida, color completo)
  *   3. bloom: Q → B1 (umbral suave, pesa más lo saturado: faroles, fuego, neones) → B2 → B3 → vuelta sumando (U2, U1)
- *   4. composición en pantalla: inclinación de cámara (homografía: abajo ~5 % más grande que arriba, sin bordes vacíos),
- *      aberración ≤0.5 px en los bordes, tilt‑shift arriba (~17 %) y abajo (~9 %), bruma de distancia hacia arriba, bloom,
- *      gradación filmica sutil (curva S suave + split‑tone frío/cálido), viñeta suave y grano muy leve.
- * Niveles: ALTO (todo) · MEDIO (sin tilt‑shift ni aberración, bloom 1 nivel, dpr ≤1.5) · CLÁSICO (apagado: #world pixelado como antes).
+ *   4. composición en pantalla: bloom, gradación filmica sutil (curva S suave + split‑tone frío/cálido), viñeta suave y grano muy leve.
+ * Niveles: ALTO (todo) · MEDIO (bloom 1 nivel, dpr ≤1.5) · CLÁSICO (apagado: #world pixelado como antes).
  * localStorage['ach.gfx'] = 'ultra'|'alto'|'medio'|'clasico'; ?fx=0 fuerza CLÁSICO (?fx=medio / ?fx=alto también). Sin WebGL o con el contexto
  * perdido → CLÁSICO solo, sin romper nada. Auto (v0.15 E): por COSTO del cuadro (render + presentación): > P.costHi de media en
  * P.slowWin s jugando → baja un paso; < P.costLo sostenido → sube (no se guarda); en táctil la ventana la lleva tactil.js (judge()).
  * Otros lienzos pixelados (.cm-cv de la cinemática, .bz-cv del cuarto) se adjuntan solos (MutationObserver) con
- * attach(cv, {warp:false, dof:false}): escalado + gradación + bloom, en su propio rAF y solo mientras se ven.
- * API: ACH.postfx = { on(), level(), setLevel(l), toWorld(x,y), toScreen(x,y), attach(cv,opts), stats(), bench(n), autoDrop(), P }
+ * attach(cv): escalado + gradación + bloom, en su propio rAF y solo mientras se ven.
+ * API: ACH.postfx = { on(), level(), setLevel(l), attach(cv), stats(), bench(n), autoDrop(), P }
  */
 (function () {
   'use strict';
@@ -25,16 +23,6 @@
 
   // ---------------- Parámetros ajustables (en vivo: ACH.postfx.P.x = …) ----------------
   var P = {
-    warp: 0.05,          // inclinación: la fila de abajo se ve (1+warp) veces la de arriba. 0 = plano
-    dofTop: 0.85,        // tilt‑shift: fuerza arriba (0..1)
-    dofBot: 0.55,        // tilt‑shift: fuerza abajo
-    dofTopH: 0.17,       // alto de la franja desenfocada de arriba (fracción de pantalla)
-    dofBotH: 0.09,       // ídem abajo
-    haze: 0.085,         // bruma de distancia (máximo, en la fila de arriba). v0.14.1: 0.11 → 0.085 (en el Cerro de día salía blanquecina)
-    hazeLift: 0.006,     // v0.14.1: cuánto aclara la bruma sobre el color local (antes fijo 0.025 + ×1.03: blanqueaba)
-    hazeDesat: 0.45,     // v0.14.1: cuánto desatura la bruma el color local (antes 0.65)
-    hazeNight: 1.0,      // v0.14.1: bruma de noche × esto (de día × 1; la de noche ya se oscurece sola con el color local)
-    hazeH: 0.62,         // hasta dónde baja la bruma (fracción de pantalla)
     bloom: 0.50,         // intensidad del bloom
     bloomThr: 0.60,      // umbral (canal máximo) y rodilla del bloom
     bloomKnee: 0.28,
@@ -43,13 +31,11 @@
     grade: 1.0,          // gradación filmica (0 = sin tocar el color)
     vig: 0.14,           // viñeta propia (render.js ya tiene la suya: esta es leve)
     grain: 0.016,        // grano (amplitud)
-    ca: 0.5,             // aberración cromática en las esquinas, en px de salida (solo ALTO)
     eq: 0.30,            // xBR: umbral de «iguales» (luma 0..1)
     minC: 0.075,         // v0.14.1: xBR solo redondea bordes con contraste de luma ≥ minC (texturas de tierra, adoquín y niebla quedan
     minC2: 0.16,         //   como píxel nítido: ya no se «planchan»); entre minC y minC2 entra de a poco. 0 = como v0.14
     lowSoft: 1.0,        // v0.14.1: en esas zonas de poco contraste, mezcla bilineal (degradés de luz sin escalones). 0 = píxel duro
     soft: 1.0,           // xBR: ancho del antialias de las diagonales (en px de A)
-    hdThr: 0.05, hdThr2: 0.12,   // v0.15 (A): bloque K×K «no parejo» (suma de |ΔRGB|) desde el que el texel HD gana al xBR lógico
     dprMax: 2, maxW: 2560,
     // v0.15 (E, F1): calidad automática por COSTO del cuadro (render + presentación, performance.now), no por el intervalo de rAF
     slowWin: 4,          // ventana (s de juego visible y con foco) sobre la que se promedia el costo
@@ -63,9 +49,9 @@
     settle: 1.5          // s sin medir tras cada cambio de calidad
   };
   var CFG = {
-    ultra: { warp: 1, dof: 1, ca: 1, bloomLv: 3, dpr: 2 },   // en la lente 2D, igual que ALTO; en la primera persona realista empieza en el escalón más alto
-    alto:  { warp: 1, dof: 1, ca: 1, bloomLv: 3, dpr: 2 },
-    medio: { warp: 1, dof: 0, ca: 0, bloomLv: 1, dpr: 1.5 }
+    ultra: { bloomLv: 3, dpr: 2 },   // en esta lente, igual que ALTO; en la primera persona realista empieza en el escalón más alto
+    alto:  { bloomLv: 3, dpr: 2 },
+    medio: { bloomLv: 1, dpr: 1.5 }
   };
   var NAMES = { ultra: 'ULTRA', alto: 'ALTO', medio: 'MEDIO', clasico: 'CLÁSICO' }, ORDER = ['ultra', 'alto', 'medio', 'clasico'], KEY = 'ach.gfx';
 
@@ -83,12 +69,8 @@
   // (u,v: la esquina queda siempre en (1,1)). Las líneas: 45° u+v=1.5, 30° v+u/2=1, 60° 2u+v=2 (como xBR‑lv2).
   var FS_XBR = HEAD + [
     'uniform sampler2D uSrc; uniform vec2 uSrcSize; uniform float uDelta; uniform float uEq; uniform vec2 uMinC; uniform float uLowSoft;',
-    // v0.15 (A): uK = píxeles de #world por píxel lógico; uTex = tamaño real de la textura. xBR corre en la rejilla LÓGICA (muestra el
-    // texel de arriba-izquierda de cada bloque K×K); donde el bloque no es parejo (personaje HD) gana el texel fino, nítido (uHd = umbral).
-    'uniform float uK; uniform vec2 uTex; uniform vec2 uHd;',
     'const vec3 Yw = vec3(0.2126, 0.7152, 0.0722);',
-    '#define T(x,y) texture2D(uSrc, ((c + vec2(x, y)) * uK - 0.5 * uK + 0.5) / uTex).rgb',
-    '#define TF(q) texture2D(uSrc, (q) / uTex).rgb',
+    '#define T(x,y) texture2D(uSrc, (c + vec2(x, y)) / uSrcSize).rgb',
     'vec4 df(vec4 a, vec4 b){ return abs(a - b); }',
     'vec4 neq(vec4 a, vec4 b){ return step(0.00002, abs(a - b)); }',
     'vec4 eqf(vec4 a, vec4 b){ return 1.0 - step(uEq, abs(a - b)); }',
@@ -135,15 +117,6 @@
     '    vec3 bil = mix(mix(E, sx, aq.x), mix(sy, sxy, aq.x), aq.y);',
     '    outc = mix(outc, bil, lw);',
     '  }',
-    // v0.15 (A): bloques no parejos (detalle HD de personajes) → el texel fino, sin redondear ni mezclar. También si un vecino lo es
-    // (borde del personaje): así el xBR lógico no «come» el contorno HD. Con uK = 1 no corre (idéntico a v0.14).
-    '  if (uK > 1.5) {',
-    '    vec2 b0 = floor(p) * uK + 0.5;',
-    '    float bd = max(cdf(E, TF(b0 + vec2(1., 0.))), max(cdf(E, TF(b0 + vec2(0., 1.))), cdf(E, TF(b0 + vec2(1., 1.)))));',
-    '    float nb = max(max(cdf(D, TF(b0 + vec2(1. - uK, 1.))), cdf(F, TF(b0 + vec2(1. + uK, 1.)))), max(cdf(B, TF(b0 + vec2(1., 1. - uK))), cdf(H, TF(b0 + vec2(1., 1. + uK)))));',
-    '    float hw = smoothstep(uHd.x, uHd.y, max(bd, nb));',
-    '    if (hw > 0.0) { vec2 pf = vec2(vUv.x, 1.0 - vUv.y) * uTex; outc = mix(outc, TF(floor(pf) + 0.5), hw); }',
-    '  }',
     '  gl_FragColor = vec4(outc, 1.0);',
     '}'
   ].join('\n');
@@ -177,36 +150,12 @@
 
   // 4. composición en pantalla
   var FS_COMP = HEAD + [
-    'uniform sampler2D uA; uniform sampler2D uQ; uniform sampler2D uB;',
-    'uniform vec2 uOut; uniform vec2 uQTex; uniform float uWarp; uniform float uBloom; uniform float uDofT; uniform float uDofB;',
-    'uniform float uDofTH; uniform float uDofBH; uniform float uHaze; uniform float uHazeH; uniform float uVig; uniform float uGrain;',
-    'uniform float uCA; uniform float uTime; uniform float uGrade; uniform vec2 uHazeC;',
+    'uniform sampler2D uA; uniform sampler2D uB; uniform float uBloom; uniform float uVig; uniform float uGrain; uniform float uTime; uniform float uGrade;',
     'const vec3 Yw = vec3(0.2126, 0.7152, 0.0722);',
-    'vec2 unwarp(vec2 s){',   // pantalla (y abajo) → mundo (y abajo): inversa exacta de toScreen()
-    '  float t = uWarp; float y = s.y * (1.0 + t) / (1.0 + t * s.y);',
-    '  float z = 1.0 + t * (1.0 - y);',
-    '  return vec2(0.5 + (s.x - 0.5) * z / (1.0 + t), y);',
-    '}',
     'void main(){',
-    '  vec2 s = vec2(vUv.x, 1.0 - vUv.y);',
-    '  vec2 w = uWarp > 0.0 ? unwarp(s) : s;',
-    '  vec2 tc = vec2(w.x, 1.0 - w.y);',
-    '  vec3 col = texture2D(uA, tc).rgb;',
-    '  vec2 dc = s - 0.5; float r2 = dot(dc, dc);',
-    '  if (uCA > 0.0) {',
-    '    vec2 o = dc / max(length(dc), 0.0001) * uCA * (2.0 * r2) / uOut; o.y = -o.y;',
-    '    col.r = texture2D(uA, tc + o).r; col.b = texture2D(uA, tc - o).b;',
-    '  }',
-    '  float m = 0.0;',
-    '  if (uDofT > 0.0) m = uDofT * smoothstep(uDofTH, 0.0, s.y) + uDofB * smoothstep(1.0 - uDofBH, 1.0, s.y);',
-    '  vec2 qo = (0.7 + 1.6 * m) / uQTex;',
-    '  vec3 qb = 0.25 * (texture2D(uQ, tc + vec2(-qo.x, -qo.y)).rgb + texture2D(uQ, tc + vec2(qo.x, -qo.y)).rgb +',
-    '                    texture2D(uQ, tc + vec2(-qo.x, qo.y)).rgb + texture2D(uQ, tc + vec2(qo.x, qo.y)).rgb);',
-    '  col = mix(col, qb, m);',
-    '  float hz = uHaze * pow(1.0 - smoothstep(0.0, uHazeH, s.y), 1.6);',
-    '  vec3 hc = mix(qb, vec3(dot(qb, Yw)), uHazeC.x) + uHazeC.y;',   // v0.14.1: toma el color local (antes ×1.03 + 0.025: blanqueaba)
-    '  col = mix(col, hc, hz);',
-    '  col += texture2D(uB, tc).rgb * uBloom;',
+    '  vec2 dc = vec2(vUv.x, 1.0 - vUv.y) - 0.5;',
+    '  vec3 col = texture2D(uA, vUv).rgb;',
+    '  col += texture2D(uB, vUv).rgb * uBloom;',
     '  col = clamp(col, 0.0, 1.0);',
     '  float l = dot(col, Yw);',
     '  col = mix(col, col * col * (3.0 - 2.0 * col), 0.16 * uGrade);',
@@ -308,8 +257,8 @@
     gl.useProgram(pr.p);
   }
   function bindT(gl, unit, t) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); }
-  // cuadro completo: sube src y corre la cadena. warp/dof = 0 para los lienzos adjuntos.
-  Lens.prototype.present = function (cfg, warp, dof, finish) {
+  // cuadro completo: sube src y corre la cadena
+  Lens.prototype.present = function (cfg, finish) {
     var gl = this.gl, src = this.src;
     if (!this.ok || this.lost || !gl || gl.isContextLost()) return false;
     var sw = src.width | 0, sh = src.height | 0;
@@ -323,23 +272,14 @@
       if (sw !== this.sw || sh !== this.sh) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); this.sw = sw; this.sh = sh; }
       else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, src);
     } catch (e) { this.err = 'upload: ' + (e && e.message); return false; }
-    var W = this.W, H = this.H, tw = warp ? P.warp : 0;
-    // 1. xBR a escala entera N (≈ la salida; con la inclinación, la fila de abajo se agranda 1+warp)
-    // v0.15 (A): con #world a K× (personajes HD), N se calcula sobre la vista LÓGICA (lw = sw/K): A mide lo mismo que en v0.14
-    var K = this.main && ACH.render && ACH.render.K ? ACH.render.K() | 0 : 1;
-    if (K < 1 || sw % K || sh % K) K = 1;
-    // primera persona (primera.js): #world trae el cuadro del raycaster 1:1 (2,25× la vista lógica): todo es detalle fino, sin rejilla lógica
-    if (K > 1 && this.main && ACH.primera && ACH.primera.active && ACH.primera.active()) K = 1;
-    var lw = sw / K, lh = sh / K;
-    var N = Math.max(1, Math.min(6, Math.round(W * (1 + tw * 0.5) / lw)));
-    if (K > 1 && N > 1 && N % K) N = Math.min(6, Math.max(K, Math.round(N / K) * K));   // texel fino = N/K px enteros (nítido parejo)
-    while (N > 1 && (lw * N > this.maxTex || lh * N > this.maxTex)) N--;
+    var W = this.W, H = this.H, main = this.main;
+    // 1. xBR a escala entera N (≈ la salida)
+    var N = Math.max(1, Math.min(6, Math.round(W / sw)));
+    while (N > 1 && (sw * N > this.maxTex || sh * N > this.maxTex)) N--;
     this.N = N;
-    this.K = K;
-    var A = this.target('A', lw * N, lh * N);
+    var A = this.target('A', sw * N, sh * N);
     pass(gl, this.pX, A); bindT(gl, 0, this.srcTex);
-    gl.uniform1i(this.pX.u('uSrc'), 0); gl.uniform2f(this.pX.u('uSrcSize'), lw, lh);
-    gl.uniform1f(this.pX.u('uK'), K); gl.uniform2f(this.pX.u('uTex'), sw, sh); gl.uniform2f(this.pX.u('uHd'), P.hdThr, Math.max(P.hdThr + 0.001, P.hdThr2));
+    gl.uniform1i(this.pX.u('uSrc'), 0); gl.uniform2f(this.pX.u('uSrcSize'), sw, sh);
     gl.uniform1f(this.pX.u('uDelta'), 0.5 * P.soft / N); gl.uniform1f(this.pX.u('uEq'), P.eq);
     gl.uniform1f(this.pX.u('uLowSoft'), P.lowSoft);
     gl.uniform2f(this.pX.u('uMinC'), P.minC, Math.max(P.minC + 0.001, P.minC2) * (P.minC > 0 ? 1 : 0));
@@ -359,7 +299,7 @@
     // 3. bloom
     var B1 = this.target('B1', Q.w / 2, Q.h / 2), bl = B1;
     var nt = nightK(); this.nt = nt;
-    down(Q, B1, P.bloomThr + (warp ? P.bloomThrDay * (1 - nt) : 0));   // v0.14.1: de día el umbral sube
+    down(Q, B1, P.bloomThr + (main ? P.bloomThrDay * (1 - nt) : 0));   // v0.14.1: de día el umbral sube
     if (cfg.bloomLv >= 3) {
       var B2 = this.target('B2', B1.w / 2, B1.h / 2), B3 = this.target('B3', B2.w / 2, B2.h / 2);
       down(B1, B2, -1); down(B2, B3, -1);
@@ -375,17 +315,10 @@
     // 4. composición
     var pC = this.pC;
     pass(gl, pC, null, W, H);
-    bindT(gl, 0, A.tex); bindT(gl, 1, Q.tex); bindT(gl, 2, bl.tex);
-    gl.uniform1i(pC.u('uA'), 0); gl.uniform1i(pC.u('uQ'), 1); gl.uniform1i(pC.u('uB'), 2);
-    gl.uniform2f(pC.u('uOut'), W, H); gl.uniform2f(pC.u('uQTex'), Q.w, Q.h);
-    gl.uniform1f(pC.u('uWarp'), tw);
-    gl.uniform1f(pC.u('uBloom'), P.bloom * (cfg.bloomLv >= 3 ? 0.55 : 1) * (warp ? P.bloomDay + (1 - P.bloomDay) * nt : 1));   // v0.14.1: escala con la noche
-    gl.uniform1f(pC.u('uDofT'), dof && cfg.dof ? P.dofTop : 0); gl.uniform1f(pC.u('uDofB'), P.dofBot);
-    gl.uniform1f(pC.u('uDofTH'), P.dofTopH); gl.uniform1f(pC.u('uDofBH'), P.dofBotH);
-    gl.uniform1f(pC.u('uHaze'), warp ? P.haze * (1 + (P.hazeNight - 1) * nt) : 0); gl.uniform1f(pC.u('uHazeH'), P.hazeH);
-    gl.uniform2f(pC.u('uHazeC'), P.hazeDesat, P.hazeLift);
-    gl.uniform1f(pC.u('uVig'), warp ? P.vig : P.vig * 0.5); gl.uniform1f(pC.u('uGrain'), P.grain);
-    gl.uniform1f(pC.u('uCA'), cfg.ca && warp ? P.ca : 0);
+    bindT(gl, 0, A.tex); bindT(gl, 1, bl.tex);
+    gl.uniform1i(pC.u('uA'), 0); gl.uniform1i(pC.u('uB'), 1);
+    gl.uniform1f(pC.u('uBloom'), P.bloom * (cfg.bloomLv >= 3 ? 0.55 : 1) * (main ? P.bloomDay + (1 - P.bloomDay) * nt : 1));   // v0.14.1: escala con la noche
+    gl.uniform1f(pC.u('uVig'), main ? P.vig : P.vig * 0.5); gl.uniform1f(pC.u('uGrain'), P.grain);
     gl.uniform1f(pC.u('uTime'), (t0 / 1000) % 100); gl.uniform1f(pC.u('uGrade'), P.grade);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     // gl.finish() en Chrome no siempre bloquea: leer 1 píxel sí obliga a esperar a la GPU (solo en modo medición)
@@ -435,7 +368,7 @@
     if (cur === 'clasico' || !L.ok || L.lost) { L.hide(); return; }
     var cfg = CFG[cur];
     L.size(src.clientWidth || 1, src.clientHeight || 1, cfg.dpr);
-    if (L.present(cfg, cfg.warp, cfg.dof, finishMode)) L.show(); else L.hide();
+    if (L.present(cfg, finishMode)) L.show(); else L.hide();
   }
 
   /* v0.15 (E, F1): calidad automática por COSTO medido del cuadro (render + presentación, con performance.now), no por el dt de rAF:
@@ -532,12 +465,11 @@
   if (!wrap()) document.addEventListener('DOMContentLoaded', wrap);
 
   /* ---------------- Lienzos adjuntos (cinemática, cuarto) ---------------- */
-  function attach(cv, opts) {
+  function attach(cv) {
     if (!cv || cv._pfx) return cv && cv._pfx || null;
     if (failReason) return null;
     if (attached.length >= 4) return null;   // tope de contextos
-    opts = opts || {};
-    var L = new Lens(cv, { main: false, warp: !!opts.warp, dof: !!opts.dof });
+    var L = new Lens(cv, { main: false });
     if (!L.ok) { L.destroy(); return null; }
     cv._pfx = L; attached.push(L);
     function place() {
@@ -554,7 +486,7 @@
       if (vis && cur !== 'clasico' && L.ok && !L.lost && place()) {
         var r = cv.getBoundingClientRect(), cfg = CFG[cur];
         L.size(r.width, r.height, cfg.dpr);
-        if (L.present(cfg, 0, 0, finishMode)) L.show(); else L.hide();
+        if (L.present(cfg, finishMode)) L.show(); else L.hide();
       } else L.hide();
       requestAnimationFrame(tick);
     }
@@ -563,9 +495,9 @@
   }
   function scan(root) {
     if (!root || !root.querySelectorAll) return;
-    if (root.matches && root.matches('.cm-cv, .bz-cv')) attach(root, { warp: false, dof: false });
+    if (root.matches && root.matches('.cm-cv, .bz-cv')) attach(root);
     var l = root.querySelectorAll('.cm-cv, .bz-cv');
-    for (var i = 0; i < l.length; i++) attach(l[i], { warp: false, dof: false });
+    for (var i = 0; i < l.length; i++) attach(l[i]);
   }
   function watch() {
     if (!window.MutationObserver || !document.body) return;
@@ -577,23 +509,6 @@
     }).observe(document.body, { childList: true, subtree: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
-
-  /* ---------------- Coordenadas (puntería) ---------------- */
-  // x, y en píxeles lógicos de #world tal como los da el rect en pantalla → el píxel del mundo que se ve ahí (inversa exacta)
-  function warpOn() { return active() && CFG[cur].warp && P.warp > 0; }
-  // v0.15 (A): #world mide VIEW×K; la puntería trabaja en píxeles LÓGICOS (VIEW), entrada y salida
-  function logV(cv) { var V = ACH.render && ACH.render.VIEW; return V && V.w ? V : { w: cv.width, h: cv.height }; }
-  function toWorld(x, y) {
-    var cv = worldCv(); if (!warpOn() || !cv || !cv.width) return { x: x, y: y };
-    var V = logV(cv), W = V.w, H = V.h, t = P.warp, sx = x / W, sy = y / H;
-    var wy = sy * (1 + t) / (1 + t * sy), z = 1 + t * (1 - wy);
-    return { x: (0.5 + (sx - 0.5) * z / (1 + t)) * W, y: wy * H };
-  }
-  function toScreen(x, y) {
-    var cv = worldCv(); if (!warpOn() || !cv || !cv.width) return { x: x, y: y };
-    var V = logV(cv), W = V.w, H = V.h, t = P.warp, wx = x / W, wy = y / H, z = 1 + t * (1 - wy);
-    return { x: (0.5 + (wx - 0.5) * (1 + t) / z) * W, y: wy / z * H };
-  }
 
   /* ---------------- API ---------------- */
   function setLevel(l, by) {
@@ -611,7 +526,7 @@
   function stats() {
     return {
       level: lvl(), chosen: cur, on: active(), auto: auto, forced: forced, webgl: glOk(), reason: failReason || (main && main.lost ? 'contexto perdido' : ''),
-      out: main ? [main.W, main.H] : null, src: main ? [main.sw, main.sh] : null, N: main ? main.N : 0, K: main ? (main.K || 1) : 1,
+      out: main ? [main.W, main.H] : null, src: main ? [main.sw, main.sh] : null, N: main ? main.N : 0,
       cpuMs: main ? +main.cpu.toFixed(2) : 0, gpuMs: main ? +main.gpu.toFixed(2) : 0, lastMs: main ? +(main.lastMs || 0).toFixed(2) : 0,
       frames: main ? main.n : 0, attached: attached.length, drops: drops.slice(), finish: finishMode,
       // v0.15 (E): auto-calidad por costo
@@ -634,7 +549,7 @@
   }
 
   ACH.postfx = {
-    on: active, level: lvl, setLevel: setLevel, toWorld: toWorld, toScreen: toScreen, attach: attach, stats: stats, bench: bench,
+    on: active, level: lvl, setLevel: setLevel, attach: attach, stats: stats, bench: bench,
     autoDrop: autoDrop, autoRaise: autoRaise, judge: judge,
     // v0.15 (E): último costo medido (render + presentación) y n.º de cuadro; tactil.js promedia con esto
     frameCost: function () { return { ms: mon.cost, n: mon.frame, settling: now() < mon.settle }; },

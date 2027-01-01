@@ -65,10 +65,11 @@ function suite(fp) {   // runs in the page; the frame loop is parked and the sim
 
 server.listen(0, async () => {
   const browser = await chromium.launch(); let fail = 0;
-  await Promise.all([['2D', 'index.html', false], ['primera persona', 'index.html?vista=1p', true]].map(async ([name, url, fp]) => {
+  await Promise.all([['3D', 'index.html?iso=1', false], ['primera persona', 'index.html?vista=1p', true]].map(async ([name, url, fp]) => {
     const page = await browser.newPage({ viewport: { width: 480, height: 270 } }), errs = []; page.on('pageerror', e => errs.push(e.message));
     await page.goto(`http://localhost:${server.address().port}/${url}`); await page.waitForTimeout(1200);
-    await page.evaluate(() => ACH.debug.start()); await page.waitForTimeout(1500);
+    await page.evaluate(() => { Object.assign(ACH.iso3d.C, { yaw: 0, yawU: 0 }); ACH.debug.start(); });   // the 3D camera looks north: WASD = the four directions
+    await page.waitForTimeout(1500);
     const res = await page.evaluate(suite, fp); errs.forEach(e => res.push({ name: 'error JS', ok: false, info: e }));
     res.forEach(r => { if (!r.ok) fail++; console.log((r.ok ? 'ok   ' : 'FALLA') + ' [' + name + '] ' + r.name + (r.ok ? '' : '  ' + JSON.stringify(r.info))); });
   }));

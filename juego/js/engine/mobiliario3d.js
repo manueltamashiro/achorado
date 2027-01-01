@@ -1,7 +1,7 @@
 /* ACHORADO — js/engine/mobiliario3d.js → ACH.mobiliario3d: MOBILIARIO URBANO MODELADO (MOBILIARIO.md)
    Antes las vistas 3D inflaban el sprite de cada farol, poste, busto, banca, maceta o tacho y salía una almohada. Aquí cada familia se arma
    con sus piezas (torno, cajas con canto, tubos, hojas) y las medidas y los colores salen del sprite, así que cada distrito conserva los suyos.
-   Ejes: x = derecha del sprite, y = hacia el sur (+y mira a la cámara 2D), z = alto; el origen es el pie del prop; 1 unidad = 1 px de mundo.
+   Ejes: x = derecha del sprite, y = hacia el sur (+y es la cara del sprite), z = alto; el origen es el pie del prop; 1 unidad = 1 px de mundo.
    Vértice de iso3d.js (13 floats, sin índice). El alfa del color dice el material (agreste.js): −1.3 metal pintado · −1.4 concreto y piedra ·
    −1.5 madera · −0.6 brillante · −0.4 caucho · −0.8 follaje denso · −0.9 hojas · > 0 encendido.
    API: model(k, I) → malla | null (I = pixels() de modelos3d.js) · ball(I) · P.on · has(k) · stats() */

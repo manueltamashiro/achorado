@@ -7,7 +7,7 @@
      weapon(p)     → parámetros del golpe actual (entities.js)              afterSwing(G, r) → gasta la guitarra o el skate
      loose[]       → {id, x, y, vx, vy, dur, state, ...}  (state: 'idle' | 'held' | 'broken' | 'wrecked'; thrown = vuela golpeando)
      spawnLoose(id, x, y, vx, vy) → la única forma de crear objetos sueltos (ids: skate, bici, moto, carretilla, silla)
-     drawLoose(ctx, cx, cy) / ysortItems() → para render.js (si nadie los llama, los objetos se dibujan solos como props del y-sort)
+     ysortItems() → para iso3d.js y primera.js (si nadie lo llama, los objetos se dibujan solos como props del y-sort)
      defs[id] · define(id, def) → tabla extensible de objetos (modos hand · push · carry · kick · static; ver «Tabla de objetos»)
      grab(L) · drop() → agarrar / soltar desde fuera (debug, tutoriales)
      breakInvis(G, why) · context() (botón táctil) · playerMods(p) · update(G, dt) · reset(G) · onDeath(G) · onRespawn(G)
@@ -355,7 +355,7 @@
 
   /* ---------------- Objetos sueltos ---------------- */
   var loose = [], decals = [], parts = [], texts = [];
-  var wired = false;   // render.js llama a drawLoose / ysortItems: ya no se meten en W.props
+  var wired = false;   // la vista que dibuja llama a ysortItems: ya no se meten en W.props
   function mkPr(L) {
     return { k: L.def.spr, v: 0, dir: 'E', x: Math.round(L.x), y: Math.round(L.y), fw: 0, fh: 0, tall: false, tree: false,
       x0: L.x, x1: L.x, y0: L.y, y1: L.y, cob: false, fade: 1, fb: null, lift: 0, sortDy: 0, loose: true, armas: true, dstate: 0, broken: false };
@@ -988,7 +988,6 @@
     blit(g, s, Math.round(L.x) - cx, Math.round(L.y) - lift - cy, L.flip);
     g.globalAlpha = 1;
   }
-  function drawLoose(g, cx, cy) { if (!wired) setWired(); for (var i = 0; i < loose.length; i++) drawOne(g, loose[i], cx, cy); }
   function ysortItems() {
     if (!wired) setWired();
     var out = [];
@@ -1130,7 +1129,7 @@
     fanning: fanning, throwHeavy: function () { return ACH.G ? throwHeavy(ACH.G) : false; }, grabProps: GRAB_PROPS,   // v0.9 (H3)
     pose: pose, poseFrame: poseFrame, alexSet: alexSet,
     update: update, reset: reset, onDeath: onDeath, onRespawn: onRespawn, ensure: ensure,
-    drawLoose: drawLoose, ysortItems: ysortItems, drawGround: drawGround, drawFx: drawFx,
+    ysortItems: ysortItems, drawGround: drawGround, drawFx: drawFx,
     prompt: function () { var G = ACH.G; return G && ctx.prompt && G.state === 'playing' && !eBlocked(G) ? ctx.prompt : null; }   // primera persona: el aviso «E agarrar…» va bajo la mira
   };
 })();

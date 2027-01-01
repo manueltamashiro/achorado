@@ -55,7 +55,7 @@
   }
   function fl(a) { var t = (ACH.G && ACH.G.clock) || 0, k = a.t > 0 ? Math.min(1, (P.burn - a.t) * 2.5) * (a.t < 7 ? 0.55 + 0.45 * Math.sin(t * 19) * Math.sin(t * 5) : 1) : 0; return k * (0.9 + 0.06 * Math.sin(t * 11 + a.x) + 0.04 * Math.sin(t * 23)); }
   function lamps() { return S.list.filter(function (a) { return a.t > 0; }).map(function (a) { return { x: a.x, y: a.y + 5, s: 1.5 * fl(a) }; }); }   // agreste.js
-  function draw(g, x, y, a) {   // 2D: casita blanca con cruz, flores y la vela
+  function draw(g, x, y, a) {   // sin modelo 3D: casita blanca con cruz, flores y la vela
     var R = function (c, dx, dy, w, h) { g.fillStyle = c; g.fillRect(x + dx, y + dy, w, h); }, f = Math.sin(((ACH.G && ACH.G.clock) || 0) * 12 + a.x) > 0 ? 1 : 0;
     R('#131015', -8, -13, 16, 13); R('#6f6a60', -8, -2, 16, 2); R('#d8d2c2', -7, -12, 14, 10); R('#8a3a30', -8, -15, 16, 3); R('#a84a3c', -6, -17, 12, 2); R('#e8e4d8', -1, -25, 2, 8); R('#e8e4d8', -3, -23, 6, 2);
     R('#1a1416', -4, -10, 8, 8); R('#c9a86a', -1, -9, 3, 3); R('#c43a4a', -7, -4, 2, 2); R('#e0a83a', 5, -4, 2, 2); R('#4a7a3a', -6, -3, 2, 2); R('#f0ead8', -3, -5, 1, 3); R('#f0ead8', 2, -4, 1, 2);
@@ -63,7 +63,7 @@
   }
   function drawables(G) { var p = G.player; return list().filter(function (a) { return Math.abs(a.x - p.x) < 560 && Math.abs(a.y - p.y) < 460; }).map(function (a) { return { x: a.x, y: a.y, mob3d: a.t > 0 ? 'animita_viva' : 'animita', draw: function (g, cx, cy) { draw(g, Math.round(a.x - cx), Math.round(a.y - cy), a); } }; }); }
   var DH = ACH.drawHooks = ACH.drawHooks || { ground: [], ysort: [], air: [], screen: [] }; if (!Array.isArray(DH.air)) DH.air = [];
-  DH.air.push(function (g, G, cx, cy) {   // en 2D y 3D clásico: el círculo de luz
+  DH.air.push(function (g, G, cx, cy) {   // en la 3D clásica: el círculo de luz
     if (!on() || (ACH.primera && ACH.primera.active && ACH.primera.active())) return;
     S.list.forEach(function (a) { var k = fl(a); if (!(k > 0)) return; var x = a.x - cx, y = a.y - cy - 4, q = g.createRadialGradient(x, y, 2, x, y, P.r); q.addColorStop(0, 'rgba(255,190,90,' + (0.42 * k).toFixed(3) + ')'); q.addColorStop(0.7, 'rgba(255,150,60,' + (0.14 * k).toFixed(3) + ')'); q.addColorStop(1, 'rgba(255,140,50,0)'); g.fillStyle = q; g.fillRect(x - P.r, y - P.r, P.r * 2, P.r * 2); });
   });

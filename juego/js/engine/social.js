@@ -2,10 +2,8 @@
    1. La orquesta zombie: 5 músicos + 3 bailarines sobre la tarima (prop `tarima`, esquina del 2º jirón). Son zombies del motor con la marca
       `z.social = 'musico' | 'baile'`: updateZombie los salta, emitNoise y los gemidos los ignoran, pero el guitarrazo y las piedras los golpean
       (hitZombie llama a ACH.social.onHit). Música posicional con ACH.audio.musicEngine.diegetic(x, y, on, mode).
-   2. La cantante de la ventana (fx.cantanteVentana) con la voz posicional `singer.window`.
-   3. Siluetas en ventanas encendidas (fx.siluetaVentana): solo dibujo, animadas con desfases.
-   Ganchos (marcados // F7): entities.js (updateZombie, emitNoise, groan, hitZombie), render.js (drawWindows tras el suelo, drawEmissive,
-   zombieSprite), game.js (reset al crear el mundo, update en 'playing' y 'dead').
+   2. La cantante de la ventana: solo la voz posicional `singer.window`.
+   Ganchos (marcados // F7): entities.js (updateZombie, emitNoise, groan, hitZombie), render.js (zombieSprite), game.js (reset al crear el mundo, update en 'playing' y 'dead').
    Estado del grupo (band.mode): 'idle' (pacíficos; la música suena si Alexander está a < near px) · 'stare' (alguien golpeó: se cortó la música,
    los demás músicos miran fijo; a los 20 s sin combate cerca vuelven a tocar con cuenta) · 'gone' (ya no queda ningún músico pacífico). */
 (function () {
@@ -18,12 +16,11 @@
     combatR: 360,                   // px a la redonda de la tarima donde cuenta el combate
     musicianHp: 2,
     fps: 5.6,                       // cuadros/s de músicos y bailarines (168 bpm: 2 cuadros por pulso)
-    silFps: 2.2, singFps: 3.2,      // siluetas (lento, arrastran los pies) y cantante
     singNear: 400, singFar: 470     // px: la voz de la ventana suena a < singNear y se apaga a > singFar
   };
 
   var S = {
-    t: 0, stage: null, band: null, zs: [], wins: [], singer: null, loop: null, loopT: 0, touchT: 0, lightSig: '', glow: null, glowBig: null, white: null
+    t: 0, stage: null, band: null, zs: [], singer: null, loop: null, loopT: 0, touchT: 0, white: null
   };
   function newBand() { return { mode: 'idle', playing: false, combatAt: -1e9, cutAt: -1e9, starts: 0, cuts: 0, restarts: 0 }; }
   S.band = newBand();
@@ -53,7 +50,7 @@
     var W = ACH.world, D = W.SOCIAL, i, p;
     stopSinger();
     if (S.band.playing) bandSet(false, 'cut');
-    S.band = newBand(); S.zs.length = 0; S.t = 0; S.stage = null; S.wins.length = 0; S.singer = null;
+    S.band = newBand(); S.zs.length = 0; S.t = 0; S.stage = null; S.singer = null;
     setupCerro(G);                  // v0.9 (H2): cola del cisterna y olla común (si el mundo las trae)
     setupLife(G);                   // v0.9 (H7): gallinas, mototaxista, ladridos a coro
     if (!D) return;
@@ -63,27 +60,8 @@
     S.stage = { x: p.x, y: p.y };
     D.musicians.forEach(function (m, k) { mkZ(G, 'musico', m[0], p.x + m[1], p.y + m[2], k * 0.7); });
     D.dancers.forEach(function (d, k) { mkZ(G, 'baile', 'baile', p.x + d[0], p.y + d[1], k * 1.3 + 0.4); });
-    // ventanas
-    var SV = ACH.sprites && ACH.sprites.fx;
-    if (SV && SV.cantanteVentana && SV.siluetaVentana) {
-      S.singer = { x: D.singer.x, y: D.singer.y, cx: D.singer.x + 9, cy: D.singer.y + 12, lot: D.singer.lot };
-      D.windows.forEach(function (w, k) { S.wins.push({ x: w.x, y: w.y, ph: k * 1.7 + 0.3, own: true, lot: w.lot }); });
-      scanLights(true);
-    }
-  }
-
-  // Ventanas encendidas de 16×14 que ya traen las fichas de lote (ACH.world.lights): `.sil` sobre su vidrio. Se relee si cambian (rebake).
-  function scanLights(force) {
-    var W = ACH.world, L = W.lights, sig = L.length + ':', i, l;
-    for (i = 0; i < L.length; i++) sig += Math.round(L[i].x + L[i].y * 3) + ',';
-    if (!force && sig === S.lightSig) return;
-    S.lightSig = sig;
-    for (i = S.wins.length - 1; i >= 0; i--) if (!S.wins[i].own) S.wins.splice(i, 1);
-    for (i = 0; i < L.length; i++) {
-      l = L[i];
-      if (l.kind && l.kind !== 'local') continue;
-      if (l.w >= 14 && l.w <= 18 && l.h >= 12 && l.h <= 16) S.wins.push({ x: Math.round(l.x - 9), y: Math.round(l.y - 8), ph: i * 1.1 + 0.9, own: false, lot: l.lot });
-    }
+    // la cantante de la ventana
+    S.singer = { x: D.singer.x, y: D.singer.y, cx: D.singer.x + 9, cy: D.singer.y + 12, lot: D.singer.lot };
   }
 
   /* ---------------- Golpe: la orquesta se rompe ---------------- */
@@ -159,7 +137,6 @@
     updateCerro(G, dt);             // v0.9 (H2)
     updateLife(G, dt);              // v0.9 (H7)
     updateSinger(p, dt);
-    if ((S.t * 2 | 0) !== ((S.t - dt) * 2 | 0)) scanLights(false);
   }
 
   function stopSinger() { if (S.loop) { try { S.loop.stop(); } catch (e) { /* nada */ } } S.loop = null; S.loopT = 0; }
@@ -203,43 +180,6 @@
     else f = z.moving ? Math.floor(z.animT * 8) : 0;
     var c = set[((f % set.length) + set.length) % set.length];
     return (ghost || z.state === 'golpeado') ? whiteOf(c) : c;
-  }
-
-  function visible(x, y, w, h, cx, cy) {
-    var V = ACH.render.VIEW;
-    return !(x + w < cx || x > cx + V.w || y + h < cy || y > cy + V.h);
-  }
-  // Tras el suelo y antes de las entidades: la cantante y las siluetas (cada ventana con su desfase).
-  function drawWindows(ctx, cx, cy, t) {
-    var F = ACH.sprites && ACH.sprites.fx, i, w, s;
-    if (!F || !F.siluetaVentana) return;
-    s = S.singer;
-    if (s && F.cantanteVentana && visible(s.x, s.y, 18, 16, cx, cy)) ctx.drawImage(F.cantanteVentana[Math.floor(t * CFG.singFps) & 3], s.x - cx, s.y - cy);
-    for (i = 0; i < S.wins.length; i++) {
-      w = S.wins[i];
-      if (!visible(w.x, w.y, 18, 16, cx, cy)) continue;
-      var spr = F.siluetaVentana[Math.floor(t * CFG.silFps + w.ph) & 3];
-      ctx.drawImage(w.own ? spr : (spr.sil || spr), w.x - cx, w.y - cy);
-    }
-  }
-  // Brillo cálido de las ventanas propias y de la cantante (el compuesto 'lighter' ya está puesto por drawEmissive).
-  function drawEmissive(ctx, cx, cy, t) {
-    var LS = ACH.sprites && ACH.sprites.light, i, w, a, s = S.singer;
-    if (!LS || !LS.glow) return;
-    if (!S.glow) { S.glow = LS.glow(12, '#ffb45a'); S.glowBig = LS.glow(20, '#ffb45a'); }
-    function win(x, y, strength, big) {
-      if (!visible(x - 20, y - 20, 58, 56, cx, cy)) return;
-      var fl = 0.92 + 0.08 * Math.sin(t * 7 + x * 0.13);
-      ctx.fillStyle = '#5a3a14'; ctx.globalAlpha = Math.min(1, strength * fl);
-      ctx.fillRect(x + 1 - cx, y + 1 - cy, 16, 14);
-      var g = big ? S.glowBig : S.glow;
-      ctx.globalAlpha = Math.min(1, strength * 0.45 * fl);
-      ctx.drawImage(g, Math.round(x + 9 - cx - g.cx), Math.round(y + 8 - cy - g.cy));
-    }
-    var nk = 1 + 0.7 * ((ACH.noche && ACH.noche.t) || 0);   // v0.8 (G2): de noche las ventanas con siluetas y la cantante destacan más
-    for (i = 0; i < S.wins.length; i++) { w = S.wins[i]; if (w.own) win(w.x, w.y, 0.55 * nk, false); }
-    if (s) win(s.x, s.y, 0.8 * nk, true);
-    ctx.globalAlpha = 1;
   }
 
   /* ======================================================================================================
@@ -734,7 +674,6 @@
         engine: e && e.band ? e.band() : null },
       musicians: mus, dancers: dan,
       singer: S.singer && { x: S.singer.cx, y: S.singer.cy, dist: p ? Math.round(dist(p.x, p.y, S.singer.cx, S.singer.cy)) : null, loopAlive: !!(S.loop && S.loop.alive) },
-      windows: S.wins.map(function (w) { return { x: w.x, y: w.y, own: w.own, lot: w.lot }; })
     };
   }
   ACH.debug = ACH.debug || {};
@@ -747,7 +686,7 @@
     return info();
   };
 
-  ACH.social = { CFG: CFG, reset: reset, update: update, onHit: onHit, sprite: sprite, drawWindows: drawWindows, drawEmissive: drawEmissive, info: info,
+  ACH.social = { CFG: CFG, reset: reset, update: update, onHit: onHit, sprite: sprite, info: info,
     SCFG: SCFG, bandTag: bandTag, senoraCalm: senoraCalm, senoraHit: senoraHit, senoraDied: senoraDied, senoraGroups: senoraGroups, provoke: function (kind) { var G = ACH.G; SG.groups.forEach(function (g) { if (!kind || g.kind === kind) provoke(G, g, "debug"); }); return senoraGroups(); } };
   // v0.9: lo social se rehace por nivel. game.js ya llama a reset(G) al crear el mundo; el gancho solo lo repite si este mundo no se montó.
   if (!ACH.levelHooks) ACH.levelHooks = [];

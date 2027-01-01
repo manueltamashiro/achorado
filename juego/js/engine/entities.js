@@ -66,18 +66,14 @@
       smokeEvery: 0.16, smokeLife: 1.6, smokeRise: 13, smokeDrift: 5, smokeMax: 36, // humo de anticuchos: cada cuántos s, vida, subida px/s, deriva, tope
       // ---- vida animada (P6, fx.js). Cada número es la fuerza; 0 = apagado. ambient apaga todo. ----
       ambient: 1,                     // interruptor general de la vida animada
-      ambMax: 40,                     // tope duro de partículas de ambiente (basura + anillos + gotas + salpicaduras + moscas + sombras de ave)
+      ambMax: 40,                     // tope duro de partículas de ambiente (basura + anillos + gotas + salpicaduras + sombras de ave)
       ambNear: 40,                    // px alrededor de la pantalla donde se simula (todo lo demás se retira)
-      ambGust: 1,                     // fuerza de las ráfagas (velocidad de la basura, balanceo de cables, ropa y trapos)
+      ambGust: 1,                     // fuerza de las ráfagas (velocidad de la basura)
       ambGustEvery: [8, 15],          // s entre ráfagas
       ambLitter: 8,                   // papeles y bolsas cerca de la cámara (0 = apagado; tope 10)
-      ambCables: 1,                   // cables sueltos que cuelgan de las cruces (opacidad)
       ambRipples: 1,                  // anillos de lluvia en los charcos (multiplicador de frecuencia)
-      ambFlies: 1, ambFliesMax: 9,    // moscas sobre basura y cadáveres (opacidad; tope de puntos)
-      ambCloth: 1,                    // banderines, ropa en los cables y trapos en los postes (opacidad)
       ambDrips: 1,                    // goteo de cruces y toldos con salpicadura (multiplicador de frecuencia)
       ambBirds: 1,                    // sombras de gallinazo que cruzan en círculos (opacidad y frecuencia)
-      drizzleAlpha: 0.13, drizzleSpeed: 70, drizzleSlant: 0.25,    // garúa: opacidad de las rayitas, caída px/s, inclinación
       // ---- luz y atmósfera (P1, render.js + luz.js). Regla: cada número es la fuerza; 0 = apagado. ----
       // Lo horneado (sombras, AO) se rehace con ACH.render.rebake() después de cambiarlo.
       light: 1,                       // mapa de luz por multiplicación (0 = sin mapa de luz: ni ambiente ni focos)
@@ -87,28 +83,16 @@
       lampBad: ['N2', 'S5'],          // postes que fallan (vereda + índice de oeste a este entre los de esa vereda)
       lampHead: { x: 6, y: -58 },     // pastilla relativa al ancla del poste, mientras el sprite no traiga `lamp`
       lampPoolDy: 12,                 // el foco cae en la pista: +dy al sur del poste norte, −dy al norte del poste sur
-      lampSheen: 0.14,                // brillo cálido del foco sobre el piso mojado (se suma después del mapa de luz)
       lotLight: 1,                    // luces de local (ACH.world.lights: local, cruz, foco)
       emberLight: 1,                  // brasas de los anticuchos
       alexLight: 0.8,                 // halo suave alrededor de Alexander
       zombieHalo: 0.35, zombieHaloR: 140, // halo chico bajo cada zombie a menos de zombieHaloR px de Alexander (0 = apagado)
-      entityLift: 0.3,                // tinte propio de personajes y perros después del mapa de luz (0 = apagado): el ambiente no los oscurece igual que al piso
-      entityGlow: 0.5,                // suma (lighter) de los personajes sobre sí mismos con esta opacidad: más luz en cara y camisa (0 = apagado)
       lotDim: 0.4,                    // fuerza de la luz de los locales que no son hito (los hitos van a 1)
       lotLandmarks: ['N1', 'N4', 'N6', 'N10', 'ESC'], // bodega, chifa, mural, botica, escalera
-      emissive: 1,                    // pase de emisivos (pastillas, ventanas, cruz, semáforo, brasas) con 'lighter'
       flicker: 1,                     // parpadeo de postes malos, cruz y brasas (0 = fijos)
-      contactShadow: 0.45,             // elipse bajo personajes, zombies, perros, Titina y gallinazos
       castShadow: 0.2,                // sombra proyectada SE de props (horneada en el suelo)
       buildingShadow: 0.28,           // sombra de la manzana norte sobre su vereda (horneada)
-      ao: 1,                          // oclusión ambiental en bases de lotes y sardineles (horneada; 1 = 35 % + 15 %)
-      fogAlpha: 0.5,                  // multiplicador de las dos capas móviles de neblina
-      depthFog: 0.08,                 // niebla por profundidad: lavado hacia arriba de la pantalla (bajo: pasajes y borde norte deben leerse)
-      groundFog: 0.32,                // niebla baja en jirones y pasajes (en el piso, bajo los personajes)
-      groundFogOver: 0.04,            // velo de esa niebla por encima de los personajes (bajo para que se lean)
-      drops: 0.35,                    // gotas grandes ocasionales de la garúa
-      vignette: 0.25,                 // viñeta fija (esquinas)
-      veil: 0                         // velo gris viejo rgba(150,150,145,·): lo reemplaza el ambiente
+      ao: 1                           // oclusión ambiental en bases de lotes y sardineles (horneada; 1 = 35 % + 15 %)
     }
   };
   var ZT = {
@@ -138,19 +122,12 @@
     if (ax > ay || (ax === ay && ax !== 0)) return x < 0 ? 'left' : 'right';
     return y < 0 ? 'up' : 'down';
   }
-  // v0.17: con el joystick la mirada no titila cerca de la diagonal: cambia de eje solo si el otro gana por DIR_HYST
-  var DIR_HYST = 1.25;
-  function dirHyst(cur, x, y) {
-    var ax = Math.abs(x), ay = Math.abs(y), horiz = cur === 'left' || cur === 'right';
-    if (cur && (horiz ? ay < ax * DIR_HYST : ax < ay * DIR_HYST)) return horiz ? (x < 0 ? 'left' : x > 0 ? 'right' : cur) : (y < 0 ? 'up' : y > 0 ? 'down' : cur);
-    return dirFromVec(x, y);
-  }
   // Primera persona: la mira (p.fpYaw). Vista 3D (iso3d.js, ISO3D.md): Alexander mira y golpea en 8 direcciones (o en ángulo libre con joystick). p.faceAng = ángulo
-  // de mundo del último movimiento; solo cuenta con la 3D prendida y si no contradice a p.dir (que otro código puede fijar a mano).
+  // de mundo del último movimiento; solo cuenta si no contradice a p.dir (que otro código puede fijar a mano).
   function facingAng(p) {
     if (typeof p.fpYaw === 'number') return p.fpYaw;   // primera persona (primera.js): el golpe va a la mira
     var v = DIRV[p.dir] || DIRV.down, a4 = Math.atan2(v[1], v[0]);
-    if (typeof p.faceAng !== 'number' || !(ACH.iso3d && ACH.iso3d.on && ACH.iso3d.on())) return a4;
+    if (typeof p.faceAng !== 'number') return a4;
     var da = p.faceAng - a4;
     while (da > Math.PI) da -= 2 * Math.PI;
     while (da < -Math.PI) da += 2 * Math.PI;
@@ -308,7 +285,7 @@
     return best;
   }
   function swingHit(G) {
-    var p = G.player, facing = facingAng(p), v = [Math.cos(facing), Math.sin(facing)], w = p.atkW || curWeapon(p) || {};   // 4 lados en 2D; 8 en la vista 3D; la mira en primera persona
+    var p = G.player, facing = facingAng(p), v = [Math.cos(facing), Math.sin(facing)], w = p.atkW || curWeapon(p) || {};   // 8 lados en la vista 3D; la mira en primera persona
     var range = w.range || CFG.atkRange, arcW = w.arc || CFG.atkArc, kind = w.kind || 'guitar';
     if (arcW < 6) { var aim = aimAssist(G, p, facing, range); if (aim !== null) { facing = aim; v = [Math.cos(aim), Math.sin(aim)]; } }
     p.aimAng = facing;
@@ -612,8 +589,7 @@
       if (p.atkT < 0 && !slinging) {
         faceTo(p, Math.atan2(ax.y, ax.x), dt);
         if (typeof p.fpYaw === 'number') p.dir = dirFromVec(Math.cos(p.fpYaw), Math.sin(p.fpYaw));   // primera persona: mira adonde mira la cámara
-        else if (ACH.iso3d && ACH.iso3d.on && ACH.iso3d.on()) p.dir = dirFromVec(Math.cos(p.faceAng), Math.sin(p.faceAng));   // vista 3D: la mirada asentada manda
-        else p.dir = analog ? dirHyst(p.dir, ax.x, ax.y) : dirFromVec(ax.x, ax.y);
+        else p.dir = dirFromVec(Math.cos(p.faceAng), Math.sin(p.faceAng));   // vista 3D: la mirada asentada manda
       }
       var f0 = Math.floor(p.animT);
       p.animT += dt * CFG.animFps * spd / CFG.animRefSpeed; // en cuadros: los pasos siguen a la velocidad

@@ -116,10 +116,8 @@
     var cv = document.getElementById('world');
     if (!cv) return { x: 0, y: 0 };
     var r = cv.getBoundingClientRect();
-    var V = (ACH.render && ACH.render.VIEW) || { w: cv.width, h: cv.height };   // v0.15 (A): #world mide VIEW×K; las coordenadas son LÓGICAS
-    var lx = (e.clientX - r.left) * (V.w / r.width), ly = (e.clientY - r.top) * (V.h / r.height);
-    // v0.14 (A): con la lente WebGL (inclinación de cámara) el píxel que se ve bajo el cursor no es el lineal → inversa exacta
-    return ACH.postfx && ACH.postfx.toWorld ? ACH.postfx.toWorld(lx, ly) : { x: lx, y: ly };
+    var V = (ACH.render && ACH.render.VIEW) || { w: cv.width, h: cv.height };   // #world puede medir más que VIEW (primera.js); las coordenadas son LÓGICAS
+    return { x: (e.clientX - r.left) * (V.w / r.width), y: (e.clientY - r.top) * (V.h / r.height) };
   }
   function toWorld() { mouse.wx = mouse.x + camX; mouse.wy = mouse.y + camY; }
   window.addEventListener('mousemove', function (e) { var p = toLogical(e); mouse.x = p.x; mouse.y = p.y; toWorld(); });

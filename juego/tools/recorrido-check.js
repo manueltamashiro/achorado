@@ -73,8 +73,9 @@ const drive = ([w, LIMIT])=>new Promise(res=>{const D=ACH.debug[w],G=D.G,out={st
         const [page, w] = CHASE[lv]; await p.addInitScript(fastClock); await p.goto(url + page); await p.waitForFunction(k => window.ACH && ACH.debug && ACH.debug[k] && ACH.debug[k].G.state === 'title', w, { timeout: 40000 });
         r = await p.evaluate(drive, [w, LIMIT]); r.won = /"state":"won"/.test(r.end); r.log = r.trail;
       } else {
-        await p.goto(url + WALK[lv] + '?gfx=clasico&vista=0&realista=0'); await p.waitForFunction(() => window.ACH && ACH.G && ACH.G.player && ['title', 'intro', 'playing'].includes(ACH.G.state), null, { timeout: 40000 });
-        await p.waitForFunction(() => { if (ACH.G.state === 'title' && ACH.debug.start) ACH.debug.start(); if (ACH.dialogo && ACH.dialogo.active()) ACH.dialogo.close(); return ACH.G.state === 'playing'; }, null, { timeout: 40000 }); r = await p.evaluate(run, [lv, LIMIT]);
+        await p.goto(url + WALK[lv] + '?gfx=clasico&iso=1&realista=0'); await p.waitForFunction(() => window.ACH && ACH.G && ACH.G.player && ['title', 'intro', 'playing'].includes(ACH.G.state), null, { timeout: 40000 });
+        await p.waitForFunction(() => { if (ACH.G.state === 'title' && ACH.debug.start) ACH.debug.start(); if (ACH.dialogo && ACH.dialogo.active()) ACH.dialogo.close(); return ACH.G.state === 'playing'; }, null, { timeout: 40000 }); await p.evaluate(() => Object.assign(ACH.iso3d.C, { yaw: 0, yawU: 0 }));   // the 3D camera looks north: WASD = the four directions
+        r = await p.evaluate(run, [lv, LIMIT]);
       }
     } catch (e) { errs.push(e.message.split('\n')[0]); }
     const ok = r.won && !errs.length && !(r.bugs || []).length; if (!ok) bad++;

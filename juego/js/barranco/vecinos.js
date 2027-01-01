@@ -529,7 +529,7 @@
   }
   function inView(G, x, y, pad) { var Vw = (ACH.render && ACH.render.VIEW) || { w: 480, h: 270 }, c = G.cam || { x: 0, y: 0 }; return x > c.x - pad && x < c.x + Vw.w + pad && y > c.y - pad && y < c.y + Vw.h + pad; }
   /* ---- cuerpos 3D (vista en primera persona, js/engine/cuerpos3d.js): el look de cada vecino, a mano, con los colores de SURV
-     (arte-personajes.js). Solo dibujo: el dibujable sigue trayendo draw para la vista de arriba y lo lejano. ---- */
+     (arte-personajes.js). Solo dibujo: el dibujable sigue trayendo draw para lo lejano y los gráficos CLÁSICO. ---- */
   var LOOK3 = {
     tomas: { H: 27, skin: '#9a6a48', hair: { s: 'cana', c: ['#b8b8b0', '#f0f0ea', '#f6f6f0', '#ffffff'] }, mouth: 'beard', mustache: true,
       top: '#2a4a6a', deco: 'stripes', trim: '#5a7a9a', slv: 'long', bot: '#6a6034', shoe: '#1a1a1e',

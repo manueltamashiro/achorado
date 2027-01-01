@@ -4,7 +4,7 @@
    inclinado, lunas, guardafangos, parachoques, faros, placa, espejos, parrilla con carga, asientos, y la pintura hecha en un lienzo
    (franja y letras de la ruta, puertas, óxido, polvo). El sprite solo dice el largo, el color y hacia dónde mira.
    Ejes: x = largo (frente en +x), y = ancho, z = alto; 1 unidad = 1 px de mundo. El resultado es una malla de iso3d.js (13 floats por
-   vértice) con un solo hueso; la usan la vista 3D, la 2D realista y la primera persona.
+   vértice) con un solo hueso; la usan la vista 3D y la primera persona.
    API: model(pr, s, gen) → malla | null · P.on · stats() */
 (function () {
   'use strict';
