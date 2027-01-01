@@ -203,18 +203,11 @@
     // v0.16: idioma (idioma.js). Va después de PERSONAJES (índice 8). La etiqueta y el valor los traduce ACH.i18n en el DOM.
     var I18 = ACH.i18n;
     if (I18) optRow('IDIOMA', I18.nombre(), function () { I18.cycle(1); render(); }, function (d) { I18.cycle(d); render(); });
-    // VISTA (índice 9, después de IDIOMA): una sola fila para las vistas, que no van juntas. Todos los niveles con calles (no la Vía Expresa).
-    // 2D (la de siempre) → 3D (EXPERIMENTO) (iso3d.js, ISO3D.md) → PRIMERA PERSONA (primera.js, PRIMERA-PERSONA.md). Donde no hay mundo de calles: 2D.
-    var I3 = ACH.iso3d, FP = ACH.primera, isoOk = !!(I3 && I3.available()), fpOk = !!(FP && FP.levelOk && FP.levelOk()), vIdx = rows.length;
-    var vistas = ['2d'].concat(isoOk ? ['3d'] : [], fpOk ? ['1p'] : [], fpOk && ACH.agreste && ACH.agreste.able() ? ['3p'] : []), VNAME = { '2d': '2D', '3d': '3D (EXPERIMENTO)', '1p': 'PRIMERA PERSONA', '3p': 'TERCERA PERSONA' };
-    function vistaCur() { return FP && FP.active() ? (FP.tp && FP.tp() ? '3p' : '1p') : I3 && I3.want() && I3.on() ? '3d' : '2d'; }
-    function vistaSet(v) {
-      if (v === '1p' || v === '3p') { if (FP) { FP.S.tp = v === '3p'; FP.set(true); } return; }
-      if (FP && FP.on()) FP.set(false, true);
-      if (I3) { if (v === '3d') I3.set(true); else if (I3.want()) I3.set(false); }
-    }
-    function vistaStep(d) { var i = vistas.indexOf(vistaCur()); vistaSet(vistas[((i < 0 ? 0 : i) + (d < 0 ? -1 : 1) + vistas.length) % vistas.length]); render(); }
-    if (I3 || FP) optRow('VISTA', vistas.length < 2 ? '2D (NO DISPONIBLE AQUÍ)' : VNAME[vistaCur()], function () { vistaStep(1); }, function (d) { vistaStep(d); });
+    // VISTA (índice 9, después de IDIOMA): PRIMERA PERSONA ↔ TERCERA PERSONA (primera.js, MUNDO-ABIERTO.md) ↔ 3D (EXPERIMENTO) (iso3d.js, ISO3D.md).
+    // La fila sale solo donde hay mundo de calles (no en la Vía Expresa).
+    var FP = ACH.primera, vIdx = -1;
+    function vistaStep(d) { FP.vista(d || 1); render(); }
+    if (FP && FP.levelOk()) { vIdx = rows.length; optRow('VISTA', { '1p': 'PRIMERA PERSONA', '3p': 'TERCERA PERSONA', '3d': '3D (EXPERIMENTO)' }[FP.vista()], function () { vistaStep(1); }, vistaStep); }
     // SUSTOS (TERROR.md): va después de VISTA
     var tMode = ACH.terror ? ACH.terror.mode() : null, tIdx = rows.length, TM = ['normal', 'suave', 'off'];
     function sustos(d) { OP().set('sustos', TM[(TM.indexOf(tMode) + d + 3) % 3]); render(); }
@@ -229,11 +222,8 @@
     if (sel === 6 && PF) msgSoft(PF.isAuto && PF.isAuto() ? 'Se ajusta sola a tu equipo.' : { ultra: 'Todo el detalle: para una buena tarjeta gráfica.', alto: 'Suave, con profundidad y brillos.', medio: 'Suave y más liviano.', clasico: 'El píxel de siempre.' }[PF.level()] || '');
     if (sel === 7) msgSoft(!hdOk ? 'Sin el arte HD: el píxel de siempre.' : RH.on() ? 'Caras y ropa con el doble de detalle.' : 'El píxel de siempre (más liviano).');
     if (sel === 8 && I18) msgSoft('Idioma · Language · 言語');
-    if ((I3 || FP) && sel === vIdx) {
-      var vc = vistaCur();
-      msgSoft(vistas.length < 2 ? 'Aquí solo se ve desde arriba.' : vc === '1p' ? (ACH.agreste && ACH.agreste.want() ? 'Realista, desde los ojos de Alexander. Tecla J.' : 'Desde los ojos de Alexander. Tecla J.')
-        : vc === '3p' ? 'La misma calle, con la cámara detrás de Alexander. Tecla J.' : vc === '3d' ? 'Cámara 3D como en los juegos de antes. Coma y punto giran; menos e igual acercan.' : 'Prueba la cámara 3D isométrica (F4) o la primera persona (J).');
-    }
+    if (sel === vIdx) msgSoft(!FP.active() ? 'Cámara 3D como en los juegos de antes. Coma y punto giran; menos e igual acercan.' : FP.tp() ? 'La misma calle, con la cámara detrás de Alexander. Tecla J.'
+      : !(ACH.iso3d && ACH.iso3d.available()) ? 'Aquí no hay vista 3D, causa.' : ACH.agreste && ACH.agreste.want() ? 'Realista, desde los ojos de Alexander. Tecla J.' : 'Desde los ojos de Alexander. Tecla J.');
     if (tMode && sel === tIdx) msgSoft({ normal: 'Con todo: la Tapada, los apagones y los gritos.', suave: 'Menos seguido y sin golpes de volumen.', off: 'Sin apariciones ni sobresaltos. El agarre queda, más fácil.' }[tMode]);
     if (ACH.rumbo && sel === gIdx) msgSoft('El mapita del costado y por dónde seguir.');
     void f;

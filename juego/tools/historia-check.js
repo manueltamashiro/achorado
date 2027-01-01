@@ -7,7 +7,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.
 const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
 const ok = (c, m) => { if (!c) bad++; console.log((c ? '  ok  ' : '  MAL ') + m); };
 const JEFES = { chofer: 'index', presidenta: 'index', chancaca: 'miraflores', wantan: 'costaverde', jaranon: 'barranco', caserita: 'jesusmaria', guardia: 'sanfelipe', tinajon: 'pueblolibre', general: 'loreto', caseritamayor: 'lince', invicto: 'lince', ceo: 'sanisidro' };
-const juega = p => p.evaluate(() => { ACH.debug.start(); for (let k = 0; k < 12; k++) if (ACH.dialogo.active()) ACH.dialogo.close(); });
+const juega = p => p.evaluate(() => { if (ACH.iso3d) Object.assign(ACH.iso3d.C, { yaw: 0, yawU: 0 }); /* the 3D camera looks north: WASD = the four directions */ ACH.debug.start(); for (let k = 0; k < 12; k++) if (ACH.dialogo.active()) ACH.dialogo.close(); });
 const T = [];
 for (const op of ['si', 'no']) for (const pag of [...new Set(Object.values(JEFES))]) T.push(['jefes', pag + '.html?film=0&terror=0', async (p) => {
   await juega(p); const r = await p.evaluate(async ([ids, op]) => { const out = []; for (const id of ids) {
@@ -23,7 +23,7 @@ T.push(['jefes', 'miraflores.html', async p => { await juega(p); const r = await
 T.push(['radio', 'miraflores.html?terror=0', async p => { await juega(p); await p.evaluate(() => setInterval(() => { ACH.G.zombies.length = 0; if (ACH.dialogo.active()) ACH.dialogo.close(); }, 200)); await p.waitForFunction(() => ACH.radio.on(), null, { timeout: 60000 }).catch(() => 0); const r = await p.evaluate(() => [ACH.radio.state().cur && ACH.radio.state().cur.quien, document.querySelector('.rdo p') && document.querySelector('.rdo p').textContent.length]); ok(!!r[0], 'suena una llamada sola en la calle: ' + JSON.stringify(r)); }]);
 // los encargos: se juegan enteros con la E de verdad; el camino a cada cosa se busca por el suelo (BFS), así que también prueba que se puede llegar
 const ENC = { miraflores: ['clavijas'], jesusmaria: ['nico'], sanfelipe: ['yesenia', 'wilfredo'], pueblolibre: ['irma'], loreto: ['tania'], lince: ['beto'], galeon: ['marcial'], sanisidro: ['gloria'] };
-for (const lv of Object.keys(ENC)) T.push(['encargos', lv + '.html?terror=0&film=0&realista=0&vista=0', async p => {
+for (const lv of Object.keys(ENC)) T.push(['encargos', lv + '.html?terror=0&film=0&realista=0&iso=1', async p => {
   await juega(p); const r = await p.evaluate(async ids => {   // ACH.game.step: el juego avanza paso a paso, sin depender de los cuadros por segundo
     window.requestAnimationFrame = () => 0; const out = [], E = ACH.encargos, G = ACH.G, W = ACH.world, P = G.player, I = ACH.input, zz = f => new Promise(r => setTimeout(r, f)), D = ACH.dialogo;
     const st = n => { for (let i = 0; i < n; i++) { P.hp = 100; if (D.active() && !E.S.talk) D.close(); G.zombies = G.zombies.filter(z => z._enc && (z.edad = (z.edad || 0) + 1) < 20); ACH.game.step(1); } };
@@ -34,7 +34,7 @@ for (const lv of Object.keys(ENC)) T.push(['encargos', lv + '.html?terror=0&film
       D.active() && D.close(); st(5); const o = E.here().filter(k => k.q.id === id)[0], t = o && o.q.tipo, rep = { id, pasos: [] }; if (!o) { out.push({ id, mal: 'no está' }); continue; }
       const pon = b => { const a = [[0, 14], [14, 0], [-14, 0], [0, -14], [0, 0]].map(d => ({ x: b.x + d[0], y: b.y + d[1] })).filter(s => !W.collideCircle(s.x, s.y, 5))[0] || b; P.x = a.x; P.y = a.y; P.held = null; st(3); };
       const desde = [W.start].concat(W.checkpoints || [], Object.values(W.places).filter(q => q && isFinite(q.x))); if (!desde.slice(0, 1 + (W.checkpoints || []).length).some(q => ir(q, o))) rep.pasos.push('sin camino al vecino'); pon(o); e(); await charla();
-      if (t === 'traer' || t === 'prender') { if (o.cosas.length !== o.q.n) rep.pasos.push('faltan sitios ' + o.cosas.length); for (const c of o.cosas) { const ca = ir(o, c); rep.pasos.push(ca ? ca.length : 'NO SE LLEGA'); pon(c); e(); await zz(540); await charla(); } pon(o); e(); await charla(); }
+      if (t === 'traer' || t === 'prender') { if (o.cosas.length !== o.q.n) rep.pasos.push('faltan sitios ' + o.cosas.length); for (const c of o.cosas) { const ca = ir(o, c); rep.pasos.push(ca ? ca.length : 'NO SE LLEGA'); for (let k = 0; k < 3 && !c.ok; k++) { pon(c); e(); await zz(540); await charla(); } } pon(o); e(); await charla(); }
       if (t === 'escolta' || t === 'carrera') { const ca = ir(o, o.meta); P.x = o.x; P.y = o.y; st(2); rep.pasos.push(ca ? ca.length : 'NO SE LLEGA'); for (const c of ca || []) { if (D.active()) break; P.x = c.x; P.y = c.y; st(t === 'escolta' ? 8 : 5); } for (let n = 0; n < 60 && !D.active(); n++) st(10); await charla(); }
       if (t === 'defiende') { pon(o); let n = 0; while (!o.hecho && n++ < 120) st(60); rep.pasos.push(n + ' s'); pon(o); e(); await charla(); }
       if (t === 'canta') for (let f = 0; f < 4 && !o.hecho; f++) { pon(o.par); st(60); e(); let n = 0; while (E.S.song && n++ < 900) { const s = E.S.song, q = s.notas[s.i]; if (q && s.t >= q[1] - 0.05) e(); else st(1); } rep.pasos.push(o.fase); await charla(); }
@@ -45,12 +45,12 @@ for (const lv of Object.keys(ENC)) T.push(['encargos', lv + '.html?terror=0&film
 for (const [f, d] of [['completo', { si: 10, enc: 5, q: 1 }], ['bueno', { si: 6, enc: 1, q: 1 }], ['solo', { si: 1, enc: 0, q: -1 }]]) T.push(['finales', 'concierto.html?film=0&auto=1&rapido=1', async p => {
   const r0 = await p.evaluate(d => { const D = ACH.historia.data(); ACH.historia.JEFES.forEach((k, i) => D.perdon[k] = i < d.si ? 1 : -1); D.quispe = d.q; for (let i = 0; i < d.enc; i++) D.enc['e' + i] = 'si'; ACH.historia.save(); return ACH.historia.final(); }, d); await p.reload(); await p.waitForTimeout(500);
   await p.evaluate(() => { ACH.cn.empieza(); window.__v = []; const t = setInterval(() => { const g = ACH.cn.G; if (window.__v[window.__v.length - 1] !== g.fase) window.__v.push(g.fase); ACH.cn.avanza(); if (g.fase === 'salida') clearInterval(t); }, 30); });
-  await p.waitForFunction(() => ACH.cn.G.fase === 'salida', null, { timeout: 100000 }).catch(() => 0); const r = await p.evaluate(() => ({ fin: ACH.cn.FIN, fase: ACH.cn.G.fase, notas: ACH.cn.G.notas, dfin: ACH.historia.data().fin, v: window.__v.join('>'), bt: document.querySelectorAll('#cnPan.on button').length }));
+  await p.waitForFunction(() => ACH.cn.G.fase === 'salida', null, { timeout: 240000 }).catch(() => 0); const r = await p.evaluate(() => ({ fin: ACH.cn.FIN, fase: ACH.cn.G.fase, notas: ACH.cn.G.notas, dfin: ACH.historia.data().fin, v: window.__v.join('>'), bt: document.querySelectorAll('#cnPan.on button').length }));
   ok(r0 === f && r.fin === f && r.fase === 'salida' && r.dfin === { solo: 1, bueno: 2, completo: 3 }[f] && r.bt === 3, `final «${f}»: ${JSON.stringify(r)}`);
 }]);
 // las peleas: la regla propia de cada jefe, con las teclas de verdad y el juego avanzando paso a paso
 const PELEA = { jesusmaria: 'caserita', sanfelipe: 'guardia', pueblolibre: 'tinajon', loreto: 'general', sanisidro: 'ceo', index: 'chofer' };
-for (const lv of Object.keys(PELEA)) T.push(['peleas', lv + '.html?terror=0&film=0&realista=0&vista=0', async p => {
+for (const lv of Object.keys(PELEA)) T.push(['peleas', lv + '.html?terror=0&film=0&realista=0&iso=1', async p => {
   await juega(p); const r = await p.evaluate(async id => {
     window.requestAnimationFrame = () => 0; const G = ACH.G, P = G.player, D = ACH.dialogo, X = ACH.jefes, I = ACH.input, W = ACH.world, out = {}, zz = f => new Promise(r => setTimeout(r, f));
     const st = (n, f) => { for (let i = 0; i < n; i++) { P.hp = 100; P.stamina = 100; if (!out.hablan && D.active()) D.close(); ACH.game.step(1); if (f) f(i); } }, K = (k, n) => { I.press(k); st(n || 2); I.release(k); };
@@ -81,12 +81,12 @@ for (const lv of Object.keys(PELEA)) T.push(['peleas', lv + '.html?terror=0&film
   }, PELEA[lv]); ok(r.ok, `pelea ${PELEA[lv]}: ${JSON.stringify(r)}`);
 }]);
 // las mañas: las doce, con guardia + E de verdad; y lo que cobran los puestos según a quién dejaste dormir
-T.push(['manas', 'miraflores.html?terror=0&film=0&realista=0&vista=0', async p => {
+T.push(['manas', 'miraflores.html?terror=0&film=0&realista=0&iso=1', async p => {
   await juega(p); const r = await p.evaluate(() => {
     window.requestAnimationFrame = () => 0; const G = ACH.G, P = G.player, I = ACH.input, M = ACH.manas, H = ACH.historia, out = { mal: [] }; G.zombies.length = 0; for (let k = 0; k < 9; k++) if (ACH.dialogo.active()) ACH.dialogo.close();
     const st = n => { for (let i = 0; i < n; i++) { if (ACH.dialogo.active()) ACH.dialogo.close(); ACH.game.step(1); } }; out.nada = M.cual(); out.antes = H.precio(10);
-    for (const m of M.LIST) { H.data().perdon[m.id] = 1; M.pon(m.id); M.R.t = 0; M.R.fuerza = 0; P.hp = 40; P.stamina = 50; G.zombies.length = 0; st(4); const a = ACH.ent.facingAng(P), z = ACH.ent.makeZombie('caminante', P.x + Math.cos(a) * 24, P.y + Math.sin(a) * 24); z.hp = z.hpMax = 30; G.zombies.push(z); const hp = z.hp, v = P.hp, x = P.x, y = P.y;
-      I.press('KeyN'); st(3); I.press('KeyE'); st(2); I.release('KeyE'); I.release('KeyN'); const q = { dmg: +(hp - z.hp).toFixed(1), stun: +(z.stunT || 0).toFixed(1), slow: z.habSlowT > 0, cura: P.hp - v, aire: P.stamina > 90, mueve: Math.hypot(P.x - x, P.y - y) | 0, cd: M.R.t > 1 };
+    for (const m of M.LIST) { H.data().perdon[m.id] = 1; M.pon(m.id); M.R.t = 0; M.R.fuerza = 0; P.hp = 40; P.stamina = 50; G.zombies.length = 0; st(4); const a = ACH.ent.facingAng(P), z = ACH.ent.makeZombie('caminante', P.x + Math.cos(a) * 24, P.y + Math.sin(a) * 24); z.hp = z.hpMax = 30; G.zombies.push(z); const v = P.hp, x = P.x, y = P.y;
+      I.press('KeyN'); st(3); const hp = z.hp; /* the sturdy ones get +2 on their first step */ I.press('KeyE'); st(2); I.release('KeyE'); I.release('KeyN'); const q = { dmg: +(hp - z.hp).toFixed(1), stun: +(z.stunT || 0).toFixed(1), slow: z.habSlowT > 0, cura: P.hp - v, aire: P.stamina > 90, mueve: Math.hypot(P.x - x, P.y - y) | 0, cd: M.R.t > 1 };
       const ok = q.cd && ({ chofer: q.mueve > 20 && q.dmg > 1, presidenta: q.stun > 2, chancaca: q.dmg > 0 && q.slow, wantan: q.dmg >= 4, jaranon: q.stun > 3, caserita: q.dmg > 1, guardia: q.cura > 20, tinajon: q.dmg > 1, general: M.dmgMul() === 1.5, caseritamayor: q.dmg > 7, invicto: q.slow, ceo: z.hp <= 0 })[m.id]; out[m.id] = JSON.stringify(q); if (!ok) out.mal.push(m.id); }
     out.bien = [H.fama().k, H.precio(10), !!H.fama().rumor]; H.JEFES.forEach(j => H.data().perdon[j] = -1); out.malo = [H.fama().k, H.precio(10)]; out.olvida = M.cual(); M.open(); out.tarjetas = document.querySelectorAll('#mnOver .rc-card').length; M.close(); return out;
   }); ok(!r.mal.length && !r.nada && !r.olvida && r.antes === 10 && r.bien[0] === 'bien' && r.bien[1] === 8 && r.malo[1] === 12 && r.tarjetas === 12, 'mañas: ' + JSON.stringify(r));

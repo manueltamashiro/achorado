@@ -215,7 +215,7 @@
     });
     return out;
   }
-  function arriba(g, G, cx, cy) {   // 2D: el globo de quien necesita algo
+  function arriba(g, G, cx, cy) {   // 3D: el globo de quien necesita algo
     if (ACH.primera && ACH.primera.active && ACH.primera.active()) return; var t = G.clock || 0;
     S.list.forEach(function (o) { var e = estado(o.q.id); if (e === 'si' || e === 'no' || (e === 'p' && !(listo(o) && o.q.tipo !== 'escolta'))) return; var x = Math.round(o.x - cx), y = Math.round(o.y - cy - 42 + Math.sin(t * 4) * 1.5); g.fillStyle = '#131015'; g.fillRect(x - 5, y - 6, 11, 13); g.fillStyle = e === 'p' ? '#1fe07a' : '#ffc46a'; g.fillRect(x - 4, y - 5, 9, 11); g.fillStyle = '#131015'; if (e === 'p') { g.fillRect(x - 2, y, 2, 2); g.fillRect(x, y + 1, 1, 2); g.fillRect(x + 1, y - 2, 2, 3); } else { g.fillRect(x, y - 3, 1, 5); g.fillRect(x, y + 3, 1, 1); } });
     if (S.song || !S.near || (ACH.touch && ACH.touch.on) || (ACH.dialogo && ACH.dialogo.active()) || (ACH.agrUI && ACH.agrUI.outside && ACH.agrUI.outside())) return;

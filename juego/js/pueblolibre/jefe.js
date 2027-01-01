@@ -160,7 +160,7 @@
     }
     for (var i = 0; i < 3; i++) {
       var type = FICHA.summon[i === 2 ? 1 : 0], x = rand(A.x0 + 30, A.x1 - 30), y = rand(A.y0 + 30, A.y1 - 30);
-      for (var k = 0; k < 10 && dist(x, y, p.x, p.y) < 80; k++) { x = rand(A.x0 + 30, A.x1 - 30); y = rand(A.y0 + 30, A.y1 - 30); }
+      for (var k = 0; k < 40 && (dist(x, y, p.x, p.y) < 80 || W().collideCircle(x, y, 6)); k++) { x = rand(A.x0 + 30, A.x1 - 30); y = rand(A.y0 + 30, A.y1 - 30); }
       var z2 = Z.spawn(type, x, y); if (z2) { z2._jefe = 1; z2.state = 'perseguir'; z2.lastX = p.x; z2.lastY = p.y; parts.push({ x: x, y: y - 10, t: 0, ring: 1 }); }
     }
   }
@@ -221,7 +221,7 @@
     // proyectiles
     for (i = shots.length - 1; i >= 0; i--) {
       var s = shots[i]; s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt;
-      if (JX.vuela(G, J, s, damage, sayLine)) { shots.splice(i, 1); continue; }
+      if (JX.vuela(G, J, s, damage, sayLine)) { if (J.state !== 'pelea') return; shots.splice(i, 1); continue; }   // si ese golpe lo tumbó, la lista ya está vacía
       if (J.state !== 'pelea') return;
       var gone = s.t > (FICHA.shot === 'barrica' ? 3 : 2) || (W().isSolidTile && W().isSolidTile(Math.floor(s.x / 16), Math.floor(s.y / 16)));
       if (!gone && !s.dev && p.hp > 0 && dist(s.x, s.y, p.x, p.y - 8) < (FICHA.shot === 'barrica' ? 13 : 9) && (p.z || 0) < 6) { hurtP(G, FICHA.shotDmg, s.x, s.y, FICHA.shot === 'barrica' ? 40 : 20); gone = !JX.rebota(G, J, s); }
@@ -454,7 +454,7 @@
   function drawables(G, out) {
     if (!visible() || J.state === 'vencido') return;
     var V = (ACH.render && ACH.render.VIEW) || { w: 480, h: 270 }, c = G.cam;
-    var pp = ACH.primera && ACH.primera.active && ACH.primera.active() ? 360 : 0;   // en primera persona se ve más allá de la pantalla 2D
+    var pp = ACH.primera && ACH.primera.active && ACH.primera.active() ? 360 : 0;   // en primera persona se ve más allá de la pantalla de la 3D
     if (J.x < c.x - 80 - pp || J.x > c.x + V.w + 80 + pp || J.y < c.y - 40 - pp || J.y > c.y + V.h + 90 + pp) return;
     // avisos en el piso (debajo de todo)
     if (J.atk && J.atk.t < J.atk.wind) {

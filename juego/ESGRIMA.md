@@ -41,7 +41,7 @@ Una pose es `{P, D, N, l}`: mano derecha, hacia dónde apunta la caja, hacia dó
 - `agreste.js`: `hands()` + codo por dos huesos (`elbowOf`) + muñeca que sigue al antebrazo (`gripM`); las copias tenues son la estela.
 - `modelos3d.js`: `body()` lleva la misma pose al muñeco (`armIK`), con piernas de guardia, a fondo, quite y barrida. `hitPose` dobla al zombie según `z.rk` (el golpe y su dirección), y al morir cae hacia donde lo mandó.
 - `fx.js` e `iso3d.js`: estela por estilo (barrido de su lado, tajo recto, línea).
-- La vista 2D conserva los tres cuadros de ataque de los sprites; cambian la estela, el alcance y el empuje.
+- Los sprites (gráficos CLÁSICO, lo lejano) conservan los tres cuadros de ataque; cambian la estela, el alcance y el empuje.
 
 ## Balance
 

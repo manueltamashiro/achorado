@@ -6,14 +6,14 @@
  *  3. SIGILO: C se agacha. Agachado: más lento, los ojos más abajo, no corre, te ven a menos distancia (menos todavía entre la maleza)
  *     y el primer golpe a uno que no te ha visto pega más fuerte. ESPACIO salta (con el mouse capturado, el guitarrazo es el clic).
  *  4. TÍTULO: la calle de fondo, en vivo, con una cámara lenta.
- *  Las vistas 2D y 3D realistas (iso3d.js, AGRESTE.md «Las otras vistas») usan el mismo tema, HUD y título; el sigilo y sus teclas son solo de la
+ *  La vista 3D realista (iso3d.js, AGRESTE.md «La vista 3D») usa el mismo tema, HUD y título; el sigilo y sus teclas son solo de la
  *  primera persona. Con el píxel de siempre (CLÁSICO, sin tarjeta gráfica) nada de esto existe. */
 (function () {
   'use strict';
   var ACH = window.ACH = window.ACH || {};
   var P = { crouchSpd: 0.56, crouchSee: 0.62, coverSee: 0.40, sneakMul: 2.5, fadeAfter: 4, gps: 62, touchX: 2.3, touchY: 1.5 };
   var AG = function () { return ACH.agreste; };
-  function outside() { var I = ACH.iso3d; return !!(I && I.real && I.real()); }   // 2D o 3D realistas
+  function outside() { var I = ACH.iso3d; return !!(I && I.real && I.real()); }   // la 3D realista
   function wantUI() { var A = AG(); return !!(A && (A.want() || outside())); }
   function live() { var A = AG(), G = ACH.G; return !!(A && A.on() && G && G.player); }
   function call(o, f) { try { return o && typeof o[f] === 'function' ? o[f].apply(o, Array.prototype.slice.call(arguments, 2)) : undefined; } catch (e) { return undefined; } }

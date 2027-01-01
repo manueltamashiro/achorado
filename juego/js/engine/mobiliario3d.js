@@ -1,7 +1,7 @@
 /* ACHORADO — js/engine/mobiliario3d.js → ACH.mobiliario3d: MOBILIARIO URBANO MODELADO (MOBILIARIO.md)
    Antes las vistas 3D inflaban el sprite de cada farol, poste, busto, banca, maceta o tacho y salía una almohada. Aquí cada familia se arma
    con sus piezas (torno, cajas con canto, tubos, hojas) y las medidas y los colores salen del sprite, así que cada distrito conserva los suyos.
-   Ejes: x = derecha del sprite, y = hacia el sur (+y mira a la cámara 2D), z = alto; el origen es el pie del prop; 1 unidad = 1 px de mundo.
+   Ejes: x = derecha del sprite, y = hacia el sur (+y es la cara del sprite), z = alto; el origen es el pie del prop; 1 unidad = 1 px de mundo.
    Vértice de iso3d.js (13 floats, sin índice). El alfa del color dice el material (agreste.js): −1.3 metal pintado · −1.4 concreto y piedra ·
    −1.5 madera · −0.6 brillante · −0.4 caucho · −0.8 follaje denso · −0.9 hojas · > 0 encendido.
    API: model(k, I) → malla | null (I = pixels() de modelos3d.js) · ball(I) · P.on · has(k) · stats() */
@@ -219,6 +219,12 @@
       else { b.ell(0, -2, ph + R * 0.62, R * 0.8, R * 0.8, R * 0.72, k_(g, 0.7), BUSH, 12); foliage(b, r, 0, -2, ph, R * 1.05, R * 1.05, H - ph, [g, k_(g, 1.25), k_(g, 0.75)], small ? 80 : 190, 2.1); }
     }],
     [/seto|^br_buganvilia$/i, function (S, b, r, k) {
+      if (/bugan/.test(k)) {   // buganvilia: troncos retorcidos y una mata desigual que cae, con las brácteas en racimos SOBRE la mata
+        var gb = S.col(0, 1, 0, 1, [62, 116, 56], green), fb = S.vivid(2, function (c) { return c[0] > c[1] * 1.4; }), W = S.W / 2 - 1, X0 = (S.x0 + S.x1) / 2, HH = S.H * 0.8, q; if (!fb.length) fb = [[200, 40, 110]];
+        for (q = 0; q < 3; q++) { var tx = X0 + (q - 1) * W * 0.35; b.tube([[tx, -3, 0], [tx + 2 * (r() - 0.5), -4, HH * 0.3], [tx + (q - 1) * 4, -3 + 3 * (r() - 0.5), HH * 0.62]], 0.8, [96, 74, 54], WOOD, 6); }
+        for (q = 0; q < 5; q++) { var t = (q + 0.5) / 5 * 2 - 1; buga(b, r, X0 + t * W * 0.7, -4 + 3 * (r() - 0.5), HH * (0.40 + 0.10 * r() - 0.08 * t * t), W * (0.38 + 0.10 * r()), 6.5 + 1.5 * r(), HH * (0.40 + 0.1 * r()), gb, fb, small ? 110 : 480); }
+        return;
+      }
       var bg = /bugan/.test(k), g = S.col(0, 1, 0, 1, [62, 116, 56], green), fl = S.vivid(2, function (c) { return c[0] > c[1] * 1.4; }), x0 = S.x0 + 1, x1 = S.x1 - 1, H = bg ? S.H * 0.82 : Math.min(S.H, 13), D = bg ? 7 : 4, n = Math.round((x1 - x0) * (bg ? 9 : 7) * (small ? 0.4 : 1)), i, m = Math.max(2, Math.round((x1 - x0) / 9));
       if (!bg) b.box(x0 + 1, -D - 2.4, 0, x1 - 1, D - 3.6, H - 1.4, k_(g, 0.55), BUSH, 1.2); else for (i = 0; i < m; i++) { var X = x0 + (i + 0.5) / m * (x1 - x0), hh = H * (0.62 + 0.3 * r()); b.ell(X, -3, hh * 0.5, (x1 - x0) / m * 0.8, D * 0.8, hh * 0.52, k_(g, 0.6), BUSH, 10); }
       for (i = 0; i < n; i++) { var s = r(), x = x0 + r() * (x1 - x0), sd = r() < 0.5 ? 1 : -1, top = r() < 0.4, y = top ? -3 + (r() - 0.5) * 2 * D : -3 + sd * D * (bg ? 0.8 : 1), z = top ? H - 1.2 : s * (H - 1), d = top ? [(r() - 0.5), (r() - 0.5), 1] : [(r() - 0.5) * 0.9, sd, 0.5 * r()], cc = bg && r() < 0.42 ? k_(fl[(r() * fl.length) | 0] || [214, 60, 130], 0.8 + 0.35 * r()) : k_(g, 0.65 + 0.65 * r()); b.blade([x, y, z], nrm(d), 1.7 + r() * 1.5, 1.2, 0.6, cc, bg && cc[0] > cc[1] ? 0 : LEAF); }
@@ -257,6 +263,15 @@
     function N(i, j) { if (i <= 0 || i >= h) return [0, 0, i <= 0 ? 1 : -1]; var A = g(i - 0.5, j), D = g(i + 0.5, j), E = g(i, j - 0.5), F = g(i, j + 0.5); return nrm(crs([D[0] - A[0], D[1] - A[1], D[2] - A[2]], [F[0] - E[0], F[1] - E[1], F[2] - E[2]])); }
     for (i = 0; i < 6; i++) { var a = i * 1.05 + k; b.blade([x, y, z + R * 1.36], nrm([Math.cos(a) * 0.7, Math.sin(a) * 0.7, 1]), R * 0.42, R * 0.30, 0.3, k_(c, 1.25), RUB); }
   }
+  // masa de buganvilia: la mata oscura, hojas en toda su cara y brácteas juntas en racimos (donde el ruido manda)
+  function buga(b, r, cx, cy, cz, rx, ry, rz, g, fl, n) {
+    var k = r() * 20; b.ell(cx, cy, cz, rx * 0.66, ry * 0.66, rz * 0.66, k_(g, 0.62), BUSH, 12);
+    for (var i = 0; i < n; i++) {
+      var a = r() * 2 * PI, c = 1 - 1.75 * r(), h = Math.sqrt(Math.max(0, 1 - c * c)), u = [Math.cos(a) * h, Math.sin(a) * h, c], q = 0.66 + 0.42 * Math.sqrt(r()), p = [cx + u[0] * rx * q, cy + u[1] * ry * q, Math.max(0.3, cz + u[2] * rz * q)];
+      var f = Math.sin(u[0] * 3.1 + k) + Math.sin(u[1] * 3.7 + k * 1.7) + Math.sin(u[2] * 4.3 + k * 2.3) > 0.2 - u[2] * 0.7, d = nrm([u[0] + (r() - 0.5) * 1.1, u[1] + (r() - 0.5) * 1.1, u[2] * 0.6 + (r() - 0.55)]);
+      b.blade(p, d, f ? 1.5 + 1.0 * r() : 2.1 + 1.6 * r(), f ? 1.7 : 1.5, 0.5, f ? k_(fl[(r() * fl.length) | 0], 0.75 + 0.4 * r()) : k_(g, 0.6 + 0.7 * r()), f ? -0.2 : LEAF);
+    }
+  }
   function litter(b, r, n, R) { for (var i = 0; i < n; i++) { var x = (r() - 0.5) * 2 * R, y = (r() - 0.2) * 9, a = r() * 6, s = 0.9 + r() * 1.3, c = [[214, 208, 192], [190, 60, 50], [70, 100, 150], [150, 130, 100]][(r() * 4) | 0]; b.blade([x, y, 0.15], nrm([Math.cos(a), Math.sin(a), 0.12]), s * 1.7, s * 1.5, 0, c, 0); } }
 
   // busto o estatua: un campo esculpido (mismo método que gente3d.js); sin él, elipsoides
@@ -285,9 +300,35 @@
     var t0 = performance.now(), m = null; try { var S = read(I); if (S) { var b = new B(), h = 7, i; for (i = 0; i < k.length; i++) h = h * 31 + k.charCodeAt(i) | 0; if (f(S, b, rng(Math.abs(h) + I.w), k, s, I) !== false && b.a.length) { m = b.done(); ST.built++; } } } catch (e) { ST.fails++; if (!model.warned) { model.warned = 1; console.warn('[ACHORADO] mobiliario3d', k, e); } m = null; }
     ST.ms += performance.now() - t0; CACHE[key] = m; return m;
   }
+  // baúl de viaje (baules.js): tablas, flejes de fierro, tapa abombada, asas y el candado de tres ruedas
+  function baul(b, r, ab) {
+    var MD = [92, 60, 36], FE = [104, 102, 98], BR = [178, 142, 66], i, j, X = 9.4, Y = 5.2, H = 6.6, n = 7, a, p, q, top = function (u, e) { var t = Math.PI * u / n; return [-Math.cos(t) * (Y + e), Math.sin(t) * (3.4 + e)]; };
+    for (i = 0; i < 3; i++) b.box(-X, -Y, 0.5 + i * 2.05, X, Y, 2.45 + i * 2.05, k_(MD, 0.86 + r() * 0.25), WOOD, 0.14);
+    b.box(-X + 0.1, -Y + 0.1, 0, X - 0.1, Y - 0.1, 0.5, k_(FE, 0.6), MET, 0); [[-X, -Y], [X, -Y], [-X, Y], [X, Y]].forEach(function (c) { b.box(c[0] - 0.55, c[1] - 0.55, 0, c[0] + 0.55, c[1] + 0.55, H + 0.2, FE, MET, 0.12); });
+    [-5, 5].forEach(function (x) { b.box(x - 0.7, Y - 0.1, 0.3, x + 0.7, Y + 0.18, H, FE, MET, 0.05); b.box(x - 0.7, -Y - 0.18, 0.3, x + 0.7, -Y + 0.1, H, FE, MET, 0.05); for (j = 0; j < 3; j++) b.ell(x, Y + 0.2, 1.4 + j * 2, 0.24, 0.14, 0.24, BR, MET, 6); });
+    [-1, 1].forEach(function (s) { b.tube([[s * (X + 0.1), -1.8, 4.6], [s * (X + 0.9), -1.5, 3.6], [s * (X + 0.9), 1.5, 3.6], [s * (X + 0.1), 1.8, 4.6]], 0.24, FE, MET, 6); });
+    var T = function (v) { if (!ab) return [v[0], v[1], H + 0.1 + v[2]]; var c = Math.cos(1.75), s = Math.sin(1.75), y = v[1] + Y; return [v[0], -Y + y * c - v[2] * -s * -1, H + y * s + v[2] * c]; };   // abierta gira en la bisagra de atrás
+    var Q = function (A, B2, C, D, c, m) { A = T(A); B2 = T(B2); C = T(C); D = T(D); var u = [B2[0] - A[0], B2[1] - A[1], B2[2] - A[2]], w = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], N = nrm([u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]); b.quad(A, B2, C, D, N, c, m); b.quad(A, B2, C, D, [-N[0], -N[1], -N[2]], k_(c, 0.55), m); };
+    for (i = 0; i < n; i++) { p = top(i, 0); q = top(i + 1, 0); a = k_(MD, 0.9 + r() * 0.25); Q([-X, p[0], p[1]], [X, p[0], p[1]], [X, q[0], q[1]], [-X, q[0], q[1]], a, WOOD); [-X, X].forEach(function (x) { Q([x, 0, 0], [x, p[0], p[1]], [x, q[0], q[1]], [x, 0, 0], k_(MD, 0.8), WOOD); });
+      [-5, 5, -X + 0.5, X - 0.5].forEach(function (x) { var P = top(i, 0.16), R = top(i + 1, 0.16); Q([x - 0.65, P[0], P[1]], [x + 0.65, P[0], P[1]], [x + 0.65, R[0], R[1]], [x - 0.65, R[0], R[1]], FE, MET); }); }
+    if (ab) { b.box(-X + 0.7, -Y + 0.7, H - 0.3, X - 0.7, Y - 0.7, H + 0.04, [12, 9, 8], 0, 0); b.box(-X + 2, -2.6, H, -X + 7.5, 1.4, H + 0.5, [168, 150, 118], -0.2, 0.2); b.box(1.2, -1.2, H, 4.4, 2.2, H + 0.7, [196, 186, 160], 0, 0.1); return true; }
+    b.box(-1.7, Y, H - 2.6, 1.7, Y + 0.35, H + 1.5, BR, MET, 0.08); b.tube([[-0.9, Y + 0.8, H - 1.4], [-0.9, Y + 0.8, H - 0.1], [0, Y + 0.8, H + 0.5], [0.9, Y + 0.8, H - 0.1], [0.9, Y + 0.8, H - 1.4]], 0.24, [190, 190, 186], MET, 6);
+    b.box(-1.7, Y + 0.35, H - 3.9, 1.7, Y + 1.5, H - 1.4, k_(BR, 0.9), MET, 0.2); for (i = -1; i <= 1; i++) { b.box(i * 1.05 - 0.38, Y + 1.5, H - 3.3, i * 1.05 + 0.38, Y + 1.75, H - 2, [36, 34, 34], 0, 0.06); b.box(i * 1.05 - 0.1, Y + 1.75, H - 2.95, i * 1.05 + 0.1, Y + 1.8, H - 2.35, [236, 228, 206], 0, 0); } return true;
+  }
+  // tablero de luz de vereda (tableros.js): caja de fierro gris con dos hojas, una entreabierta, zócalo de cemento, tubo, rejillas y el triángulo del rayo
+  function tablero(b, r, ch) {
+    var G = [112, 120, 116], D = [74, 80, 78], i, a = 0.62, ca = Math.cos(a), sa = Math.sin(a);
+    b.box(-6.6, -3.6, 0, 6.6, 3.6, 2.6, [128, 124, 116], STO, 0.35); b.box(-6, -3, 2.6, 6, 2.4, 21, G, MET, 0.25); b.box(-6.7, -3.6, 21, 6.7, 3.4, 22, D, MET, 0.25); b.box(0.2, 2.35, 3.4, 5.6, 2.46, 20.2, [22, 22, 24], 0, 0);
+    b.box(-5.7, 2.4, 3.2, -0.1, 2.85, 20.4, k_(G, 1.06), MET, 0.1); for (i = 0; i < 5; i++) b.box(-4.9, 2.85, 5 + i * 0.9, -1.1, 2.98, 5.4 + i * 0.9, D, MET, 0);
+    var h = function (u, z) { return [5.7 - u * ca, 2.5 + u * sa, z]; }, n = [sa, ca, 0]; b.quad(h(0, 3.2), h(5.6, 3.2), h(5.6, 20.4), h(0, 20.4), n, k_(G, 0.96), MET); b.quad(h(0, 3.2), h(5.6, 3.2), h(5.6, 20.4), h(0, 20.4), [-n[0], -n[1], 0], k_(G, 0.6), MET);   // la hoja abierta
+    b.tri([-4.6, 2.99, 12.6], [-1.4, 2.99, 12.6], [-3, 2.99, 15.6], [0, 1, 0], [226, 178, 36], 0); b.box(-3.2, 2.98, 13.1, -2.8, 3.04, 14.6, [24, 20, 12], 0, 0);
+    for (i = 0; i < 4; i++) { b.box(0.9 + i * 1.15, 2.4, 11, 1.6 + i * 1.15, 2.7, 14, [196, 190, 176], 0, 0.05); b.box(1.05 + i * 1.15, 2.7, i % 2 ? 11.4 : 12.6, 1.45 + i * 1.15, 3.1, i % 2 ? 12.3 : 13.5, [34, 34, 36], 0, 0); }
+    b.tube([[-5, -3.2, 21.5], [-5, -3.4, 34], [-4.6, -3.6, 46]], 0.5, D, MET, 6); [[2, 150, 40, 36], [3.2, 40, 60, 140], [4.2, 190, 160, 50]].forEach(function (c) { b.tube([[c[0], 2.5, 11], [c[0] + r() - 0.5, 3.1, 8.4], [c[0] + r() * 1.6 - 0.8, 2.6, 5.2]], 0.14, [c[1], c[2], c[3]], 0, 4); });
+    if (ch) { b.ell(2.9, 3.0, 9.4, 0.6, 0.6, 0.6, [255, 240, 190], 1, 7); for (i = 0; i < 13; i++) { var t = r() * 6.28, q = 1.4 + r() * 4, z = 9.4 + (r() - 0.35) * 5; b.tube([[2.9, 3.1, 9.4], [2.9 + Math.cos(t) * q * 0.5, 3.4 + r() * 1.6, (9.4 + z) / 2 + 0.6], [2.9 + Math.cos(t) * q, 3.8 + r() * 2.4, z]], 0.07, i % 3 ? [255, 206, 110] : [170, 220, 255], 1, 4); } }
+  }
   // mallas propias, sin sprite: la animita (animitas.js), con la vela apagada o prendida
   function propio(k) {
-    if (CACHE['p|' + k] !== undefined) return CACHE['p|' + k]; var b = new B(), r = rng(77), viva = /viva/.test(k), W = [214, 206, 188], TJ = [138, 60, 46], WX = [236, 228, 206], i; if (!/^animita/.test(k)) return null;
+    if (CACHE['p|' + k] !== undefined) return CACHE['p|' + k]; var b = new B(), r = rng(77), viva = /viva/.test(k), W = [214, 206, 188], BA = /^baul/.test(k) && baul(b, r, /abierto/.test(k)), TJ = [138, 60, 46], WX = [236, 228, 206], i; if (BA) return (CACHE['p|' + k] = b.done()); if (/^tablero/.test(k)) { tablero(b, r, /chispa/.test(k)); return (CACHE['p|' + k] = b.done()); } if (!/^animita/.test(k)) return null;
     b.box(-8, -5.5, 0, 8, 6.5, 2.2, [122, 116, 106], STO, 0.4); b.box(-6.6, -4.6, 2.2, 6.6, -3.4, 11, W, STO, 0.2); b.box(-6.6, -4.6, 2.2, -5.2, 4.2, 11, W, STO, 0.25); b.box(5.2, -4.6, 2.2, 6.6, 4.2, 11, W, STO, 0.25);   // zócalo, fondo y costados: un nicho abierto al sur
     [-1, 1].forEach(function (s) { var n = nrm([s * 0.62, 0, 0.78]); b.quad([0, -5.6, 16.2], [0, 5.4, 16.2], [s * 8, 5.4, 10.4], [s * 8, -5.6, 10.4], n, TJ, STO); b.quad([0, -5.6, 15.4], [0, 5.4, 15.4], [s * 8, 5.4, 9.6], [s * 8, -5.6, 9.6], [-n[0], 0, -n[2]], k_(TJ, 0.6), STO); b.quad([0, 5.4, 16.2], [0, 5.4, 15.4], [s * 8, 5.4, 9.6], [s * 8, 5.4, 10.4], [0, 1, 0], k_(TJ, 0.8), STO); });
     b.tri([-6.6, -4.4, 11], [6.6, -4.4, 11], [0, -4.4, 15.6], [0, 1, 0], W, STO); b.tri([-6.6, -4.6, 11], [6.6, -4.6, 11], [0, -4.6, 15.6], [0, -1, 0], W, STO);
@@ -300,6 +341,14 @@
     for (i = 0; i < 15; i++) { var s = i % 2 ? 1 : -1, x = s * (4.7 + r() * 3.2), y = 4.4 + r() * 2.2, z = 2.4 + r() * 2.6; b.tube([[x, y, 0.4], [x + (r() - 0.5), y + 0.3, z]], 0.12, [70, 96, 52], 0, 4); flower(b, r, x, y + 0.3, z, 0.95 + r() * 0.4, [[196, 40, 58], [226, 160, 48], [232, 226, 214], [150, 60, 130]][i % 4]); }
     return (CACHE['p|' + k] = b.done());
   }
+  // los bajos de un carro, para mirar desde el escondite (terror.js): cuatro llantas, chasis, cardán, tanque y escape
+  function bajos(w, h) {
+    var key = 'bajos|' + Math.round(w) + 'x' + Math.round(h); if (CACHE[key]) return CACHE[key]; var b = new B(), L = w > h * 1.3, X = w / 2 * (L ? 0.64 : 0.84), y0 = L ? -h + 1.6 : -h * 0.80, y1 = L ? -1.6 : -h * 0.20, G = [20, 20, 22], F = [58, 52, 48], R = 3.9, t = 1.5;
+    [-X, X].forEach(function (x) { [y0, y1].forEach(function (y) { var e = L ? [0, t] : [t, 0]; b.tube([[x - e[0], y - e[1], R], [x + e[0], y + e[1], R]], R, G, 0, 16); b.tube([[x - e[0] * 1.06, y - e[1] * 1.06, R], [x + e[0] * 1.06, y + e[1] * 1.06, R]], R * 0.55, [120, 120, 118], MET, 12); }); if (L) b.tube([[x, y0, R], [x, y1, R]], 0.5, F, MET, 6); });
+    if (!L) [y0, y1].forEach(function (y) { b.tube([[-X, y, R], [X, y, R]], 0.5, F, MET, 6); });
+    b.box(-w / 2 + 1, -h + 0.6, 7.6, w / 2 - 1, -0.6, 8.4, F, MET, 0.2); var c = -h / 2; if (L) { b.tube([[-w * 0.3, c, 6.9], [w * 0.3, c, 6.9]], 0.7, F, MET, 7); b.tube([[-w * 0.44, c + 3, 6.9], [-w * 0.1, c + 3, 7.1]], 0.55, [92, 70, 52], MET, 6); } else b.tube([[3, -h * 0.05, 6.9], [3, -h * 0.9, 7.1]], 0.55, [92, 70, 52], MET, 6);
+    return (CACHE[key] = b.done());
+  }
   // pelota de fútbol de verdad: esfera con sus pentágonos (12 vértices del icosaedro) y costuras; radio en px de mundo
   function ball(col, R) {
     var key = 'ball|' + col + '|' + R; if (CACHE[key]) return CACHE[key]; var b = new B(), g = 1.618, V = []; [-1, 1].forEach(function (s) { [-g, g].forEach(function (t) { V.push(nrm([0, s, t]), nrm([s, t, 0]), nrm([t, 0, s])); }); }); var c0 = col || [232, 230, 222], n = 26, h = 16, i, j;
@@ -307,5 +356,5 @@
     for (i = 0; i < h; i++) for (j = 0; j < n; j++) { var q = [u(i, j), u(i + 1, j), u(i + 1, j + 1), u(i, j + 1)], m = nrm([q[0][0] + q[2][0], q[0][1] + q[2][1], q[0][2] + q[2][2]]), d1 = -1; V.forEach(function (v) { d1 = Math.max(d1, v[0] * m[0] + v[1] * m[1] + v[2] * m[2]); }); b.quad(q[0].map(sc), q[1].map(sc), q[2].map(sc), q[3].map(sc), q, d1 > 0.935 ? [34, 34, 38] : d1 > 0.915 ? k_(c0, 0.7) : c0, GLO); }
     function sc(x) { return x * R; } b.mn[2] = -R; return (CACHE[key] = b.done());
   }
-  ACH.mobiliario3d = { P: P, model: model, ball: ball, propio: propio, Pieza: B, flor: flower, azar: rng, F: F, has: function (k) { return !!find(k); }, stats: function () { return { built: ST.built, ms: Math.round(ST.ms), fails: ST.fails }; } };
+  ACH.mobiliario3d = { buga: buga, P: P, model: model, ball: ball, propio: propio, bajos: bajos, Pieza: B, flor: flower, azar: rng, F: F, has: function (k) { return !!find(k); }, stats: function () { return { built: ST.built, ms: Math.round(ST.ms), fails: ST.fails }; } };
 })();

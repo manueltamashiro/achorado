@@ -59,13 +59,21 @@
     }
     return null;
   }
+  // Sitios donde pararse dispara una escena (la jefa de las Pizzas, el chifa del chef, el ascensor de la Torre Lucro): ahí ni papeles, ni velas, ni baúles
+  function jefeCerca(c) {
+    var W = ACH.world, P = W.places || {}, T = W.TILE || 16, e = P.pizzasEntrada, a = P.ascensor, D = W.terr || [], i;
+    if (e && Math.hypot(e.x - c.x, e.y - c.y) < 200) return true;
+    if (a && Math.hypot(a.x - c.x, a.y - c.y) < 56) return true;
+    for (i = 0; i < D.length; i++) if (/^(d|arena)$/i.test(String(D[i].id)) && c.x > (D[i].c0 - 2) * T && c.x < (D[i].c1 + 3) * T && c.y > (D[i].r0 - 1) * T && c.y < (D[i].r1 + 2) * T) return true;
+    return false;
+  }
   function place() {   // siempre el mismo sitio en el mismo mapa
     var W = ACH.world, id = levelId(), L = NOTAS[id]; S.id = id; S.list = []; if (!L || !on()) return; var base = bases();
     L.forEach(function (n, i) {
       for (var q = 0; q < base.length; q++) {
         var b = base[(Math.floor((i + 0.6) / L.length * base.length) + q) % base.length]; if (!b || Math.hypot(b.x - W.start.x, b.y - W.start.y) < 120) continue;
-        var best = sitio(b, i); if (!best || S.list.some(function (o) { return Math.hypot(o.x - best.x, o.y - best.y) < 90; })) continue;
-        S.list.push({ id: 'papel-' + id + i, x: best.x, y: best.y, t: n[0], tx: n[1], read: false }); break;
+        var best = sitio(b, i); if (!best || jefeCerca(best) || S.list.some(function (o) { return Math.hypot(o.x - best.x, o.y - best.y) < 90; })) continue;
+        S.list.push({ id: 'papel-' + id + i, x: best.x, y: best.y, t: n[0], tx: n[1], i: i, read: false }); break;
       }
     });
   }
@@ -75,9 +83,9 @@
   function open(n) {
     if (S.open) return; S.open = n; n.read = true; S.t = performance.now(); sfx('terror.papel');
     var d = document.createElement('div'); d.id = 'terNota'; d.setAttribute('role', 'dialog');
-    d.innerHTML = '<div class="hoja"><h3></h3><p></p><small></small></div>'; d.querySelector('h3').textContent = tr(n.t); d.querySelector('p').textContent = tr(n.tx); d.querySelector('small').textContent = tr(document.body.classList.contains('touch') ? 'Toca para guardar en el diario' : 'E para guardar en el diario');
+    d.innerHTML = '<div class="hoja"><h3></h3><p></p><small></small></div>'; d.querySelector('h3').textContent = tr(n.t); d.querySelector('p').textContent = tr(n.tx); var B = ACH.baules, dorso = B && B.list().length && !B.abierto() ? B.pista(n.i) : ''; if (dorso) { B.leido(n.i); var s = document.createElement('p'); s.className = 'dorso'; s.textContent = dorso; d.querySelector('p').after(s); } d.querySelector('small').textContent = tr(document.body.classList.contains('touch') ? 'Toca para guardar en el diario' : 'E para guardar en el diario');
     d.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); close(); }); (document.getElementById('stage') || document.body).appendChild(d); S.box = d;
-    if (ACH.objetivo && ACH.objetivo.diario) ACH.objetivo.diario(n.id, n.t, n.tx, { silent: true });
+    if (ACH.objetivo && ACH.objetivo.diario) { ACH.objetivo.diario(n.id, n.t, n.tx, { silent: true }); if (dorso) ACH.objetivo.diario(n.id + '-dorso', 'Al dorso del papel', dorso, { quiet: true }); }
   }
   function close() { if (!S.open || performance.now() - S.t < 350) return; S.open = null; if (S.box && S.box.parentNode) S.box.parentNode.removeChild(S.box); S.box = null; sfx('terror.papel'); if (ACH.input && ACH.input.releaseAll) ACH.input.releaseAll(); }
   window.addEventListener('keydown', function (e) { if (!S.open) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) close(); }, true);
@@ -90,5 +98,5 @@
   }
   function drawables(G) { if (S.id === null) place(); var p = G.player; return S.list.filter(function (n) { return Math.abs(n.x - p.x) < 520 && Math.abs(n.y - p.y) < 420; }).map(function (n) { return { x: n.x, y: n.y, draw: function (g, cx, cy) { draw(g, Math.round(n.x - cx), Math.round(n.y - cy), n); } }; }); }
   (ACH.levelHooks = ACH.levelHooks || []).push(function () { S.id = null; S.list = []; });
-  ACH.terrorNotas = { NOTAS: NOTAS, base: bases, sitio: sitio, near: near, open: open, close: close, freeze: freeze, drawables: drawables, list: function () { if (S.id === null) place(); return S.list; } };
+  ACH.terrorNotas = { NOTAS: NOTAS, base: bases, sitio: sitio, jefeCerca: jefeCerca, near: near, open: open, close: close, freeze: freeze, drawables: drawables, list: function () { if (S.id === null) place(); return S.list; } };
 })();

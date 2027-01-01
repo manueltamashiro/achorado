@@ -8,8 +8,9 @@ let bad = 0; const ok = (c, t) => { console.log((c ? '  ok   ' : '  MAL  ') + t)
 const ALL = ['index', 'miraflores', 'costaverde', 'barranco', 'jesusmaria', 'sanfelipe', 'pueblolibre', 'loreto', 'lince', 'galeon', 'sanisidro'];
 (async () => {
   await new Promise(r => srv.listen(0, r)); const base = `http://localhost:${srv.address().port}/`, b = await chromium.launch();
-  const Q = 'realista=0&vista=2d&terror=0&film=0';
-  async function page(u, q) { const c = await b.newContext({ viewport: { width: 960, height: 540 } }), p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); await p.goto(base + u + '.html?' + (q || Q)); await ready(p); await p.evaluate(START); return p; }
+  const Q = 'gfx=clasico&iso=1&realista=0&terror=0&film=0';   // vista 3D mirando al norte (NORTE): WASD = las cuatro direcciones, como recorrido-check.js
+  const NORTE = () => { setInterval(() => { try { Object.assign(ACH.iso3d.C, { yaw: 0, yawU: 0 }); } catch (e) { /* todavía no */ } }, 50); };
+  async function page(u, q) { const c = await b.newContext({ viewport: { width: 640, height: 360 } }), p = await c.newPage(); await p.addInitScript(NORTE); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); await p.goto(base + u + '.html?' + (q || Q)); await ready(p); await p.evaluate(START); return p; }
   async function ready(p) { await p.waitForFunction(() => window.ACH && ACH.G && ACH.G.player && ACH.mundo, null, { timeout: 30000 }); await p.waitForTimeout(500); }
   const START = `(()=>{ACH.debug.start();try{ACH.dialogo.close()}catch(e){};ACH.G.zombies.length=0;return 1})()`;
   const MUDO = `ACH.dialogo.play=function(l,o){setTimeout(()=>{try{o&&o.onDone&&o.onDone()}catch(e){}},0);return true}`;   // un diálogo para el juego y suelta las teclas: aquí no salen

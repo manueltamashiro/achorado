@@ -39,7 +39,7 @@
     for (var i = 0; i < P.length; i++) if (dist(x, y, P[i].x, P[i].y) < (P[i].r || 40) + 80) return true;
     return false;
   }
-  function canHunt(G) { var p = G.player; return G.state === 'playing' && p && p.hp > 0 && !(p.invisT > 0); }
+  function canHunt(G) { var p = G.player; return !(ACH.ent.calma && ACH.ent.calma(G)) && G.state === 'playing' && p && p.hp > 0 && !(p.invisT > 0); }
 
   /* ---------------- Creación ---------------- */
   function mk(x, y, z, state, perch) {

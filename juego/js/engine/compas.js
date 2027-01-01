@@ -254,7 +254,7 @@
     pua(g, cx, cy, r, f, S.goodT > 0 && S.good > 0 ? '#fff' : col);
     if (S.goodT > 0 && S.good > 0 && !calma()) { a = 1 - S.goodT / 0.35; g.globalAlpha = 1 - a; pua(g, cx, cy, 16 + a * 17, 'rgba(0,0,0,0)', col); g.globalAlpha = 1; }
   }
-  // la onda de ¡ACHORADO! en el suelo (2D; las otras vistas ven el empujón)
+  // la onda de ¡ACHORADO! en el suelo
   function wave(ctx, G, cx, cy) {
     var w = S.wave; if (!w) return; var u = w.t / 0.35; ctx.save(); ctx.globalAlpha = 1 - u; ctx.strokeStyle = COLS[4]; ctx.lineWidth = 2; ctx.beginPath();
     ctx.ellipse(w.x - cx, w.y - cy, P.splash * u + 4, (P.splash * u + 4) * 0.6, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();

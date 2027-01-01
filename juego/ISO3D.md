@@ -1,7 +1,7 @@
 # ACHORADO v0.18 — Vista 3D isométrica (EXPERIMENTO, todos los niveles de calles)
 
 > `fpFrame(G, cam)` presta este mismo mundo (mallas, personajes, relieve) a la primera persona realista: ver `AGRESTE.md`.
-> **Con tarjeta gráfica y GRÁFICOS distinto de CLÁSICO, esta vista y la 2D las pinta `agreste.js`** (`ACH.iso3d.real()`; `AGRESTE.md`, «Las otras vistas»). Lo que sigue
+> **Con tarjeta gráfica y GRÁFICOS distinto de CLÁSICO, esta vista la pinta `agreste.js`** (`ACH.iso3d.real()`; `AGRESTE.md`, «La vista 3D»). Lo que sigue
 > describe el armado de la escena, que es el mismo, y el dibujo de respaldo.
 
 > **Todos los niveles (pedido 2026-12-03: «implementa la vista isométrica en todos los otros niveles y también la primera persona»).**
@@ -17,29 +17,26 @@
 > lisos, árboles y palmeras armados en código, vehículos de carrocería lisa, suelo liso con grano de material y posproceso (SSAO,
 > resplandor, curva de cine, FXAA). Ver «Realismo (v6)», al final.
 
-Pedido del usuario (2026-12-02): probar, **solo en el primer nivel**, pasar de la vista 2D a una vista **3D isométrica**
-«como Diablo / Diablo 3», donde se vea más del entorno en 3D. Es un experimento: la vista 2D sigue siendo la de siempre y
-la 3D se prende a mano.
+Pedido del usuario (2026-12-02): probar una vista **3D isométrica** «como Diablo / Diablo 3», donde se vea más del entorno en 3D.
+Desde el 2027-01-01 la vista 2D desde arriba ya no existe: el juego se ve en **primera persona** (`PRIMERA-PERSONA.md`) y esta 3D es la
+otra opción, que se prende a mano. Donde este documento compara con «el 2D» habla de los sprites y del suelo horneado, de donde salen las mallas.
 
 ## Cómo se prende
-- **Pausa ▸ OPCIONES ▸ VISTA: 2D → 3D (EXPERIMENTO) → PRIMERA PERSONA** (`pausa.js`, índice 9, después de IDIOMA; la primera persona es
-  `primera.js`, PRIMERA-PERSONA.md, y no va junto con la 3D: prender una apaga la otra). Donde no hay mundo de calles dice
-  `2D (NO DISPONIBLE AQUÍ)` y no cambia.
-- **En el título** (`index.html`): fila **VISTA: 2D / 3D / PRIMERA PERSONA** del menú (`partida.js`, entre PERSONAJE e IDIOMA): ENTER, clic o
-  ←/→ la cambian; J y F4 también, y la fila se pone al día. Es lo mismo que la fila de la pausa (lo guardado vale para todas las páginas).
-- **F4** en cualquier momento (en la Gambetta) prende/apaga, con un aviso.
+- **Pausa ▸ OPCIONES ▸ VISTA: PRIMERA PERSONA ↔ 3D (EXPERIMENTO)** (`pausa.js`, índice 9, después de IDIOMA). Donde no hay mundo de calles la fila no sale.
+- **En el título** (`index.html`): fila **VISTA** del menú (`partida.js`): ENTER, clic o ←/→ la cambian. Es lo mismo que la fila de la pausa
+  (lo guardado vale para todas las páginas).
+- **J** o **F4** en cualquier momento la prende/apaga, con un aviso.
 - `?iso=1` / `?iso=0` en la URL lo fuerza sin guardarlo (QA). Se guarda en `localStorage['ach.iso3d']` (`'1' | '0'`).
-- Por defecto: **apagada**. Sin WebGL (o con el contexto perdido) queda siempre en 2D, sin romper nada.
+- Por defecto: **apagada**. Sin WebGL (o con el contexto perdido) queda siempre la primera persona (su raycaster no usa WebGL), sin romper nada.
 - Sigue prendida al pasar al Cerro o a otra página (lo guardado es uno solo para todas); la escena se rearma con el mundo nuevo.
 
 ## Controles en 3D
 - **WASD / flechas / joystick siguen a la pantalla** (W = hacia arriba de la pantalla), no al mapa: `ACH.input.axis()` se gira
   con la cámara. La lógica sigue recibiendo un vector de mundo.
 - **8 direcciones (v2, pedido 2026-12-03): Alexander mira, golpea, embiste y lanza en diagonal.** `entities.js` guarda la mirada
-  libre `p.faceAng` (ángulo de mundo del último movimiento, o del clic) y `ACH.ent.facingAng(p)` la usa **solo con la 3D prendida**
-  para el arco del guitarrazo (y su puntería suave), el paso al frente, `armas.aimVec` y la cámara que se adelanta. En 2D todo
-  sigue a los 4 lados de `p.dir`. La mirada se asienta (`FACE_SETTLE` = 0,07 s): al soltar W+D una tecla sube un cuadro antes
-  que la otra y sin esto quedaría de lado. En 3D, `p.dir` sale de esa mirada.
+  libre `p.faceAng` (ángulo de mundo del último movimiento, o del clic) y `ACH.ent.facingAng(p)` la usa
+  para el arco del guitarrazo (y su puntería suave), el paso al frente, `armas.aimVec` y la cámara que se adelanta. La mirada se asienta (`FACE_SETTLE` = 0,07 s): al soltar W+D una tecla sube un cuadro antes
+  que la otra y sin esto quedaría de lado. `p.dir` sale de esa mirada.
 - El sprite sigue siendo de 4 lados: se elige por la dirección **en pantalla** (las diagonales usan el de costado, con histéresis)
   y la tarjeta gira hacia la diagonal (`P.turnK`).
 - **El guitarrazo deja una estela 3D según hacia dónde mira en pantalla**: de costado, tajo **horizontal** (barre por arriba de
@@ -50,7 +47,7 @@ la 3D se prende a mano.
 - **`,` y `.`** (mantener) giran la cámara (±60°). **`-` y `=`** alejan/acercan.
 
 ## Qué es y qué no es (solo presentación)
-`js/engine/iso3d.js` hace lo mismo que `postfx.js`: **no toca lógica, colisiones ni la cámara 2D (`G.cam`)**. Con la 3D prendida,
+`js/engine/iso3d.js` hace lo mismo que `postfx.js`: **no toca lógica, colisiones ni la cámara lógica (`G.cam`)**. Con la 3D prendida,
 `ACH.render.render` no pinta `#world`; en su lugar se dibuja el mismo mundo con WebGL 1 (sin librerías) en `<canvas id="world3d">`,
 encima de `#world` (que se esconde con `visibility:hidden` y sigue midiendo el rectángulo para el mouse y el DOM).
 
@@ -63,7 +60,7 @@ encima de `#world` (que se esconde con `visibility:hidden` y sigue midiendo el r
 | Personajes y objetos sueltos | tarjetas de frente a la cámara. Cada cuadro se dibujan con el **mismo código de `render.js`** en un atlas de 1024² (ranuras de 128², pies en 64,104) que se sube como textura |
 | Capa del suelo | cadáveres, botín, vidrios, fuego, charcos (`render.iso.ground`): un lienzo de mundo (768×704 alrededor de la cámara) pegado al suelo |
 | Capa de efectos | golpes, chispas, puntería, humo, objetos en el aire (`render.iso.top`): igual, pero encima de todo |
-| Pantalla | ganchos `drawHooks.screen` (barra del jefe, avisos) en `<canvas id="world3dui">` lógico, con la cámara 2D equivalente que pone a Alexander donde se ve |
+| Pantalla | ganchos `drawHooks.screen` (barra del jefe, avisos) en `<canvas id="world3dui">` lógico, con la cámara plana equivalente que pone a Alexander donde se ve |
 
 Volumen (v2, pedido 2026-12-03: «más profundidad a los personajes, los edificios y los componentes»):
 
@@ -125,9 +122,8 @@ dibujaba la posición del último paso tal cual y además medía su `dt` con `G.
   parada); ahora ±24 %, ninguno parado. Alexander dibujado: de ±140 % a pasos parejos.
 
 ## Lo que en 3D no está (a propósito, por ser experimento)
-Cables entre postes, niebla baja de callejón, garúa, mapa de luz por multiplicación y emisivos del 2D, la lente de `postfx.js`
-(xBR, bloom, tilt‑shift), siluetas detrás de props, el modo F3, ganchos `ysort` sin `x` (van pegados al suelo), personajes HD
-(el atlas va a K = 1). Los zombies que reaparecen «fuera de cámara» usan la cámara 2D, que ve otra zona: alguno puede aparecer a la vista.
+Cables entre postes, la lente de `postfx.js` (xBR, bloom), el modo F3, ganchos `ysort` sin `x` (van pegados al suelo), personajes HD
+(el atlas va a K = 1). Los zombies que reaparecen «fuera de cámara» usan la cámara lógica, que ve otra zona: alguno puede aparecer a la vista.
 
 ## API
 `ACH.iso3d = { on(), want(), set(b), toggle(), available(), toView(x, y, z), pick(lx, ly), groundAt(x, y, ent), decksOn(), rebuild(), solidProp(pr, s), P, C, stats() }`
@@ -135,13 +131,13 @@ Cables entre postes, niebla baja de callejón, garúa, mapa de luz por multiplic
   `turnK`, `sunDir`, `shadowLen`, `solidK`, `solidAO`, `wallAO`, `rim`, `clutter`, `slashT`, `smooth`, `smoothMax`…). `C`: cámara. `rim`/`clutter` piden `rebuild()`.
 - `solidProp(pr, s)`: ¿el prop es un sólido en 3D? (lo usa `render.js` al hornear `layers().iso`).
 - `stats()` → `{on, want, failed, yaw, zoom, boxes, cards, solids, pdir, pturn, slashes, slots, faded, draws, frames, stripMiss, relief, pz, ms, canvas}`.
-- `entities.js` expone `ACH.ent.facingAng(p)` (la mirada de 8 direcciones en 3D; en 2D, la de `p.dir`).
-- `render.js` expone para esto `ACH.render.iso = { scene, draw, ground, top, fliers, screen, tick, curSpr, propSpr, arrow, nightT, invisible, flick, lights, emit }`
+- `entities.js` expone `ACH.ent.facingAng(p)` (la mirada de 8 direcciones).
+- `render.js` expone para esto `ACH.render.iso = { scene, draw, ground, top, fliers, screen, tick, curSpr, propSpr, nightT, invisible, flick, lights }`
   (v5: cada entrada de `fliers` trae `bird` y `kind`; `m3frame` = el cuadro en que la 3D dibujó los cadáveres como modelos).
 - `ACH.modelos3d` (v5): ver «Modelos 3D (v5)».
 
 ## QA
-`node juego/tools/smoke-test.js` carga `index.html?iso=1`, juega un momento en 3D por las dos veredas, la salida y el cerro, y vuelve a 2D.
+`node juego/tools/smoke-test.js` carga `index.html?iso=1`, juega un momento en 3D por las dos veredas, la salida y el cerro, y pasa a la primera persona.
 Además abre cada nivel en 3D (`index.html?iso=1&nivel=cerro`, `miraflores.html?iso=1`, … `loreto.html?iso=1`), camina a un tercio y a dos
 tercios del mapa y falla si la vista no prende, si se apaga sola o si quedó una pared fuera del atlas (`stats().stripMiss`).
 
@@ -333,7 +329,7 @@ pantalla: oclusión ambiental SSAO a media resolución (normal sacada de la prof
 4×4 desenfocado), resplandor a ¼ (lo más claro, dos pasadas de gaussiana; más fuerte de noche), curva de cine ACES con exposición,
 saturación, sombras frías y luces cálidas, FXAA y viñeta.
 
-**Calidad.** Sigue al nivel de gráficos ELEGIDO en OPCIONES (`ACH.postfx.stats().chosen`; con la vista 3D la lente 2D no corre):
+**Calidad.** Sigue al nivel de gráficos ELEGIDO en OPCIONES (`ACH.postfx.stats().chosen`; con la vista 3D la lente de `postfx.js` no corre):
 «alto» = todo; «medio» = detalle del suelo, curva de cine y FXAA (sin SSAO ni resplandor); «clásico» = nada de esto (personas, árboles
 y vehículos lisos sí, pero sin posproceso ni detalle de suelo).
 

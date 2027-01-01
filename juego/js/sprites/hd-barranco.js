@@ -8,7 +8,6 @@
  *   zvar.br_*                     (ya los marca hd-callao) zombies bohemios: familia zombie + accesorios por tipo, semilla estable por tipo
  *   zvar.presidenta.*             La Presidenta del Comité (cerroArte.presidenta envuelto): HD re-muestreada desde la señora HD + permanente/banda/prendedor
  *   zombie.musico.* / zombie.baile.*   orquesta «Velorio en Clave»: familia zombie + instrumentos
- *   zombie.ventana.cantante.<f>   la cantante de la ventana (fx.cantanteVentana)
  * Red de seguridad: ACH.zvar.frame se envuelve (en load) para marcar cualquier lienzo zvar que llegue sin marca (skins registradas tarde).
  */
 (function () {
@@ -543,7 +542,7 @@
   });
 
   /* =====================================================================================================
-     CALLAO / CERRO: la Presidenta, la orquesta, la cantante de la ventana
+     CALLAO / CERRO: la Presidenta, la orquesta
      ===================================================================================================== */
   // La Presidenta se hornea escalando la señora 1,25× con suavizado (borrosa en 1×): su HD se re-muestrea desde la HD de la señora
   // (vecino más cercano) y se le pinta encima, en HD, la permanente, la banda y el prendedor. Mismo rect, misma huella aproximada.
@@ -686,7 +685,6 @@
       if (PJ.npc) HD.tagTree(PJ.npc, 'br.npc');
       if (PJ.alex && PJ.alex.cajon) HD.tagTree(PJ.alex.cajon, 'alex.cajon');
     }
-    if (SP.fx && SP.fx.cantanteVentana) HD.tagTree(SP.fx.cantanteVentana, 'zombie.ventana.cantante');
     wrapPres(); wrapFrame();
   }
   tagAll();

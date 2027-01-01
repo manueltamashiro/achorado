@@ -3,11 +3,10 @@
 // loop (game.js → frame) can be driven with synthetic timestamps.
 //
 //  1. smoothness: walks (and runs) east for 3 s on a clear lane at 60 Hz (±1.5 ms vsync jitter), 120 Hz and 144 Hz, and records
-//     the camera x the renderer actually used each frame. Reports, over the last 1.5 s:
-//       stillFrames  frames where the background did not move at all (ideal at 144 Hz walking: ~45 %, never 2 in a row)
-//       bigJumps     frames where it moved more than the ideal per-frame step rounded up (judder: a stall followed by a catch-up)
+//     where the eye is on the world each frame (first person, looking and walking east). Reports, over the last 1.5 s:
+//       stillFrames  frames where the view did not move (ideal: 0)
+//       bigJumps     frames where it moved much more than the ideal per-frame step (judder: a stall followed by a catch-up)
 //       maxErrPx     worst distance, in logical px, from perfectly even motion
-//       playerRange  how many logical px Alexander wobbles on screen while the camera follows him
 //  2. corners: walks Alexander straight at ~40 prop footprints with the path overlapping a corner by 1–5 px and counts how many
 //     times he gets past (instead of stopping dead against the corner).
 //
@@ -49,7 +48,7 @@ server.listen(0, async () => {
       });
     };
   });
-  await page.goto(`http://localhost:${port}/${PAGE}?vista=0${NO_INTERP ? '&interp=0' : ''}`);
+  await page.goto(`http://localhost:${port}/${PAGE}?vista=1p&realista=0${NO_INTERP ? '&interp=0' : ''}`);
   await page.waitForTimeout(2500);
   await page.evaluate(() => { ACH.debug.start(); if (ACH.dialogo && ACH.dialogo.active()) ACH.dialogo.close(); window.__frozen = true; });
   await page.waitForTimeout(300);
@@ -62,10 +61,10 @@ server.listen(0, async () => {
       if (ACH.dialogo && ACH.dialogo.active()) ACH.dialogo.close();
       G.zombies.length = 0; ACH.debug.teleport(1000, 242); ACH.game.step(30);
       const rec = [], orig = ACH.render.render;
-      ACH.render.render = function (ctx, g) { orig.call(this, ctx, g); rec.push([Math.round(g.cam.x), Math.round(g.player.x) - Math.round(g.cam.x)]); };
+      ACH.render.render = function (ctx, g) { orig.call(this, ctx, g); rec.push(g.player.x); };   // first person: the eye is where Alexander is drawn
       const kd = c => window.dispatchEvent(new KeyboardEvent('keydown', { code: c, key: c }));
       const ku = c => window.dispatchEvent(new KeyboardEvent('keyup', { code: c, key: c }));
-      kd('KeyD'); if (mode === 'run') kd('ShiftLeft');
+      ACH.primera.look(0, 0); kd('KeyW'); if (mode === 'run') kd('ShiftLeft');
       let t = Math.max(performance.now(), window.__tsyn || 0) + 20, cb = window.__raf.gameFrame, s = 7;
       const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
       for (let i = 0; i < Math.round(hz * 3); i++) {
@@ -74,14 +73,14 @@ server.listen(0, async () => {
         G.player.stamina = 100;
         window.__raf.gameFrame = null; cb(t); cb = window.__raf.gameFrame || cb;
       }
-      window.__tsyn = t; window.__raf.gameFrame = cb; ku('KeyD'); ku('ShiftLeft'); ACH.render.render = orig;
-      const st = rec.slice(Math.round(hz * 1.5)), cx = st.map(a => a[0]), ps = st.map(a => a[1]), n = cx.length;
+      window.__tsyn = t; window.__raf.gameFrame = cb; ku('KeyW'); ku('ShiftLeft'); ACH.render.render = orig;
+      const cx = rec.slice(Math.round(hz * 1.5)), n = cx.length;
       const slope = (cx[n - 1] - cx[0]) / (n - 1);
       let maxErr = 0; for (let i = 0; i < n; i++) maxErr = Math.max(maxErr, Math.abs(cx[i] - (cx[0] + slope * i)));
       const dx = []; for (let i = 1; i < n; i++) dx.push(cx[i] - cx[i - 1]);
-      return { pxPerFrame: +slope.toFixed(3), stillFrames: dx.filter(v => v === 0).length + '/' + dx.length,
-        bigJumps: dx.filter(v => Math.abs(v) > Math.ceil(Math.abs(slope))).length, maxErrPx: +maxErr.toFixed(2),
-        playerRange: Math.max(...ps) - Math.min(...ps), pattern: dx.slice(0, 24).join('') };
+      return { pxPerFrame: +slope.toFixed(3), stillFrames: dx.filter(v => Math.abs(v) < slope * 0.25).length + '/' + dx.length,
+        bigJumps: dx.filter(v => Math.abs(v) > slope * 1.75).length, maxErrPx: +maxErr.toFixed(2),
+        pattern: dx.slice(0, 12).map(v => v.toFixed(2)).join(' ') };
     }, [hz, mode]);
     if (keep !== false) smooth[`${hz} Hz ${mode}`] = r;
   }
@@ -98,9 +97,9 @@ server.listen(0, async () => {
         if (W.collideCircle(sx, y, 5) || W.collideCircle(x1 + 14, y, 5)) continue;
         G.player.x = sx; G.player.y = y; G.player.kbx = G.player.kby = 0; G.player.stamina = 100;
         if (ACH.dialogo && ACH.dialogo.active()) ACH.dialogo.close();
-        tries++; kd('KeyD'); let n = 0;
+        tries++; ACH.primera.look(0, 0); kd('KeyW'); let n = 0;
         for (; n < 90; n++) { ACH.game.step(1); if (G.player.x > x1 + 10) break; }
-        ku('KeyD'); ACH.game.step(1);
+        ku('KeyW'); ACH.game.step(1);
         if (G.player.x > x1 + 10) { pass++; frames += n; }
       }
     }

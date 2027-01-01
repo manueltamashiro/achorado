@@ -145,7 +145,7 @@
     var A = W().arena;
     for (var i = 0; i < 3; i++) {
       var type = FICHA.summon[i === 2 ? 1 : 0], x = rand(A.x0 + 30, A.x1 - 30), y = rand(A.y0 + 30, A.y1 - 30);
-      for (var k = 0; k < 10 && dist(x, y, G.player.x, G.player.y) < 80; k++) { x = rand(A.x0 + 30, A.x1 - 30); y = rand(A.y0 + 30, A.y1 - 30); }
+      for (var k = 0; k < 40 && (dist(x, y, G.player.x, G.player.y) < 80 || W().collideCircle(x, y, 6)); k++) { x = rand(A.x0 + 30, A.x1 - 30); y = rand(A.y0 + 30, A.y1 - 30); }
       var z = Z.spawn(type, x, y); if (z) { z._jefe = 1; z.state = 'perseguir'; z.lastX = G.player.x; z.lastY = G.player.y; parts.push({ x: x, y: y - 10, t: 0, ring: 1 }); }
     }
   }
@@ -193,7 +193,7 @@
     // proyectiles
     for (i = shots.length - 1; i >= 0; i--) {
       var s = shots[i]; s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt;
-      if (JX.vuela(G, J, s, damage, sayLine)) { shots.splice(i, 1); continue; }
+      if (JX.vuela(G, J, s, damage, sayLine)) { if (J.state !== 'pelea') return; shots.splice(i, 1); continue; }   // si ese golpe lo tumbó, la lista ya está vacía
       if (J.state !== 'pelea') return;
       var gone = s.t > 2 || (W().isSolidTile && W().isSolidTile(Math.floor(s.x / 16), Math.floor(s.y / 16)));
       if (!gone && !s.dev && p.hp > 0 && dist(s.x, s.y, p.x, p.y - 8) < 9) { hurtP(G, FICHA.shotDmg, s.x, s.y, 20); gone = !JX.rebota(G, J, s); }
@@ -441,7 +441,7 @@
   function drawables(G, out) {
     if (!visible() || J.state === 'vencido') return;
     var V = (ACH.render && ACH.render.VIEW) || { w: 480, h: 270 }, c = G.cam;
-    var pp = ACH.primera && ACH.primera.active && ACH.primera.active() ? 360 : 0;   // en primera persona se ve más allá de la pantalla 2D
+    var pp = ACH.primera && ACH.primera.active && ACH.primera.active() ? 360 : 0;   // en primera persona se ve más allá de la pantalla de la 3D
     if (J.x < c.x - 80 - pp || J.x > c.x + V.w + 80 + pp || J.y < c.y - 40 - pp || J.y > c.y + V.h + 90 + pp) return;
     if (J.pac) out.push({ y: -1e5 + J.y - 1, x: J.x, draw: function (g, cx, cy) {   // la cita: del paciente al consultorio
       var z = J.pac && J.pac.z; if (!z) return; var n = Math.ceil(dist(z.x, z.y, J.x, J.y) / 9); g.fillStyle = '#8af0b0'; g.globalAlpha = 0.75;

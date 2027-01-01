@@ -3,22 +3,20 @@
 > **Desde AGRESTE.md:** con WebGL y GRÁFICOS distinto de CLÁSICO, esta vista se dibuja con `js/engine/agreste.js` (imagen realista, HUD mínimo, sigilo).
 > Lo de aquí sigue mandando en el mouse, el giro y la puntería, y el raycaster queda como respaldo.
 
-Pedido del usuario (2026-12-02): una vista nueva, **solo para el primer nivel** (la Av. Gambetta, Callao), en la que la cámara
-pasa a los ojos de Alexander, **con la misma fidelidad** que la vista de arriba. Es una opción: la vista de arriba sigue siendo la
-de siempre.
+**Es la vista del juego (2027-01-01: «quita toda la vista 2D»).** Nació el 2026-12-02 como opción para la Av. Gambetta; la vista desde
+arriba en píxeles ya no existe. Quedan dos: **esta, la de siempre**, y la 3D (`ISO3D.md`), que se prende a mano.
 
 **Todos los niveles (pedido 2026-12-03: «implementa la vista isométrica en todos los otros niveles y también la primera persona»).**
 Ahora funciona en todo nivel con mundo de calles: la Gambetta y el Cerro (`index.html`), Miraflores, la Costa Verde, Barranco, Jesús
 María, San Felipe, Pueblo Libre, Loreto y San Isidro (todas esas páginas cargan `primera.js`). Lo que cambió está en «Todos los niveles», al final.
 
 ## Cómo se prende
-- **J** en el juego cambia al instante entre primera y **tercera persona** (`MUNDO-ABIERTO.md`; también en la pausa y en el título). `KeyJ` quedó reservada en `input.js` (no se puede remapear encima).
-- **Pausa ▸ Opciones ▸ VISTA: 2D → 3D (EXPERIMENTO) → PRIMERA PERSONA** (`pausa.js`, índice 9, después de IDIOMA): una sola fila para
-  las dos vistas. **No van juntas**: prender una apaga la otra (`primera.set(true)` apaga `iso3d`, `iso3d.set(true)` apaga
-  esta), y si las dos quedaron guardadas manda la 3D (`ACH.primera.active()` es falso mientras `ACH.iso3d.on()`); `?vista=1p` gana.
-- **En el título**: fila **VISTA** del menú (`partida.js`): 2D → 3D → PRIMERA PERSONA, con ENTER, clic o ←/→ (J y F4 la ponen al día).
-- **`?vista=1p`** en la URL la fuerza (`?vista=0` la apaga) sin tocar lo guardado.
-- Se guarda en `localStorage['achorado.vista.v1']` = `'1p' | 'arriba'`.
+- Es la vista por defecto. `ACH.primera.active()` es verdad en todo nivel de calles mientras la 3D no esté prendida. Si se usa desde sus ojos o
+  desde atrás se guarda en `localStorage['achorado.vista.v1']` = `'1p' | '3p'`; la preferencia de la 3D, en `localStorage['ach.iso3d']` (`ISO3D.md`).
+- **J** en el juego cambia al instante entre primera y **tercera persona** (`MUNDO-ABIERTO.md`; también en la pausa y en el título); **F4** pasa a la 3D y vuelve. `KeyJ` quedó reservada en `input.js` (no se puede remapear encima).
+- **Pausa ▸ Opciones ▸ VISTA: PRIMERA PERSONA → TERCERA PERSONA → 3D (EXPERIMENTO)** (`pausa.js`, índice 9, después de IDIOMA) y la fila **VISTA** del título (`partida.js`).
+  Las dos llaman a `ACH.primera.vista(±1)`. Sin WebGL no hay 3D: sale un aviso.
+- **`?vista=1p`** o **`?vista=3p`** en la URL la fuerza sin tocar lo guardado (y pide el dibujo realista aunque el equipo no tenga tarjeta); `?vista=3d` = `?iso=1`.
 - Dibuja en todo nivel cuyo `ACH.world` tenga `LOTS`, `grid`, `T` e `isSolidTile` (`levelOk()`). En la Vía Expresa y la cima no hay
   (otro motor y un cine): queda prendida pero no hace nada. En el título, la cinemática del prólogo, el cuarto y el mapa tampoco (son
   sus propias pantallas).
@@ -33,7 +31,7 @@ María, San Felipe, Pueblo Libre, Loreto y San Isidro (todas esas páginas carga
 | clic izquierdo · ESPACIO | guitarrazo, hacia la mira |
 | clic derecho (mantener) · N | guardia: tapa lo que viene de frente; con clic, estocada que empuja (`ESGRIMA.md`) |
 | R (mantener y soltar) | resortera / molotov, apuntando a la mira: mantener tensa (barrita bajo la mira; amarilla = alcance máximo), soltar tira. Mirar más abajo acerca el punto apuntado. Un toque de R cambia de arma |
-| clic del medio · Y · doble toque de A, S o D | quite (en la vista de arriba el quite es el clic derecho; aquí el clic derecho es la guardia) |
+| clic del medio · Y · doble toque de A, S o D | quite (en la 3D el quite es el clic derecho; aquí el clic derecho es la guardia) |
 | SHIFT, C, Q, E, F, R, U, O, I, 1-4, K, H, melodías | igual que siempre |
 | celu / mando | el joystick avanza con el eje vertical y gira con el horizontal |
 
@@ -49,10 +47,9 @@ trabajo sueltan el mouse.
 - `ACH.input.axis()` y `analog()` quedan envueltos: con la vista activa, el eje sale girado a la mirada. Apagada, el de siempre.
 - `ACH.input.mouseTo()` pone el «mouse de mundo» delante de Alexander (a 24–200 px según cuánto mires hacia abajo): la resortera,
   los tiros cargados y todo lo que apunta al mouse apuntan a la mira.
-- El oído (`ACH.audio.setListener`) va en Alexander, no en el centro de la cámara de arriba.
-- `game.js` llama `ACH.primera.step(G, dt)` después de `setCam` en cada paso de juego; `render.js` delega su `render()` en
-  `ACH.primera.render()` cuando la vista está activa (así la lente WebGL de `postfx.js` la presenta como siempre, con su bloom y su
-  gradación; la inclinación, el tilt-shift, la bruma de arriba y la aberración se apagan mientras tanto).
+- El oído (`ACH.audio.setListener`) va en Alexander, no en el centro de la cámara (`G.cam`).
+- `game.js` llama `ACH.primera.step(G, dt)` después de `setCam` en cada paso de juego; `render.js` le pasa el cuadro a
+  `ACH.primera.render()` (la lente WebGL de `postfx.js` lo presenta con su bloom y su gradación).
 
 ## Cómo se dibuja (`js/engine/primera.js`)
 Raycaster por software con **profundidad por píxel**. Todo con el arte que ya existe.
@@ -60,7 +57,7 @@ Raycaster por software con **profundidad por píxel**. Todo con el arte que ya e
 **Paredes que no son lotes (`ACH.world.fpWalls`, 2026-12-05).** Un tile sólido que no es lote sale como pared genérica de 48 px con la
 fachada lateral del primer lote, o sea, **una casa**. Sirve en la ciudad, pero en el galeón el mar, la borda, la bocana y el vacío entre
 cubiertas se veían como casas pegadas sin entrada. Un nivel puede decir qué es cada carácter sólido: `{ ch: 'piso' }` (se ve el suelo
-horneado: mar, escotillas, acantilado visto desde arriba) o `{ ch: { h, w, paint(g, w, h), side, fog } }` (pared de `h` px pintada por el
+horneado: mar, escotillas, acantilado) o `{ ch: { h, w, paint(g, w, h), side, fog } }` (pared de `h` px pintada por el
 nivel; las bajas, como la borda de 11 px, dejan ver por encima porque el rayo sigue). `fog: true` la pinta del color exacto de la niebla:
 un banco de niebla que tapa lo que no se debe ver. Hoy solo lo usa `js/galeon/mundo.js` (`FP_WALLS`).
 
@@ -70,8 +67,7 @@ un banco de niebla que tapa lo que no se debe ver. Hoy solo lo usa `js/galeon/mu
   bajo `P.costLo` = 6 ms; los cuadros > 50 ms no cuentan), sin pasar de los píxeles reales de `#world` en pantalla. En táctil arranca en
   `P.qStartTouch` = 1,5 y no pasa de `P.qMaxTouch` = 2.
 - `#world` mide **exactamente** lo que el raycaster (`putImageData` 1:1, sin estirarlo con filtro); la mano, la mira y los avisos se dibujan
-  encima con la escala `RW / 480`. La lente de `postfx.js` lo trata como imagen fina (K = 1, sin la rejilla lógica del modo HD) mientras
-  la vista está activa. render.js lo devuelve a VIEW×K al salir.
+  encima con la escala `RW / 480`.
 - **Bloques de 2×2 de cerca** (`P.halfAt` = 4): donde cada texel cubre ≥ 4 px del raycaster (piso, paredes y sprites muy cercanos, que ya
   no tienen más detalle que dar) se calcula un píxel de cada 2×2 y se copia (filas impares desde la de arriba, columnas impares desde la
   de al lado si las dos son lo mismo). Así la resolución alta va a lo de media y larga distancia (letreros, fachadas, gente) y cuesta
@@ -117,7 +113,7 @@ un banco de niebla que tapa lo que no se debe ver. Hoy solo lo usa `js/galeon/mu
   el aviso «E agarrar…» bajo la mira, un mapita que gira con la mirada (zombis y la escalera) y la viñeta.
 
 ## API y QA
-`ACH.primera = { on(), active(), set(b), toggle(), step(G, dt), render(ctx, G), look(yawGrados, pitch), P, S, stats() }`.
+`ACH.primera = { on(), active(), set(b, callado), toggle(), refresh(), step(G, dt), render(ctx, G), look(yawGrados, pitch), P, S, stats() }`.
 `ACH.debug.primera(on?)` → `stats()`: `{on, active, yaw, pitch, q, ms, msAvg, bills, scratch, locked, buildMs, walls, prof}`
 (`P.prof = true` llena `prof` con el costo por etapa: luz, capa del piso, paredes, piso, sprites, cables, brillos, presentación). F3 agrega el costo del cuadro en pantalla.
 `P` (en vivo): `vfov`, `eye`, `back`, `maxDist`, `fogNear/fogFar/fogMax`, `expo`, `sens`, `sensY`, `turn`, `q`, `qStart`, `qStartTouch`, `qMaxTouch`, `costHi/costLo`, `halfAt`, `smooth`, `smoothAt`, `smoothSpr`, `smoothSprAt`, `uiFont`, `minimap`, `crosshair`, `viewmodel`.
@@ -162,7 +158,7 @@ está cerca y si no mira alrededor. Zombis: brazos al frente, el aviso del ataqu
 (`stunT`: se echa atrás y destella), la caída hacia atrás y el cadáver. Ruedas que giran, pedaleo, el rengueo, las muletas.
 
 **Etiqueta `m3d`** en un dibujable de `drawHooks.ysort` / `extraDrawables` / `ACH.nivel.drawables` (el dibujable sigue trayendo `draw`
-para la vista de arriba y para lo lejano):
+para lo lejano, la 3D clásica y los gráficos CLÁSICO):
 
 | Campo | Qué |
 |---|---|

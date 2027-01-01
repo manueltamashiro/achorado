@@ -1043,21 +1043,6 @@
     if (Math.abs(s.spin) > 0.05) { ctx.fillStyle = '#ff2e88'; ctx.fillRect(bx + 7, by + 2, Math.round(6 * s.spin), 1); }
   }
   var RING = (function () { var o = [], n = 28; for (var k = 0; k < n; k++) { var a = k / n * Math.PI * 2; o.push(Math.round(Math.cos(a) * ML.fireR), Math.round(Math.sin(a) * ML.fireR)); } return o; })();
-  // F3: piedras, traza real del último tiro contra la prevista al soltar.
-  function drawDebug(ctx, G, cx, cy) {
-    var i, L = G.lastStone, P = G.lastPreview;
-    if (P) { ctx.fillStyle = 'rgba(255,229,0,.7)'; for (i = 0; i < P.pts.length; i += 2) ctx.fillRect(Math.round(P.pts[i].x) - cx, Math.round(P.pts[i].y - P.pts[i].z) - cy, 1, 1); }
-    if (L && L.trace) { ctx.fillStyle = 'rgba(31,224,122,.9)'; for (i = 1; i < L.trace.length; i += 2) ctx.fillRect(Math.round(L.trace[i].x) - cx, Math.round(L.trace[i].y - L.trace[i].z) - cy + 1, 1, 1); }
-    for (i = 0; i < stones.length; i++) { ctx.strokeStyle = '#1fe07a'; ctx.strokeRect(Math.round(stones[i].x) - cx - 3.5, Math.round(stones[i].y) - cy - 3.5, 7, 7); }
-    var props = ACH.world.props;
-    ctx.font = '8px monospace'; ctx.fillStyle = '#ff2e88';
-    for (i = 0; i < props.length; i++) {
-      var pr = props[i];
-      if (!pr._ik || pr.dstate === 0 && pr.ihp === pr._ik.hp) continue;
-      ctx.fillText(Math.max(0, pr.ihp) + '/' + pr._ik.hp, Math.round(pr.x) - cx - 8, Math.round(pr.y) - cy + 9);
-    }
-  }
-
   ACH.inter = {
     SL: SL, CFG: CFG, KINDS: KINDS, kindOf: kindOf,
     hitProps: hitProps, hitAnimals: hitAnimals, damageProp: damageProp,
@@ -1065,7 +1050,7 @@
     molotovPose: molotovPose, cycleRanged: cycleRanged,
     rangedInfo: function (G) { G = G || ACH.G; var p = G && G.player; if (!p) return null; var k = ensureRanged(p), I = ACH.inv; return { kind: k, ammo: I && I.count ? I.count(ammoId(k)) : 0, sling: invHas('resortera'), molotov: invHas('molotov'), globos: invHas('globosAgua'), charging: slingActive(G) }; },
     throwNow: throwNow, globoSplash: function (G, x, y) { return globoSplash(G || ACH.G, { trace: [] }, x, y, 0); }, GL: GL,
-    update: update, reset: reset, drawGround: drawGround, drawFx: drawFx, drawAim: drawAim, drawCat: drawCat, drawDebug: drawDebug,
+    update: update, reset: reset, drawGround: drawGround, drawFx: drawFx, drawAim: drawAim, drawCat: drawCat,
     lightsInto: lightsInto, onLampOut: null, keepTrace: false, lastHard: 0,
     stones: function () { return stones; }, alarms: function () { return alarms; }, hideSpots: function () { return hideSpots; },
     cats: function (G) { return (G.cats || []).map(function (c) { return { id: c.id, x: Math.round(c.x), y: Math.round(c.y), z: Math.round(c.z), state: c.state, spot: c.spot ? c.spot.kind : null }; }); },
