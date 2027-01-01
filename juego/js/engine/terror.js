@@ -60,7 +60,7 @@
   /* =============== 1. AGARRE =============== */
   function tryGrab(G, z, d) {
     var p = G.player, g = P.grab;
-    if (!P.on || S.grab || S.hide || S.grabCD > 0 || !walker(z) || z.macizo || z.manco || calm() || p.guard > 0 || p.guardT > 0 || p.dashT > 0 || p.mercyT > 0 || (p.z || 0) > 2 || p.held || G.safeT > 0 || p.stunT > 0 || p.hp <= 0) return false;
+    if (!P.on || (ACH.coche && (ACH.coche.on() || ACH.coche.swimming())) || S.grab || S.hide || S.grabCD > 0 || !walker(z) || z.macizo || z.manco || calm() || p.guard > 0 || p.guardT > 0 || p.dashT > 0 || p.mercyT > 0 || (p.z || 0) > 2 || p.held || G.safeT > 0 || p.stunT > 0 || p.hp <= 0) return false;
     if (G.time < 25 || Math.random() > g.day + (g.night - g.day) * nt()) return false;
     startGrab(G, z, d); return true;
   }

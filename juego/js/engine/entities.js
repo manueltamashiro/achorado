@@ -480,6 +480,7 @@
     if (p.hp <= 0) return false;
     if (opts && !opts.ignoreAir && (p.z || 0) > JUMP.safeZ) return false;
     if (opts && MERCY_SRC[opts.src] && p.mercyT > 0) return false;   // v0.18: gracia tras un golpe (una mancha no te borra en un cuadro)
+    if (ACH.coche) { var cb = ACH.coche.hurt(dmg, opts); if (cb !== null) { if (cb <= 0) return false; dmg = cb; } }   // el golpe le cae al carro
     if (ACH.esgrima) {   // la guardia: tapa o para lo que viene de frente (ESGRIMA.md)
       var gb = ACH.esgrima.block(G, dmg, opts, curZ || (inZvar ? zvarSrc(G) : null));
       if (gb !== null) { if (gb <= 0) return false; dmg = gb; if (opts) opts = { src: opts.src, from: opts.from, ignoreAir: opts.ignoreAir, push: opts.push ? { x: opts.push.x, y: opts.push.y, f: opts.push.f * 0.4 } : undefined }; }
@@ -583,6 +584,7 @@
     if (p.kbx || p.kby) applyPlayerKnock(p, dt);
     if (p.stunT > 0) { p.stunT -= dt; len = 0; ax = { x: 0, y: 0 }; }   // aturdido (ollazo): no camina ni golpea
     if (ACH.terror && ACH.terror.playerStep(G, p, dt)) return;   // agarrado, escondido o con la Tapada encima (TERROR.md)
+    if (ACH.coche && ACH.coche.step(G, p, dt)) return;   // al volante, reparando o nadando (VEHICULOS-MANEJAR.md)
     if (ACH.compas) ACH.compas.step(G, p, dt, I);
     var ES = ACH.esgrima; if (ES) ES.step(G, p, dt, I);   // guardia, parada y bolos
     if (ACH.equipo && ACH.equipo.playerStep) { var eqs = false; try { eqs = ACH.equipo.playerStep(G, p, dt, I, ax, len); } catch (eE) { hookWarn('equipo.playerStep', eE); } if (eqs) return; }   // v0.17: el quite (V017.md)

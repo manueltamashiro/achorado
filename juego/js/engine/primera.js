@@ -1404,6 +1404,7 @@
     // props (lo que no es caja)
     for (i = 0; i < W.props.length; i++) {
       var pr = W.props[i];
+      if (pr.coche) { if (ACH.coche && ACH.coche.v() === pr.coche) continue; pr._fpSpr = pr._spr; }   // los que se manejan (coche.js)
       if (pr._fpBoxNow || !pr._fpSpr) continue;
       if (!inFront(pr.x, pr.y, px, py, cosY, sinY, maxD, 40)) continue;
       s = pr._fpSpr; var tx = sprTex(s); if (!tx) continue;

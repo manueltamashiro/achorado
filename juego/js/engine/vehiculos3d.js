@@ -375,8 +375,8 @@
     var fw = X(0.9), hx = X(0.79); for (s = -1; s < 2; s += 2) { K.tube([fw, s * 1.5, r], [hx, s * 1.5, 13.4], 0.36, 7, CHROME, METAL); K.tube([hx, s * 0.6, 13.6], [hx - 1.4, s * 5, 14.8], 0.28, 6, DARK, METAL); K.tube([hx - 1.4, s * 3.6, 14.4], [hx - 1.5, s * 5.6, 14.9], 0.46, 6, DARK, RUB); }
     K.wheel(fw, 0.85, 1, r, 1.7, false); K.wheel(fw, -0.85, -1, r, 1.7, false); K.ell([hx + 1.2, 0, 12], [1.5, 1.6, 1.6], 10, [60, 62, 68], METAL); K.ell([hx + 1.9, 0, 12], [1, 1.35, 1.35], 10, LITE, GLASS);
     for (i = 0; i < 12; i++) { var t0 = 0.35 + i * 0.2, t1 = t0 + 0.2, w1 = A.white, U1 = [w1, w1, w1, w1], c1 = f01(c), fp = function (t, rr, y) { return [fw + Math.cos(t) * rr, y, r + Math.sin(t) * rr]; }; K.M.quad(fp(t1, r + 0.9, 1.5), fp(t1, r + 0.9, -1.5), fp(t0, r + 0.9, -1.5), fp(t0, r + 0.9, 1.5), U1, c1, PAINT, 0.6); K.M.quad(fp(t0, r + 0.6, 1.5), fp(t0, r + 0.6, -1.5), fp(t1, r + 0.6, -1.5), fp(t1, r + 0.6, 1.5), U1, [0.1, 0.1, 0.11], PLAIN, 0.6); for (s = -1; s < 2; s += 2) { var q3 = [fp(t0, r + 0.9, s * 1.5), fp(t1, r + 0.9, s * 1.5), fp(t1, r + 0.3, s * 1.65), fp(t0, r + 0.3, s * 1.65)]; if (s > 0) K.M.quad(q3[3], q3[2], q3[1], q3[0], U1, c1, PAINT, 0.6); else K.M.quad(q3[0], q3[1], q3[2], q3[3], U1, c1, PAINT, 0.6); } }
-    // parabrisas de mica
-    K.M.quad([X(0.78), -h + 3, bz + 1.5], [X(0.78), h - 3, bz + 1.5], [X(0.745), h - 2, zt], [X(0.745), -h + 2, zt], [A.uv('G', 0, 1), A.uv('G', 1, 1), A.uv('G', 1, 0), A.uv('G', 0, 0)], [1.15, 1.15, 1.15], GLASS); K.M.quad([X(0.775), h - 3, bz + 1.5], [X(0.775), -h + 3, bz + 1.5], [X(0.74), -h + 2, zt], [X(0.74), h - 2, zt], [A.white, A.white, A.white, A.white], [0.2, 0.25, 0.27], GLASS);
+    // parabrisas de mica (el que maneja no lo ve: taparía la calle)
+    if (!o.sinMica) K.M.quad([X(0.78), -h + 3, bz + 1.5], [X(0.78), h - 3, bz + 1.5], [X(0.745), h - 2, zt], [X(0.745), -h + 2, zt], [A.uv('G', 0, 1), A.uv('G', 1, 1), A.uv('G', 1, 0), A.uv('G', 0, 0)], [1.15, 1.15, 1.15], GLASS); if (!o.sinMica) K.M.quad([X(0.775), h - 3, bz + 1.5], [X(0.775), -h + 3, bz + 1.5], [X(0.74), -h + 2, zt], [X(0.74), h - 2, zt], [A.white, A.white, A.white, A.white], [0.2, 0.25, 0.27], GLASS);
     K.plate(X(0) - 0.12, z0 + 0.4, -1, plateOf(R)); return K;
   }
 
@@ -422,7 +422,7 @@
     var seed = hash(k + v), base;
     if (k === 'carVar' || k === 'tico') {
       base = bodyCol(I, 0.45, 0.85); wd = k === 'tico' ? 21 : 24; var taxi = k === 'carVar' && hue(base) > 28 && hue(base) < 60 && sat(base) > 25;
-      K = car({ L: L, W: wd, tico: k === 'tico', col: base, seed: seed, taxi: taxi, broken: 1 + v % 3, flat: v % 3 === 1 ? 0 : -1, chrome: v % 2 === 0, odd: v % 3 === 0 && k === 'carVar' ? [116, 66, 52] : null });
+      K = car({ L: L, W: wd, tico: k === 'tico', col: base, seed: seed, taxi: taxi, broken: pr.sano ? 0 : 1 + v % 3, flat: !pr.sano && v % 3 === 1 ? 0 : -1, chrome: v % 2 === 0, odd: v % 3 === 0 && k === 'carVar' ? [116, 66, 52] : null });
     } else if (k === 'car' || k === 'br_autoAbandonado') {   // de punta: el dibujo se ve desde arriba y mira al norte
       L = Math.max(54, Math.min(66, fh + 8)); wd = 24; K = car({ L: L, W: wd, col: bodyCol(I, 0.2, 0.9), seed: seed, broken: 1 + v % 3, flat: v % 2 ? 1 : -1, chrome: true }); yaw = 'n';
     } else if (/^(combi|combiE|custer|custerE|combiN|combiS)$/.test(k)) {
@@ -430,9 +430,9 @@
       for (var i = 1; i < viv.length && !b; i++) { var dh = Math.abs(hue(viv[i]) - hue(a)); if (Math.min(dh, 360 - dh) > 25) b = viv[i]; }
       var nm = hueName(a), txt = big ? 'CHALACA EXPRESS' : nm === 'blue' ? 'RUTA 77' : nm === 'yellow' ? 'RUTA 18' : 'RUTA 52';
       if (pt) L = Math.max(66, Math.min(78, fh + 12)); wd = big ? 28 : 26;
-      K = bus({ L: L, W: wd, big: big, col: [172, 174, 178], s1: a.slice(0, 3), s2: (b || (nm === 'yellow' ? [66, 96, 160] : YELLOW)).slice(0, 3), txt: txt, dest: big ? 'EXPRESO' : 'CALLAO', seed: seed, broken: 1 + v % 3, up: up, load: up ? 9 : nm === 'blue' ? 0 : nm === 'yellow' ? 2 : 1, flat: v % 3 === 1 ? 0 : -1 }); if (pt) yaw = /S$/.test(k) ? 's' : 'n';
+      K = bus({ L: L, W: wd, big: big, col: [172, 174, 178], s1: a.slice(0, 3), s2: (b || (nm === 'yellow' ? [66, 96, 160] : YELLOW)).slice(0, 3), txt: txt, dest: big ? 'EXPRESO' : 'CALLAO', seed: seed, broken: pr.sano ? 0 : 1 + v % 3, up: up, load: up ? 9 : nm === 'blue' ? 0 : nm === 'yellow' ? 2 : 1, flat: v % 3 === 1 ? 0 : -1 }); if (pt) yaw = /S$/.test(k) ? 's' : 'n';
     } else if (k === 'mototaxi' || k === 'mototaxiVar') {
-      var vv = I.top(0.4, 0.85, vivid), mc = vv[0] || [190, 48, 40], tp = I.top(0, 0.16, function (q) { return lum(q) > 60; })[0] || [214, 200, 160]; K = moto({ L: L, W: 19, col: mc.slice(0, 3), top: tp.slice(0, 3), txt: NAMES[hueName(mc)] || 'ZULY', seed: seed }); wd = 19;
+      var vv = I.top(0.4, 0.85, vivid), mc = vv[0] || [190, 48, 40], tp = I.top(0, 0.16, function (q) { return lum(q) > 60; })[0] || [214, 200, 160]; K = moto({ sinMica: pr.dentro, L: L, W: 19, col: mc.slice(0, 3), top: tp.slice(0, 3), txt: NAMES[hueName(mc)] || 'ZULY', seed: seed }); wd = 19;
     } else if (/^(tracto|trailer|trailerLargo)$/.test(k)) {
       var tr = k !== 'tracto', bc = tr ? I.top(0.3, 0.6, function (q) { return lum(q) > 45 && !isRust(q); })[0] : null, cc = null, wx = wheelsOf(s, I); if (W) wx = wx.map(function (x) { return -x; });
       var px = s.getContext('2d').getImageData(0, 0, I.w, I.h).data, cnt = {}, best = 0; for (var y = I.y0 + Math.round(I.H * 0.3); y < I.y0 + I.H * 0.72; y++) for (var x = 0; x < 34; x++) { var xx = W ? I.x0 + x : I.x1 - x, q = (y * I.w + xx) * 4, cl = [px[q], px[q + 1], px[q + 2]]; if (px[q + 3] < 250 || lum(cl) < 80 || isRust(cl)) continue; var ky = (cl[0] >> 5) + '' + (cl[1] >> 5) + (cl[2] >> 5); cnt[ky] = (cnt[ky] || 0) + 1; if (cnt[ky] > best) { best = cnt[ky]; cc = cl; } }
@@ -442,6 +442,7 @@
     var c, sn; cy = 1 - (yaw ? fh / 2 : wd / 2) - (yaw ? 0 : 0); if (!yaw) cy = Math.min(1.5 - wd / 2 + 0, 1 - fh / 2 - 2);
     // giro: 1 = este, −1 = oeste (media vuelta, no espejo: las letras se leen), norte y sur a un cuarto
     var an = yaw === 'n' ? -Math.PI / 2 : yaw === 's' ? Math.PI / 2 : dir < 0 ? Math.PI : 0; c = Math.round(Math.cos(an)); sn = Math.round(Math.sin(an)); var top = K.H + (up ? 0.9 : 0), tilt = up ? 0.045 : 0;
+    if (pr.libre) { cx = 0; cy = 0; }   // la que se maneja gira sobre su centro (coche.js)
     return K.done({ p: function (p) { var x = p[0], y = p[1], z = p[2]; if (up) { z = top - z + 0.2 + tilt * y; y = -y; } return [cx + x * c - y * sn, cy + x * sn + y * c, z]; } });
   }
   function wheelsOf(s, I) {   // corridas opacas en la última fila = ruedas
@@ -454,5 +455,53 @@
     var m = null, t = performance.now(); try { m = build(pr, s); } catch (er) { STATS.fails++; try { console.warn('[ACHORADO] vehiculos3d ' + pr.k, er); } catch (x) { /* nada */ } }
     if (m) { STATS.built++; STATS.ms += performance.now() - t; } CH.set(s, { m: m }); return m;
   }
-  ACH.vehiculos3d = { P: P, model: model, is: function (k) { return OK.test(k); }, stats: function () { return STATS; } };
+  /* ---------------- Los que se manejan (coche.js): malla centrada, sin lunas rotas si anda; la cabina por dentro; bote y lancha ---------------- */
+  var FREE = {};
+  function free(key, fn) { if (!P.on) return null; if (FREE[key] !== undefined) return FREE[key]; var m = null; try { m = fn(); } catch (er) { STATS.fails++; try { console.warn('[ACHORADO] vehiculos3d ' + key, er); } catch (x) { /* nada */ } } return (FREE[key] = m || null); }
+  function libre(pr, s) { return free(pr.k + pr.v + (pr.sano ? 's' : 'r') + (pr.dentro ? 'd' : ''), function () { pr.libre = 1; return build(pr, s); }); }
+  function same(p) { return p; }
+  // tablero, timón, parantes, techo y capó: lo que ve el que maneja. H = alto del carro, E = [x, y, z] de los ojos
+  function cabina(key, L, W, H, E, col) {
+    return free('cab' + key, function () {
+      var K = new Kit(L, W, H, 5), h = W / 2, x = E[0], y = E[1], z = E[2], i, d = 9.5, dk = [34, 33, 38], gr = [58, 56, 62], n = 20, cx = x + 6.6, cz = z - 4.9, r = 2.5;
+      K.box(x + d - 1.2, -h + 0.8, z - 9, x + d + 4, h - 0.8, z - 4.4, dk, RUB, 0.7); K.box(x + d - 1.7, y - 3.2, z - 5.6, x + d + 1.6, y + 3.2, z - 3.5, gr, RUB, 0.6);   // tablero y visera
+      K.box(x + d - 1.75, y - 2.4, z - 5.3, x + d - 1.6, y + 2.4, z - 3.9, [18, 20, 24], GLASS, 0.05); [-1.2, 1.2].forEach(function (q) { K.ell([x + d - 1.8, y + q, z - 4.6], [0.06, 0.62, 0.62], 12, [196, 214, 190], GLASS); K.tube([x + d - 1.9, y + q, z - 4.6], [x + d - 1.9, y + q + 0.4, z - 4.25], 0.05, 4, RED, PLAIN); });
+      K.box(x + d - 1.5, h * 0.12, z - 8, x + d - 0.9, h * 0.12 + 4.6, z - 5.6, [22, 22, 26], RUB, 0.2); K.box(x + d - 1.62, h * 0.12 + 0.7, z - 6.7, x + d - 1.5, h * 0.12 + 3.9, z - 6, [120, 214, 150], GLASS, 0.03);   // radio
+      function w(a) { return [cx + Math.sin(a) * r * 0.42, y + Math.cos(a) * r, cz + Math.sin(a) * r * 0.9]; } for (i = 0; i < n; i++) K.tube(w(i / n * 6.2832), w((i + 1) / n * 6.2832), 0.27, 7, [24, 23, 26], RUB);
+      [0.25, 2.9, 4.71].forEach(function (a) { K.tube([cx, y, cz], w(a), 0.22, 6, gr, RUB); }); K.ell([cx - 0.1, y, cz], [0.45, 0.85, 0.85], 12, gr, RUB); K.tube([cx, y, cz], [x + d, y, cz - 1.6], 0.5, 8, dk, RUB);
+      [-1, 1].forEach(function (s) { K.tube([x + d + 3.4, s * (h - 0.9), z - 4.5], [x + 3, s * (h - 2), H - 0.9], 0.52, 7, col.map(function (v) { return v * 0.7; }), PAINT); K.box(x - 6, s > 0 ? h - 1.1 : -h, z - 12, x + d + 2, s > 0 ? h : -h + 1.1, z - 4.6, dk, RUB, 0.3); K.box(x - 7, s > 0 ? h - 2.2 : -h + 1.1, z - 5, x - 5.6, s > 0 ? h - 1.1 : -h + 2.2, H - 1, dk, RUB, 0.2); K.box(x + d - 1, s > 0 ? h + 0.3 : -h - 2.4, z - 4.4, x + d - 0.3, s > 0 ? h + 2.4 : -h - 0.3, z - 2.7, [40, 40, 46], RUB, 0.3); K.box(x + d - 1.08, s > 0 ? h + 0.5 : -h - 2.2, z - 4.2, x + d - 0.98, s > 0 ? h + 2.2 : -h - 0.5, z - 2.9, [150, 170, 184], GLASS, 0.02); });
+      K.box(x - 9, -h + 1, H - 1, x + 3.4, h - 1, H - 0.3, [66, 62, 60], RUB, 0.2); K.box(x + 2.2, -1.5, H - 2.3, x + 2.5, 1.5, H - 1.4, [150, 170, 184], GLASS, 0.05);   // techo y retrovisor
+      K.tube([x + 2.4, 0, H - 1], [x + 2.3, 0.2, H - 3.2], 0.04, 4, [226, 190, 90], PLAIN); K.ell([x + 2.3, 0.2, H - 3.5], [0.2, 0.34, 0.42], 8, [206, 40, 40], RUB);   // el chullo que cuelga del espejo
+      if (L / 2 - (x + d + 4) > 5) K.box(x + d + 4, -h + 1, z - 9, L / 2, h - 1, z - 5.7, col, PAINT, 1.1);   // capó
+      return K.done({ p: same });
+    });
+  }
+  function boat(t) {   // casco abierto: piso, tablas, bancas y remos · o timón, parabrisas y motor fuera de borda
+    return free('agua' + t, function () {
+      var la = t === 'lancha', L = la ? 66 : 46, W = la ? 24 : 18, H = la ? 12 : 8, K = new Kit(L, W, H + 8, 9), M = K.M, w = K.A.white, U = [w, w, w, w], h = W / 2, N = 12, i, j, s;
+      var out = f01(la ? [236, 238, 232] : [44, 116, 178]), band = f01(la ? [196, 48, 40] : [232, 190, 82]), inn = f01(la ? [206, 200, 186] : [150, 104, 62]), flo = la ? 5 : 3.2;
+      function S_(k) { var b = Math.pow(Math.max(0, (k - 0.45) / 0.55), 2.1), q = h * (k < 0.45 ? 0.84 + 0.16 * Math.sin(k / 0.45 * 1.57) : 1 - b), up = H + (la ? 3 : 3.6) * Math.pow(k, 2.4) + (la ? 0 : 1.2 * Math.pow(1 - k, 3)); q = Math.max(0.12, q); return { x: (k - 0.5) * L - (1 - b) * 0, w: q, t: up, m: q * (0.86 - 0.3 * b), z: 1.4 + 3 * b }; }
+      var T = []; for (i = 0; i <= N; i++) T.push(S_(i / N));
+      function face(a, b, c, d, col, hint) { var u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; if (n[0] * hint[0] + n[1] * hint[1] + n[2] * hint[2] >= 0) M.quad(a, b, c, d, U, col, PAINT, 0.7); else M.quad(d, c, b, a, U, col, PAINT, 0.7); }
+      for (i = 0; i < N; i++) { var a = T[i], b = T[i + 1]; for (s = -1; s < 2; s += 2) {
+        var zo = function (q, f) { return q.z + (q.t - q.z) * f; }, yo = function (q, f) { return s * (q.m + (q.w - q.m) * Math.pow(f, 0.6)); };
+        [[-0.45, 0.35, out], [0.35, 0.72, out], [0.72, 0.9, band], [0.9, 1, out]].forEach(function (r) { var f0 = Math.max(0, r[0]), z0 = r[0] < 0 ? -2 : 0; face([a.x, yo(a, f0), z0 || zo(a, f0)], [b.x, yo(b, f0), z0 || zo(b, f0)], [b.x, yo(b, r[1]), zo(b, r[1])], [a.x, yo(a, r[1]), zo(a, r[1])], r[2], [0, s, 0.1]); });
+        var ia = Math.max(0.05, a.w - 1), ib = Math.max(0.05, b.w - 1); face([a.x, s * a.w, a.t], [b.x, s * b.w, b.t], [b.x, s * ib, b.t], [a.x, s * ia, a.t], band, [0, 0, 1]); face([a.x, s * ia, a.t], [b.x, s * ib, b.t], [b.x, s * ib * 0.92, flo], [a.x, s * ia * 0.92, flo], inn, [0, -s, 0.1]); }
+        face([a.x, -Math.max(0.05, a.w - 1) * 0.92, flo], [b.x, -Math.max(0.05, b.w - 1) * 0.92, flo], [b.x, Math.max(0.05, b.w - 1) * 0.92, flo], [a.x, Math.max(0.05, a.w - 1) * 0.92, flo], i % 2 || la ? inn : f01([132, 90, 54]), [0, 0, 1]); }
+      var e = T[0]; face([e.x, -e.m, -2], [e.x, e.m, -2], [e.x, e.w, e.t], [e.x, -e.w, e.t], out, [-1, 0, 0]); K.box(e.x, -e.w + 0.3, flo - 1, e.x + 1.2, e.w - 0.3, e.t, la ? [214, 214, 206] : [120, 80, 48], PAINT, 0.2);
+      if (la) {
+        K.box(-3, -h + 2, flo, 6, h - 2, H + 1.5, [226, 226, 218], PAINT, 0.8); K.M.quad([6, -h + 2.6, H + 1.4], [6, h - 2.6, H + 1.4], [1.5, h - 3.4, H + 7], [1.5, -h + 3.4, H + 7], [K.A.uv('G', 0, 1), K.A.uv('G', 1, 1), K.A.uv('G', 1, 0), K.A.uv('G', 0, 0)], [1.1, 1.1, 1.1], GLASS);
+        for (i = 0; i < 14; i++) { var q0 = i / 14 * 6.2832, q1 = (i + 1) / 14 * 6.2832; K.tube([-3.8, -4 + Math.cos(q0) * 2.4, H + 0.4 + Math.sin(q0) * 2.4], [-3.8, -4 + Math.cos(q1) * 2.4, H + 0.4 + Math.sin(q1) * 2.4], 0.25, 6, DARK, RUB); } K.tube([-3.8, -4, H + 0.4], [-2.8, -4, H + 0.4], 0.5, 8, CHROME, METAL); K.tube([-3.8, -6.3, H + 0.4], [-3.8, -1.7, H + 0.4], 0.2, 5, DARK, METAL);
+        [-5, 5].forEach(function (y) { K.box(-23, y - 3.4, flo, -16, y + 3.4, flo + 3.4, [196, 48, 40], RUB, 0.5); K.box(-24.5, y - 3.4, flo + 2, -23, y + 3.4, flo + 9, [226, 222, 210], RUB, 0.5); });
+        K.box(-L / 2 - 5, -3, H - 1, -L / 2 + 1, 3, H + 6, [34, 36, 42], PAINT, 1.2); K.box(-L / 2 - 5.05, -3.05, H + 2, -L / 2 + 1, 3.05, H + 3, [196, 48, 40], PAINT, 0.05); K.box(-L / 2 - 3.6, -1, -3, -L / 2 - 1, 1, H - 1, [60, 62, 68], METAL, 0.4);
+        for (s = -1; s < 2; s += 2) { K.tube([12, s * (h - 2.4), H + 0.8], [26, s * 4.2, H + 6], 0.28, 6, CHROME, METAL); K.tube([12, s * (h - 2.4), H], [12, s * (h - 2.4), H + 0.8], 0.28, 6, CHROME, METAL); } K.tube([26, -4.2, H + 6], [26, 4.2, H + 6], 0.28, 6, CHROME, METAL);
+      } else {
+        [-14, -2, 10].forEach(function (x) { var q = S_(x / L + 0.5); K.box(x - 2, -q.w + 0.8, H - 2.6, x + 2, q.w - 0.8, H - 1.8, [170, 120, 72], RUB, 0.15); });
+        for (s = -1; s < 2; s += 2) { K.tube([-4, s * 3, H + 1.6], [6, s * (h + 12), 1.2], 0.35, 6, [186, 140, 88], RUB); K.box(5, s > 0 ? h + 10.5 : -h - 15.5, 0.5, 7.6, s > 0 ? h + 15.5 : -h - 10.5, 1.1, [186, 140, 88], RUB, 0.1); K.box(-1, s > 0 ? h - 1.2 : -h + 0.2, H, 0.6, s > 0 ? h - 0.2 : -h + 1.2, H + 1.4, DARK, METAL, 0.1); }
+        K.tube([L / 2 - 3, 0, H + 2], [L / 2 - 8, 2, flo + 0.3], 0.3, 5, [206, 190, 150], RUB);
+      }
+      var m = K.done({ p: same }); m.max[1] = h; m.min[1] = -h; return m;
+    });
+  }
+  ACH.vehiculos3d = { P: P, libre: libre, cabina: cabina, boat: boat, model: model, is: function (k) { return OK.test(k); }, stats: function () { return STATS; } };
 })();

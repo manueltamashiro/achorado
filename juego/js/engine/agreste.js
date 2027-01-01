@@ -1181,7 +1181,7 @@
   var HV = { sx: 0, sy: 0, run: 0, light: 0, lowT: 0, blk: 0 };
   function handsFor(X, G, cam, dt) {   // → [{mesh, mats}] en el mundo
     var p = G.player, A = ACH.armas, M = ACH.modelos3d, out = [], w = null, now = cam.now;
-    if (!p || p.hp <= 0 || !M || cam.cine || (ACH.terror && ACH.terror.S.hide)) return out;
+    if (!p || p.hp <= 0 || !M || cam.cine || (ACH.terror && ACH.terror.S.hide) || (ACH.coche && (ACH.coche.on() || ACH.coche.swimming()))) return out;
     try { w = A && A.weapon ? A.weapon(p) : null; } catch (e) { w = null; }
     var ES = ACH.esgrima, EH = ES.hands(), t = p.atkT >= 0 || EH.swing ? 1 : -1, kk = 1 - Math.exp(-dt * 9);
     HV.sx += (clamp(-cam.dyaw * 26, -2.4, 2.4) - HV.sx) * kk; HV.sy += (clamp(cam.dpitch * 22, -1.8, 1.8) - HV.sy) * kk;   // las manos llegan un poco tarde a la mirada
@@ -1454,6 +1454,7 @@
     var kl = G.player && G.player.hp <= 0 && !cam.cine && !cam.orbit && ACH.terror && ACH.terror.S.kill;   // muerto: el encendedor quedó prendido en el piso y alumbra al que te come
     if (kl) { FL.p = [E[0] + cy * 5 + sy * 6, E[1] + sy * 5 - cy * 6, E[2] + 1.5]; FL.k = 0.8 * (0.85 + 0.15 * Math.sin(t * 17) * Math.sin(t * 9)); FL.c = [1.0, 0.40, 0.13]; FL.cone = 0; }
     else if (ACH.terror) { FL.k *= ACH.terror.flMul(); if (!on && FL.k && ACH.terror.close()) { FL.p = [E[0] + sy * 6, E[1] - cy * 6, E[2] - 4]; FL.k *= 1.9; } }   // cara a cara: la llama la alumbra desde abajo
+    var fa0 = ACH.coche && ACH.coche.on() ? ACH.coche.faro() : null; if (ACH.coche && ACH.coche.on() && !cam.orbit) { if (fa0) { FL.p = [fa0.x, fa0.y, (cam.zs || 0) + fa0.z]; FL.d = [fa0.c * 0.995, fa0.s * 0.995, -0.1]; FL.k = (on || dark) ? 4.6 * ss(0.15, 0.6, Math.max(ENV.nt, on ? 1 : 0)) : 0; FL.c = [1.0, 0.92, 0.74]; FL.cone = 1; } }   // los faros
     if (cam.orbit && FL.k) {   // desde afuera: la luz sale de la mano de Alexander, hacia donde mira
       var p = G.player, fa = null; try { fa = ACH.ent.facingAng(p); } catch (e) { fa = null; } if (fa === null) { var dv = (ACH.ent && ACH.ent.DIRV && ACH.ent.DIRV[p.dir]) || [0, 1]; fa = Math.atan2(dv[1], dv[0]); }
       if (cam.fa === undefined) cam.fa = fa; cam.fa += Math.atan2(Math.sin(fa - cam.fa), Math.cos(fa - cam.fa)) * 0.2;
@@ -1487,6 +1488,8 @@
     var cy = Math.cos(S.yaw), sy = Math.sin(S.yaw), bk = dead ? 0 : P.back - ec.fwd * calmK, W = ACH.world;
     try { if (bk > 0 && W.isSolidTile(Math.floor((p.x - cy * (bk + 4)) / W.T), Math.floor((p.y - sy * (bk + 4)) / W.T))) bk = 0; } catch (e) { bk = 0; }
     c.eye = [p.x - cy * bk - sy * bx, p.y - sy * bk + cy * bx, c.zs + eh];
+    var vc = ACH.coche && !dead ? ACH.coche.cam() : null; if (vc) { c.eye = [vc.ex, vc.ey, c.zs + vc.ez + Math.sin(c.now * 31) * 0.05 * vc.k * calmK]; c.roll = vc.roll * 0.5 * calmK; c.vfov += vc.k * 7 * calmK; c.near = 0.8; }   // los ojos del que maneja
+    else if (ACH.coche && ACH.coche.swimming()) c.eye[2] += -13 + Math.sin(c.now * 2.1) * 0.8;   // la cabeza afuera del agua
     var tc = ACH.terror && !dead ? ACH.terror.cam(G, c.now) : null;   // forcejeo, susto, bajo el carro
     if (tc && tc.face) { var fx = tc.face[0] - c.eye[0], fy = tc.face[1] - c.eye[1], fz = tc.face[2] - c.eye[2] - tc.z, fk = tc.k; c.yaw += Math.atan2(Math.sin(Math.atan2(fy, fx) - c.yaw), Math.cos(Math.atan2(fy, fx) - c.yaw)) * fk; c.pitch += (Math.atan2(fz, Math.hypot(fx, fy)) - c.pitch) * fk; }
     var kz = dead && ACH.terror && ACH.terror.S.kill; if (kz && kz.cara) { var kx = kz.cara[0] - c.eye[0], ky = kz.cara[1] - c.eye[1], kh = Math.hypot(kx, ky), kk = ss(0.1, 0.8, c.dead); c.yaw += Math.atan2(Math.sin(Math.atan2(ky, kx) - c.yaw), Math.cos(Math.atan2(ky, kx) - c.yaw)) * kk; c.pitch += (clamp(Math.atan2(kz.cara[2] - c.eye[2], Math.max(3, kh)), -0.2, 1.1) - c.pitch) * kk; c.roll *= 0.55; }   // la cabeza cae de lado, mirándolo
@@ -1515,7 +1518,7 @@
     c.pitch = lerp(c.pitch, clamp(pt + (G.shakeY || 0) * 0.003, -1.3, 1.3), e); c.yaw = lerp(c.yaw, yw + (G.shakeX || 0) * 0.0035, e); c.roll *= 1 - e; c.vfov = lerp(c.vfov, (V ? V.fov : TP.fov) + P.fovRun * 0.6 * c.run * (calm() ? 0.25 : 1), e); c.hide = c.tpD < 15;
     // el cuerpo mira adonde camina; al pelear, apuntar o cubrirse, adonde mira la cámara
     var I = ACH.input, a = null, lucha = p.atkT >= 0 || p.guard > 0 || (G.sling && G.sling.charging) || p.apunta;
-    if (p.moving && !lucha && I) { var ax = I.axis(); if (ax.x || ax.y) a = Math.atan2(ax.y, ax.x); }
+    if (V) a = V.ang; else if (p.moving && !lucha && I) { var ax = I.axis(); if (ax.x || ax.y) a = Math.atan2(ax.y, ax.x); }
     if (lucha) a = yw; if (a === null) a = c.bodyA === undefined ? yw : c.bodyA; c.body = c.bodyA = a;
   }
 

@@ -842,7 +842,7 @@
   var LERP_ON = !/[?&]interp=0\b/.test(location.search || ''), LERP_MAX = 24, lerpSaved = [];
   function eachMover(fn) {
     var i, n = G.npcs;
-    fn(G.player); fn(G.titina); fn(G.cam);
+    fn(G.player); fn(G.titina); fn(G.cam); if (ACH.coche && ACH.coche.on()) fn(ACH.coche.v().pr);
     for (i = 0; i < G.zombies.length; i++) fn(G.zombies[i]);
     if (n && n.dogs) for (i = 0; i < n.dogs.length; i++) fn(n.dogs[i]);
     if (G.cats) for (i = 0; i < G.cats.length; i++) fn(G.cats[i]);

@@ -7,3 +7,8 @@ body.touch #rumboMapa { left: auto; right: calc(10px + env(safe-area-inset-right
 body.touch #rumboMapa b { font-size: 9px; } body.touch #rumboMapa i { margin: -6px 0 0 -4px; border-width: 4px; border-top: 0; border-bottom-width: 9px; }
 html.tocada #rumboMapa, html.tocada #rumboCv { display: none !important; }
 .ag-gps b { position: absolute; right: calc(var(--a) * 7); bottom: calc(var(--a) * 5); font: 600 calc(var(--a) * 17)/1 var(--agr-f); color: #f0c96a; text-shadow: 0 1px 3px #000; }
+/* coche.js: el tablero del vehículo (nombre, velocidad y cuánto le queda) */
+#cocheHud { position: absolute; left: 50%; bottom: calc(var(--u) * 8); transform: translateX(-50%); z-index: 4; display: none; align-items: center; gap: calc(var(--u) * 4); padding: calc(var(--u) * 2) calc(var(--u) * 4); background: rgba(12, 10, 16, .72); color: #f4ead0; font: 400 calc(var(--u) * 7)/1 var(--pixel); pointer-events: none; white-space: nowrap; }
+#cocheHud.on { display: flex; } #cocheHud b { font-weight: 400; color: #ffe500; } #cocheHud i { display: block; width: calc(var(--u) * 34); height: calc(var(--u) * 3); background: rgba(255, 255, 255, .16); } #cocheHud u { display: block; height: 100%; background: #5fd08a; } #cocheHud.low u { background: #ff5a3c; }
+body.touch #cocheHud { bottom: auto; top: calc(8px + env(safe-area-inset-top)); font-size: 11px; gap: 8px; padding: 5px 8px; } body.touch #cocheHud i { width: 60px; height: 5px; }
+html.agr #cocheHud { font-family: var(--agr-f, sans-serif); font-weight: 600; letter-spacing: .04em; } html.tocada #cocheHud { display: none; }

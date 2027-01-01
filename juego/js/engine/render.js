@@ -1604,7 +1604,7 @@
     volE = e;
     if (e.dog) drawDog(g, e.dog, cx, cy);
     else if (e.cat) ACH.inter.drawCat(g, e.cat, cx, cy);
-    else if (e.player) drawPlayerTo(g, e.player, G, cx, cy);
+    else if (e.player) { if (!(ACH.coche && ACH.coche.hidden())) drawPlayerTo(g, e.player, G, cx, cy); }
     else drawZombieTo(g, e.z, e.ghost, cx, cy);
     volE = null;
   }

@@ -2278,6 +2278,7 @@
   function smoothEnts(G) {
     var out = [], i, n = G.npcs;
     if (G.player) out.push(G.player);
+    if (ACH.coche && ACH.coche.on()) out.push(ACH.coche.v().pr);
     if (G.zombies) for (i = 0; i < G.zombies.length; i++) out.push(G.zombies[i]);
     if (n && n.dogs) for (i = 0; i < n.dogs.length; i++) out.push(n.dogs[i]);
     if (n && n.birds) for (i = 0; i < n.birds.length; i++) out.push(n.birds[i]);
@@ -2403,6 +2404,16 @@
         var s = ISO.curSpr(pr); if (!s || !s.width) continue;
         var sp = solidSpec(pr, s);
         if (M && progM && P.real && ACH.vehiculos3d) {   // VEHICULOS.md: carros, combis, mototaxis y tráileres modelados pieza por pieza
+          if (pr.coche && ACH.coche) {   // los que se manejan: la misma malla, girada (coche.js)
+            var mv = pr.coche, dv = ACH.coche.v() === mv, po = ACH.coche.pose(mv), vm3 = ACH.coche.mesh(mv, !!FP && dv && !(FP.tp > 0.3)), zm = zAt(po.x, po.y);
+            if (vm3) {
+              addModel({ mesh: vm3, mats: wmat(po.x, po.y, zm + po.z, mulM(rotZ(po.ang), rotX(po.roll))) }, po.x, po.y, zm, false, { prop: pr, kind: 'veh', tall: true });
+              var hL = vm3.max[0], hx = Math.abs(Math.cos(po.ang)) * hL + Math.abs(Math.sin(po.ang)) * vm3.max[1], hy = Math.abs(Math.sin(po.ang)) * hL + Math.abs(Math.cos(po.ang)) * vm3.max[1];
+              if (FP && !dv) VEHB.push([po.x - hx, po.y - hy, zm, po.x + hx, po.y + hy, zm + vm3.max[2]]);
+              if (!(FP && dv && !(FP.tp > 0.3))) for (var sk = -1; sk < 2; sk++) shadows.push({ x: po.x + Math.cos(po.ang) * hL * 0.55 * sk, y: po.y + Math.sin(po.ang) * hL * 0.55 * sk, z: zm, w: vm3.max[1] * 2.3, a: 0.62 });
+              continue;
+            }
+          }
           var vh = ACH.vehiculos3d.model(pr, s);
           if (vh) {
             var zvh = zAt(pr.x, pr.y); addModel({ mesh: vh, mats: wmat(pr.x, pr.y, zvh, null) }, pr.x, pr.y, zvh, false, { prop: pr, kind: 'veh', tall: true }); if (FP) VEHB.push([pr.x + vh.min[0] - 2, pr.y + vh.min[1] - 2, zvh, pr.x + vh.max[0] + 2, pr.y + vh.max[1] + 2, zvh + vh.max[2] + 2]);
@@ -2440,6 +2451,7 @@
         continue;
       }
       if (FP && e.player && !M) continue;
+      if (e.player && ACH.coche && ACH.coche.hidden()) continue;   // adentro del carro
       if (FP && e.loose && e.loose.a && e.loose.a === p && !(FP.tp > 0.3)) continue;   // lo pegado a Alexander (mojado, quemándose) no se ve desde sus ojos
       if (e.loose && e.loose.casa3d && CASAS.length) continue;   // techo con fachada de un edificio que se entra: es geometría (casasBuild)
       if (e.loose && e.loose.deck3d && RL && RL.decks.length) continue;   // el puente de Barranco: con relieve es geometría (deckSuspiros/deckPeatonal)
@@ -2447,7 +2459,7 @@
       if (!near(ex, ey)) continue;
       if (M) {   // v5: personajes y objetos sueltos como modelos 3D (si algo falla, la tarjeta de siempre)
         if (e.z && e.ghost) continue;   // el muerto recién caído: lo dibuja el bucle de cadáveres de abajo
-        var ps = null, zge = RL ? zAt(ex, ey, entOf(e)) : 0;
+        var ps = null, zge = RL ? zAt(ex, ey, entOf(e)) : 0; if (e.player && ACH.coche) zge += ACH.coche.lift();   // nadando o parado en el bote
         if (e.player) ps = M.alexPose(e.player, G, dt, zge, FP && typeof FP.body === 'number' ? FP.body : faceA);
         else if (e.z) ps = M.zombiePose(e.z, G, dt, zge);
         else if (e.dog) ps = M.dogPose(e.dog, G, dt, zge);
@@ -2989,6 +3001,7 @@
     return o;
   }
   function rotZ(a) { var c = Math.cos(a), s = Math.sin(a); return new Float32Array([c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); }
+  function rotX(a) { var c = Math.cos(a || 0), s = Math.sin(a || 0); return new Float32Array([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]); }
   function wmat(x, y, z, local) { var o = new Float32Array(local || [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); o[12] += x; o[13] += y; o[14] += z; return o; }
   function setSharedM() {
     setShared(progM); var U = progM.U;
