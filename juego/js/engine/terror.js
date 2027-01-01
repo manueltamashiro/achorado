@@ -89,7 +89,7 @@
     var g = S.grab, p = G.player, z = g && g.z, I = ACH.input, K = P.grab; if (!g) return false;
     if (p.hp <= 0 || z.state === 'muerto' || G.zombies.indexOf(z) < 0) { endGrab(G, 'cut'); return false; }
     g.t += dt; g.shake = Math.max(0, g.shake - dt * 5);
-    var press = I.pressed('KeyE') || I.pressed('Space') || I.mouse.clicked, held = I.down('KeyE') || I.down('Space');
+    var press = g.e || I.pressed('KeyE') || I.pressed('Space') || I.mouse.clicked, held = I.down('KeyE') || I.down('Space'); g.e = 0; if (I.consume) I.consume('KeyE');   // es del forcejeo: si seguía de largo, abría la puerta de al lado
     if (press) { g.m += K.press * (soft() ? 1.35 : 1); g.n++; g.shake = 1; sfx('terror.forcejeo', { x: p.x, y: p.y }); }
     g.m += ((held ? K.hold : 0) - K.decay) * dt; g.m = clamp(g.m, 0, 1);
     // cara a cara: el zombie queda pegado, justo delante
@@ -432,7 +432,7 @@
     p.stamina = Math.min(100, p.stamina + 14 * dt);
     if (h.saw && h.t > 0.8) for (i = 0; i < G.zombies.length; i++) { z = G.zombies[i]; if (z.state === 'muerto' || z.social) continue; if (Math.hypot(z.x - h.x0, z.y - h.y0) < 26) { leaveHide(G, true); return true; } }
     if (h.t > 6) h.saw = false;
-    if (h.t > 0.4 && I.pressed('KeyE')) { leaveHide(G); return true; }
+    if (I.pressed('KeyE')) { if (I.consume) I.consume('KeyE'); if (h.t > 0.4) { leaveHide(G); return true; } }
     if (S.pa || (!h.pa && h.t > 1.7 && !h.saw && S.chase < 0.1)) pasaStep(G, h, dt);
     ax = I.axis(); h.out = (ax.x || ax.y) ? h.out + dt : 0; if (h.out > 0.7) leaveHide(G);
     return true;
@@ -456,6 +456,7 @@
   function calm() { var A = ACH.animitas; return !!(A && A.S.was); }   // ¿dentro de la luz de una vela? (animitas.js)
   function pre(G, dt) {   // antes de updatePlayer: E (papeles y carros)
     if (!P.on || G.state !== 'playing') return; S.t += dt; var p = G.player, I = ACH.input;
+    if (S.grab && I.pressed('KeyE')) { S.grab.e = 1; if (I.consume) I.consume('KeyE'); }   // es del forcejeo, antes que de nadie
     if (S.eSorda > 0) { S.eSorda -= dt; if (I.consume) I.consume('KeyE'); }   // recién zafado: las E que sobran del forcejeo no abren puertas, ni compran, ni te meten bajo un carro
     S.near = null; if (S.grab || S.hide || S.jump > 0 || dlg() || p.hp <= 0) return;
     var N = ACH.terrorNotas, n = N && N.near ? N.near(G) : null;

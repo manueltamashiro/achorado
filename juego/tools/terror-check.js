@@ -34,6 +34,7 @@ function logic() {
   calm(); z = mk(12); T.startGrab(G, z, { dmg: 10 }); I.press('KeyE'); n = 0; while (S().grab && n++ < 400) step(1); I.release('KeyE'); check('grab: holding E also escapes (accessibility)', n > 60 && n < 200, n);
   calm(); z = mk(12); T.startGrab(G, z, { dmg: 10 }); step(240); check('grab: doing nothing costs health but does not kill from full', !S().grab && p.hp < 85 && p.hp > 40, p.hp);
   calm(); z = mk(12); p.guard = 1; const rnd = Math.random; Math.random = () => 0; check('grab: guarding prevents it', !T.tryGrab(G, z, { dmg: 10 })); p.guard = 0; Math.random = rnd;
+  { calm(); z = mk(12); T.startGrab(G, z, { dmg: 10 }); const A = ACH.armas, u = A.update; let leak = 0; A.update = function () { if (I.pressed('KeyE')) leak++; return u.apply(this, arguments); }; let k = 0; while (S().grab && k++ < 30) tap('KeyE'); for (let i = 0; i < 4; i++) tap('KeyE'); A.update = u; check('the E of the struggle reaches nothing else (doors, shops)', leak === 0, leak); }
   // 2 corpses that get up
   calm(); z = mk(30); E.hitZombie(G, z, 1, 0, { dmg: 99, src: 'bat' }); z.vuelve = 0.4; step(60); check('corpse gets up', z.state !== 'muerto' && z.vuelto && z.hp > 0, z.state);
   E.hitZombie(G, z, 1, 0, { dmg: 99, src: 'bat' }); step(400); check('it does not get up twice', z.state === 'muerto');
@@ -57,7 +58,8 @@ function logic() {
   { const calls = [], o = ACH.audio.fearMusic; ACH.audio.fearMusic = k => { calls.push(k); return o(k); }; calm(); T.negStart(G); step(60, 100); const hi = Math.max(...calls); T.onRespawn(G); step(30, 100); const lo = calls[calls.length - 1]; ACH.audio.fearMusic = o; check('the music steps back during La Negrura and returns', hi > 0.95 && lo < 0.1, hi + ' ' + lo); }
   // 5 hiding
   calm(); const car = (ACH.inter.hideSpots() || []).find(h => h.kind === 'car' && h.pr); check('there is a car to hide under', !!car);
-  if (car) { calm(); p.x = car.ax; p.y = car.pr.y + 8; z = mk(12); T.startGrab(G, z, { dmg: 10 }); let k = 0; while (S().grab && k++ < 30) tap('KeyE'); G.zombies.length = 0; for (let i = 0; i < 4; i++) tap('KeyE'); check('mashing E to break free does nothing else', !S().grab && !S().hide); step(60, 100); G.zombies.length = 0; tap('KeyE'); check('and a moment later E works again', !!S().hide); calm(); }
+  { const pon = h => { G.zombies.length = 0; p.x = h.ax; p.y = h.pr.y + 8; step(1, 100); return S().near && S().near.k === 'carro'; }; calm(); const c2 = ACH.inter.hideSpots().filter(h => h.kind === 'car' && h.pr).find(pon); check('E offers to hide at some car', !!c2);
+    if (c2) { z = mk(12); T.startGrab(G, z, { dmg: 10 }); let k = 0; while (S().grab && k++ < 30) tap('KeyE'); G.zombies.length = 0; for (let i = 0; i < 4; i++) tap('KeyE'); check('mashing E to break free does nothing else', !S().grab && !S().hide); step(60, 100); ACH.inter.hideSpots().filter(h => h.kind === 'car' && h.pr).find(pon); tap('KeyE'); check('and a moment later E works again', !!S().hide); calm(); p.x = X0; p.y = Y0; } }
   if (car) { p.x = car.ax; p.y = car.pr.y + 8; const x0 = p.x, y0 = p.y; T.enterHide(G, car); check('hidden: zombies cannot see you', T.hidden()); z = mk(60); z.state = 'deambular'; step(120, 100); check('hidden: nobody chases', z.state !== 'perseguir' && z.state !== 'atacar', z.state); tap('KeyE'); check('E leaves the car', !S().hide && Math.hypot(p.x - x0, p.y - y0) < 12); }
   // 6 notes
   calm(); const N = ACH.terrorNotas, L = N.list(); check('two notes in the level', L.length === 2, L.length);
