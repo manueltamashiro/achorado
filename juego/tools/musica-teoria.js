@@ -10,7 +10,25 @@ var win = { ACH: { audio: {} }, addEventListener: function () {}, setInterval: f
 win.window = win; var ctx = vm.createContext(win);
 vm.runInContext('var ACH = window.ACH;', ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'audio', 'musica.js'), 'utf8'), ctx);
+function load(file) {
+  var w = { ACH: { audio: {} }, addEventListener: function () {}, setInterval: function () {}, setTimeout: function () {}, document: { hidden: false, addEventListener: function () {} } };
+  w.window = w; var cx = vm.createContext(w);
+  vm.runInContext('var ACH = window.ACH;', cx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', file), 'utf8'), cx);
+  return w.ACH.audio.musicEngine;
+}
 var sc = win.ACH.audio.musicEngine._score(), bad = 0, soft = 0, total = 0;
+// rock.js (Miraflores, Jesús María, San Felipe): compases de 4 tiempos; el acorde puede partir el compás (['F', 'G']); fuerte = tiempo 0 o 2 y de una negra o más
+(function () {
+  var R = load('miraflores/rock.js')._theory();
+  function beats(list) { return list.map(function (bar) { return bar.map(function (x) { return { s: x.s * 4, n: x.n[0], d: x.d * 4, f: x.f, all: x.n }; }); }); }
+  function split(ch) { return ch.map(function (c) { return typeof c === 'string' ? c : c; }); }
+  [['rock.explore', R.EXP_CH, R.EXP_MEL], ['rock.chase.gancho', R.CH_CH.slice(0, 8), R.CH_HOOK], ['rock.chase.puente', R.CH_CH.slice(8), R.CH_BR], ['rock.horde', R.HD_CH, R.HD_MEL],
+   ['rock.jefa', ['Em', 'Em', 'Em', 'Em'], R.BOSS_PREG], ['jm.explore', R.JM_EXP_CH, R.JM_EXP_MEL], ['jm.chase', R.JM_CH_CH, R.JM_CH_MEL], ['jm.horde', R.JM_HD_CH, R.JM_HD_MEL],
+   ['rock.muerte', ['Em', 'Em'], R.DEAD_MEL], ['rock.combo', R.BAND_CH, R.BAND_LICK]].forEach(function (q) {
+    sc.parts.push({ name: q[0], ch: split(q[1]), mel: beats(q[2]), pair: 'auto', chordFn: R.chord });
+  });
+})();
 var NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 sc.parts.forEach(function (p) {
   p.mel.forEach(function (bar, b) {
@@ -22,7 +40,7 @@ sc.parts.forEach(function (p) {
       var strong = x.s % 4 === 0 && x.d >= 2;
       if (!strong) return;
       total++;
-      var sym = p.pair ? chs[x.s < 8 ? 0 : 1] : chs, c = sc.chord(sym), pc = ((x.n % 12) + 12) % 12;
+      var sym = typeof chs === 'string' ? chs : chs[Math.min(chs.length - 1, Math.floor(x.s / (16 / chs.length)))], c = (p.chordFn || sc.chord)(sym), pc = ((x.n % 12) + 12) % 12;
       if (c.pcs.indexOf(pc) >= 0) return;
       var iv = (pc - c.root + 12) % 12, clash = c.pcs.some(function (q) { var d = Math.abs(q - pc); return d === 1 || d === 11; });
       var tension = [2, 9, 10, 11].indexOf(iv) >= 0 && !(iv === 11 && c.pcs.indexOf((c.root + 10) % 12) >= 0);
