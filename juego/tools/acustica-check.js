@@ -33,7 +33,7 @@ server.listen(0, async () => {
   page.on('pageerror', e => errors.push(`${cur}: ${e.message}`));
   page.on('console', m => { if ((m.type() === 'warning' || m.type() === 'error') && /\[ACHORADO|\[audio|Error/.test(m.text())) errors.push(`${cur}: ${m.text().split('\n')[0]}`); });
   for (const [file, id, extra, ownEngine] of LEVELS) {
-    for (const view of ownEngine ? [''] : ['vista=0', 'vista=1p']) {
+    for (const view of ownEngine ? [''] : ['iso=1', 'vista=1p']) {
       const q = [extra, view, 'cuerpos=0'].filter(Boolean).join('&');
       cur = `${file}?${q}`;
       await page.goto(`http://localhost:${port}/${cur}`);

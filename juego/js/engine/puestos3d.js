@@ -1,5 +1,5 @@
 /* ACHORADO — js/engine/puestos3d.js: PUESTOS, PILETAS, TORITOS, CABALLETES Y OTROS, MODELADOS (MOBILIARIO.md, «Segunda tanda»)
-   Son familias nuevas de ACH.mobiliario3d (mismos ejes y unidades: x derecha, +y hacia la cámara 2D, z alto; 1 = 1 px de mundo).
+   Son familias nuevas de ACH.mobiliario3d (mismos ejes y unidades: x derecha, +y la cara del sprite, z alto; 1 = 1 px de mundo).
    También la letra de pincel (ACH.mobiliario3d.rotulo) de los letreros pintados a mano. Se carga después de mobiliario3d.js. */
 (function () {
   'use strict';

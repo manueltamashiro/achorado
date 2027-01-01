@@ -1,7 +1,7 @@
 # TERROR.md — el miedo (`js/engine/terror.js` → `ACH.terror`)
 
 Los sistemas de survival horror que faltaban al comparar con RE2/RE4, The Last of Us, Dead Space, Alien: Isolation, Silent Hill y Outlast.
-Todo es sintetizado y dibujado aquí: sin archivos de audio ni de imagen. Funciona en las vistas 2D, 3D isométrica y primera persona, en celular y con control.
+Todo es sintetizado y dibujado aquí: sin archivos de audio ni de imagen. Funciona en primera persona y en la 3D isométrica, en celular y con control.
 
 | Sistema | Qué pasa | Dónde se ajusta |
 |---|---|---|
@@ -44,7 +44,7 @@ largo del camino, siempre en el mismo sitio, lejos de los papeles y del jefe.
   deshace, el director no suelta sustos, el pulso baja, sanas 2,4/s hasta el 60 % y la partida queda guardada. Suena su **cajita de música** y la del barrio se aleja.
 - **La regla**: si golpeas a alguien (o le tiras una piedra) desde adentro, la vela se apaga y tarda más en volver. No es una torre: es un respiro.
 - Al consumirse descansa 110 s (154 s si se apagó por pelear). En los distritos sin puntos de descanso, si mueres despiertas junto a la última que prendiste.
-- Alumbra de verdad en la vista realista (`lamps()` → `lampsIn` de agreste.js); en 2D es un círculo de luz cálida. Los jefes no la respetan.
+- Alumbra de verdad en la vista realista (`lamps()` → `lampsIn` de agreste.js); en la 3D clásica es un círculo de luz cálida. Los jefes no la respetan.
 
 ## Los cortes (`onHit` en terror.js, `cut` en modelos3d.js)
 Un golpe pesado (machete, comba, fierro, katana, golpes cargados) a veces **arranca un antebrazo**: el manco ya no agarra y muerde 30 % menos. Si el golpe lo

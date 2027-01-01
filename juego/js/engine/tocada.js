@@ -8,7 +8,7 @@
    API: on() · enter() · exit() · best() · state() · pick(i) */
 (function () {
   'use strict';
-  var ACH = window.ACH = window.ACH || {}, FLAG = 'achorado.tocada.on', KEY = 'achorado.tocada.v1', KEEP = /^(achorado\.(tocada|logros|opciones|audio|vista|touch|joystick|vibra)|ach\.)/;
+  var ACH = window.ACH = window.ACH || {}, FLAG = 'achorado.tocada.on', KEY = 'achorado.tocada.v1', KEEP = /^(achorado\.(tocada|logros|opciones|audio|touch|joystick|vibra)|ach\.)/;
   var ON = false; try { ON = sessionStorage.getItem(FLAG) === '1'; } catch (e) { ON = false; }
   function best() { try { return JSON.parse(localStorage.getItem(KEY) || 'null') || { ola: 0, pts: 0 }; } catch (e) { return { ola: 0, pts: 0 }; } }
   function go(on) { try { if (on) sessionStorage.setItem(FLAG, '1'); else sessionStorage.removeItem(FLAG); } catch (e) { return false; } try { location.hash = ''; } catch (e2) { /* nada */ } location.reload(); return true; }

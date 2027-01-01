@@ -1,6 +1,6 @@
 # MOBILIARIO.md — faroles, postes, bustos y bancas modelados
 
-`js/engine/mobiliario3d.js` → `ACH.mobiliario3d`. Vale para todas las vistas 3D (primera persona, 3D y 2D realista).
+`js/engine/mobiliario3d.js` → `ACH.mobiliario3d`. Vale para todas las vistas 3D (primera persona y 3D).
 
 ## Por qué
 Las vistas 3D «inflaban» el sprite de cada prop: de cerca, un farol era un globo derretido, la pérgola de Miraflores una almohada y la pelota
@@ -30,7 +30,7 @@ de fútbol una esfera de 75 cm con la cara manchada. Eran unos 2 000 faroles, 30
 
 ## Agregar uno
 Una línea en `F`: `[/^miProp$/, function (S, b, r, k, s) { … }]`. `S.H`, `S.W`, `S.x0`, `S.x1` = medidas; `S.col(x0, x1, y0, y1, defecto)` = color
-más común de ese recorte (fracciones del dibujo). +y mira a la cámara 2D. Debe salir en pocos ms y menos de ~7 000 triángulos.
+más común de ese recorte (fracciones del dibujo). +y es la cara del sprite. Debe salir en pocos ms y menos de ~7 000 triángulos.
 
 ## Cuerpos rectos (`extrude` en `modelos3d.js`)
 Cajeros, quioscos, vitrinas, refrigeradoras, estantes, máquinas de juego (tabla `BOXY`): el contorno del sprite, fila por fila, es el perfil de un cuerpo

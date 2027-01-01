@@ -539,9 +539,9 @@
 
   /* ---------------- Calidad (auto en el teléfono) ---------------- */
   var LEVELS = {
-    1: { ambMax: 24, ambLitter: 4, ambFliesMax: 5, smokeMax: 18, sparksHit: 4, splintersHit: 2, sparksKill: 4, splintersKill: 1, dustKill: 2, zombieHalo: 0, fogLayers: 1, groundFogOver: 0 },
-    0: { ambMax: 12, ambLitter: 2, ambFliesMax: 3, smokeMax: 10, sparksHit: 3, splintersHit: 1, sparksKill: 3, splintersKill: 1, dustKill: 1, zombieHalo: 0, fogLayers: 0, groundFogOver: 0,
-      groundFog: 0, depthFog: 0, ambRipples: 0, ambDrips: 0 }
+    1: { ambMax: 24, ambLitter: 4, smokeMax: 18, sparksHit: 4, splintersHit: 2, sparksKill: 4, splintersKill: 1, dustKill: 2, zombieHalo: 0 },
+    0: { ambMax: 12, ambLitter: 2, smokeMax: 10, sparksHit: 3, splintersHit: 1, sparksKill: 3, splintersKill: 1, dustKill: 1, zombieHalo: 0,
+      ambRipples: 0, ambDrips: 0 }
   };
   var qual = { level: 2, auto: true, base: null, acc: 0, n: 0, drops: [] };
   var FPS_SLOW_MS = 30;   // v0.16: intervalo medio entre cuadros dibujados (ms) desde el que la calidad baja aunque la CPU vaya holgada

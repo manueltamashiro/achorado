@@ -36,7 +36,7 @@ function run() {   // in the page
   const br = await chromium.launch(); let fail = 0;
   for (const [u, min] of Object.entries(LV).filter((_, i) => i % share[1] === share[0] - 1)) {
     const p = await br.newPage({ viewport: { width: 320, height: 180 } }), err = []; p.on('pageerror', e => err.push(e.message));
-    await p.goto(base + u + (u.includes('?') ? '&' : '?') + 'vista=0'); await p.waitForFunction(() => window.ACH && ACH.world && ACH.sprites && ACH.sprites.props && ACH.mobiliario3d && ACH.interiores3d, null, { timeout: 40000 });
+    await p.goto(base + u + (u.includes('?') ? '&' : '?') + 'iso=1'); await p.waitForFunction(() => window.ACH && ACH.world && ACH.sprites && ACH.sprites.props && ACH.mobiliario3d && ACH.interiores3d, null, { timeout: 40000 });
     await p.waitForFunction(() => ACH.world.props && ACH.world.props.length, null, { timeout: 20000 });
     const r = await p.evaluate(run); err.forEach(e => r.bad.push('page: ' + e)); if (r.cells < min) r.bad.push(`interiores: ${r.cells} roofed cells, expected ${min}`); if (!min && r.cells) r.bad.push('interiores: unexpected ' + r.cells);
     console.log(`${r.bad.length ? 'FAIL' : 'ok  '} ${u.padEnd(30)} ${r.models} models, interior ${r.cells} cells / ${r.lamps} lamps / ${r.tris} tris`); r.bad.slice(0, 12).forEach(b => console.log('      ' + b)); if (r.bad.length) fail++;

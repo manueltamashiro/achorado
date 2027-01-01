@@ -1,18 +1,19 @@
 /* ACHORADO v0.18 — js/engine/iso3d.js «Vista 3D isométrica» (EXPERIMENTO, todos los niveles de calles) — contrato juego/ISO3D.md
- * SOLO PRESENTACIÓN, como postfx.js: la lógica, las colisiones y la cámara 2D (G.cam) siguen iguales. Cuando está prendida,
+ * SOLO PRESENTACIÓN, como postfx.js: la lógica, las colisiones y la cámara lógica (G.cam) siguen iguales. Cuando está prendida,
  * ACH.render.render no pinta #world: esto dibuja el mismo mundo en WebGL (sin librerías) sobre <canvas id="world3d">:
  *   - suelo: el suelo horneado de render.js (tiles, calcomanías, lotes) como textura de un plano;
  *   - edificios: cada lote de ACH.world.LOTS es una caja. Manzana norte: techo = la parte de arriba del lote horneado,
  *     fachada = sus últimas faceEff filas (paradas como pared); manzana sur: techo = el lote entero. Costados y fondo: pared
  *     procedural del color de la fachada, con ventanas. Detrás del mapa, una fila de edificios de relleno (la ciudad sigue);
- *   - props, personajes, objetos sueltos, aves: tarjetas (billboards) con la profundidad de los PIES (como el orden por y del 2D:
+ *   - props, personajes, objetos sueltos, aves: tarjetas (billboards) con la profundidad de los PIES (orden por y:
  *     nada se mete en una pared). Los personajes se dibujan con el código de render.js en un atlas que se sube cada cuadro;
  *   - capas planas: cadáveres, botín, fuego… (pegadas al suelo) y golpes, chispas, puntería (encima de todo);
  *   - luz: ambiente de día/noche (ACH.noche), pozos de luz de los postes de render.js, niebla de distancia;
  *   - lo que tapa a Alexander (edificios del lado de la cámara, copas, postes) se vuelve transparente.
  * Controles: WASD siguen a la pantalla (W = hacia arriba de la pantalla), el clic apunta al suelo bajo el cursor.
- *   , y . giran la cámara · - y = acercan/alejan · F4 prende/apaga · Pausa ▸ OPCIONES ▸ VISTA.
- * Se guarda en localStorage['ach.iso3d'] ('1' | '0'); ?iso=1 / ?iso=0 lo fuerza sin guardarlo. Sin WebGL: siempre 2D.
+ *   , y . giran la cámara · - y = acercan/alejan · F4 o J cambian entre esta y la primera persona · Pausa ▸ OPCIONES ▸ VISTA.
+ * Se guarda en localStorage['ach.iso3d'] ('1' | '0'); ?iso=1 (o ?vista=3d) / ?iso=0 (o ?vista=1p) lo fuerza sin guardarlo.
+ * Es la ÚNICA preferencia de vista: apagada (o sin WebGL) se juega en primera persona (primera.js).
  * API: ACH.iso3d = { on(), want(), set(b), toggle(), available(), toView(x, y, z), pick(lx, ly), solidProp(pr, s), P, stats() }
  */
 (function () {
@@ -41,13 +42,13 @@
     sideK: 0.78, backK: 0.62, topK: 1.0,   // luz por cara (el arte ya trae su sombreado: es leve)
     lightK: 1.15,      // fuerza de los pozos de luz de noche
     dayLights: 0.12,   // de día, los postes casi no se notan
-    entLift: 0.42,     // de noche los personajes se leen mejor (como entityLift del 2D)
+    entLift: 0.42,     // de noche los personajes se leen mejor
     // --- volumen (v2) ---
     vol: 0.75,         // relieve de los sprites: los bordes toman luz del sol o de los postes (0 = planos)
     thick: 2, thickStep: 0.6, thickK: 0.42,   // grosor de personajes y props: capas detrás, oscuras (el canto del recorte)
     body: [0.7, 0.32, 0.35],    // v3, personajes: sombreado de cilindro, oclusión en los pies, filo de luz (0 = como v2)
     turnK: 0.55,       // en diagonal, la tarjeta de Alexander gira hacia donde mira (× el ángulo en pantalla)
-    sunDir: [0.45, 1], sunElev: 55,           // el sol del 2D: del noroeste, todo proyecta al sureste
+    sunDir: [0.45, 1], sunElev: 55,           // el sol: del noroeste, todo proyecta al sureste
     shadowLen: 0.55, shadowA: 0.36, lampShadowA: 0.42, shadowCol: [0.16, 0.14, 0.25],
     solidK: 1.2,       // vehículos y puestos: alto del costado = filas del sprite × solidK (o `vk` de su ficha en VEH)
     solidAO: 0.5,      // sombra de contacto bajo vehículos y carretillas
@@ -65,8 +66,8 @@
     detail: 1,         // v6: grano de los materiales del suelo y mugre de las paredes, suelo con filtro lineal (con gráficos «alto» y «medio»)
     real: 1,           // v6 (ISO3D.md «Realismo (v6)»): personas lisas (humanos3d.js), luz por material, posproceso (0 = como v5)
     models: 1,         // v5 (modelos3d.js): personajes, animales, props y objetos sueltos como mallas 3D (0 = las tarjetas de v4)
-    // --- las dos vistas desde afuera, realistas (agreste.js, AGRESTE.md «Las otras vistas»): 3D (gira) y 2D (cámara fija, casi vertical) ---
-    real3: { elev: 43, fov: 32, w: 440 }, real2: { elev: 61, fov: 22, w: 480 }, realFade: 0.2,
+    // --- la 3D realista (agreste.js, AGRESTE.md «La vista 3D») ---
+    real3: { elev: 43, fov: 32, w: 440 }, realFade: 0.2,
     dprMax: 2, maxW: 2400,
     atlas: 1024, slot: 128, slotAx: 64, slotAy: 104
   };
@@ -75,14 +76,15 @@
   var forced = null;
   (function () {
     var m = /[?&]iso=(\w+)/.exec(location.search || '');
-    if (m) forced = /^(1|on|si|sí|true|3d)$/i.test(m[1]);
+    if (m) { forced = /^(1|on|si|sí|true|3d)$/i.test(m[1]); return; }
+    m = /[?&]vista=(3d|iso|1p|1|fp|primera)\b/i.exec(location.search || '');
+    if (m) forced = /^(3d|iso)$/i.test(m[1]);
   })();
-  function readPref() { try { return window.localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
-  var user = readPref();
+  function readPref() { try { return window.localStorage.getItem(KEY); } catch (e) { return null; } }
+  var pref = readPref(), user = pref === '1', chose = pref !== null;   // chose: el jugador ya escogió vista alguna vez
   function want() { return forced !== null ? forced : user; }
   function set(b) {
-    b = !!b; forced = null; user = b;
-    if (b && ACH.primera && ACH.primera.on && ACH.primera.on()) { try { ACH.primera.set(false, true); } catch (e) { /* nada */ } }   // la primera persona (PRIMERA-PERSONA.md) no va junto
+    b = !!b; forced = null; user = b; chose = true;
     try { window.localStorage.setItem(KEY, b ? '1' : '0'); } catch (e) { /* nada */ }
     sync();
     return b;
@@ -95,10 +97,8 @@
   }
   var failed = '';
   function available() { return !failed && levelOk(); }
-  // la «2D» con el motor realista: nadie pidió la 3D ni la primera persona y agreste.js puede (tarjeta gráfica, gráficos no CLÁSICO). Si no, el píxel de siempre
-  function orbitOk() { var A = ACH.agreste; return !!(A && A.orbitOk && A.orbitOk()); }
-  function topWant() { return !want() && !(ACH.primera && ACH.primera.on && ACH.primera.on()) && orbitOk(); }
-  function active() { return want() ? available() && !!ensureGL() : topWant() && available() && !!ensureGL() && !!progM && !!DERIV; }
+  function orbitOk() { var A = ACH.agreste; return !!(A && A.orbitOk && A.orbitOk()); }   // ¿la 3D va con el motor realista?
+  function active() { return want() && available() && !!ensureGL(); }
   function real() { return orbitOk() && active() && !!progM && !!DERIV; }
 
   // ---------------- Lienzo y WebGL ----------------
@@ -122,7 +122,7 @@
     var c = ensureCanvas(); if (!c) return null;
     try { var ga = { antialias: true, alpha: false, depth: true, stencil: true, premultipliedAlpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }; gl = ACH.gl2 ? ACH.gl2.context(c, ga) : c.getContext('webgl', ga) || c.getContext('experimental-webgl'); }   // laptops con dos tarjetas: la buena
     catch (e) { gl = null; }
-    if (!gl) { failed = 'sin WebGL'; console.warn('[ACHORADO] iso3d: sin WebGL → 2D'); return null; }
+    if (!gl) { failed = 'sin WebGL'; console.warn('[ACHORADO] iso3d: sin WebGL → primera persona'); return null; }
     U32 = gl.getExtension('OES_element_index_uint'); DERIV = gl.getExtension('OES_standard_derivatives'); DEPTHX = gl.getExtension('WEBGL_depth_texture');
     try { buildPrograms(); } catch (e2) { failed = String(e2 && e2.message || e2); if (ACH.gl2 && ACH.gl2.is(gl)) ACH.gl2.fail('iso3d: ' + failed); gl = null; console.warn('[ACHORADO] iso3d: ' + failed); return null; }
     return gl;
@@ -455,7 +455,7 @@
      resuelve como una membrana tendida entre las fijas —Laplace—, así la roca y las laderas salen lisas), corner(c, r, k) (rampas y
      escaleras: altura de la esquina k = 0 no, 1 ne, 2 se, 3 so), uvTile(c, r) (otro tile para pintar ese: lo de debajo de un puente),
      rough (granito de las libres), rock (color de las paredes de roca), decks[] }.
-     Las alturas son SOLO de la vista: la lógica, las colisiones y la cámara 2D siguen en el plano de siempre. */
+     Las alturas son SOLO de la vista: la lógica, las colisiones y la cámara lógica siguen en el plano de siempre. */
   var RL = null, MATPX = null;
   function clampN(v, a, b) { return v < a ? a : (v > b ? b : v); }
   /* Calles (todos los niveles): las veredas, plazas, lotes y patios van un sardinel (CURB) sobre la pista; el pasto un poco más
@@ -1129,7 +1129,7 @@
       return uvOf(r);
     }
     function topD(a, b, c, d) { meshD.quad(a, b, c, d, [0, 0, 1, 1], 1, 0); }   // la cara de arriba de un tablero, para el manto
-    // Puente de los Suspiros: tablero de madera (el arte del 2D), fascia, punta oeste, dos estribos de piedra hasta el fondo de la
+    // Puente de los Suspiros: tablero de madera (el arte horneado), fascia, punta oeste, dos estribos de piedra hasta el fondo de la
     // quebrada y las dos barandas con sus faroles paradas en los bordes (recortes)
     function deckSuspiros(d, id) {
       var B = d.B, z = d.z, top = B.top, dh = B.dh, fas = B.fas, X0 = d.x0, X1 = d.x1, Wd = X1 - X0, Wf = B.x1 - B.x0, y0 = d.y0, y1 = d.y1, RH = 54;
@@ -1332,17 +1332,13 @@
       C.lookX += (fv[0] * P.lookAhead - C.lookX) * kl; C.lookY += (fv[1] * P.lookAhead * 0.7 - C.lookY) * kl;
       tx = p.x + C.lookX; ty = p.y - 8 + C.lookY;
     }
-    if (!want() && !G.lookAt && ACH.world && ACH.world.W) {   // 2D: como siempre, la cámara no se sale del mapa por los lados
-      var hw2 = Math.min(ACH.world.W / 2, C.vw * C.zoom / 2); tx = Math.max(hw2, Math.min(ACH.world.W - hw2, tx));
-    }
     // relieve: la cámara mira a la altura de Alexander (o de lo que mira la escena), suavizado
     var tz = RL ? (G.lookAt ? zAt(G.lookAt.x, G.lookAt.y) : zAt(p.x, p.y, p)) : 0;
     if (!C.init || Math.abs(tx - C.tx) + Math.abs(ty - C.ty) > 360) { C.tx = tx; C.ty = ty; C.tz = tz; C.init = true; }   // (un cuadro sin paso de juego ya no la clava: eso daba los tirones)
     else { var k = 1 - Math.exp(-P.camSmooth * dt); C.tx += (tx - C.tx) * k; C.ty += (ty - C.ty) * k; C.tz += (tz - C.tz) * (1 - Math.exp(-P.camZSmooth * dt)); }
     C.shX = G.shakeX || 0; C.shY = G.shakeY || 0;
-    // qué cámara toca; de 2D a 3D pasa girando, no de golpe
-    var top = !want(), rq = RO ? (top ? P.real2 : P.real3) : null, tgt = [top ? 0 : C.yawU, rq ? rq.elev : P.elev, rq ? rq.fov : P.fov, rq ? rq.w : P.viewW], kv = C.snap || dt <= 0 ? 1 : 1 - Math.exp(-(top || C.swing > 0 ? 6 : 30) * dt);
-    if (C.top !== top) { C.top = top; C.swing = 0.9; } C.swing = Math.max(0, (C.swing || 0) - dt); C.snap = false;
+    var rq = RO ? P.real3 : null, tgt = [C.yawU, rq ? rq.elev : P.elev, rq ? rq.fov : P.fov, rq ? rq.w : P.viewW], kv = C.snap || dt <= 0 ? 1 : 1 - Math.exp(-30 * dt);
+    C.snap = false;
     C.yaw += (tgt[0] - C.yaw) * kv; C.elev += (tgt[1] - C.elev) * kv; C.fov += (tgt[2] - C.fov) * kv; C.vw += (tgt[3] - C.vw) * kv;
     C.lw = V.w; C.lh = V.h; C.aspect = V.w / V.h;
     var e = C.elev * Math.PI / 180, yw = C.yaw * Math.PI / 180, fov = C.fov * Math.PI / 180;
@@ -2064,7 +2060,7 @@
     if (U.u_det) { gl.uniform1f(U.u_det, detail()); gl.uniform3f(U.u_sunW, SUNW[0], SUNW[1], SUNW[2]); gl.uniform1f(U.u_sunK, 1 - 0.85 * ACH.render.iso.nightT()); gl.uniform1f(U.u_smp, 0); }
   }
   // v6: el detalle del suelo y las paredes (y el filtro lineal del suelo): con «Realismo» y gráficos que no sean «clásico»
-  // (el nivel ELEGIDO de postfx.js, no el activo: con la vista 3D la lente 2D no corre y level() dice «clasico»). Se mira cada ½ s.
+  // (el nivel ELEGIDO de postfx.js, no el activo: con la vista 3D la lente no corre y level() dice «clasico»). Se mira cada ½ s.
   var detT = -1e9, detV = 1, COARSE = false;
   try { COARSE = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); if (COARSE) { P.arq = 1; P.arqMax = 3000; } } catch (eCo) { /* sin matchMedia */ }
   function slowGL() { try { return window.sessionStorage.getItem('ach.gfx.lento') === '1'; } catch (e) { return false; } }
@@ -2076,7 +2072,7 @@
       detT = now; var lv = 'alto';
       try { var st = ACH.postfx && ACH.postfx.stats ? ACH.postfx.stats() : null; if (st && st.chosen) lv = st.chosen; } catch (e) { lv = 'alto'; }
       detV = lv === 'clasico' ? 0 : (lv === 'medio' ? 0.75 : 1);
-      // la bajada automática de postfx.js mide su lente 2D, que aquí no corre: no puede dejar esta vista sin detalle (AGRESTE.md «Calidad»).
+      // la bajada automática de postfx.js mide su propia lente, que aquí no corre: no puede dejar esta vista sin detalle (AGRESTE.md «Calidad»).
       // La primera persona se regula sola (pace() de agreste.js); la isométrica baja como mucho a «medio».
       if (st && st.auto && detV < 0.75 && !COARSE && !slowGL()) detV = 0.75;
     }
@@ -2427,7 +2423,7 @@
       drape(topT, 2, ox, oy);   // la capa de efectos, sin profundidad, sobre el suelo y los tableros
       gl.depthMask(true);
     }
-    function uiPass() {   // ganchos de pantalla (barra del jefe, avisos) en un lienzo 2D lógico encima; la cámara 2D equivalente pone a Alexander donde se ve
+    function uiPass() {   // ganchos de pantalla (barra del jefe, avisos) en un lienzo lógico encima; la cámara lógica equivalente pone a Alexander donde se ve
       if (ui.width !== V.w || ui.height !== V.h) { ui.width = V.w; ui.height = V.h; }
       uiG.setTransform(1, 0, 0, 1, 0, 0); uiG.clearRect(0, 0, V.w, V.h); uiG.imageSmoothingEnabled = false;
       try { ISO.screen(uiG, G, Math.round(p.x - pf.x), Math.round(p.y - pf.y)); } catch (eS) { warnOnce('screen', eS); }
@@ -2869,12 +2865,12 @@
   var warned = {};
   function warnOnce(k, e) { if (!warned[k]) { warned[k] = 1; console.warn('[ACHORADO] iso3d.' + k, e); } }
 
-  // ---------------- Controles de cámara (, . giran · - = zoom · F4 prende/apaga) ----------------
+  // ---------------- Controles de cámara (, . giran · - = zoom · F4 cambia de vista) ----------------
   var keys = {};
   function playing() { var G = G0(); return !!(G && G.state === 'playing'); }
   window.addEventListener('keydown', function (e) {
     var c = e.code;
-    if (c === 'F4' && !e.repeat && !e.altKey) { e.preventDefault(); if (levelOk()) { toggle(); toast(); } return; }
+    if (c === 'F4' && !e.repeat && !e.altKey) { e.preventDefault(); if (ACH.primera) ACH.primera.toggle(); return; }
     if (!active()) return;
     if (c === 'Comma' || c === 'Period') keys[c] = true;
     if ((c === 'Minus' || c === 'NumpadSubtract') && playing()) C.zoom = Math.min(P.zoomMax, C.zoom * 1.12);
@@ -2885,13 +2881,8 @@
   function camRotate(dt) {
     if (!playing()) return;
     var d = (keys.Period ? 1 : 0) - (keys.Comma ? 1 : 0);
-    if (d && want()) C.yawU = Math.max(-P.yawMax, Math.min(P.yawMax, C.yawU + d * P.rotSpeed * dt));
+    if (d) C.yawU = Math.max(-P.yawMax, Math.min(P.yawMax, C.yawU + d * P.rotSpeed * dt));
   }
-  function toast() {
-    var H = ACH.hud; if (!H || !H.toast) return;
-    try { H.toast(want() && active() ? 'VISTA 3D (EXPERIMENTO) · , . girar · - = zoom' : 'VISTA 2D'); } catch (e) { /* nada */ }
-  }
-
   // ---------------- Entrada: WASD siguen a la pantalla; el mouse apunta al suelo ----------------
   function hookInput() {
     var I = ACH.input; if (!I || I._iso3d) return !!I;
@@ -2933,7 +2924,7 @@
           if (G.state === 'title' && real() && ACH.agrUI && ACH.agrUI.title(G)) { if (uiG && ui.width) uiG.clearRect(0, 0, ui.width, ui.height); return; }   // el título: la calle en vivo
           frame(G); return;
         }
-        catch (e) { failed = String(e && e.message || e); console.warn('[ACHORADO] iso3d: ' + failed + ' → 2D'); sync(); }
+        catch (e) { failed = String(e && e.message || e); console.warn('[ACHORADO] iso3d: ' + failed + ' → primera persona'); sync(); }
       }
       return orig.apply(this, arguments);
     };
@@ -2949,6 +2940,7 @@
     shown = on;
     if (document.body) document.body.classList.toggle('iso3d', on);
     if (on) { C.init = false; C.snap = true; if (ACH.agreste && ACH.agreste.retry) ACH.agreste.retry(); }
+    if (ACH.primera && ACH.primera.refresh) ACH.primera.refresh();   // la otra vista entra o sale
     return on;
   }
   function hookStep() {
@@ -2966,7 +2958,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
   ACH.iso3d = {
-    on: function () { return active(); }, real: real, rich: function () { return RO || !!(FP && ACH.agreste && ACH.agreste.want()); }, needs: function () { return want() || topWant(); }, want: want, set: set, toggle: function () { return toggle(); }, available: available, P: P, C: C,
+    on: function () { return active(); }, real: real, rich: function () { return RO || !!(FP && ACH.agreste && ACH.agreste.want()); }, want: want, chosen: function () { return chose || forced !== null; }, set: set, toggle: function () { return toggle(); }, available: available, P: P, C: C,
     // mundo → píxeles lógicos de #stage (para lo que se posiciona en el DOM, como los textos flotantes)
     toView: function (x, y, z) { var q = project(x, y, (z || 0) + (RL ? zAt(x, y) : 0)); return { x: q.x, y: q.y }; },
     // relieve (ISO3D.md «Relieve»): altura del suelo (o del tablero) en (x, y); ¿la 3D arma los puentes? (Barranco no dibuja los suyos)

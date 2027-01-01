@@ -1,7 +1,7 @@
 /* ACHORADO — js/engine/interiores3d.js: los lugares techados, por dentro (ACH.interiores3d, INTERIORES.md).
  * La taberna, los mercados, el centro comercial, la clínica, la peña y el lobby se dibujan de arriba, sin techo: en primera persona
  * uno estaba parado en un bar con el cielo encima. Aquí, del mapa de tiles, salen sus paredes de piso a techo, los dinteles de las
- * puertas, el techo con sus vigas y los focos. Solo en primera persona (agreste.js): las vistas 2D y 3D siguen viendo desde arriba.
+ * puertas, el techo con sus vigas y los focos. Solo en primera persona (agreste.js): la vista 3D sigue viendo desde arriba.
  *   · adentro no llega el cielo: la luz del ambiente baja (u_in, `adentro` en el sombreador) y el sol solo entra por las puertas;
  *   · cada foco tiene su suerte: la mayoría muertos, alguno firme, alguno que titila. La Negrura y el apagón se los llevan todos;
  *   · el techo va también en el mapa de sombras, así el sol entra en rayos por los vanos (optica.js «luz en el aire»).

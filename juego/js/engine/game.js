@@ -783,8 +783,7 @@
     var W = Math.max(1, window.innerWidth), H = Math.max(1, window.innerHeight);
     var v = pickView(W, H, touch);
     if (ACH.render.resize(v.w, v.h) && canvas) {
-      var hk = ACH.render.K ? ACH.render.K() : 1;   // v0.15 (A): #world = VIEW×K (render.js lo mantiene y pone setTransform(K))
-      canvas.width = v.w * hk; canvas.height = v.h * hk;
+      canvas.width = v.w; canvas.height = v.h;   // primera.js lo pone a su medida cuando dibuja
       ctx.imageSmoothingEnabled = false;
       if (G.player) snapCamera();   // la cámara se vuelve a acotar a los bordes del mapa con la vista nueva
     }
@@ -914,8 +913,7 @@
 
   function init() {
     canvas = document.getElementById('world');
-    var hk0 = ACH.render.K ? ACH.render.K() : 1;   // v0.15 (A)
-    canvas.width = ACH.render.VIEW.w * hk0; canvas.height = ACH.render.VIEW.h * hk0;
+    canvas.width = ACH.render.VIEW.w; canvas.height = ACH.render.VIEW.h;
     ctx = canvas.getContext('2d');
     // si el navegador nunca devuelve el contexto, lienzo.js cambia #world por un canvas nuevo
     if (ACH.lienzo) ACH.lienzo.bindWorld(canvas, function (c) { canvas = c; ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false; });

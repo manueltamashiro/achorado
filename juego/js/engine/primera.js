@@ -4,7 +4,7 @@
  * esto la dibuja desde los ojos de Alexander con un raycaster por software de profundidad por píxel, hecho con el MISMO arte:
  *   · piso     = el suelo horneado de render.js (tiles, pintura vial, calcomanías, sombras horneadas) con mipmaps
  *                + una capa dinámica a ras de suelo (cadáveres, charcos, vidrio, sombras de contacto) que se rehace cada pocos cuadros;
- *   · paredes  = la fachada horneada de cada lote (la misma de la vista de arriba; las de la manzana sur se hornean con
+ *   · paredes  = la fachada horneada de cada lote (las de la manzana sur se hornean con
  *                ACH.sprites.buildLot como si dieran a la avenida), con sus toldos y letreros, ventanas encendidas de noche;
  *   · vehículos (combis, ticos, mototaxis, tráileres, contenedores, la tarima) = cajas con su sprite de costado;
  *   · todo lo demás (zombis, postes, árboles, vendedores, perros, gatos, objetos sueltos, botín) = sprites de cara a la cámara,
@@ -14,18 +14,15 @@
  * Control: W/S adelante-atrás, A/D de costado, ←/→ (o el mouse, con el puntero capturado) para girar, ↑/↓ también avanzan.
  *   Clic izquierdo = guitarrazo (además de ESPACIO), clic derecho = guardia (mantener; esgrima.js), R = resortera / molotov (mantener para tensar, soltar para tirar),
  *   clic del medio (o Y) = quite
- *   apuntando a la mira. J alterna la vista. En el celu: el joystick avanza con el eje vertical y gira con el horizontal.
- * Se activa con J, con Pausa ▸ Opciones ▸ VISTA, o con ?vista=1p en la URL (?vista=0 la apaga). Se guarda en
- * localStorage['achorado.vista.v1'] ('1p' | 'arriba'). En el Cerro y en las otras páginas no hace nada (vista de arriba).
+ *   apuntando a la mira. J cambia a la vista 3D. En el celu: el joystick avanza con el eje vertical y gira con el horizontal.
+ * Es la vista de siempre: se juega así mientras no esté escogida la 3D (iso3d.js, ISO3D.md; J, F4 o Pausa ▸ Opciones ▸ VISTA), que guarda la
+ * única preferencia ('ach.iso3d'). ?vista=1p en la URL la fuerza sin guardarla. La Vía Expresa, la lancha y las escenas tienen su propio motor.
  * API: ACH.primera = { on(), active(), set(b), toggle(), step(G, dt), render(ctx, G), P, stats() } · ACH.debug.primera(...)
  */
 (function () {
   'use strict';
   var ACH = window.ACH = window.ACH || {};
-  var KEY = 'achorado.vista.v1';
   function now() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
-  function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
-  function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* memoria */ } }
   function mk(w, h, rf) {
     var c = document.createElement('canvas'); c.width = Math.max(1, w | 0); c.height = Math.max(1, h | 0);
     if (rf) { try { c.getContext('2d', { willReadFrequently: true }); } catch (e) { /* nada */ } }
@@ -40,7 +37,7 @@
     eye: 23,             // altura de los ojos (px de mundo; Alexander mide 28)
     maxDist: 820,        // hasta dónde llega el rayo (px de mundo)
     fogNear: 60, fogFar: 640, fogMax: 0.94,
-    expo: 1.22,          // exposición sobre el mapa de luz (la vista de arriba tiene además neblina que aclara)
+    expo: 1.22,          // exposición sobre el mapa de luz
     sens: 0.0024,        // rad por px de mouse
     sensY: 0.5,          // px de horizonte por px de mouse
     pitchMax: 70,        // px lógicos que el horizonte sube o baja
@@ -67,23 +64,18 @@
 
   /* ---------------- Estado ---------------- */
   var S = {
-    on: false, yaw: 0, pitch: 0, mdx: 0, mdy: 0, locked: false, wantLock: false, lastStep: 0,
+    def: false, was: null, yaw: 0, pitch: 0, mdx: 0, mdy: 0, locked: false, wantLock: false, lastStep: 0,
     q: 2.25, qAuto: true, costAvg: 0, costN: 0, settle: 90, frame: 0, ms: 0, deadT: 0, hurtT: 0, lastHp: -1,
     swing: 0, kick: 0, bobT: 0, built: null, pf: null
   };
-  (function initOn() {
-    var m = /[?&]vista=([a-z0-9]+)/i.exec(location.search || '');
-    if (m) S.on = /^(1p|1|fp|primera)$/i.test(m[1]);
-    else { var k = lsGet(KEY); S.on = k === '1p'; S.pick = k === null; }   // nunca escogió vista: install() decide (AGRESTE.md)
-  })();
-
   function G0() { return ACH.G || null; }
   // todos los niveles con mundo de calles (la Gambetta, el Cerro, Miraflores, la Costa Verde, Barranco, Jesús María, San Felipe, Pueblo Libre,
   // Loreto): la misma forma de ACH.world (LOTS, grid, isSolidTile). La Vía Expresa (otro motor) y la cima (cine) no la tienen.
   function levelOk() { var W = ACH.world; return !!(W && W.LOTS && W.grid && W.isSolidTile && W.T && ACH.render && ACH.render.fp); }
-  // la vista 3D isométrica (iso3d.js, ISO3D.md) y esta no van juntas: si la 3D está prendida, manda ella
+  // la vista 3D isométrica (iso3d.js, ISO3D.md) es la otra vista: si está prendida, esta no; si no puede (sin WebGL), se juega en esta
   function isoOn() { try { return !!(ACH.iso3d && ACH.iso3d.on && ACH.iso3d.on()); } catch (e) { return false; } }
-  function active() { return S.on && levelOk() && !isoOn(); }
+  function on() { var I = ACH.iso3d; return !(I && I.want && I.want()) || (levelOk() && !isoOn()); }
+  function active() { return levelOk() && !isoOn(); }
   function dlgOn() { try { return !!(ACH.dialogo && ACH.dialogo.active && ACH.dialogo.active()); } catch (e) { return false; } }
   // ventanas con mouse: mochila / tienda / recetario (inv.isOpen), árbol de melodías, mesa de trabajo → el mouse se suelta
   function invOpen() {
@@ -97,43 +89,36 @@
   function canLook() { var G = G0(); return !!(G && (G.state === 'playing' || G.state === 'intro') && !invOpen()); }
   function hud(msg) { try { if (ACH.hud && ACH.hud.toast) ACH.hud.toast(msg); } catch (e) { /* nada */ } }
 
+  // b = true: primera persona; false: la 3D (si el equipo no puede, se queda aquí)
   function set(b, quiet) {
     b = !!b;
-    if (b) { try { if (ACH.iso3d && ACH.iso3d.want && ACH.iso3d.want()) ACH.iso3d.set(false); } catch (e) { /* nada */ } }
-    var was = active();
-    S.on = b; S.def = false; lsSet(KEY, b ? '1p' : 'arriba'); if (b && ACH.agreste) ACH.agreste.retry();
-    var G = G0(), p = G && G.player;
-    if (b && p) S.yaw = yawFromDir(p.dir);
-    if (!b && p) { delete p.fpYaw; }
-    if (!b) releaseLock();
-    syncPostfx();
-    document.body && document.body.classList.toggle('vista-1p', active());
-    if (quiet) { syncHint(); return S.on; }
-    if (active() !== was) {
-      if (active()) hud(touchOn() && ACH.agreste && ACH.agreste.want() ? 'VISTA EN PRIMERA PERSONA · arrastra a la derecha para mirar' : touchOn() ? 'VISTA EN PRIMERA PERSONA · joystick: avanzar y girar' : 'VISTA EN PRIMERA PERSONA · clic: capturar el mouse · J: volver');
-      else if (b && !levelOk()) hud('Aquí no hay primera persona, causa.');
-      else hud('VISTA DE ARRIBA');
-    } else if (b && !levelOk()) hud('Aquí no hay primera persona, causa.');
-    syncHint();
-    return S.on;
+    var I = ACH.iso3d, no3d = false;
+    if (I) { I.set(!b); if (!b && levelOk() && !I.on()) { I.set(false); b = no3d = true; } } else b = true;
+    S.def = false; if (b && ACH.agreste) ACH.agreste.retry();
+    refresh();
+    if (!quiet && levelOk()) hud(no3d ? 'Aquí no hay vista 3D, causa.' : !active() ? 'VISTA 3D (EXPERIMENTO) · , . girar · - = zoom' : touchOn() && ACH.agreste && ACH.agreste.want() ? 'VISTA EN PRIMERA PERSONA · arrastra a la derecha para mirar'
+      : touchOn() ? 'VISTA EN PRIMERA PERSONA · joystick: avanzar y girar' : 'VISTA EN PRIMERA PERSONA · clic: capturar el mouse · J: vista 3D');
+    return b;
   }
-  function toggle() { return set(!active()); }   // si la 3D isométrica manda, J igual pasa a primera persona
+  function toggle() { return levelOk() ? set(!active()) : on(); }
+  // al entrar y al salir de esta vista (lo llaman set() e iso3d.js cuando la 3D se prende o se cae)
+  function refresh() {
+    var a = active(), G = G0(), p = G && G.player;
+    if (document.body) document.body.classList.toggle('vista-1p', a);
+    if (a !== S.was) {
+      S.was = a;
+      if (p) { if (a) S.yaw = yawFromDir(p.dir); else delete p.fpYaw; }
+      if (!a) releaseLock();
+    }
+    syncHint();
+  }
   function yawFromDir(d) { return d === 'left' ? Math.PI : d === 'up' ? -Math.PI / 2 : d === 'down' ? Math.PI / 2 : 0; }
   function lookDrag() { return touchOn() && !!(ACH.agreste && ACH.agreste.on()); }
   function touchOn() { return !!(ACH.touch && ACH.touch.on); }
 
-  /* ---------------- Lente WebGL: sin inclinación, tilt-shift ni bruma de arriba (no tienen sentido aquí) ---------------- */
-  var PFX_KEYS = ['warp', 'dofTop', 'dofBot', 'haze', 'ca'], pfxSaved = null;
-  function syncPostfx() {
-    var PF = ACH.postfx, PP = PF && PF.P; if (!PP) return;
-    if (active()) {
-      if (!pfxSaved) { pfxSaved = {}; PFX_KEYS.forEach(function (k) { pfxSaved[k] = PP[k]; PP[k] = 0; }); }
-    } else if (pfxSaved) { PFX_KEYS.forEach(function (k) { if (pfxSaved[k] !== undefined) PP[k] = pfxSaved[k]; }); pfxSaved = null; }
-  }
-
   /* ---------------- Franja de controles (#hint) ---------------- */
   var hintOrig = null;
-  var HINT_1P = 'WASD moverse · MOUSE / ← → girar · CLIC guitarrazo · CLIC DER. guardia (con CLIC: estocada) · Y / CLIC MEDIO quite · R resortera (mantén y suelta) · SHIFT correr · C saltar · Q Titina · E agarrar · J vista de arriba';
+  var HINT_1P = 'WASD moverse · MOUSE / ← → girar · CLIC guitarrazo · CLIC DER. guardia (con CLIC: estocada) · Y / CLIC MEDIO quite · R resortera (mantén y suelta) · SHIFT correr · C saltar · Q Titina · E agarrar · J vista 3D';
   function syncHint() {
     var h = document.getElementById('hint'); if (!h) return;
     if (active()) {
@@ -187,7 +172,7 @@
     var I = ACH.input; if (!I) return;
     if (e.button === 0) { I.press('Space'); e.stopImmediatePropagation(); e.preventDefault(); }
     else if (e.button === 2) { I.press('KeyN'); e.stopImmediatePropagation(); e.preventDefault(); }   // guardia: mantener (la resortera va con R: esgrima.js)
-    else if (e.button === 1) {                                 // quite (en la vista de arriba es el clic derecho)
+    else if (e.button === 1) {                                 // quite (en la vista 3D es el clic derecho)
       try { if (ACH.equipo && ACH.equipo.dash) ACH.equipo.dash(); } catch (x) { /* nada */ }
       e.stopImmediatePropagation(); e.preventDefault();
     }
@@ -475,7 +460,7 @@
     B = b;
     return true;
   }
-  // La fachada de un lote. N: la del suelo horneado (con el volumen y las sombras de la vista de arriba) + su capa alta (toldos,
+  // La fachada de un lote. N: la del suelo horneado (con su volumen y sus sombras horneadas) + su capa alta (toldos,
   // banderas). S: horneada de nuevo con buildLot como lote del lado norte (da a la avenida). Cerro: ladera con casitas.
   function lotWall(W, f, ground, fpR) {
     var T = W.T, x0 = f.c0 * T, x1 = (f.c1 + 1) * T, y0 = f.r0 * T, y1 = (f.r1 + 1) * T, w = x1 - x0;
@@ -801,7 +786,7 @@
     F.colC = new Uint32Array(RH);   // sprites en bloques 2×2: los colores de la columna anterior
   }
 
-  /* ---------------- Capa dinámica del piso: cadáveres, charcos, vidrio, sombras (todo con el dibujo de la vista de arriba) ---------------- */
+  /* ---------------- Capa dinámica del piso: cadáveres, charcos, vidrio, sombras (con el arte plano de render.js) ---------------- */
   function buildOverlay(G) {
     var W = ACH.world, p = G.player;
     if (!F.ov) { F.ov = mk(F.OVW, F.OVH, true); F.ovg = F.ov.getContext('2d'); F.ovg.imageSmoothingEnabled = false; }
@@ -885,7 +870,7 @@
     var RW = Math.round(V.w * q), RH = Math.round(V.h * q);
     ensureBuf(RW, RH);
     // #world mide exactamente lo que el raycaster: el cuadro se copia 1:1 (sin estirarlo con filtro) y la lente de postfx.js
-    // lo escala a la pantalla tratándolo como imagen fina (K = 1). render.js lo devuelve a VIEW×K al volver a la vista de arriba.
+    // lo escala a la pantalla tratándolo como imagen fina (K = 1).
     var cvw = ctx.canvas;
     if (cvw.width !== RW || cvw.height !== RH) { cvw.width = RW; cvw.height = RH; }
     var tm = now();
@@ -1459,7 +1444,7 @@
       if (r && r.length) for (var j = 0; j < r.length; j++) {
         var o = r[j]; if (!o || typeof o.x !== 'number' || typeof o.y !== 'number' || typeof o.draw !== 'function') continue;
         if (o.a && o.a === G.player) continue;   // lo que va pegado a Alexander (mojado, quemándose) no se ve desde sus ojos
-        if (o.flat3d) continue;   // un tablero caminable visto desde arriba (el puente de Barranco): parado sería una pared que tapa todo
+        if (o.flat3d) continue;   // un tablero caminable, dibujado de arriba (el puente de Barranco): parado sería una pared que tapa todo
         if (!inFront(o.x, o.y, px, py, cosY, sinY, 480, 20)) continue;
         if (o.m3d && C3 && o.m3d.kind === 'ave' && ACH.aves && ACH.aves.list) continue;   // los gallinazos van abajo, con los que vuelan
         if (o.m3d && C3 && c3Near(o.x, o.y, px, py, cosY, sinY)) { var tm = null; try { tm = C3.forTag(o, C3cam()); } catch (e) { warnOnce('forTag', e); } if (tm) { out.push({ x: o.x, y: o.y, m3d: tm }); continue; } }
@@ -1920,40 +1905,24 @@
   }
 
   /* ---------------- Instalar ---------------- */
-  // AGRESTE.md: en una computadora con mouse o un celular con tarjeta gráfica, quien nunca escogió vista empieza en la primera persona realista
-  function byDefault() {
-    try {
-      if (!ACH.agreste || !ACH.agreste.able() || (ACH.iso3d && ACH.iso3d.want())) return false;
-      // con mouse, o un teléfono/tableta (con sus controles: tactil.js); un celular con muy poca memoria sigue en la vista de arriba
-      var mouse = !!window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches, finger = !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-      if (!mouse && !finger) return false;
-      if (finger && navigator.deviceMemory && navigator.deviceMemory < 3) return false;
-      if (!ACH.agreste.gpu()) return false;   // dibuja el procesador: la vista de arriba
-      return true;
-    } catch (e) { return false; }
-  }
   function install() {
-    if (S.pick) { S.pick = false; S.on = S.def = byDefault(); }
+    S.def = !(ACH.iso3d && ACH.iso3d.chosen && ACH.iso3d.chosen());   // nunca escogió vista: agreste-ui.js le cuenta que hay otra
     wrapInput(); wrapFx();
     try { if (document.fonts && document.fonts.load) { document.fonts.load(uiFont(600, 12)); document.fonts.load(uiFont(700, 10)); } } catch (e) { /* nada */ }
-    if (S.on && /[?&]vista=(1p|1|fp|primera)\b/i.test(location.search || '')) { try { if (ACH.iso3d && ACH.iso3d.want && ACH.iso3d.want() && !/[?&]iso=/.test(location.search || '')) ACH.iso3d.set(false); } catch (e) { /* nada */ } }
     if (ACH.levelHooks) ACH.levelHooks.push(function (id) {
       B = null;
       var G = G0(); if (G && G.player) { if (active()) { S.yaw = yawFromDir(G.player.dir); G.player.fpYaw = S.yaw; } else delete G.player.fpYaw; }
-      syncPostfx(); syncHint();
-      if (document.body) document.body.classList.toggle('vista-1p', active());
+      S.was = active(); refresh();
     });
     if (ACH.lienzo && ACH.lienzo.onRebake) ACH.lienzo.onRebake(function () { B = null; F.ovd = null; F.lmd = null; });
-    syncPostfx();
-    if (document.body) document.body.classList.toggle('vista-1p', active());
-    syncHint();
+    refresh();
     setInterval(syncHint, 1500);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
-  window.addEventListener('load', function () { wrapInput(); wrapFx(); syncPostfx(); });
+  window.addEventListener('load', function () { wrapInput(); wrapFx(); });
 
-  function stats() { return { on: S.on, active: active(), yaw: +(S.yaw / DEG).toFixed(1), pitch: +S.pitch.toFixed(1), q: STAT.q, ms: +STAT.ms.toFixed(2), msAvg: +STAT.msAvg.toFixed(2), bills: STAT.bills, scratch: STAT.scr, locked: isLocked(), buildMs: B ? B.ms : null, walls: B ? B.walls.length : 0, sea: B && B.sea ? B.sea.map(function (y) { return Math.round(y / DEG); }) : [], cranes: SKYCFG.cranes, prof: STAT.prof ? JSON.parse(JSON.stringify(STAT.prof, function (k, v) { return typeof v === 'number' ? +v.toFixed(2) : v; })) : null }; }
-  ACH.primera = { aimNow: aimNow, on: function () { return S.on; }, active: active, levelOk: levelOk, set: set, toggle: toggle, step: step, render: render, P: P, S: S, stats: stats,
+  function stats() { return { on: on(), active: active(), yaw: +(S.yaw / DEG).toFixed(1), pitch: +S.pitch.toFixed(1), q: STAT.q, ms: +STAT.ms.toFixed(2), msAvg: +STAT.msAvg.toFixed(2), bills: STAT.bills, scratch: STAT.scr, locked: isLocked(), buildMs: B ? B.ms : null, walls: B ? B.walls.length : 0, sea: B && B.sea ? B.sea.map(function (y) { return Math.round(y / DEG); }) : [], cranes: SKYCFG.cranes, prof: STAT.prof ? JSON.parse(JSON.stringify(STAT.prof, function (k, v) { return typeof v === 'number' ? +v.toFixed(2) : v; })) : null }; }
+  ACH.primera = { aimNow: aimNow, on: on, active: active, levelOk: levelOk, set: set, toggle: toggle, refresh: refresh, step: step, render: render, P: P, S: S, stats: stats,
     look: function (yawDeg, pitch) { var G = G0(); if (G && G.player) { S.lpx = G.player.x; S.lpy = G.player.y; } if (typeof yawDeg === 'number') S.yaw = yawDeg * DEG; if (typeof pitch === 'number') S.pitch = pitch; return stats(); } };
   // para agreste.js: los cables y hacia dónde queda el mar
   ACH.primera.wires = function (lotH) {

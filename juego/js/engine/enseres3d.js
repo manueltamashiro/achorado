@@ -1,5 +1,5 @@
 /* ACHORADO — js/engine/enseres3d.js: LAS COSAS DE LA CASA Y DEL CERRO, MODELADAS (MOBILIARIO.md, «Los enseres»)
-   Más familias de ACH.mobiliario3d (mismos ejes y unidades: x derecha, +y hacia la cámara 2D, z alto; 1 = 1 px de mundo; el prop se
+   Más familias de ACH.mobiliario3d (mismos ejes y unidades: x derecha, +y la cara del sprite, z alto; 1 = 1 px de mundo; el prop se
    apoya en y = 0). Bidones, llantas, refrigeradoras, televisores, colchones, postes de palo, la torre de antenas, las máquinas del
    arcade… Antes eran su dibujo inflado. Se carga después de lugares3d.js. */
 (function () {

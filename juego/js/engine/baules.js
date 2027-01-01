@@ -90,7 +90,7 @@
   function freeze() {   // control: lo que no llega por el teclado
     if (!S.open) return false; var I = ACH.input; if (I && I.pressed) ['KeyA', 'KeyD', 'KeyW', 'KeyS', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyE', 'Escape'].forEach(function (c) { if (S.open && I.pressed(c)) { if (I.consume) I.consume(c); tecla(c); } }); return !!S.open;
   }
-  function draw(g, x, y, ab) {   // 2D
+  function draw(g, x, y, ab) {   // sin modelo 3D (gráficos CLÁSICO, lo lejano)
     var R = function (c, a, b, w, h) { g.fillStyle = c; g.fillRect(x + a, y + b, w, h); };
     R('#120d0b', -10, -11, 20, 11); R('#5a3a22', -9, -7, 18, 6); R('#6d4829', -9, ab ? -14 : -10, 18, ab ? 3 : 4); if (ab) R('#0a0706', -8, -10, 16, 3); R('#8d8a80', -7, -10, 2, 9); R('#8d8a80', 5, -10, 2, 9); if (!ab) { R('#c9a24a', -2, -7, 4, 4); R('#3a2c12', 0, -6, 1, 2); }
   }

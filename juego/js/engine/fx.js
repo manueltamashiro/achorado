@@ -322,22 +322,21 @@
 
 
   /* ======================================================================================================
-     VIDA ANIMADA (P6): ambiente que se mueve solo. Todo con sprites horneados de 1 a 8 px o puntos de 1 px,
+     VIDA ANIMADA (P6): ambiente a ras de suelo que se mueve solo. Todo con sprites horneados de 1 a 8 px o puntos de 1 px,
      solo cerca de la cámara, tope duro de partículas (FX.ambMax = 40). Cada ítem tiene su constante en CFG.fx
-     (amb*): 0 apaga, el número es la fuerza. Los ganchos de render.js llaman a drawAmbient(ctx, camX, camY, 'ground'|'air').
-     'ground' (suelo, antes del y-sort): anillos en charcos, salpicaduras, basura baja y sombras, sombras de gallinazo.
-     'air' (después de la capa alta, antes de niebla y luz): cables sueltos, banderines y ropa, moscas, gotas, basura alta.
+     (amb*): 0 apaga, el número es la fuerza. render.js (isoGround, la capa plana de la vista 3D) llama a drawAmbient(ctx, camX, camY):
+     anillos en charcos, salpicaduras, basura y sombras de gallinazo.
      ====================================================================================================== */
   var A = {
     t: 0, sig: '', lastClock: 0, wind: 0, gustPow: 0, windAng: 0, gustT: 2.5, gustLeft: 0, gustDur: 1,
     litter: [], litterInit: true, ripples: [], drips: [], splashes: [], birds: [], birdT: 9,
-    cables: [], spans: [], rags: [], puddles: [], dripSrc: [], flySrc: [], eddies: [], flies: 0, last: {}
+    puddles: [], dripSrc: [], eddies: []
   };
   var AS = null; // sprites horneados de ambiente
 
   function resetAmbient() {
     A.litter.length = 0; A.litterInit = true; A.ripples.length = 0; A.drips.length = 0; A.splashes.length = 0; A.birds.length = 0;
-    A.gustT = 2.5; A.gustLeft = 0; A.gustPow = 0; A.wind = 0; A.birdT = 9; A.flies = 0;
+    A.gustT = 2.5; A.gustLeft = 0; A.gustPow = 0; A.wind = 0; A.birdT = 9;
   }
   function ambOn(key) { return FX.ambient > 0 && FX[key] > 0; }
   function nearCam(x, y, cam, V, m) { return x > cam.x - m && x < cam.x + V.w + m && y > cam.y - m && y < cam.y + V.h + m; }
@@ -372,18 +371,6 @@
       }
       AS.ring.push(c);
     }
-    // banderines (3 cuadros: punta izquierda, centro, derecha) y ropa (2 cuadros)
-    var PEN = ['#a8574a', '#c2ad6a', '#6f8f86', '#9aa1a8'];
-    AS.pen = PEN.map(function (col) {
-      var pal = { a: col, b: 'rgba(0,0,0,0.25)' };
-      return [rowsCanvas(['aaa', 'aab', '.ab', '..b'].map(function (s, i) { return i === 3 ? 'ab.' : s; }), pal),
-              rowsCanvas(['aaa', 'aab', '.a.', '.b.'], pal), rowsCanvas(['aaa', 'baa', 'ba.', '.b.'], pal)];
-    });
-    var SH = [['#8f7a62', '#b9a78a'], ['#6f8294', '#9fb0bf'], ['#a8574a', '#c98c7e'], ['#bdb9ab', '#dcd8ca']];
-    AS.shirt = SH.map(function (c) {
-      var pal = { a: c[0], b: c[1], k: '#3a3846' };
-      return [rowsCanvas(['k.k.k', 'bbabb', 'baaab', '.aaa.', '.aaa.', '.aab.'], pal), rowsCanvas(['.k.k.', 'bbabb', '.aaab', '.aaa.', 'baaa.', '.ab..'], pal)];
-    });
   }
   function bakeBirdShadows() {
     if (AS.bird || !ACH.gfx || !ACH.gfx.gallinazo) return;
@@ -410,7 +397,7 @@
   }
   function buildAmbient() {
     var W = ACH.world, T = W.T || 16, i, j;
-    A.cables.length = 0; A.spans.length = 0; A.rags.length = 0; A.puddles.length = 0; A.dripSrc.length = 0; A.flySrc.length = 0; A.eddies.length = 0;
+    A.puddles.length = 0; A.dripSrc.length = 0; A.eddies.length = 0;
     var rnd = (function (s) { return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })(8803);
     ['N', 'S'].forEach(function (side, si) {
       var ps = ((W.poles && W.poles[side]) || []).filter(function (p) { return p.top; }).sort(function (a, b) { return a.x - b.x; });
@@ -418,19 +405,8 @@
         var p = ps[i], tops = topsOf(p);
         if (!tops.length) continue;
         tops.sort(function (a, b) { return a.x - b.x; });
-        if (i % 3 === 1 || i % 7 === 4) A.cables.push({ x: tops[0].x + 1, y: tops[0].y + 1, len: 16 + ((rnd() * 10) | 0), ph: rnd() * 6.28, w: 1.1 + rnd() * 0.5 });
-        if (i % 6 === 4 && tops.length > 1) { var tt = tops[tops.length - 1]; A.cables.push({ x: tt.x, y: tt.y + 1, len: 12 + ((rnd() * 8) | 0), ph: rnd() * 6.28, w: 1.4 + rnd() * 0.4 }); }
         // goteo de la cruceta: una punta por poste, sobre la vereda
         A.dripSrc.push({ x: tops[(i + si) % tops.length].x + 0.5, y: tops[(i + si) % tops.length].y + 2, gy: p.y + 1, next: rnd() * 3 });
-        if (i % 4 === 2) A.rags.push({ x: p.top.x + 1, y: p.top.y + 7, ph: rnd() * 6.28, col: i % 8 === 2 ? 0 : 1 });
-        if (i + 1 < ps.length && ps[i + 1].x - p.x <= 16 * T) {      // la misma curva que los cables horneados de render.js
-          var F = FX, a = p.top, b = ps[i + 1].top, sag = F.cableSag + (i % 2 ? 2 : 0), kind = (i * 3 + si * 5) % 7;
-          if (kind === 2 || kind === 5) {
-            var sp = { ax: a.x, ay: a.y - F.cableWireDx / 2, bx: b.x, by: b.y - F.cableWireDx / 2, sag: sag, shirt: kind === 5, items: [] }, n = sp.shirt ? 3 : 6;
-            for (j = 0; j < n; j++) sp.items.push({ t: sp.shirt ? 0.28 + j * 0.2 + rnd() * 0.05 : 0.14 + j * (0.72 / (n - 1)), c: (rnd() * 4) | 0, ph: rnd() * 6.28 });
-            A.spans.push(sp);
-          }
-        }
       }
     });
     // goteo de toldos (fachada norte): el borde delantero queda ~19 px sobre la base del lote y cae ~31 px a la vereda.
@@ -447,15 +423,11 @@
       var y = (f.r1 + 1) * T - 19;
       for (j = 0; j < 2; j++) A.dripSrc.push({ x: f.c0 * T + (j ? 44 : 14), y: y, gy: y + 31, next: rnd() * 3 });
     });
-    // charcos y basura
+    // charcos
     var d = W.decals || [];
     for (i = 0; i < d.length; i++) if (d[i].k === 'charco') {
       var s = ACH.gfx.decal('charco', d[i].v);
       A.puddles.push({ x: d[i].x, y: d[i].y - s.height * 0.5, rx: s.width * 0.5, ry: s.height * 0.5, next: rnd() * 1.5 });
-    }
-    for (i = 0; i < W.props.length; i++) {
-      var q = W.props[i];
-      if (q.k === 'trash' || q.k === 'bags') A.flySrc.push({ x: q.x, y: q.y - 5, id: i });
     }
     // remolinos en la boca de los jirones
     (W.JIRONES || []).forEach(function (J) {
@@ -479,7 +451,7 @@
     }
     A.wind = (0.1 + 0.9 * A.gustPow) * FX.ambGust;
   }
-  function rainNorm() {   // 0..1, misma onda que las gotas grandes de la garúa (render.js)
+  function rainNorm() {   // 0..1, rachas de la garúa
     var t = ACH.G ? ACH.G.clock : A.t, g = Math.sin(t * 0.37) + Math.sin(t * 0.91 + 1.3) * 0.6;
     return Math.max(0, Math.min(1, (g + 1.6) / 3.2));
   }
@@ -546,16 +518,14 @@
       }
     }
   }
-  function drawLitter(ctx, ox, oy, high) {
+  function drawLitter(ctx, ox, oy) {   // en el aire (z ≥ 3) solo se ve su sombra
     for (var i = 0; i < A.litter.length; i++) {
       var it = A.litter[i], fr = AS.litter[it.kind][it.fly ? Math.floor(it.anim) & 3 : it.f];
       var sx = Math.round(it.x - ox), sy = Math.round(it.y - oy);
       if (sx < -12 || sx > 492 || sy < -12 || sy > 284) continue;
-      if (!high) {   // sombra: siempre en el suelo, más tenue cuanto más alto
-        ctx.globalAlpha = Math.max(0.08, 0.28 - it.z * 0.015);
-        ctx.fillStyle = '#2a2440'; ctx.fillRect(sx - 1, sy, Math.max(2, fr.width - 1), 1);
-      }
-      if ((it.z >= 3) !== high) continue;
+      ctx.globalAlpha = Math.max(0.08, 0.28 - it.z * 0.015);   // sombra: más tenue cuanto más alto
+      ctx.fillStyle = '#2a2440'; ctx.fillRect(sx - 1, sy, Math.max(2, fr.width - 1), 1);
+      if (it.z >= 3) continue;
       ctx.globalAlpha = 0.9;
       ctx.drawImage(fr, sx - (fr.width >> 1), sy - Math.round(it.z) - fr.height);
     }
@@ -604,125 +574,14 @@
       if (A.drips.length + A.splashes.length < Math.min(8, budget)) A.drips.push({ x: s.x, gy: s.gy, z: Math.max(2, s.gy - s.y), vz: 0 });
     }
   }
-  function drawDrips(ctx, ox, oy, air) {
-    var i, q;
-    if (air) {
-      for (i = 0; i < A.drips.length; i++) {
-        q = A.drips[i];
-        var sx = Math.round(q.x - ox), sy = Math.round(q.gy - q.z - oy);
-        ctx.globalAlpha = 0.7; ctx.fillStyle = '#aeb9c4'; ctx.fillRect(sx, sy, 1, 1);
-        ctx.globalAlpha = 0.4; ctx.fillRect(sx, sy - 1, 1, 1);
-      }
-    } else {
-      for (i = 0; i < A.splashes.length; i++) {
-        q = A.splashes[i];
-        var px = Math.round(q.x - ox), py = Math.round(q.y - oy);
-        ctx.fillStyle = '#aeb9c4';
-        if (q.t < 0.12) { ctx.globalAlpha = 0.7; ctx.fillRect(px - 1, py - 1, 1, 1); ctx.fillRect(px + 1, py - 1, 1, 1); ctx.fillRect(px, py, 1, 1); }
-        else { ctx.globalAlpha = 0.45 * (1 - q.t / 0.3) + 0.1; ctx.fillRect(px - 2, py, 1, 1); ctx.fillRect(px + 2, py, 1, 1); ctx.fillRect(px, py - 1, 1, 1); }
-      }
+  function drawSplashes(ctx, ox, oy) {
+    for (var i = 0; i < A.splashes.length; i++) {
+      var q = A.splashes[i], px = Math.round(q.x - ox), py = Math.round(q.y - oy);
+      ctx.fillStyle = '#aeb9c4';
+      if (q.t < 0.12) { ctx.globalAlpha = 0.7; ctx.fillRect(px - 1, py - 1, 1, 1); ctx.fillRect(px + 1, py - 1, 1, 1); ctx.fillRect(px, py, 1, 1); }
+      else { ctx.globalAlpha = 0.45 * (1 - q.t / 0.3) + 0.1; ctx.fillRect(px - 2, py, 1, 1); ctx.fillRect(px + 2, py, 1, 1); ctx.fillRect(px, py - 1, 1, 1); }
     }
     ctx.globalAlpha = 1;
-  }
-
-  /* ---------- cables sueltos que se mecen ---------- */
-  function drawCables(ctx, ox, oy, cam, V) {
-    var k = FX.ambCables, amp0 = 0.07 + 0.2 * A.wind;
-    ctx.fillStyle = '#17151b';
-    for (var i = 0; i < A.cables.length; i++) {
-      var c = A.cables[i];
-      if (!nearCam(c.x, c.y + 10, cam, V, 8)) continue;
-      var x = c.x - ox, y = c.y - oy, windSign = Math.cos(A.windAng) >= 0 ? 1 : -1;
-      ctx.globalAlpha = Math.min(1, 0.85 * k);
-      for (var s = 0; s < c.len; s++) {
-        var u = s / c.len, th = (amp0 * Math.sin(A.t * c.w * 1.6 + c.ph - u * 1.6) + 0.16 * A.wind * windSign) * (0.4 + u);
-        ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
-        x += Math.sin(th); y += Math.cos(th);
-      }
-      ctx.fillStyle = '#4a4756'; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); ctx.fillStyle = '#17151b';   // punta pelada
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  /* ---------- banderines, ropa y trapos ---------- */
-  function spanPt(s, t) {
-    var u = 1 - t, my = (s.ay + s.by) / 2 + s.sag * 2;
-    return [u * s.ax + t * s.bx, u * u * s.ay + 2 * u * t * my + t * t * s.by];
-  }
-  function drawCloth(ctx, ox, oy, cam, V) {
-    var k = FX.ambCloth, flap = 3 + A.wind * 7, i, j;
-    ctx.globalAlpha = Math.min(1, 0.9 * k);
-    for (i = 0; i < A.spans.length; i++) {
-      var s = A.spans[i], mx = (s.ax + s.bx) / 2;
-      if (mx < cam.x - 90 || mx > cam.x + V.w + 90) continue;
-      for (j = 0; j < s.items.length; j++) {
-        var it = s.items[j], pt = spanPt(s, it.t), wave = Math.sin(A.t * flap + it.ph + it.t * 5);
-        if (s.shirt) {
-          var sh = AS.shirt[it.c][wave > 0.2 ? 1 : 0];
-          ctx.drawImage(sh, Math.round(pt[0] - ox) - 2, Math.round(pt[1] - oy));
-        } else {
-          var pn = AS.pen[it.c][wave > 0.45 ? 2 : (wave < -0.45 ? 0 : 1)];
-          ctx.drawImage(pn, Math.round(pt[0] - ox) - 1, Math.round(pt[1] - oy) + 1);
-        }
-      }
-    }
-    // trapos atados al poste: dos hileras de 1 px que ondulan hacia donde sopla
-    var dir = Math.cos(A.windAng) >= 0 ? 1 : -1;
-    for (i = 0; i < A.rags.length; i++) {
-      var r = A.rags[i];
-      if (r.x < cam.x - 10 || r.x > cam.x + V.w + 10 || r.y < cam.y - 10 || r.y > cam.y + V.h + 10) continue;
-      var len = 7;
-      for (j = 0; j < len; j++) {
-        var yy = Math.round(Math.sin(A.t * (5 + A.wind * 8) + r.ph - j * 0.9) * (0.3 + j * 0.16) * (0.6 + A.wind));
-        ctx.fillStyle = r.col ? '#6f8f86' : '#a8574a';
-        ctx.fillRect(Math.round(r.x - ox) + j * dir, Math.round(r.y - oy) + yy, 1, 2);
-        if (j < len - 1) { ctx.fillStyle = r.col ? '#8fb0a6' : '#c98c7e'; ctx.fillRect(Math.round(r.x - ox) + j * dir, Math.round(r.y - oy) + yy, 1, 1); }
-      }
-    }
-    // tendales horneados por el motor: ACH.world.lotsBaked[i].cloth = [{x, y, w}] en px de mundo (la cuerda va de x a x+w en la fila y)
-    var lb = ACH.world && ACH.world.lotsBaked;
-    if (lb && lb.length) for (i = 0; i < lb.length; i++) {
-      var cl = lb[i] && lb[i].cloth;
-      if (!cl) continue;
-      for (j = 0; j < cl.length; j++) {
-        var c = cl[j];
-        if (c.x + c.w < cam.x || c.x > cam.x + V.w || c.y < cam.y - 8 || c.y > cam.y + V.h + 8) continue;
-        for (var q = 4; q < c.w - 3; q += 8) {
-          var w2 = Math.sin(A.t * flap + q * 0.7 + c.x);
-          ctx.drawImage(AS.shirt[(q + c.x) & 3][w2 > 0.2 ? 1 : 0], Math.round(c.x + q - ox) - 2, Math.round(c.y - oy));
-        }
-      }
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  /* ---------- moscas: puntos de 1 px en lazos cortos, sin estado (salen del tiempo) ---------- */
-  function flyDots(ctx, cx, cy, ox, oy, id, n) {
-    for (var j = 0; j < n; j++) {
-      var ph = id * 1.7 + j * 2.3, w = A.t * (2.6 + j * 0.5) + ph;
-      var x = cx + Math.cos(w) * (3.2 + j) + Math.sin(w * 2.9 + ph) * 1.2;
-      var y = cy + Math.sin(w * 1.3) * 2.4 + Math.cos(w * 3.7) * 1;
-      if (Math.sin(A.t * 17 + ph * 3) < -0.85) continue;     // parpadeo: a veces se pierde de vista
-      var fx = Math.round(x - ox), fy = Math.round(y - oy);
-      ctx.fillRect(fx, fy, 1, 1);
-      if (Math.sin(A.t * 41 + ph * 5) > 0.3) { ctx.fillStyle = '#7d827e'; ctx.fillRect(fx + 1, fy - 1, 1, 1); ctx.fillStyle = '#121016'; }   // destello del ala: se lee también sobre una bolsa negra
-    }
-    return n;
-  }
-  function drawFlies(ctx, ox, oy, cam, V, budget) {
-    var G = ACH.G, i, used = 0, per = 3, m = 18;
-    ctx.fillStyle = '#121016'; ctx.globalAlpha = Math.min(1, 0.85 * FX.ambFlies);
-    for (i = 0; i < A.flySrc.length && used + per <= budget; i++) {
-      var s = A.flySrc[i];
-      if (!nearCam(s.x, s.y, cam, V, m)) continue;
-      used += flyDots(ctx, s.x, s.y, ox, oy, s.id, per);
-    }
-    if (G && G.zombies) for (i = 0; i < G.zombies.length && used + 2 <= budget; i++) {
-      var z = G.zombies[i];
-      if (z.state !== 'muerto' || z.deadT < 1.2 || z.deadT > 9.5 || !nearCam(z.x, z.y, cam, V, m)) continue;
-      used += flyDots(ctx, z.x, z.y - 3, ox, oy, 100 + i, 2);
-    }
-    ctx.globalAlpha = 1; A.flies = used;
   }
 
   /* ---------- sombras de gallinazo que cruzan en círculos ---------- */
@@ -761,7 +620,7 @@
   }
 
   /* ---------- API de ambiente ---------- */
-  function ambTotal() { return A.litter.length + A.ripples.length + A.drips.length + A.splashes.length + A.birds.length + A.flies; }
+  function ambTotal() { return A.litter.length + A.ripples.length + A.drips.length + A.splashes.length + A.birds.length; }
   function updateAmbient(dt) {
     var G = ACH.G, W = ACH.world;
     if (!G || !G.cam || !W || !W.props || !W.props.length || !ACH.render || FX.ambient <= 0) return;
@@ -773,37 +632,26 @@
     updateWind(dt);
     var max = FX.ambMax > 40 ? 40 : FX.ambMax;
     if (ambOn('ambLitter')) updateLitter(dt, cam, V); else A.litter.length = 0;
-    if (ambOn('ambRipples')) updateRipples(dt, cam, V, max - A.litter.length - A.flies); else A.ripples.length = 0;
-    if (ambOn('ambDrips')) updateDrips(dt, cam, V, max - A.litter.length - A.ripples.length - A.flies); else { A.drips.length = 0; A.splashes.length = 0; }
+    if (ambOn('ambRipples')) updateRipples(dt, cam, V, max - A.litter.length); else A.ripples.length = 0;
+    if (ambOn('ambDrips')) updateDrips(dt, cam, V, max - A.litter.length - A.ripples.length); else { A.drips.length = 0; A.splashes.length = 0; }
     if (ambOn('ambBirds')) updateBirds(dt, cam, V, max - ambTotal() + A.birds.length); else A.birds.length = 0;
   }
-  function drawAmbient(ctx, camX, camY, layer) {
+  function drawAmbient(ctx, camX, camY) {
     var G = ACH.G;
     if (!G || !G.cam || FX.ambient <= 0 || !ACH.world || !ACH.render) return;
-    if (layer === 'ground') {  // pantallas sin paso de juego (título, intro, victoria): el ambiente sigue vivo con el reloj
-      var st = G.state;
-      if ((st === 'title' || st === 'intro' || st === 'won') && G.clock > A.lastClock) updateAmbient(Math.min(0.1, G.clock - A.lastClock));
-    }
+    var st = G.state;   // pantallas sin paso de juego (título, intro, victoria): el ambiente sigue vivo con el reloj
+    if ((st === 'title' || st === 'intro' || st === 'won') && G.clock > A.lastClock) updateAmbient(Math.min(0.1, G.clock - A.lastClock));
     if (!AS) return;
-    var V = ACH.render.VIEW, cam = { x: camX, y: camY }, max = FX.ambMax > 40 ? 40 : FX.ambMax;
-    if (layer === 'ground') {
-      if (A.ripples.length) drawRipples(ctx, camX, camY);
-      if (A.splashes.length) drawDrips(ctx, camX, camY, false);
-      if (A.litter.length) drawLitter(ctx, camX, camY, false);
-      if (A.birds.length) drawBirds(ctx, camX, camY);
-    } else if (layer === 'air') {
-      if (ambOn('ambCables')) drawCables(ctx, camX, camY, cam, V);
-      if (ambOn('ambCloth')) drawCloth(ctx, camX, camY, cam, V);
-      if (A.drips.length) drawDrips(ctx, camX, camY, true);
-      if (A.litter.length) drawLitter(ctx, camX, camY, true);
-      if (ambOn('ambFlies')) drawFlies(ctx, camX, camY, cam, V, Math.min(FX.ambFliesMax, max - ambTotal() + A.flies)); else A.flies = 0;
-    }
+    if (A.ripples.length) drawRipples(ctx, camX, camY);
+    if (A.splashes.length) drawSplashes(ctx, camX, camY);
+    if (A.litter.length) drawLitter(ctx, camX, camY);
+    if (A.birds.length) drawBirds(ctx, camX, camY);
   }
 
   ACH.fx = { calma: calma, FX: FX, drawAmbient: drawAmbient, updateAmbient: updateAmbient, drawSmoke: drawSmoke, reset: reset, update: update, updateShake: updateShake, swing: swing, hit: hit, draw: draw,
     text: text, shake: shakePub, spin: spin, sparks: sparks, glass: glass, dust: dustPuff,   // v0.9 (H3)
     counts: function () { return { parts: parts.length, texts: texts.length, trails: trails.length, flashes: flashes.length, smoke: smoke.length,
-      amb: { litter: A.litter.length, ripples: A.ripples.length, drips: A.drips.length, splashes: A.splashes.length, birds: A.birds.length, flies: A.flies,
-        total: ambTotal(), cables: A.cables.length, spans: A.spans.length, rags: A.rags.length, puddles: A.puddles.length, dripSrc: A.dripSrc.length, wind: +A.wind.toFixed(2) } }; },
+      amb: { litter: A.litter.length, ripples: A.ripples.length, drips: A.drips.length, splashes: A.splashes.length, birds: A.birds.length,
+        total: ambTotal(), puddles: A.puddles.length, dripSrc: A.dripSrc.length, wind: +A.wind.toFixed(2) } }; },
     ambient: A };
 })();

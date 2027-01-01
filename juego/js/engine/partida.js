@@ -251,29 +251,16 @@
     ACH.i18n.cycle(d); renderTitle();
     for (var i = 0; i < T.rows.length; i++) if (T.rows[i].lang) { tFocus(i); break; }
   }
-  /* VISTA en el título (ISO3D.md, PRIMERA-PERSONA.md): 2D → 3D (EXPERIMENTO) → PRIMERA PERSONA, igual que Pausa ▸ OPCIONES ▸ VISTA.
+  /* VISTA en el título (ISO3D.md, PRIMERA-PERSONA.md): PRIMERA PERSONA o 3D, igual que Pausa ▸ OPCIONES ▸ VISTA.
      ENTER o ←/→ la cambian. Lo guardado vale para todas las páginas; J y F4 siguen funcionando aquí y la fila se actualiza. */
-  var VNAME = { '2d': '2D', '3d': '3D', '1p': 'PRIMERA PERSONA' };   // en el título, corto (en la pausa: «3D (EXPERIMENTO)»)
-  function vistas() {
-    var I3 = ACH.iso3d, FP = ACH.primera;
-    return ['2d'].concat(I3 && fnOk(I3, 'available') && I3.available() ? ['3d'] : [], FP && fnOk(FP, 'levelOk') && FP.levelOk() ? ['1p'] : []);
-  }
-  function vistaCur() { var I3 = ACH.iso3d, FP = ACH.primera; return FP && fnOk(FP, 'active') && FP.active() ? '1p' : I3 && fnOk(I3, 'on') && I3.want() && I3.on() ? '3d' : '2d'; }
-  function vistaSet(v) {
-    var I3 = ACH.iso3d, FP = ACH.primera;
-    if (v === '1p') { if (FP) FP.set(true, true); return; }
-    if (FP && FP.on()) FP.set(false, true);
-    if (I3) { if (v === '3d') I3.set(true); else if (I3.want()) I3.set(false); }
-  }
   function vistaBtn(host) {
-    if (!ACH.iso3d && !ACH.primera) return;
-    var vs = vistas(); if (vs.length < 2) return;
-    keyHint(tBtn('VISTA: ' + VNAME[vistaCur()], '◀ ▶', function () { vistaStep(1); }, 'alt ttl-vista', host, 'ttlVista'));
+    var FP = ACH.primera, I3 = ACH.iso3d;
+    if (!FP || !FP.levelOk() || !I3 || !I3.available()) return;
+    keyHint(tBtn('VISTA: ' + (FP.active() ? 'PRIMERA PERSONA' : '3D'), '◀ ▶', function () { vistaStep(1); }, 'alt ttl-vista', host, 'ttlVista'));
     T.rows[T.rows.length - 1].vista = true;
   }
-  function vistaStep(d) {
-    var vs = vistas(), i = vs.indexOf(vistaCur());
-    if (d) vistaSet(vs[((i < 0 ? 0 : i) + (d < 0 ? -1 : 1) + vs.length) % vs.length]);
+  function vistaStep(d) {   // 0 = solo refrescar la fila
+    if (d) ACH.primera.set(!ACH.primera.active(), true);
     renderTitle();
     for (var k = 0; k < T.rows.length; k++) if (T.rows[k].vista) { tFocus(k); break; }
   }

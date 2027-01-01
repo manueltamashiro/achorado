@@ -7,7 +7,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.
 const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
 const ok = (c, m) => { if (!c) bad++; console.log((c ? '  ok  ' : '  MAL ') + m); };
 const JEFES = { chofer: 'index', presidenta: 'index', chancaca: 'miraflores', wantan: 'costaverde', jaranon: 'barranco', caserita: 'jesusmaria', guardia: 'sanfelipe', tinajon: 'pueblolibre', general: 'loreto', caseritamayor: 'lince', invicto: 'lince', ceo: 'sanisidro' };
-const juega = p => p.evaluate(() => { ACH.debug.start(); for (let k = 0; k < 12; k++) if (ACH.dialogo.active()) ACH.dialogo.close(); });
+const juega = p => p.evaluate(() => { if (ACH.iso3d) Object.assign(ACH.iso3d.C, { yaw: 0, yawU: 0 }); /* the 3D camera looks north: WASD = the four directions */ ACH.debug.start(); for (let k = 0; k < 12; k++) if (ACH.dialogo.active()) ACH.dialogo.close(); });
 const T = [];
 for (const op of ['si', 'no']) for (const pag of [...new Set(Object.values(JEFES))]) T.push(['jefes', pag + '.html?film=0&terror=0', async (p) => {
   await juega(p); const r = await p.evaluate(async ([ids, op]) => { const out = []; for (const id of ids) {
@@ -23,7 +23,7 @@ T.push(['jefes', 'miraflores.html', async p => { await juega(p); const r = await
 T.push(['radio', 'miraflores.html?terror=0', async p => { await juega(p); await p.evaluate(() => setInterval(() => { ACH.G.zombies.length = 0; if (ACH.dialogo.active()) ACH.dialogo.close(); }, 200)); await p.waitForFunction(() => ACH.radio.on(), null, { timeout: 60000 }).catch(() => 0); const r = await p.evaluate(() => [ACH.radio.state().cur && ACH.radio.state().cur.quien, document.querySelector('.rdo p') && document.querySelector('.rdo p').textContent.length]); ok(!!r[0], 'suena una llamada sola en la calle: ' + JSON.stringify(r)); }]);
 // los encargos: se juegan enteros con la E de verdad; el camino a cada cosa se busca por el suelo (BFS), así que también prueba que se puede llegar
 const ENC = { miraflores: ['clavijas'], jesusmaria: ['nico'], sanfelipe: ['yesenia', 'wilfredo'], pueblolibre: ['irma'], loreto: ['tania'], lince: ['beto'], galeon: ['marcial'], sanisidro: ['gloria'] };
-for (const lv of Object.keys(ENC)) T.push(['encargos', lv + '.html?terror=0&film=0&realista=0&vista=0', async p => {
+for (const lv of Object.keys(ENC)) T.push(['encargos', lv + '.html?terror=0&film=0&realista=0&iso=1', async p => {
   await juega(p); const r = await p.evaluate(async ids => {   // ACH.game.step: el juego avanza paso a paso, sin depender de los cuadros por segundo
     window.requestAnimationFrame = () => 0; const out = [], E = ACH.encargos, G = ACH.G, W = ACH.world, P = G.player, I = ACH.input, zz = f => new Promise(r => setTimeout(r, f)), D = ACH.dialogo;
     const st = n => { for (let i = 0; i < n; i++) { P.hp = 100; if (D.active() && !E.S.talk) D.close(); G.zombies = G.zombies.filter(z => z._enc && (z.edad = (z.edad || 0) + 1) < 20); ACH.game.step(1); } };
@@ -50,7 +50,7 @@ for (const [f, d] of [['completo', { si: 10, enc: 5, q: 1 }], ['bueno', { si: 6,
 }]);
 // las peleas: la regla propia de cada jefe, con las teclas de verdad y el juego avanzando paso a paso
 const PELEA = { jesusmaria: 'caserita', sanfelipe: 'guardia', pueblolibre: 'tinajon', loreto: 'general', sanisidro: 'ceo', index: 'chofer' };
-for (const lv of Object.keys(PELEA)) T.push(['peleas', lv + '.html?terror=0&film=0&realista=0&vista=0', async p => {
+for (const lv of Object.keys(PELEA)) T.push(['peleas', lv + '.html?terror=0&film=0&realista=0&iso=1', async p => {
   await juega(p); const r = await p.evaluate(async id => {
     window.requestAnimationFrame = () => 0; const G = ACH.G, P = G.player, D = ACH.dialogo, X = ACH.jefes, I = ACH.input, W = ACH.world, out = {}, zz = f => new Promise(r => setTimeout(r, f));
     const st = (n, f) => { for (let i = 0; i < n; i++) { P.hp = 100; P.stamina = 100; if (!out.hablan && D.active()) D.close(); ACH.game.step(1); if (f) f(i); } }, K = (k, n) => { I.press(k); st(n || 2); I.release(k); };
@@ -81,7 +81,7 @@ for (const lv of Object.keys(PELEA)) T.push(['peleas', lv + '.html?terror=0&film
   }, PELEA[lv]); ok(r.ok, `pelea ${PELEA[lv]}: ${JSON.stringify(r)}`);
 }]);
 // las mañas: las doce, con guardia + E de verdad; y lo que cobran los puestos según a quién dejaste dormir
-T.push(['manas', 'miraflores.html?terror=0&film=0&realista=0&vista=0', async p => {
+T.push(['manas', 'miraflores.html?terror=0&film=0&realista=0&iso=1', async p => {
   await juega(p); const r = await p.evaluate(() => {
     window.requestAnimationFrame = () => 0; const G = ACH.G, P = G.player, I = ACH.input, M = ACH.manas, H = ACH.historia, out = { mal: [] }; G.zombies.length = 0; for (let k = 0; k < 9; k++) if (ACH.dialogo.active()) ACH.dialogo.close();
     const st = n => { for (let i = 0; i < n; i++) { if (ACH.dialogo.active()) ACH.dialogo.close(); ACH.game.step(1); } }; out.nada = M.cual(); out.antes = H.precio(10);

@@ -286,7 +286,7 @@
       var BQ = v.puesto === 'bodeguita' ? bodeguitaE() : null;
       if (BQ) {   // arte de E: fondo → Meche asomada (busto) → reja y mostrador, todo con la misma ancla
         var en3 = ACH.iso3d && ACH.iso3d.rich && ACH.iso3d.rich(), FM = en3 && npcFrames(v.id);   // vista 3D: la bodeguita modelada y Meche de verdad detrás de la reja
-        if (FM && FM.idle && FM.idle[0]) out.push({ y: v.y - 9, x: v.x, m3d: { key: 'vend:' + v.id, z: 6, sprite: FM.idle[0], ent: v, anim: v.talkT > 0 ? 'talk' : 'sell' }, draw: function () { /* en 2D la pinta el busto */ } });
+        if (FM && FM.idle && FM.idle[0]) out.push({ y: v.y - 9, x: v.x, m3d: { key: 'vend:' + v.id, z: 6, sprite: FM.idle[0], ent: v, anim: v.talkT > 0 ? 'talk' : 'sell' }, draw: function () { /* en la 3D clásica la pinta el busto */ } });
         out.push({ y: v.y, x: v.x, spr3d: { k: 'bodeguita', s: puesto1('bodeguita') }, draw: function (g, cx, cy) {
           var x = v.x - cx, y = v.y - cy, clock = (G && G.clock) || 0, b = BQ.busto, d = BQ.dxy;
           blit(g, BQ.fondo, x, y);
@@ -298,7 +298,7 @@
       }
       var F3 = npcFrames(v.id);   // en primera persona: un muñeco 3D con los colores del sprite (cuerpos3d.js)
       out.push({ y: v.y, x: v.x, m3d: { key: 'vend:' + v.id, sprite: F3 && F3.idle && F3.idle[0], ent: v, anim: v.talkT > 0 ? 'talk' : 'sell' }, draw: function (g, cx, cy) { drawNpc(g, v, cx, cy, G); } });
-      if (v.puesto === 'cachina' && !isPH('cachina') && ACH.iso3d && ACH.iso3d.rich && ACH.iso3d.rich()) out.push({ y: v.y + 24, x: v.x, spr3d: { k: 'cachina', s: puesto1('cachina') }, draw: function () { /* en 2D la pinta drawGround */ } });
+      if (v.puesto === 'cachina' && !isPH('cachina') && ACH.iso3d && ACH.iso3d.rich && ACH.iso3d.rich()) out.push({ y: v.y + 24, x: v.x, spr3d: { k: 'cachina', s: puesto1('cachina') }, draw: function () { /* en la 3D clásica la pinta drawGround */ } });
       if (v.puesto === 'bodeguita') out.push({ y: v.y - 3, x: v.x, draw: function (g, cx, cy) { var s = puestoSpr('bodeguita'); blit(g, Array.isArray(s) ? s[0] : s, v.x - cx, v.y - 3 - cy); } });
       else if (v.puesto === 'caballetes') {
         var s = puestoSpr('caballetes');

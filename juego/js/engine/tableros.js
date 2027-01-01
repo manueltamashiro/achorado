@@ -75,7 +75,7 @@
     if (!S.dicho) { S.dicho = true; try { if (ACH.tuto && ACH.tuto.vez) ACH.tuto.vez('ter.tablero', 'Una caja de luz chisporrotea cerca: arréglala y vuelve la luz', 'KeyE'); } catch (e2) { /* sin pistas */ } }
   }
   function lamps() { return S.list.filter(function (b) { return b.sp > 0; }).map(function (b) { return { x: b.x, y: b.y + 6, s: 1.7 * (0.5 + 0.5 * Math.random()) }; }); }
-  function draw(g, x, y, b) {   // 2D
+  function draw(g, x, y, b) {   // sin modelo 3D (gráficos CLÁSICO, lo lejano)
     var R = function (c, a, q, w, h) { g.fillStyle = c; g.fillRect(x + a, y + q, w, h); }; R('#15161a', -6, -23, 12, 23); R('#6d7470', -5, -22, 10, 19); R('#565c58', -5, -4, 10, 4); R('#454a48', 0, -21, 1, 17); R('#d8b02a', -4, -18, 3, 3); R('#2a2410', -3, -17, 1, 1); R('#2c302e', 2, -13, 1, 3);
     if (b.sp > 0) { R('#fff2b0', -1, -12, 2, 2); R('#ffc440', -4, -9, 1, 1); R('#ffc440', 4, -15, 1, 1); R('#8fd4ff', 2, -8, 1, 2); }
   }

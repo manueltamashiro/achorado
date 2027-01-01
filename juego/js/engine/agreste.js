@@ -19,7 +19,7 @@
 
   /* ---------------- Parámetros (en vivo: ACH.agreste.P.x = …) ---------------- */
   var P = {
-    on: true, orbit: true,                                      // orbit: también las vistas 2D y 3D (0 = como antes: píxel y realismo v6)
+    on: true, orbit: true,                                      // orbit: también la vista 3D (0 = como antes: realismo v6)
     vfov: 58, fovRun: 7, near: 1.4, farClip: 2600, far: 900,   // apertura (y cuánto se abre al correr), recorte, hasta dónde se dibujan cosas
     eye: 24.5, eyeCrouch: 13.5, back: 3,                       // ojos (px de mundo: 16 px = 1 m), agachado, cámara detrás de los pies
     bobY: 0.55, bobX: 0.4, bobRoll: 0.006, runBob: 1.9,        // vaivén al caminar
@@ -1563,9 +1563,11 @@
   function tooSlow() {
     failed = 'lento'; show(false); try { window.localStorage.setItem(LK, String(Date.now())); } catch (e) { /* memoria */ }
     console.info('[ACHORADO] agreste:', failed);
-    if (ACH.primera && ACH.primera.S.def) { ACH.primera.S.def = false; ACH.primera.set(false); }   // nadie la pidió: la vista de arriba
   }
-  function want() { return !!(P.on && !failed && level() !== 'clasico' && ACH.primera && ACH.primera.on() && ACH.iso3d && ACH.iso3d.fpFrame); }
+  // ¿este equipo la mueve? Sin tarjeta gráfica (o un celular con muy poca memoria), el raycaster por software de primera.js. ?vista=1p la pide igual
+  var asked = /[?&]vista=(1p|1|fp|primera)\b/i.test(location.search || '');
+  function fit() { return forced !== null ? forced : asked || (!(COARSE && navigator.deviceMemory && navigator.deviceMemory < 3) && gpu()); }
+  function want() { return !!(P.on && !failed && level() !== 'clasico' && ACH.primera && ACH.primera.on() && ACH.iso3d && ACH.iso3d.fpFrame && fit()); }
   function on() { return want() && ACH.primera.active() && ACH.iso3d.fpOk(); }
   /* ---------------- Calidad automática: resolución y efectos según el ritmo real (el costo de la GPU no se ve desde JS: se mira el
      tiempo entre cuadros). Baja si va lento y SUBE si va sobrado; si subir sale mal, vuelve y no insiste. Si bajar no arregla nada, el
@@ -1616,10 +1618,10 @@
     if (Q8.trial) { Q8.trial = false; Q8.up = 1; drops = []; Q8.good = 3000; return; }   // aguanta: se queda
     if (Q8.lv > top() && Q8.tries < 3) { step(Q8.lv - 1, 'sobra'); Q8.trial = true; }
   }
-  /* ---------------- las otras vistas (2D y 3D de iso3d.js): el mismo dibujo, desde afuera ---------------- */
+  /* ---------------- la vista 3D (iso3d.js): el mismo dibujo, desde afuera ---------------- */
   var forced = null, gpuV = null;
   (function () { var m = /[?&]realista=(\w+)/i.exec(location.search || ''); if (m) forced = /^(1|si|sí|on|true)$/i.test(m[1]); })();
-  // ¿hay tarjeta gráfica de verdad? (si dibuja el procesador, el píxel de siempre va mejor)
+  // ¿hay tarjeta gráfica de verdad? (si dibuja el procesador, va mejor el raycaster)
   function gpu() {
     if (gpuV !== null) return gpuV;
     gpuV = false;

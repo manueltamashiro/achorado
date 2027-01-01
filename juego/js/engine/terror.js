@@ -519,7 +519,7 @@
   function person(o) {
     return { x: o.x, y: o.y, m3d: { key: o.key, look: o.look, ent: o.ent, zombie: true, anim: o.anim || 'idle', yaw: o.yaw, alpha: o.a, scale: 1, cara: true }, draw: function (g, cx, cy) { sprite(g, Math.round(o.x - cx), Math.round(o.y - cy), o); } };
   }
-  function sprite(g, x, y, o) {   // 2D: una silueta de saya y manto (o un hombre quieto)
+  function sprite(g, x, y, o) {   // sin modelo 3D (lejos, o con gráficos CLÁSICO): una silueta de saya y manto (o un hombre quieto)
     var W = o.tap; g.save(); g.globalAlpha *= clamp(o.a === undefined ? 1 : o.a, 0, 1);
     var R = function (c, a, b, w, h) { g.fillStyle = c; g.fillRect(x + a, y + b, w, h); };
     if (W) { R('rgba(150,176,214,.42)', -7, -11, 14, 11); R('rgba(150,176,214,.42)', -6, -21, 12, 11); R('rgba(150,176,214,.42)', -5, -30, 10, 11); R('#0b090e', -6, -10, 12, 10); R('#121017', -5, -20, 10, 11); R('#17131d', -4, -29, 8, 10); R('#0b090e', -5, -26, 1, 12); R('#0b090e', 4, -26, 1, 12); R('#d9d6c4', 0, -25, 2, 1); R('#fff', 1, -25, 1, 1); }
@@ -561,11 +561,7 @@
   window.requestAnimationFrame(frame);
 
   var DH = ACH.drawHooks = ACH.drawHooks || { ground: [], ysort: [], air: [], screen: [] }; if (!Array.isArray(DH.air)) DH.air = [];
-  DH.air.push(function (g, G, cx, cy) {   // en 2D la oscuridad se la traga: contorno frío y el ojo prendido, por encima del mapa de luz
-    var t = S.tap; if (!t || !P.on || !(t.a > 0) || fp() || (ACH.agrUI && ACH.agrUI.outside && ACH.agrUI.outside()) || (ACH.iso3d && ACH.iso3d.on && ACH.iso3d.on())) return; var x = Math.round(t.x - cx), y = Math.round(t.y - cy);
-    g.save(); g.globalAlpha = t.a * 0.55; sprite(g, x, y, { a: 1, tap: true }); g.globalAlpha = t.a; g.fillStyle = '#fff3c4'; g.fillRect(x, y - 25, 2, 1); g.globalAlpha = t.a * (0.25 + 0.15 * Math.sin(S.t * 6)); g.fillRect(x - 1, y - 26, 4, 3); g.restore();
-  });
-  DH.air.push(function (g, G, cx, cy) {   // rótulo de E en las vistas 2D y 3D de siempre
+  DH.air.push(function (g, G, cx, cy) {   // rótulo de E en la 3D clásica
     var l = label(), t; if (!l || !P.on || G.state !== 'playing' || (ACH.touch && ACH.touch.on) || (ACH.agrUI && ACH.agrUI.outside && ACH.agrUI.outside())) return;
     t = ACH.t ? ACH.t(l.p) : l.p; g.font = '8px Silkscreen, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; var x = Math.round(G.player.x - cx), y = Math.round(G.player.y - cy) - 44, w = Math.ceil(g.measureText(t).width) + 6;
     g.fillStyle = '#131015'; g.fillRect(x - (w >> 1), y - 5, w, 10); g.fillStyle = '#c8142e'; g.fillRect(x - (w >> 1), y + 5, w, 1); g.fillStyle = '#f2f2f2'; g.fillText(t, x, y); g.textAlign = 'start'; g.textBaseline = 'alphabetic';

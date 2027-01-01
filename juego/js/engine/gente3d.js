@@ -4,7 +4,7 @@
  * pómulos, nariz, labios, párpados, orejas, músculos, dedos con falanges; aparte la ropa, con su holgura, pliegues, roturas, cuello y bastas) y
  * de ese campo se saca la malla (surface nets). Pelo y barba en mechones, dientes, uñas, sombra de contacto horneada en cada vértice.
  * Todo en código, sin archivos. Se arma en un Worker (la partida no se traba); mientras tanto se ve la persona de humanos3d.js.
- * Solo para el dibujo realista (agreste.js): primera persona, 3D y 2D realistas. Tres niveles de detalle: malla.lods = [cerca, medio, lejos].
+ * Solo para el dibujo realista (agreste.js): primera persona y 3D realistas. Tres niveles de detalle: malla.lods = [cerca, medio, lejos].
  * Espacio: como humanos3d.js (+X adelante, +Y su derecha, +Z arriba, px de mundo), pero con los brazos ABIERTOS (rig.abd rad): el hombro y la axila
  * salen limpios; modelos3d.js (humanMats2) lo deshace. Vértice de 13 floats: x y z · nx ny nz · sangre, sombra (en vez de u v) · r g b · material · hueso
  * (malla.gen = 1 avisa al sombreador). Material 11 = ojo (u v = posición en el globo).

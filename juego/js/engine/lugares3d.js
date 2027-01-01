@@ -1,5 +1,5 @@
 /* ACHORADO — js/engine/lugares3d.js: MONUMENTOS, JUEGOS Y MUEBLES DE CADA BARRIO, MODELADOS (MOBILIARIO.md, «Los lugares»)
-   Más familias de ACH.mobiliario3d (mismos ejes y unidades: x derecha, +y hacia la cámara 2D, z alto; 1 = 1 px de mundo; el prop
+   Más familias de ACH.mobiliario3d (mismos ejes y unidades: x derecha, +y la cara del sprite, z alto; 1 = 1 px de mundo; el prop
    se apoya en y = 0 y crece hacia −y, dentro de su fw × fh). Se carga después de puestos3d.js, que pone la letra de pincel. */
 (function () {
   'use strict';

@@ -14,12 +14,12 @@ const pages = ['index.html', 'miraflores.html', 'costaverde.html', 'barranco.htm
   'index.html?lang=en', 'index.html?lang=ja',   // v0.16: idioma.js (IDIOMAS.md)
   'index.html?iso=1',   // v0.18: vista 3D isométrica (ISO3D.md)
   'index.html?vista=1p',   // vista en primera persona de la Gambetta (PRIMERA-PERSONA.md)
-  'index.html?vista=1p&webgl=1', 'index.html?realista=1&vista=0&webgl=1'];   // AGRESTE.md «WebGL 2»: the WebGL 1 fallback (every other page runs WebGL 2)
+  'index.html?vista=1p&webgl=1', 'index.html?realista=1&iso=1&webgl=1'];   // AGRESTE.md «WebGL 2»: the WebGL 1 fallback (every other page runs WebGL 2)
 // The 3D and first-person views on every other street level (ISO3D.md, PRIMERA-PERSONA.md): the Cerro (index.html, level 'cerro') and each level page
 const VIEW_LEVELS = [['index.html', 'cerro'], ['miraflores.html'], ['costaverde.html'], ['barranco.html'], ['jesusmaria.html'], ['sanfelipe.html'], ['pueblolibre.html'], ['loreto.html'], ['galeon.html'], ['lince.html'], ['sanisidro.html']];
 for (const [f, lvl] of VIEW_LEVELS) for (const v of ['iso=1', 'vista=1p']) pages.push(`${f}?${v}${lvl ? '&nivel=' + lvl : ''}`);
-// AGRESTE.md «Las otras vistas», «Las personas»: the realistic 2D and 3D views and the sculpted people, forced on (the test machine has no GPU)
-for (const [f, lvl] of [['index.html']].concat(VIEW_LEVELS)) pages.push(`${f}?realista=1&vista=0${lvl ? '&nivel=' + lvl : ''}`);
+// AGRESTE.md «La vista 3D», «Las personas»: the realistic 3D view and the sculpted people, forced on (the test machine has no GPU)
+for (const [f, lvl] of [['index.html']].concat(VIEW_LEVELS)) pages.push(`${f}?realista=1&iso=1${lvl ? '&nivel=' + lvl : ''}`);
 // LINCE.md: lince.html se agrega mientras se construye; si todavía no está en dist/, se salta (y se dice)
 for (let i = pages.length - 1; i >= 0; i--) if (pages[i].startsWith('lince.html') && !fs.existsSync(path.join(root, 'lince.html'))) { console.log('SKIP ' + pages[i] + ' (lince.html todavía no existe)'); pages.splice(i, 1); }
 // node juego/tools/smoke-test.js 1/3 → only the first of three equal shares (run them at the same time; any number of shares works)
@@ -45,7 +45,7 @@ server.listen(0, async () => {
     await page.goto(`http://localhost:${port}/${p}`, { timeout: 75000 });   // the 3D pages take 20–30 s to start without a GPU when other tests share the machine
     await page.waitForTimeout(1500);
     if (!/realista=1/.test(p)) await page.evaluate(() => { if (window.ACH && ACH.gente3d) ACH.gente3d.P.on = 0; });   // sculpting people keeps every core busy: only the realista=1 pages test it
-    // 3D view (ISO3D.md): play the Gambetta in 3D for a moment, walk past the buildings of both sidewalks, then switch back to 2D
+    // 3D view (ISO3D.md): play the Gambetta in 3D for a moment, walk past the buildings of both sidewalks, then switch to first person
     if (p === 'index.html?iso=1') {
       const iso = await page.evaluate(() => { try { ACH.debug.start(); return ACH.iso3d.on(); } catch (e) { return String(e); } });
       if (iso !== true) errors.push(`${p}: 3D view did not turn on (${iso}; ${await page.evaluate(() => JSON.stringify(ACH.iso3d && ACH.iso3d.stats()))})`);
@@ -57,8 +57,8 @@ server.listen(0, async () => {
       if (!rl || rl[1] - rl[0] < 50) errors.push(`${p}: no 3D relief on the Gambetta (${JSON.stringify(rl)})`);
       const m3 = await page.evaluate(() => [ACH.iso3d.stats().models, ACH.modelos3d && ACH.modelos3d.stats()]);   // ISO3D.md «Modelos 3D (v5)»
       if (!(m3[0] > 0) || !m3[1] || !(m3[1].chars > 0) || m3[1].fails) errors.push(`${p}: 3D models missing or broken (${JSON.stringify(m3)})`);
-      await page.evaluate(() => ACH.iso3d.set(false));
-      await page.waitForTimeout(300);
+      const fp = await page.evaluate(async () => { ACH.iso3d.set(false); await new Promise(f => setTimeout(f, 600)); return !ACH.iso3d.on() && ACH.primera.active() && ACH.primera.stats().ms > 0; });
+      if (!fp) errors.push(`${p}: turning the 3D view off does not lead to first person`);
     }
     // Barranco: visit the bridges and the peña (their drawing code only runs when they are on screen)
     if (p === 'barranco.html') {
@@ -91,7 +91,8 @@ server.listen(0, async () => {
         await page.waitForTimeout(400);
       }
       await page.evaluate(() => { try { ACH.debug.teleport(187.5 * 16, 53.6 * 16); } catch (e) { /* no debug API */ } });   // onto the elevator doors
-      await page.waitForTimeout(3200);   // the elevator ride (fade, floor counter) and the boss's entrance
+      await page.waitForFunction(() => ACH.world.tramoAt(ACH.G.player.x, ACH.G.player.y) === 'helipuerto', null, { timeout: 20000 }).catch(() => 0);   // the elevator ride takes 2.2 s, plus the frames a busy machine loses; checked below
+      await page.waitForTimeout(700);   // the fade
       const r = await page.evaluate(async () => {
         const wait = ms => new Promise(res => setTimeout(res, ms));
         const W = ACH.world, p = ACH.G.player;
@@ -187,14 +188,12 @@ server.listen(0, async () => {
         A.P.auto = false; A.Q8.scale = 0.25; ACH.modelos3d.prewarm = () => {};
         try { if (lvl) ACH.debug.level(lvl); else ACH.debug.start(); } catch (e) { return 'start: ' + e.message; }
         await wait(300);
-        for (const v of ['2D', '3D']) {
-          I.set(v === '3D'); await wait(150); try { if (ACH.dialogo.active()) ACH.dialogo.close(); } catch (e) { /* nada */ }
-          if (!I.real()) return 'the realistic ' + v + ' view is not on (' + JSON.stringify([I.stats(), A.stats()]) + ')';
-          const f0 = I.stats().frames; for (let k = 0; k < 100 && I.stats().frames < f0 + 3; k++) await wait(100);
-          if (I.stats().frames < f0 + 3 || A.stats().failed) return 'the realistic ' + v + ' view did not draw (' + JSON.stringify([I.stats(), A.stats()]) + ')';
-          if (!document.documentElement.classList.contains('agr')) return 'no survival theme in ' + v;
-          if (Math.abs(I.C.yaw - (v === '3D' ? I.C.yawU : 0)) > 25) return v + ' camera at ' + I.C.yaw;
-        }
+        try { if (ACH.dialogo.active()) ACH.dialogo.close(); } catch (e) { /* nada */ }
+        if (!I.real()) return 'the realistic 3D view is not on (' + JSON.stringify([I.stats(), A.stats()]) + ')';
+        const f0 = I.stats().frames; for (let k = 0; k < 100 && I.stats().frames < f0 + 3; k++) await wait(100);
+        if (I.stats().frames < f0 + 3 || A.stats().failed) return 'the realistic 3D view did not draw (' + JSON.stringify([I.stats(), A.stats()]) + ')';
+        if (!document.documentElement.classList.contains('agr')) return 'no survival theme in 3D';
+        if (Math.abs(I.C.yaw - I.C.yawU) > 25) return '3D camera at ' + I.C.yaw;
         for (let k = 0; k < 200 && !(N.stats().built > 0); k++) await wait(100);
         const n = N.stats(); if (!n.built || n.fails) return 'people not sculpted (' + JSON.stringify(n) + ')';
         if (ACH.modelos3d.stats().fails) return 'some 3D models failed (' + JSON.stringify(ACH.modelos3d.stats()) + ')';
@@ -256,7 +255,7 @@ server.listen(0, async () => {
           }
         }
         if (!on()) return 'view turned itself off';
-        if (iso) ACH.iso3d.set(false); else ACH.primera.set(false);
+        ACH.primera.toggle(); await wait(200); if (on()) return 'J does not change the view';
         return iso ? (st.frames > 0 || 'no 3D frames (' + JSON.stringify(st) + ')') : (st.ms > 0 || 'no first-person frames (' + JSON.stringify(st) + ')');
       }, [iso, lvl]);
       if (r !== true) errors.push(`${p}: ${r}`);

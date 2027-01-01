@@ -454,7 +454,7 @@
   function drawables(G, out) {
     if (!visible() || J.state === 'vencido') return;
     var V = (ACH.render && ACH.render.VIEW) || { w: 480, h: 270 }, c = G.cam;
-    var pp = ACH.primera && ACH.primera.active && ACH.primera.active() ? 360 : 0;   // en primera persona se ve más allá de la pantalla 2D
+    var pp = ACH.primera && ACH.primera.active && ACH.primera.active() ? 360 : 0;   // en primera persona se ve más allá de la pantalla de la 3D
     if (J.x < c.x - 80 - pp || J.x > c.x + V.w + 80 + pp || J.y < c.y - 40 - pp || J.y > c.y + V.h + 90 + pp) return;
     // avisos en el piso (debajo de todo)
     if (J.atk && J.atk.t < J.atk.wind) {

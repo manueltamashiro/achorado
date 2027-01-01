@@ -142,10 +142,10 @@ function types() {
   for (const [kind, lv, fn] of mine) {
     const c = await b.newContext({ viewport: { width: 480, height: 270 } }), p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
     try {
-      await p.goto(url + LEVELS[lv] + (LEVELS[lv].includes('?') ? '&' : '?') + 'gfx=clasico&vista=0&realista=0&webgl=1'); await p.waitForFunction(() => window.ACH && ACH.G && ACH.G.player && ['title', 'intro', 'playing'].includes(ACH.G.state), null, { timeout: 40000 });
+      await p.goto(url + LEVELS[lv] + (LEVELS[lv].includes('?') ? '&' : '?') + 'gfx=clasico&iso=1&realista=0&webgl=1'); await p.waitForFunction(() => window.ACH && ACH.G && ACH.G.player && ['title', 'intro', 'playing'].includes(ACH.G.state), null, { timeout: 40000 });
       await p.evaluate(l => { if (l === 'gambetta' || l === 'cerro') { try { ACH.debug.start(); if (l === 'cerro') ACH.debug.level('cerro'); } catch (e) { /* ya */ } } }, lv);
       await p.waitForFunction(() => { if (ACH.G.state === 'title' && ACH.debug.start) ACH.debug.start(); return ACH.G.state === 'playing'; }, null, { timeout: 40000 }); await p.waitForTimeout(400);
-      await p.evaluate(setup); await p.evaluate(fn); if (kind === 'logic') await p.evaluate(score); const r = await p.evaluate(() => window.__K.ok); total += r.length;
+      await p.evaluate(() => Object.assign(ACH.iso3d.C, { yaw: 0, yawU: 0 })); await p.evaluate(setup); await p.evaluate(fn); if (kind === 'logic') await p.evaluate(score); const r = await p.evaluate(() => window.__K.ok); total += r.length;
       const f = r.filter(x => !x.ok); bad += f.length + errs.length; console.log((f.length || errs.length ? 'FAIL ' : 'ok   ') + kind + ' ' + lv + '  ' + (r.length - f.length) + '/' + r.length);
       f.forEach(x => console.log('     ✗ ' + x.name + '  (' + x.info + ')')); errs.slice(0, 4).forEach(e => console.log('     JS: ' + e));
     } catch (e) { bad++; console.log('FAIL ' + kind + ' ' + lv + '  ' + e.message.split('\n')[0]); }
