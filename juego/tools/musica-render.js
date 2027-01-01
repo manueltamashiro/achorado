@@ -21,7 +21,7 @@ var I = 0.85;
 function S(mood, level, extra) { var s = [{ t: 0, mood: mood, intensity: I, level: level }]; if (level) s.push({ t: 0.01, level: level }); return s.concat(extra || []); }
 var JOBS = [];
 function add(eng, level, moods, extra) { moods.forEach(function (m) { JOBS.push({ name: level + '-' + m, eng: eng, level: level, script: S(m === 'night' ? 'explore' : m === 'boss' ? 'horde' : m, level, m === 'night' ? [{ t: 0.02, night: true, secs: 0 }] : (m === 'boss' ? [{ t: 0.02, boss: true }] : [])) }); }); }
-add('audio/musica.js', 'gambetta', ['explore', 'chase', 'horde', 'night', 'won']);
+add('audio/musica.js', 'gambetta', ['title', 'explore', 'chase', 'horde', 'night', 'won', 'dead']);
 add('audio/musica.js', 'cerro', ['explore', 'chase', 'horde']);
 add('audio/musica.js', 'pueblolibre', ['explore', 'chase', 'horde']);
 add('audio/musica.js', 'galeon', ['explore', 'chase', 'horde']);

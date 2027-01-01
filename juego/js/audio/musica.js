@@ -844,80 +844,82 @@ var A = ACH.audio = ACH.audio || {};
   // ---------------------------------------------------------------------------------------------------------
   // composiciones (todas originales)
 
-  // 1) «Garúa sobre Gambetta» — chicha lenta, 90 bpm, La menor, 16 barras
-  var TITLE_CH = ['Am', 'Am', 'F', 'F', 'Dm', 'Dm', 'E7', 'E7', 'Am', 'Am', 'C', 'G', 'F', 'Dm', 'E7', 'Am'];
+  // v1.1 (MUSICA-ESTUDIO.md, «Temas nuevos»): las seis piezas del Callao se escribieron de nuevo; mismos estilos, tempos, tonalidad, largos y capas.
+  // 1) «Neblina en la Punta» — chicha lenta, 90 bpm, La menor, 16 barras: Am – Dm – G – C – E7 (el ciclo de quintas baja hasta el relativo mayor y vuelve por la dominante)
+  var TITLE_CH = ['Am', 'Am', 'Dm', 'Dm', 'G', 'G', 'C', 'E7', 'F', 'F', 'Dm', 'E7', 'Am', 'F', 'E7', 'Am'];
   var TITLE_MEL = [
-    '0:A4:4 4:C5:4 8:E5:8v', '0:D5:4 4:C5:2 6:B4:2 8:C5:8v', '0:A4:4 4:C5:4 8:F5:6v 14:E5:2', '0:D5:4 4:C5:4 8:A4:8v',
-    '0:D5:4 4:F5:4 8:A5:6~ 14:G5:2', '0:F5:4 4:E5:2 6:D5:2 8:E5:8v', '0:G#4:4 4:B4:4 8:D5:4 12:F5:4', '0:E5:12v 12:B4:2 14:D5:2',
-    '0:C5:4 4:E5:4 8:A5:8v', '0:G5:4 4:E5:2 6:D5:2 8:E5:8v', '0:G5:4 4:E5:4 8:C5:4 12:E5:4', '0:D5:8v 8:B4:4 12:D5:4',
-    '0:C5:4 4:A4:4 8:F5:8~', '0:E5:4 4:D5:4 8:A4:8v', '0:B4:4 4:D5:4 8:G#4:4 12:B4:4', '0:A4:14v'
+    '0:E5:6 6:D5:2 8:C5:4 12:B4:2 14:C5:2', '0:A4:12v 12:E4:2 14:A4:2', '0:F5:6 6:E5:2 8:D5:4 12:C5:2 14:D5:2', '0:A4:12v 12:A4:2 14:C5:2',
+    '0:D5:4 4:B4:2 6:D5:2 8:G5:6~ 14:F5:2', '0:D5:12v 12:B4:2 14:D5:2', '0:E5:4 4:G5:4 8:C6:6~ 14:B5:2', '0:G#5:4 4:E5:2 6:D5:2 8:B4:8v',
+    '0:A5:6 6:G5:2 8:F5:4 12:E5:2 14:F5:2', '0:C5:12v 12:A4:2 14:C5:2', '0:D5:4 4:F5:4 8:A5:4 12:G5:2 14:F5:2', '0:E5:4 4:G#4:4 8:B4:4 12:D5:4',
+    '0:C5:4 4:E5:2 6:D5:2 8:A4:8v', '0:A4:4 4:C5:2 6:E5:2 8:F5:4 12:E5:2 14:D5:2', '0:B4:6 6:C5:2 8:D5:2 10:B4:2 12:G#4:4', '0:A4:14v'
   ].map(P);
 
-  // 2) «Cumbia del Primer Puerto» — cumbia chicha, 96 bpm, La menor, 32 barras (A: 1-16, B: 17-32 en Do)
-  var EXP_CH = ['Am', 'Am', 'G', 'G', 'F', 'F', 'E7', 'E7', 'Am', 'Am', 'Dm', 'Dm', 'Am', 'G', 'E7', 'E7',
-                'C', 'C', 'G', 'G', 'Dm', 'Dm', 'Am', 'Am', 'F', 'G', 'C', 'Am', 'Dm', 'E7', 'Am', 'E7'];
+  // 2) «Cumbia de la Punta» — cumbia chicha, 96 bpm, La menor, 32 barras. A (1-16): Am – Dm – G – C – E7, luego Am – F – Dm – E7;
+  //    B (17-32) en Do, más arriba y más cantable: C – F – G – Am, F – G – Em – Am – Dm – E7. Frases de dos barras: la primera pregunta (síncopa con puntillo), la segunda contesta (nota larga).
+  var EXP_CH = ['Am', 'Am', 'Dm', 'Dm', 'G', 'G', 'C', 'E7', 'Am', 'Am', 'F', 'F', 'Dm', 'E7', 'Am', 'E7',
+                'C', 'C', 'F', 'F', 'G', 'G', 'Am', 'Am', 'F', 'G', 'Em', 'Am', 'Dm', 'E7', 'Am', 'E7'];
   var EXP_MEL = [
-    '0:E5:3! 3:D5:1 4:C5:2 6:D5:2 8:E5:4 12:A4:2 14:C5:2',
-    '0:B4:2 2:A4:2 4:G4:2 6:A4:6~ 12:E4:2 14:G4:2',
-    '0:D5:3! 3:C5:1 4:B4:2 6:C5:2 8:D5:4 12:G4:2 14:B4:2',
-    '0:A4:2 2:B4:2 4:D5:4 8:B4:8v',
-    '0:C5:3! 3:B4:1 4:A4:2 6:C5:2 8:F5:4~ 12:E5:2 14:D5:2',
-    '0:C5:2 2:A4:2 4:C5:2 6:D5:2 8:C5:8v',
-    '0:B4:2 2:G#4:2 4:E4:2 6:G#4:2 8:B4:2 10:D5:2 12:F5:2 14:E5:2',
-    '0:E5:6v 6:D5:2 8:B4:2 10:G#4:2 12:B4:4',
-    '0:E5:3! 3:D5:1 4:C5:2 6:D5:2 8:E5:2 10:G5:2 12:A5:4',
-    '0:G5:2 2:E5:2 4:D5:2 6:E5:6v 12:C5:2 14:D5:2',
-    '0:F5:3! 3:E5:1 4:D5:2 6:F5:2 8:A5:4~ 12:G5:2 14:F5:2',
-    '0:E5:2 2:D5:2 4:C5:2 6:D5:6v 12:A4:2 14:C5:2',
-    '0:E5:4 4:C5:2 6:A4:2 8:C5:2 10:E5:2 12:D5:2 14:C5:2',
-    '0:B4:4 4:D5:2 6:B4:2 8:G4:4 12:A4:2 14:B4:2',
-    '0:C5:2 2:B4:2 4:A4:2 6:G#4:2 8:A4:2 10:B4:2 12:D5:2 14:C5:2',
-    '0:B4:8v 8:E4:2 10:G#4:2 12:B4:2 14:D5:2',
-    '0:E5:6~ 6:G5:2 8:E5:2 10:D5:2 12:C5:4',
-    '0:D5:2 2:E5:2 4:G5:4 8:E5:8v',
-    '0:D5:6~ 6:B4:2 8:D5:2 10:G5:2 12:F5:2 14:D5:2',
-    '0:B4:4 4:G4:2 6:A4:2 8:B4:2 10:D5:2 12:C5:2 14:B4:2',
-    '0:A4:4 4:D5:4 8:F5:6~ 14:E5:2',
-    '0:D5:2 2:C5:2 4:A4:2 6:C5:2 8:D5:8v',
-    '0:C5:3! 3:B4:1 4:A4:2 6:E5:6~ 12:D5:2 14:C5:2',
-    '0:A4:8v 12:E5:2 14:G5:2',
-    '0:A5:6~ 6:G5:2 8:F5:2 10:E5:2 12:F5:2 14:A5:2',
-    '0:G5:6 6:F5:2 8:D5:2 10:B4:2 12:D5:2 14:F5:2',
-    '0:E5:4 4:G5:4 8:C6:4~ 12:B5:2 14:G5:2',
-    '0:A5:8v 8:G5:2 10:E5:2 12:C5:2 14:E5:2',
-    '0:F5:3! 3:E5:1 4:D5:2 6:A4:2 8:D5:2 10:F5:2 12:A5:2 14:G5:2',
-    '0:G#5:4~ 4:F5:2 6:E5:2 8:D5:2 10:B4:2 12:G#4:2 14:B4:2',
+    '0:A4:2 2:C5:2 4:E5:3! 7:D5:1 8:C5:2 10:D5:2 12:E5:4',
+    '0:A5:3! 3:G5:1 4:E5:2 6:C5:2 8:E5:8v',
+    '0:D5:2 2:F5:2 4:A5:3! 7:G5:1 8:F5:2 10:E5:2 12:D5:4',
+    '0:F5:3! 3:E5:1 4:D5:2 6:C5:2 8:A4:8v',
+    '0:B4:2 2:D5:2 4:G5:3! 7:F5:1 8:D5:2 10:B4:2 12:D5:4',
+    '0:D5:3! 3:C5:1 4:B4:2 6:A4:2 8:G4:6v 14:B4:2',
+    '0:C5:2 2:E5:2 4:G5:3! 7:E5:1 8:C6:4~ 12:B5:2 14:G5:2',
+    '0:G#5:3! 3:F5:1 4:E5:2 6:D5:2 8:B4:4 12:G#4:2 14:B4:2',
+    '0:C5:3! 3:B4:1 4:A4:2 6:E5:2 8:A5:4~ 12:G5:2 14:E5:2',
+    '0:G5:2 2:E5:2 4:D5:2 6:C5:2 8:E5:8v',
+    '0:F5:3! 3:E5:1 4:C5:2 6:A4:2 8:C5:2 10:F5:2 12:A5:4',
+    '0:A5:3! 3:G5:1 4:F5:2 6:C5:2 8:A4:6v 14:C5:2',
+    '0:D5:2 2:F5:2 4:A5:2 6:F5:2 8:D5:2 10:C5:2 12:A4:2 14:C5:2',
+    '0:B4:3! 3:D5:1 4:E5:2 6:G#5:2 8:B5:4~ 12:G#5:2 14:E5:2',
+    '0:A5:6v 6:E5:2 8:C5:2 10:E5:2 12:A4:4',
+    '0:B4:2 2:C5:2 4:D5:2 6:E5:2 8:G#4:4 12:B4:2 14:D5:2',
+    '0:E5:6~ 6:D5:2 8:C5:2 10:E5:2 12:G5:4',
+    '0:A5:2 2:G5:2 4:E5:2 6:C5:2 8:G5:8v',
+    '0:A5:6~ 6:G5:2 8:F5:2 10:A5:2 12:C6:4',
+    '0:C6:2 2:A5:2 4:F5:2 6:C5:2 8:A5:8v',
+    '0:B5:3! 3:A5:1 4:G5:2 6:D5:2 8:G5:2 10:A5:2 12:B5:4',
+    '0:G5:3! 3:A5:1 4:G5:2 6:D5:2 8:B4:6v 14:D5:2',
+    '0:E5:3! 3:D5:1 4:C5:2 6:E5:2 8:A5:4~ 12:G5:2 14:E5:2',
+    '0:C5:8v 8:B4:2 10:C5:2 12:E5:2 14:G5:2',
+    '0:A5:6~ 6:G5:2 8:F5:2 10:E5:2 12:C5:4',
+    '0:D5:2 2:G5:2 4:B5:4 8:A5:2 10:G5:2 12:D5:4',
+    '0:E5:3! 3:G5:1 4:B5:4 8:G5:2 10:E5:2 12:B4:4',
+    '0:C5:2 2:E5:2 4:A5:6v 10:G5:2 12:E5:2 14:C5:2',
+    '0:D5:3! 3:F5:1 4:A5:2 6:F5:2 8:D5:2 10:F5:2 12:A5:2 14:C6:2',
+    '0:B5:4~ 4:G#5:2 6:E5:2 8:D5:2 10:B4:2 12:G#4:2 14:B4:2',
     '0:A4:2 2:C5:2 4:E5:2 6:A5:6v 12:G5:2 14:E5:2',
-    '0:D5:2 2:C5:2 4:B4:2 6:G#4:2 8:E4:4 12:G#4:2 14:B4:2'
+    '0:D5:2 2:B4:2 4:G#4:2 6:B4:2 8:E4:4 12:G#4:2 14:B4:2'
   ].map(P);
 
-  // 3) «Corre, Chalaco» — salsa brava, 192 bpm, La menor, clave 2-3. Cada barra = un ciclo de clave (2 compases).
-  var CHASE_CH = [['Am', 'Dm'], ['G', 'C'], ['F', 'Dm'], ['E7', 'E7']];
-  var MAMBO_T = ['2:E5:1 4:E5:2! 7:D5:1 8:C5:1 11:D5:2! 14:F5:2',
-                 '2:D5:1 4:D5:2! 7:C5:1 8:B4:1 11:C5:2! 14:E5:2',
-                 '2:C5:1 4:C5:2! 7:A4:1 8:C5:1 11:D5:2! 14:F5:1 15:E5:1',
-                 '0:E5:3! 4:D5:1 5:B4:1 6:G#4:1 8:B4:2 11:D5:2! 14:E5:2'].map(P);
-  var MAMBO_B = ['0:A3:2 6:G3:1 9:F3:2 12:A3:2', '0:G3:2 6:F3:1 9:E3:2 12:G3:2',
-                 '0:F3:2 6:E3:1 9:D3:2 12:F3:2', '0:E3:2 3:G#3:1 6:B3:1 9:D4:2 12:E4:3'].map(P);
+  // 3) «Chalaco no se rinde» — salsa brava, 192 bpm, La menor, clave 2-3. Cada barra = un ciclo de clave (2 compases): Am-C | Dm-E7 | Am-C | F-E7.
+  var CHASE_CH = [['Am', 'C'], ['Dm', 'E7'], ['Am', 'C'], ['F', 'E7']];
+  var MAMBO_T = ['0:A5:1! 1:G5:1 2:E5:2 4:C5:1 6:E5:2! 8:G5:1! 9:E5:1 10:C5:2 12:E5:1 14:G5:2!',
+                 '0:F5:1! 1:E5:1 2:D5:2 4:A4:1 6:D5:2! 8:E5:1! 9:D5:1 10:B4:2 12:G#4:1 14:B4:2!',
+                 '0:C6:2! 3:A5:1 4:E5:2 6:A5:1 7:G5:1 8:E5:2! 11:C5:1 12:E5:2 14:G5:2!',
+                 '0:A5:2! 2:F5:1 3:C5:1 4:F5:2 6:A5:1 8:G#5:3! 11:E5:1 12:D5:1 13:B4:1 14:G#4:2'].map(P);
+  var MAMBO_B = ['0:A3:2 4:E3:1 6:A3:2 8:G3:2 12:E3:1 14:G3:2', '0:F3:2 4:D3:1 6:F3:2 8:E3:2 12:B2:1 14:E3:2',
+                 '0:C4:2 3:A3:1 4:E3:2 8:C4:2 11:G3:1 12:E3:2', '0:F3:2 3:C3:1 4:A3:2 8:E3:3 11:G#3:1 12:B3:1 14:D4:2'].map(P);
   // coro (pregón de vocales): [paso, nota, dur, vocal]
-  var CORO = [[[0, 'A4', 2, 'o'], [2, 'C5', 2, 'o'], [4, 'E5', 4, 'e'], [10, 'D5', 2, 'a'], [12, 'C5', 3, 'o']],
-              [[0, 'D5', 2, 'a'], [2, 'B4', 2, 'a'], [4, 'G4', 4, 'e'], [10, 'C5', 2, 'a'], [12, 'E5', 3, 'o']],
-              [[0, 'A4', 2, 'o'], [2, 'C5', 2, 'o'], [4, 'F5', 4, 'e'], [10, 'E5', 2, 'a'], [12, 'D5', 3, 'o']],
-              [[0, 'E5', 3, 'a'], [3, 'D5', 1, 'a'], [4, 'B4', 4, 'o'], [10, 'G#4', 2, 'u'], [12, 'B4', 3, 'o']]];
-  // 4) «La Mancha Brava» — horda: A = mambo + coro; B = shout chorus sobre Rem – Lam – Sib (napolitano) – Mi7
-  var HORDE_B = [['Dm', 'Dm'], ['Am', 'Am'], ['Bb', 'Bb'], ['E7', 'E7']];
-  var SHOUT = ['0:A5:2! 3:F5:1 4:A5:2! 7:G5:1 8:F5:1 10:E5:1 11:D5:2! 14:F5:2',
-               '0:E5:2! 3:C5:1 4:E5:2! 7:D5:1 8:C5:1 10:B4:1 11:A4:2! 14:C5:2',
-               '0:D5:2! 3:F5:1 4:Bb5:3! 8:A5:1 9:F5:1 10:D5:1 11:F5:2! 14:Bb5:1 15:A5:1',
-               '0:G#5:3! 3:F5:1 4:E5:1 5:D5:1 6:B4:2 8:E5:1 10:G#5:1 11:B5:2!'].map(P);
-  var SHOUT_B = ['0:D3:2 3:D3:1 4:F3:2 8:A3:1 11:D3:2', '0:A2:2 3:A2:1 4:C3:2 8:E3:1 11:A2:2',
-                 '0:Bb2:2 3:Bb2:1 4:D3:2 8:F3:1 11:Bb2:2', '0:E3:3 4:D3:1 6:B2:2 8:E3:1 11:G#3:2'].map(P);
-  // 5) «Último Pasaje» — muerte: guitarra sola, ~66 bpm
-  var DEAD_MEL = ['0:E5:2~ 2:D5:2 4:C5:3 7:B4:1 8:A4:4v 12:C5:2 14:B4:2', '0:G#4:3~ 3:B4:1 4:A4:12v'].map(P);
-  // 6) «Fiesta en la Escalera» — final: cumbia en La mayor que se vuelve salsa con cierre grande
-  var WON_MEL = ['0:E5:2 2:C#5:2 4:E5:2 6:A5:4~ 10:G#5:2 12:F#5:2 14:E5:2', '0:D5:2 2:B4:2 4:G#4:2 6:B4:2 8:E5:4~ 12:D5:2 14:B4:2'].map(P);
-  var WON_T = P('0:F#5:2! 3:F#5:1 4:A5:2! 7:G#5:2 9:E5:1 10:G#5:1 11:B5:3!');
-  var WON_B = P('0:D3:2 3:D3:1 4:F#3:2 8:E3:2 11:G#3:2 14:B3:2');
+  var CORO = [[[0, 'C5', 2, 'o'], [2, 'E5', 2, 'o'], [4, 'A5', 3, 'e'], [8, 'G5', 2, 'a'], [10, 'E5', 2, 'a'], [12, 'C5', 3, 'o']],
+              [[0, 'D5', 2, 'a'], [2, 'F5', 2, 'a'], [4, 'A5', 3, 'e'], [8, 'G#5', 2, 'a'], [10, 'E5', 2, 'o'], [12, 'B4', 3, 'o']],
+              [[0, 'A4', 2, 'o'], [2, 'C5', 2, 'o'], [4, 'E5', 3, 'e'], [8, 'E5', 2, 'a'], [10, 'G5', 2, 'a'], [12, 'E5', 3, 'u']],
+              [[0, 'A4', 2, 'a'], [2, 'C5', 2, 'a'], [4, 'F5', 3, 'e'], [8, 'E5', 3, 'a'], [11, 'D5', 1, 'a'], [12, 'B4', 3, 'o']]];
+  // 4) «Marea Roja» — horda: A = mambo + coro; B = shout chorus sobre Rem | Sib-Do | Lam-Fa | Mi7 (el Sib es el napolitano del puerto)
+  var HORDE_B = [['Dm', 'Dm'], ['Bb', 'C'], ['Am', 'F'], ['E7', 'E7']];
+  var SHOUT = ['0:D6:2! 3:A5:1 4:F5:1 5:A5:1 6:D6:2! 8:C6:1 9:A5:1 10:F5:2 12:A5:1 14:D6:2!',
+               '0:D6:2! 3:Bb5:1 4:F5:2 6:Bb5:2! 8:C6:2! 11:G5:1 12:E5:2 14:G5:2',
+               '0:C6:2! 2:A5:1 3:E5:1 4:A5:2! 6:C6:1 7:A5:1 8:A5:2! 10:F5:1 11:C5:1 12:F5:2 14:A5:2',
+               '0:G#5:3! 3:B5:1 4:D6:2! 6:B5:1 7:G#5:1 8:E5:2! 10:G#5:1 11:B5:1 12:E6:3!'].map(P);
+  var SHOUT_B = ['0:D3:2 3:A2:1 4:D3:2 8:F3:1 10:A3:2 12:D3:2', '0:Bb2:2 3:F3:1 4:Bb2:2 8:C3:2 11:G3:1 12:C3:2',
+                 '0:A2:2 3:E3:1 4:A2:2 8:F2:2 11:C3:1 12:F3:2', '0:E3:3 4:D3:1 6:B2:2 8:E3:1 10:G#3:2 12:B3:2'].map(P);
+  // 5) «Se apagó la Punta» — muerte: guitarra sola, ~66 bpm
+  var DEAD_MEL = ['0:C5:2~ 2:B4:2 4:A4:3 7:G#4:1 8:A4:4v 12:E5:2 14:D5:2', '0:B4:3~ 3:G#4:1 4:A4:12v'].map(P);
+  // 6) «Jarana en el Muelle» — final: cumbia en La mayor que se vuelve salsa con cierre grande
+  var WON_MEL = ['0:C#5:2 2:E5:2 4:A5:2 6:C#5:2 8:E5:4~ 12:A5:2 14:F#5:2', '0:B4:2 2:D5:2 4:E5:2 6:G#5:2 8:B5:4~ 12:G#5:2 14:E5:2'].map(P);
+  var WON_T = P('0:F#5:2! 3:A5:1 4:D6:2! 7:A5:1 8:G#5:2! 10:B5:1 11:E6:3!');
+  var WON_B = P('0:D3:2 3:A2:1 4:D3:2 6:F#3:2 8:E3:2 11:B2:1 12:E3:2 14:G#3:2');
 
   // v0.8: lo nocturno del explore: güiro suelto (un raspado largo de vez en cuando) y un cencerro lejano; N(t) lo dosifica en cada golpe
   function nightExplore(t0, sd, b) {
@@ -2513,6 +2515,18 @@ var A = ACH.audio = ACH.audio || {};
         S.n.trim.gain.cancelScheduledValues(0); S.n.trim.gain.value = TRIM;
         fn({ gtr: gtr, pno: pno, horn: horn, bass: bass, coro: coro, strum: strum, sonero: sonero, M: M });
       } finally { S = live; }
+    },
+    // tools/musica-teoria.js: las partituras, para revisar que cada nota fuerte cae en su acorde y que nada se pisa
+    _score: function () {   // (muerte: la barra 2 resuelve en La desde el paso 4, la guitarra toca La-Mi-La)
+      return { chord: chord, M: M,
+        parts: [
+          { name: 'callao.title', ch: TITLE_CH, mel: TITLE_MEL }, { name: 'callao.explore', ch: EXP_CH, mel: EXP_MEL },
+          { name: 'callao.chase.trompetas', ch: CHASE_CH, mel: MAMBO_T, pair: true }, { name: 'callao.chase.trombones', ch: CHASE_CH, mel: MAMBO_B, pair: true },
+          { name: 'callao.chase.coro', ch: CHASE_CH, mel: CORO.map(function (b) { return b.map(function (x) { return { s: x[0], n: M(x[1]), d: x[2], f: '' }; }); }), pair: true },
+          { name: 'callao.horde.shout', ch: HORDE_B, mel: SHOUT, pair: true }, { name: 'callao.horde.bajos', ch: HORDE_B, mel: SHOUT_B, pair: true },
+          { name: 'callao.dead', ch: ['Am', 'Am'], mel: DEAD_MEL }, { name: 'callao.won', ch: ['A', 'E7'], mel: WON_MEL },
+          { name: 'callao.won.metales', ch: [['D', 'E7']], mel: [WON_T], pair: true }, { name: 'callao.won.bajos', ch: [['D', 'E7']], mel: [WON_B], pair: true }
+        ] };
     },
     _pieces: PIECES,
     _layers: LAYERS
