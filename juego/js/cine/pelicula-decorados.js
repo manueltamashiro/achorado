@@ -119,7 +119,7 @@
   };
   // la explanada de la cruz, en la cima del cerro
   function cruz(k, x, y, h) { k.en(x, y, 0, 0, function (s) { s.box(-1.7, -1.7, 0, 1.7, 1.7, 0.45, [150, 144, 132], MURO); s.box(-1.1, -1.1, 0.45, 1.1, 1.1, 1.1, [156, 150, 138], MURO); var c = [196, 190, 176], w = 0.42, i; [[-w, -w], [w, -w], [-w, w], [w, w]].forEach(function (q) { s.box(q[0] - 0.05, q[1] - 0.05, 1.1, q[0] + 0.05, q[1] + 0.05, h, c, METAL); }); for (i = 0; i < h; i++) { s.tubo([-w, -w, 1.1 + i], [w, -w, 2.0 + i], 0.025, 0.025, c, METAL, 5); s.tubo([-w, w, 2.0 + i], [w, w, 1.1 + i], 0.025, 0.025, c, METAL, 5); s.tubo([-w, -w, 2.0 + i], [-w, w, 1.1 + i], 0.025, 0.025, c, METAL, 5); } s.box(-0.36, -2.7, h * 0.68, 0.36, 2.7, h * 0.68 + 0.75, c, MURO); s.box(-0.3, -0.38, 1.1, 0.3, 0.38, h + 0.2, c, MURO); for (i = 0; i < 9; i++) s.bola([-0.40, 0, 1.8 + i * (h - 2) / 8.5], [0.07, 0.07, 0.07], [255, 220, 160], i % 4 === 1 ? BRILLO : -0.9, 8); for (i = 0; i < 6; i++) s.bola([-0.42, -2.4 + i * 0.96, h * 0.68 + 0.37], [0.07, 0.07, 0.07], [255, 220, 160], i === 4 ? BRILLO : -0.9, 8); }); }
-  SET.cima = function () {
+  SET.cima = function (fiesta) {
     var k = new Kit(), i, z = function (x, y) { var d = Math.hypot(x, y); return (d < 15 ? 0 : -(d - 15) * 0.62) + (lib.fbm(x * 0.3, y * 0.3, 2) - 0.5) * 0.10; }; k.terr(-60, -60, 60, 60, 60, 60, z, [116, 98, 76], TIERRA); cruz(k, 5.4, 3.6, 11);
     [[-5.6, 5.4], [-4.7, 6.0], [6.4, -3.2], [-6.6, -4.4], [3.0, 6.4]].forEach(function (q, j) { k.en(q[0], q[1], 0, j, function (s) { s.torno(0, 0, [[0.29, 0], [0.29, 0.3], [0.305, 0.31], [0.29, 0.33], [0.29, 0.6], [0.305, 0.61], [0.29, 0.63], [0.29, 0.92]], [30, 62, 120], PINTA, 22); }); });
     k.en(0.2, 0.1, 0, 0.35, function (s) { s.barril(0, 0, 0, 0.30, 0.95, true, [30, 62, 120], PINTA); }); k.en(-3.4, 4.6, 0, 0.2, function (s) { s.box(-0.9, -0.4, 0.70, 0.9, 0.4, 0.74, [150, 40, 36], MADERA); [[-0.8, -0.35], [0.8, -0.35], [-0.8, 0.35], [0.8, 0.35]].forEach(function (q) { s.box(q[0] - 0.03, q[1] - 0.03, 0, q[0] + 0.03, q[1] + 0.03, 0.7, [90, 66, 46], MADERA); }); });
@@ -127,8 +127,22 @@
     // la ciudad abajo
     k.piso(-400, -400, 400, 400, -30, [56, 54, 52], PISTA); for (i = 0; i < 420; i++) { var a = hs(i, 3) * TAU, r = 60 + hs(i, 4) * 260; k.torre(Math.cos(a) * r, Math.sin(a) * r, 9 + hs(i, 5) * 8, 9 + hs(i, 6) * 8, 4 + 9 * hs(i, 7) * hs(i, 8), [96, 88, 82], { z: -30 }); }
     k.luz({ p: [3.9, 2.2, 3.4], c: [1, 0.72, 0.42], k: 1.4, r: 13, halo: 0.6, fl: 1 }); k.luz({ p: [-3.4, 4.5, 1.3], c: [1, 0.45, 0.16], k: 0.9, r: 7, fl: 1 }); k.bola([-3.4, 4.5, 0.84], [0.05, 0.05, 0.10], [255, 180, 90], -1, 8); k.basura(-9, -7, 9, 8, 36, 6); k.sangre(-0.6, -0.8, 1.3);
+    if (fiesta) tarima(k);
     return k.fin(F.env('ocaso', { az: 205, el: 2.5, nt: 0.75, sun: [0.75, 0.26, 0.16], sfog: [0.55, 0.20, 0.14], hills: 0.6, fogD: 0.010, win: 0.30, disc: 0 }));
   };
+  // el Gran Concierto (HISTORIA.md): la misma explanada con tarima, parlantes, focos de feria y el grupo electrógeno
+  function tarima(k) {
+    var i, j, x, y, z; k.L.length = 0; k.box(-0.2, -3.2, 0, 4.4, 2.0, 0.55, [96, 70, 48], MADERA, { top: [[128, 96, 64], MADERA] }); k.box(-0.75, -1.1, 0, -0.2, -0.1, 0.27, [96, 70, 48], MADERA);
+    [[0.4, -3.9], [0.4, 2.7]].forEach(function (q) { for (j = 0; j < 2; j++) { k.box(q[0] - 0.45, q[1] - 0.5, j * 1.1, q[0] + 0.45, q[1] + 0.5, j * 1.1 + 1.06, [24, 22, 24], MADERA); [0.3, 0.76].forEach(function (h, n) { k.srf(18, 6, function (u, v, o) { var a = u * TAU, r = (n ? 0.15 : 0.30) * v; o.p = [q[0] - 0.46 - 0.05 * (1 - v), q[1] + Math.cos(a) * r, j * 1.1 + h + Math.sin(a) * r + (n ? 0.06 : 0.02)]; o.n = [-1, 0, 0]; }, [52, 50, 50], METAL, true); }); } });
+    k.box(3.0, -2.6, 0.55, 3.6, -1.7, 1.25, [30, 26, 24], MADERA); k.box(2.98, -2.5, 0.65, 3.0, -1.8, 1.1, [70, 62, 52], MURO); k.bola([2.97, -2.45, 1.18], [0.02, 0.02, 0.02], [255, 60, 40], -1, 6);
+    k.tubo([0.15, -0.45, 0.55], [0.15, -0.45, 2.02], 0.015, 0.012, [70, 72, 78], METAL, 6); k.tubo([0.15, -0.45, 2.02], [0.42, -0.45, 2.06], 0.012, 0.012, [70, 72, 78], METAL, 6); k.bola([0.47, -0.45, 2.07], [0.045, 0.035, 0.035], [60, 62, 66], METAL, 10);
+    k.box(5.6, -3.4, 0, 6.8, -2.6, 0.8, [168, 60, 30], PINTA); k.tubo([6.6, -3.0, 0.8], [6.6, -3.0, 1.25], 0.05, 0.05, [50, 48, 46], METAL, 8);
+    // cuatro palos y las guirnaldas
+    var W = [[-0.4, -4.9], [-0.4, 3.7], [-8.6, -6.6], [-8.6, 6.2]], C = [[255, 196, 110], [255, 90, 120], [120, 230, 150], [110, 180, 255]]; W.forEach(function (q) { k.tubo([q[0], q[1], -0.2], [q[0], q[1], 4.4], 0.05, 0.035, [92, 70, 50], MADERA, 8); });
+    [[0, 1], [0, 2], [1, 3], [2, 3], [0, 3], [1, 2]].forEach(function (e, n) { var a = W[e[0]], b = W[e[1]], N = Math.round(Math.hypot(a[0] - b[0], a[1] - b[1]) / 0.62), pr = null; for (i = 0; i <= N; i++) { var u = i / N, p = [lerp(a[0], b[0], u), lerp(a[1], b[1], u), 4.35 - Math.sin(u * Math.PI) * (n > 3 ? 0.9 : 0.6)]; if (pr) k.tubo(pr, p, 0.007, 0.007, [20, 20, 22], METAL, 4); if (i && i < N) k.bola([p[0], p[1], p[2] - 0.06], [0.038, 0.038, 0.05], C[(i + n) % 4], -0.9, 7); pr = p; } });
+    for (i = 0; i < 26; i++) { x = -2.2 - 9 * hs(i, 31); y = -6.5 + 13 * hs(i, 32); z = 0.03; k.torno(x, y, [[0.05, z], [0.05, z + 0.12]], [226, 214, 186], MURO, 8); k.bola([x, y, z + 0.17], [0.018, 0.018, 0.04], [255, 190, 90], -1, 6); }   // velas
+  }
+  SET.concierto = function () { return SET.cima(true); };
   // Miraflores a lo lejos, desde la cima: la ciudad hasta el mar
   SET.ciudad = function () {
     var k = new Kit(), i, z = function (x, y) { return (x < 3 ? 0 : -(x - 3) * 0.7) + (lib.fbm(x * 0.4, y * 0.4, 3) - 0.5) * 0.25; }; k.terr(-20, -40, 44, 40, 40, 40, z, [104, 88, 68], TIERRA); k.piso(-60, -500, 900, 500, -28, [50, 48, 48], PISTA); k.piso(900, -1600, 3000, 1600, -27, [18, 30, 38], MAR);

@@ -10,6 +10,7 @@
   function P() { try { return ACH.viaje && ACH.viaje.progress ? ACH.viaje.progress() : {}; } catch (e) { return {}; } }
   function ndist(x) { var n = 0; DIST.forEach(function (d) { if (x.P[d]) n++; }); return n; }
   function nS(x) { var a = ACH.critica ? ACH.critica.all() : {}, n = 0; for (var k in a) if (a[k].g === 'S') n++; return n; }
+  function hist(f) { try { return ACH.historia ? f(ACH.historia) | 0 : 0; } catch (e) { return 0; } }   // HISTORIA.md
   // [id, nombre, qué hay que hacer, prueba(x), meta, lleva(x)] — x = {s: stats, T: totales, P: niveles ganados, G}
   var L = [
     ['fan1', 'PRIMER FAN', 'Tumba a tu primer zombie', function (x) { return x.T.fans >= 1; }],
@@ -30,6 +31,11 @@
     ['costa', 'HASTA EL MAR', 'Gana Miraflores y la Costa Verde', function (x) { return !!(x.P.miraflores && x.P.costaverde); }],
     ['sanisidro', 'QUIEBRA FRAUDULENTA', 'Gana San Isidro', function (x) { return !!x.P.sanisidro; }],
     ['lima', 'LIMA ENTERA', 'Gana todos los distritos', null, DIST.length, ndist],
+    ['noches', 'BUENAS NOCHES', 'Haz dormir en paz a 9 jefes', null, 9, function () { return hist(function (h) { return h.perdonados(); }); }],
+    ['voces', 'YA TE ESCUCHÉ', 'Escucha las 12 notas de voz de mamá', null, 12, function () { return hist(function (h) { return h.voces(); }); }],
+    ['encargos', 'VECINO ILUSTRE', 'Cumple 8 encargos', null, 8, function () { return hist(function (h) { return h.encargos(); }); }],
+    ['concierto', 'LA ÚLTIMA Y NOS VAMOS', 'Toca el gran concierto', function (x) { return !!x.P.concierto; }],
+    ['duerme', 'TODO LIMA DUERME', 'Llega al final completo', function () { return hist(function (h) { return h.data().fin === 3 ? 1 : 0; }) === 1; }],
     ['invicto', 'INTOCABLE', 'Gana un distrito sin morir y con menos de 60 de daño', null],
     ['nota', 'APLAUSO DE PIE', 'Saca ACHORADO en la crítica', null, 1, nS],
     ['notas5', 'DISCO DE ORO', 'Saca ACHORADO en 5 distritos', null, 5, nS],

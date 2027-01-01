@@ -929,11 +929,14 @@
     var src = (L.opts.lines && L.opts.lines.length) ? L.opts.lines : F.lines, bossQ = { guardia: 'drguardia', chef: 'wantan', wantan: 'wantan', drguardia: 'drguardia', tinajon: 'tinajon', general: 'general' };
     if (F.alias) F.alias.forEach(function (a) { bossQ[a] = F.quien; });   // despedida-jefes.js: el id del diálogo del nivel → el retrato de la ficha
     var withP = installPortraits();
-    return src.map(function (l) {
+    if (ACH.historia) src = ACH.historia.despedir(L.id, src);   // HISTORIA.md: la lata y la decisión
+    return src.map(function conRetrato(l) {
       if (!l || typeof l !== 'object') return l;
       var q = bossQ[l.quien];
-      if (!q) return l;
+      if (!q && !l.elige) return l;
       var o = {}; for (var k in l) o[k] = l[k];
+      if (l.elige) o.elige = l.elige.map(function (e) { var x = {}; for (var j in e) x[j] = e[j]; x.lineas = (e.lineas || []).map(conRetrato); return x; });
+      if (!q) return o;
       if (withP) o.quien = q; else { o.quien = null; o.texto = F.nombre + ': ' + l.texto; }
       o.nombre = F.nombre;
       return o;
@@ -945,7 +948,7 @@
     L.skip.classList.remove('on');
     var D = ACH.dialogo;
     if (D && typeof D.play === 'function') {
-      try { D.play(dlgLines(L.F), { id: L.F.dlgId, onDone: function () { startOut(); } }); return; } catch (e) { warn('dialogo.play', e); }
+      try { D.play(dlgLines(L.F), { id: L.F.dlgId, onElige: function (op) { if (ACH.historia && L) ACH.historia.decidido(L.id, op); }, onDone: function () { startOut(); } }); return; } catch (e) { warn('dialogo.play', e); }
     }
     setTimeout(startOut, 1500);
   }

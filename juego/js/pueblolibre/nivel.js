@@ -296,7 +296,7 @@
     function done() { unfreezeQuiet(); if (typeof onDone === 'function') { try { onDone(); } catch (e) { console.warn('[ACHORADO pl] talk.onDone', e); } } }
     if (!D || typeof D.play !== 'function') { done(); return false; }
     M.freeze(true);
-    var ok = false, o = { onDone: done }; if (opt && opt.id) o.id = opt.id;
+    var ok = false, o = { onDone: done }; if (opt && opt.id) o.id = opt.id; if (opt && opt.onElige) o.onElige = opt.onElige;
     try { ok = D.play(lines, o); } catch (e) { ok = false; }
     if (!ok) done();
     return ok;

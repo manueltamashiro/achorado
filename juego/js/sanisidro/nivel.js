@@ -165,7 +165,7 @@
   }
 
   /* ---------------- El cartel de victoria ---------------- */
-  var WIN = { title: '¡SAN ISIDRO SE QUEDÓ EN PAZ!', next: 'main', goTxt: 'ENTER — VOLVER AL MAPA DE LIMA' };
+  var WIN = { title: '¡SAN ISIDRO SE QUEDÓ EN PAZ!', next: ACH.viaje && ACH.viaje.PAGES && ACH.viaje.PAGES.concierto ? 'concierto' : 'main', goTxt: 'ENTER — AL CERRO: EL GRAN CONCIERTO' };   // HISTORIA.md: la noche del concierto
   function wrapWin() {
     var H = ACH.hud; if (!H || !H.showWin || H.showWin._si) return;
     var orig = H.showWin;
@@ -288,7 +288,7 @@
     function done() { unfreezeQuiet(); if (typeof onDone === 'function') { try { onDone(); } catch (e) { console.warn('[ACHORADO si] talk.onDone', e); } } }
     if (!D || typeof D.play !== 'function') { done(); return false; }
     M.freeze(true);
-    var ok = false, o = { onDone: done }; if (opt && opt.id) o.id = opt.id;
+    var ok = false, o = { onDone: done }; if (opt && opt.id) o.id = opt.id; if (opt && opt.onElige) o.onElige = opt.onElige;
     try { ok = D.play(lines, o); } catch (e) { ok = false; }
     if (!ok) done();
     return ok;

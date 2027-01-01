@@ -77,7 +77,11 @@
       ['Dra. Quispe', 'Alexander, ¡las neveras! Las muestras siguen frías. ¡Eres un achorado!'],
       ['Don Lucho', 'Subimos con la torre al Morro, causa, pero los piratas dejaron el laboratorio patas arriba.'],
       ['Dra. Quispe', 'El laboratorio del Morro quedó destrozado. Necesitamos luz y frío de verdad: arriba, en San Isidro, los edificios tienen grupos electrógenos.'],
-      ['Alexander', 'Entonces, a San Isidro. Titina, ¡arriba!'],
+      ['Dra. Quispe', 'Y otra cosa. Ya probé el primer frasco en seis pacientes. Les devuelve el sueño… pero no cierran los ojos. Tienen miedo. El único que durmió fue Don Lucho.'],
+      ['Don Lucho', 'Porque a mí me tocaron una canción, doctora. No es ciencia: es sueño, pues.'],
+      ['Dra. Quispe', 'Entonces a toda la ciudad hay que tocarle una. Eso no lo hace un laboratorio.'],
+      ['Alexander', 'No. Eso lo hace un concierto.'],
+      ['Alexander', 'Primero la luz. A San Isidro. Titina, ¡arriba!'],
       ['Don Lucho', '¡Suban a la combi! ¡Al fondo hay sitio!']
     ],
     // pistas de la cura (DIARIO): id, título, texto

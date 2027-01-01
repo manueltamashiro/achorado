@@ -64,5 +64,5 @@
     if (!P.on || !A.ctx || !A.bus || !A.bus.sfx) return; if (!viva && !st.modo) return;
     try { if (!viva || viva.ctx !== A.ctx) { viva = nueva(A.ctx, A.bus.sfx); viva.ctx = A.ctx; } st.vol = (st.vol === undefined ? 1 : st.vol) * (A.musicLevel ? Math.min(1, A.musicLevel() / 0.6) : 1); viva.tocar(st, 0.9); } catch (e) { P.on = false; if (window.console) console.warn('[ACHORADO] partitura', e); }
   }
-  A.partitura = { paso: paso, parar: function () { if (viva) paso({ modo: '', s: 0 }); }, nueva: nueva, P: P, info: function () { return viva ? { modo: viva.S.modo, notas: viva.S.notas, i: viva.S.i, t: +(viva.S.t - A.ctx.currentTime).toFixed(2) } : null; } };
+  A.partitura = { VALS: VALS, ACO: ACO, AC: AC, mayor: mayor, paso: paso, parar: function () { if (viva) paso({ modo: '', s: 0 }); }, nueva: nueva, P: P, info: function () { return viva ? { modo: viva.S.modo, notas: viva.S.notas, i: viva.S.i, t: +(viva.S.t - A.ctx.currentTime).toFixed(2) } : null; } };
 })();

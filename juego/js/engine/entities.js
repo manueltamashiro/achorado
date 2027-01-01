@@ -453,7 +453,8 @@
       if (ACH.compas) ACH.compas.onKill(G, z);
       if (ACH.terror) { ACH.terror.onKill(G, z, opts); ACH.terror.onHit(G, z, nx, ny, opts, hdmg, true); }
       ACH.hud.toast(PHRASES[Math.floor(Math.random() * PHRASES.length)], { low: true });   // REVISION-JUEGO-2 it. 5: relleno (hud.js)
-      if (ACH.inv && ACH.inv.dropFor && !z.vuelto) { try { ACH.inv.dropFor(z); } catch (e) { console.warn('[ACHORADO] inv.dropFor', e); } }
+      if (ACH.recuerdos) ACH.recuerdos.onKill(G);
+      if (ACH.inv && ACH.inv.dropFor && !z.vuelto) { try { ACH.inv.dropFor(z); if (ACH.recuerdos && ACH.recuerdos.yapa()) ACH.inv.dropFor(z); } catch (e) { console.warn('[ACHORADO] inv.dropFor', e); } }
       habCall('onKill', G, z, (opts && opts.src) || (opts && opts.from ? 'stone' : 'guitar'));   // v0.11: XP y sabor
     } else {
       if (!armored) { z.state = 'golpeado'; z.stunT = (counter ? CFG.counterStun : CFG.zStun) * (z.macizo && !counter && !guardBreak ? CFG.macizoStun : 1); if (opts && opts.stun > z.stunT) z.stunT = opts.stun; }   // v0.19: al macizo solo el ¡CONTRA! lo aturde bien; amagando ni se inmuta
@@ -485,6 +486,7 @@
     if (ACH.hab) { var fd = habCall('filterHurt', G, dmg, opts, curZ || (inZvar ? zvarSrc(G) : null)); if (typeof fd === 'number' && isFinite(fd)) { if (fd <= 0) return false; dmg = fd; } }   // v0.11: escudo frontal y zombies debilitados
     var dm = difMul(); if (dm !== 1) dmg = Math.round(dmg * dm * 10) / 10;   // v0.13 (A2): dificultad (ACH.dif.dmgMul: 1 / 1.3 / 1.6)
     if (ACH.equipo && ACH.equipo.filterHurt) { var eqd = dmg; try { eqd = ACH.equipo.filterHurt(G, dmg, opts); } catch (eF) { hookWarn('equipo.filterHurt', eF); } if (typeof eqd === 'number' && isFinite(eqd)) { if (eqd <= 0) return false; dmg = eqd; } }   // v0.17: quite (invulnerable) y armadura
+    if (ACH.recuerdos) dmg = ACH.recuerdos.hurt(G, dmg);
     var before = p.hp;
     p.hp = Math.max(0, p.hp - dmg); p.hurtT = 0.4;
     if (dmg >= CFG.mercyMinDmg) { p.mercyT = CFG.mercyT; p.hurtT = Math.max(p.hurtT, CFG.mercyT); }

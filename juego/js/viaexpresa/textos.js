@@ -11,6 +11,9 @@
     intro: [
       ['Alexander', 'El General dijo que el último camión se fue al Morro Solar. A pie no llegamos nunca.'],
       ['Don Lucho', '¡Sube, causa! Combi de la ruta, chofer de treinta años. Por el Zanjón te dejo en Barranco en un toque.'],
+      ['Alexander', '¿…Don Lucho? Pero si en la Gambetta… yo a usted lo dejé tirado en la pista.'],
+      ['Don Lucho', 'Me dejaste DORMIDO, causa. Doce horas de corrido, con la boca abierta. Me desperté con hambre, con tu cancioncita pegada… y sin ganas de morder a nadie.'],
+      ['Alexander', 'Titina… se curó. Don Lucho se curó durmiendo.'],
       ['Alexander', '¿Y esos de atrás? ¿Vienen en mototaxi?'],
       ['Don Lucho', 'Mototaxis, combis, micros… hasta el articulado. Todos manejados por los fans. Tú tira cosas, yo manejo. ¡Pie al fondo!'],
       ['Don Lucho', 'Y en el techo te soldé un cañón de chatarra. J dispara pa\' adelante, K pa\' atrás: unos cuantos cañonazos y se plantan.'],

@@ -13,7 +13,7 @@ const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
 const LANGS = opt('--lang') ? [opt('--lang')] : ['en', 'ja'];
 const PAGES = opt('--page') ? [opt('--page')] :
-  ['index.html', 'miraflores.html', 'costaverde.html', 'barranco.html', 'jesusmaria.html', 'sanfelipe.html', 'pueblolibre.html', 'loreto.html', 'sanisidro.html', 'lince.html', 'viaexpresa.html', 'galeon.html', 'lancha.html'];
+  ['index.html', 'miraflores.html', 'costaverde.html', 'barranco.html', 'jesusmaria.html', 'sanfelipe.html', 'pueblolibre.html', 'loreto.html', 'sanisidro.html', 'concierto.html', 'lince.html', 'viaexpresa.html', 'galeon.html', 'lancha.html'];
 for (let i = PAGES.length - 1; i >= 0; i--) if (PAGES[i] === 'lince.html' && !require('fs').existsSync(require('path').join(root, 'lince.html'))) { console.log('SKIP lince.html (todavía no existe)'); PAGES.splice(i, 1); }   // LINCE.md
 
 // Scripts whose strings are not shown as text (pixel art, sprite tables, the dictionaries themselves, audio).

@@ -586,7 +586,7 @@
     if (G.state !== 'title') return false;
     if (mode) tryCall(ACH.dif, 'set', mode);
     tryCall(ACH.dif, 'resetRun');   // A2: las camas vuelven a curar
-    tryCall(ACH.objetivo, 'nuevaPartida'); tryCall(ACH.concierto, 'nuevaPartida');   // v0.13 T2 (U): diario y piezas del concierto de cero
+    tryCall(ACH.objetivo, 'nuevaPartida'); tryCall(ACH.concierto, 'nuevaPartida'); tryCall(ACH.historia, 'nuevaPartida');   // v0.13 T2 (U): diario y piezas del concierto de cero
     try { if (ACH.audio && ACH.audio.unlock) ACH.audio.unlock(); } catch (e) { /* nada */ }
     sfx('ui.ok');
     if (tryCall(ACH.prologo, 'play', function () { startIntro('gambetta'); }) === true) return true;   // v0.13 T2 (B3): primero el prólogo en la combi

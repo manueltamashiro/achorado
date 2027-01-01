@@ -209,7 +209,7 @@
   function fosforito(G, near) {
     var gb = GB(), F = St.fos, p = G.player, fx = gb.fosforito.x, fy = gb.fosforito.y, d = dist(p.x, p.y, fx, fy);
     if (F.done) {
-      if (d <= 30 && pressedE()) bubble(fx, fy - 32, ['¡Habla, Callao!', 'Esto no es el fin del mundo, es el after.', 'La 73 anda suelta por la escalera, ojo.'][Math.floor(Math.random() * 3)]);
+      if (d <= 30 && pressedE()) bubble(fx, fy - 32, ['¡Habla, Callao!', 'Esto no es el fin del mundo, es el after.', 'La 52 anda suelta por la escalera, ojo.'][Math.floor(Math.random() * 3)]);
       return d <= 30;
     }
     if (!F.mancha && d < 340) spawnMancha(G, fx, fy);
@@ -231,7 +231,7 @@
         L('fosforito', 'feliz', 'Y llévate mi setlist. Cuando armes tu concierto, me avisas.'),
         L('alexander', 'sorpresa', '¿Un concierto? ¿Ahorita?'),
         L('fosforito', 'picaro', 'El fin del mundo también necesita música, causa.'),
-        L('fosforito', 'serio', 'Anda a la escalera del cerro... pero ojo: la combi de la 73 anda dando vueltas, y su chofer ya no frena.')], function () {
+        L('fosforito', 'serio', 'Anda a la escalera del cerro... pero ojo: la combi de la 52 anda dando vueltas, y su chofer ya no frena.')], function () {
         if (F.done) return;
         F.done = true; flag('fosforito', true);
         regalar('mareo'); call(ACH.hab, 'addXP', 20);
@@ -429,7 +429,7 @@
     if (St.choferIntro) { go(); return; }
     St.choferIntro = true; flag('choferVisto', true);
     talk([L('chofer', 'molesta', '¡AL FONDO HAY SITIO! ¡AL FONDO HAY SITIOOO!'),
-      L('alexander', 'sorpresa', '¿El chofer de la 73? ¡Ese nunca frenaba en el paradero!'),
+      L('alexander', 'sorpresa', '¿El chofer de la 52? ¡Ese nunca frenaba en el paradero!'),
       L('alexander', 'serio', 'Si me le cruzo, que se estrelle contra algo: un carro, una barricada... ¡el cerro!'),
       L('alexander', 'picaro', 'Y cuando quede atontado, guitarrazo. O lo que tenga a la mano.'),
       L('titina', 'molesta', '¡Grrú!')], go);
