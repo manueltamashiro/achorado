@@ -96,7 +96,7 @@
   }
   function exit(G, forced) {
     var v = S.v, p = G.player, W = ACH.world, t, i, L, ok = null; if (!v) return false; t = TY[v.t]; if (!forced && Math.abs(v.sp) > 70) { v.sp *= 0.6; return false; }
-    S.v = null; v.sp = 0; sync(v); var c = Math.cos(v.ang), s = Math.sin(v.ang), w = t.W2 / 2 + 9, l = t.L / 2 + 9; L = [[s * w, -c * w], [-s * w, c * w], [-c * l, -s * l], [c * l, s * l]];
+    S.v = null; v.sp = 0; v.roll = v.pitch = v.st = v.slip = 0; v.va = undefined; chilla(0); sync(v); var c = Math.cos(v.ang), s = Math.sin(v.ang), w = t.W2 / 2 + 9, l = t.L / 2 + 9; L = [[s * w, -c * w], [-s * w, c * w], [-c * l, -s * l], [c * l, s * l]];
     for (var k = 1; k < 2.6 && !ok; k += 0.5) for (i = 0; i < 4 && !ok; i++) { var x = v.x + L[i][0] * k, y = v.y + L[i][1] * k; if (!W.collideCircle(x, y, 5) && !(W.los && !t.agua && !W.los(v.x, v.y, x, y) && k > 1)) ok = [x, y]; }
     if (!ok && t.agua) { ok = [v.x + L[0][0], v.y + L[0][1]]; if (!sea(ok[0], ok[1])) ok = [v.x + L[1][0], v.y + L[1][1]]; S.nada = true; }
     if (!ok) { S.v = v; sync(v); if (!forced) { toast('Aquí no hay sitio para bajar'); return false; } S.v = null; ok = [v.x, v.y]; v.pr.fw = 0; }
@@ -159,22 +159,45 @@
       if (raw) { thr = (I.any(['KeyW', 'ArrowUp']) ? 1 : 0) - (I.any(['KeyS', 'ArrowDown']) ? 1 : 0); st = (I.down('KeyD') ? 1 : 0) - (I.down('KeyA') ? 1 : 0); }
       else { var ax = I.axis(), l = Math.min(1, Math.hypot(ax.x, ax.y)); if (l > 0.15) { var d = wrapA(Math.atan2(ax.y, ax.x) - v.ang); if (Math.abs(d) > 2.5 && v.sp < 30) { thr = -1; st = -clamp(wrapA(d + Math.PI) * 3, -1, 1); } else { st = clamp(d * 2.6, -1, 1); thr = Math.abs(d) > 1.9 && v.sp > 60 ? -1 : Math.abs(d) > 1 ? 0.5 * l : l; } } }
     }
-    var old = v.sp, dr = t.agua ? 0.55 : 0.42; if (thr) v.sp += thr * t.a * (thr * v.sp < 0 ? 2.4 : 1) * dt; else v.sp *= Math.exp(-dr * 2 * dt); v.sp *= Math.exp(-dr * 0.35 * dt); if (hb) v.sp *= Math.exp(-3.2 * dt); if (Math.abs(v.sp) < 2 && !thr) v.sp = 0;
+    v.st = (v.st || 0) + (st - (v.st || 0)) * (1 - Math.exp(-dt * (st ? 9 : 13))); if (Math.abs(v.st) < 0.01) v.st = 0; st = v.st;   // el timón no salta de un lado al otro
+    var old = v.sp, dr = t.agua ? 0.55 : 0.42; if (thr) v.sp += thr * t.a * (thr * v.sp < 0 ? 2.4 : 1) * dt; else v.sp *= Math.exp(-dr * 2 * dt); v.sp *= Math.exp(-dr * 0.35 * dt); if (hb) v.sp *= Math.exp(-(Math.abs(st) > 0.3 && Math.abs(v.sp) > 70 ? 1.1 : 3.2) * dt); if (Math.abs(v.sp) < 2 && !thr) v.sp = 0;
     v.sp = clamp(v.sp, -t.v * 0.35, t.v * (v.hp < 35 ? 0.7 : 1)); void old;
-    if (st && v.sp) { var g = st * t.g * Math.min(1, Math.abs(v.sp) / 55) * (1 - 0.38 * Math.abs(v.sp) / t.v) * (hb ? 1.5 : 1) * (v.sp < 0 ? -1 : 1) * dt, na = wrapA(v.ang + g); if (!blocked(v, v.x, v.y, na) || blocked(v, v.x, v.y, v.ang)) v.ang = na; else v.sp *= Math.exp(-2 * dt); }
-    v.roll = (v.roll || 0) + ((t.agua ? 0.16 : -0.05) * st * Math.min(1, Math.abs(v.sp) / 140) - (v.roll || 0)) * (1 - Math.exp(-dt * 6));
-    var c = Math.cos(v.ang), s = Math.sin(v.ang), D = v.sp * dt, n = Math.max(1, Math.ceil(Math.abs(D) / 3)), i;
+    if (st && v.sp) { var g = st * t.g * Math.min(1, Math.abs(v.sp) / 55) * (1 - 0.38 * Math.abs(v.sp) / t.v) * (hb ? 1.75 : 1) * (v.sp < 0 ? -1 : 1) * dt, na = wrapA(v.ang + g); if (!blocked(v, v.x, v.y, na) || blocked(v, v.x, v.y, v.ang)) v.ang = na; else v.sp *= Math.exp(-2 * dt); }
+    v.roll = (v.roll || 0) + ((t.agua ? 0.16 : -0.085) * st * Math.min(1, Math.abs(v.sp) / 140) - (v.roll || 0)) * (1 - Math.exp(-dt * 6));
+    v.pitch = (v.pitch || 0) + ((t.agua ? -0.10 * Math.min(1, Math.abs(v.sp) / t.v) : clamp((old - v.sp) / dt / 900, -0.035, 0.05)) - (v.pitch || 0)) * (1 - Math.exp(-dt * 7));   // se sienta al acelerar, clava la nariz al frenar
+    // adónde va no es adónde mira: con freno de mano o una curva brava, derrapa y de a pocos vuelve a agarrar
+    var agarre = t.agua ? 2.6 : hb ? 1.5 : 10 - 4.5 * Math.abs(st) * Math.min(1, Math.abs(v.sp) / t.v); if (v.va === undefined || Math.abs(v.sp) < 25) v.va = v.ang; v.va = wrapA(v.va + clamp(wrapA(v.ang - v.va), -0.95, 0.95) * (1 - Math.exp(-dt * agarre))); if (Math.abs(wrapA(v.ang - v.va)) > 0.95) v.va = wrapA(v.ang - 0.95 * (wrapA(v.ang - v.va) > 0 ? 1 : -1));
+    v.slip = Math.abs(wrapA(v.ang - v.va)); if (v.slip > 0.25) v.sp *= Math.exp(-0.5 * v.slip * dt); huella(v, t, hb && Math.abs(v.sp) > 60, dt);
+    var c = Math.cos(v.va), s = Math.sin(v.va), D = v.sp * dt, n = Math.max(1, Math.ceil(Math.abs(D) / 3)), i;
     for (i = 0; i < n; i++) {
       var x = v.x + c * D / n, y = v.y + s * D / n; if (!blocked(v, x, y, v.ang)) { v.x = x; v.y = y; continue; }
       if (Math.abs(v.sp) > 75) ram(G, v, c * (v.sp > 0 ? 1 : -1), s * (v.sp > 0 ? 1 : -1));
       if (Math.abs(c) > 0.25 && !blocked(v, x, v.y, v.ang)) { v.x = x; bump(G, v, Math.abs(s)); } else if (Math.abs(s) > 0.25 && !blocked(v, v.x, y, v.ang)) { v.y = y; bump(G, v, Math.abs(c)); } else { bump(G, v, 1); break; }
     }
+    c = Math.cos(v.ang); s = Math.sin(v.ang);
     p.x = v.x; p.y = v.y; p.z = 0; p.dir = call(ACH.ent, 'dirFromVec', c, s) || p.dir; p.faceAng = v.ang; people(G, v, c, s, dt); sync(v); gas(v, thr);
     if (v.hp < 35 && Math.random() < dt * 9) splash(v.x + c * t.L * 0.35, v.y + s * t.L * 0.35, 1); if (t.agua && Math.abs(v.sp) > 40 && Math.random() < dt * 14) splash(v.x - c * t.L * 0.5, v.y - s * t.L * 0.5, 2);
     S.nz = (S.nz || 0) - dt; if (S.nz <= 0 && Math.abs(v.sp) > 60 && !t.agua) { S.nz = 1.1; call(ACH.ent, 'emitNoise', G, v.x, v.y, 150); }
     if (fp()) {   // la mirada vuelve sola al frente si no se mueve el mouse
       var P = ACH.primera.S; if (S.py !== undefined && Math.abs(wrapA(P.yaw - S.py)) > 0.004) S.look = 1.6; else S.look -= dt; if (S.look <= 0) { P.yaw = wrapA(P.yaw + wrapA((v.sp < -25 && !raw ? v.ang : v.ang) - P.yaw) * (1 - Math.exp(-dt * 4.5))); P.pitch *= Math.exp(-dt * 2); } S.py = P.yaw; S.lastPy = P.yaw;
     }
+  }
+  /* Huellas de llanta: dos rayas que quedan en la pista un rato, humo y el chillido */
+  var MK = [];
+  function huella(v, t, hb, dt) {
+    var on = !t.agua && Math.abs(v.sp) > 55 && (v.slip > 0.2 || hb); chilla(on ? Math.min(1, v.slip * 1.6 + (hb ? 0.35 : 0)) : 0); if (!on) { v.mk = null; return; }
+    var c = Math.cos(v.ang), s = Math.sin(v.ang), b = -t.L * 0.32, w = t.W2 * 0.36, n = [v.x + c * b - s * w, v.y + s * b + c * w, v.x + c * b + s * w, v.y + s * b - c * w];
+    if (v.mk && Math.hypot(n[0] - v.mk[0], n[1] - v.mk[1]) > 4) { MK.push([v.mk, n, performance.now()]); if (MK.length > 260) MK.shift(); v.mk = n; } else if (!v.mk) v.mk = n;
+    S.hu = (S.hu || 0) - dt; if (S.hu <= 0) { S.hu = 0.045; splash(n[0], n[1], 1); splash(n[2], n[3], 1); }
+  }
+  function marcas(g, G, cx, cy) {
+    if (!MK.length) return; var now = performance.now(); while (MK.length && now - MK[0][2] > 16000) MK.shift(); g.save(); g.lineWidth = 2; g.strokeStyle = '#0c0b0d';
+    for (var i = 0; i < MK.length; i++) { var m = MK[i], a = m[0], b = m[1]; g.globalAlpha = 0.5 * Math.min(1, (16000 - (now - m[2])) / 5000); g.beginPath(); g.moveTo(a[0] - cx, a[1] - cy); g.lineTo(b[0] - cx, b[1] - cy); g.moveTo(a[2] - cx, a[3] - cy); g.lineTo(b[2] - cx, b[3] - cy); g.stroke(); } g.restore();
+  }
+  var CH = null;
+  function chilla(k) {
+    var A = ACH.audio, c = A && A.ctx; if (!c || !A.bus || !A.bus.sfx) return; if (!CH) { if (!k) return; try { var n = c.createBuffer(1, c.sampleRate, c.sampleRate), d = n.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; var s = c.createBufferSource(); s.buffer = n; s.loop = true; var f = c.createBiquadFilter(), f2 = c.createBiquadFilter(), g = c.createGain(); f.type = f2.type = 'bandpass'; f.frequency.value = 950; f.Q.value = 9; f2.frequency.value = 1420; f2.Q.value = 12; g.gain.value = 0; s.connect(f); s.connect(f2); f.connect(g); f2.connect(g); g.connect(A.bus.sfx); s.start(); CH = { f: f, f2: f2, g: g }; } catch (e) { CH = null; return; } }
+    if (CH.k === 0 && !k) return; CH.k = k; var t = c.currentTime; CH.g.gain.setTargetAtTime(0.30 * k, t, k ? 0.04 : 0.09); CH.f.frequency.setTargetAtTime(880 + 180 * k, t, 0.1);
   }
   function bump(G, v, k) { var f = Math.abs(v.sp) * k; if (f > 95 && !(S.bt > G.clock)) { S.bt = (G.clock || 0) + 0.35; v.hp = Math.max(0, v.hp - (f - 80) * 0.11); sfx('moto.crash', { x: v.x, y: v.y }); if (ACH.fx && ACH.fx.shake) ACH.fx.shake(Math.min(5, f / 50), 0.22); splash(v.x, v.y, 5); dead(v); } v.sp *= k > 0.8 ? -0.18 : 1 - 0.5 * k; if (Math.abs(v.sp) < 8) v.sp = 0; }
   function dead(v) { if (v.hp <= 0 && !v.roto) { v.roto = true; v.sp *= 0.3; motor(false); toast(tr(TY[v.t].n) + ': ' + tr('se malogró. Bájate con E y repáralo')); } }
@@ -207,12 +230,12 @@
   /* ---------------- Lo que ven las cámaras ---------------- */
   function cam() {
     var v = S.v; if (!v) return null; var t = TY[v.t], k = Math.abs(v.sp) / t.v, q = pose(v), c = Math.cos(q.ang), s = Math.sin(q.ang), e = t.eye;
-    return { dist: t.L * 1.35 + 34 + 26 * k, up: t.H * 0.5 + (t.agua ? 12 : 4), tilt: -0.2, fov: 56 + 8 * k, ang: q.ang, ex: q.x + c * e[0] - s * e[1], ey: q.y + s * e[0] + c * e[1], ez: e[2] + q.z, k: k, roll: q.roll };
+    return { dist: t.L * 1.35 + 34 + 26 * k, up: t.H * 0.5 + (t.agua ? 12 : 4), tilt: -0.2, fov: 56 + 8 * k, ang: q.ang, slip: v.slip || 0, ex: q.x + c * e[0] - s * e[1], ey: q.y + s * e[0] + c * e[1], ez: e[2] + q.z, k: k, roll: q.roll };
   }
   // dónde se dibuja: entre el paso anterior y el actual, como Alexander (p.x ya viene interpolado en el cuadro)
   function pose(v) {
     if (S.v !== v || !ACH.G) return { x: v.x, y: v.y, ang: v.ang, z: TY[v.t].agua ? Math.sin(performance.now() / 700 + v.x) * 0.5 : 0, roll: 0 };
-    var p = ACH.G.player, a = ACH.G.alpha; if (!(a >= 0 && a <= 1)) a = 1; return { x: p.x, y: p.y, ang: v.ang0 === undefined ? v.ang : v.ang0 + wrapA(v.ang - v.ang0) * a, z: TY[v.t].agua ? Math.sin(performance.now() / 700 + 1) * 0.5 : 0, roll: v.roll || 0 };
+    var p = ACH.G.player, a = ACH.G.alpha; if (!(a >= 0 && a <= 1)) a = 1; return { x: p.x, y: p.y, ang: v.ang0 === undefined ? v.ang : v.ang0 + wrapA(v.ang - v.ang0) * a, z: TY[v.t].agua ? Math.sin(performance.now() / 700 + 1) * 0.5 : 0, roll: v.roll || 0, pitch: v.pitch || 0 };
   }
   function lift() { return S.nada ? -15 : S.v && TY[S.v.t].pie ? TY[S.v.t].pie : 0; }
   function hidden() { return !!(S.v && !TY[S.v.t].pie); }   // adentro del carro no se le ve
@@ -243,6 +266,7 @@
   }
   setInterval(board, 90);
   var DH = ACH.drawHooks = ACH.drawHooks || { ground: [], ysort: [], air: [], screen: [] };
+  if (!Array.isArray(DH.ground)) DH.ground = []; DH.ground.push(marcas);
   DH.air.push(function (g, G, cx, cy) { var p = G && G.player; if (!p || !S.nada || (ACH.iso3d && ((ACH.iso3d.on && ACH.iso3d.on()) || (ACH.iso3d.real && ACH.iso3d.real())))) return; g.fillStyle = 'rgba(52,104,128,.9)'; g.fillRect(Math.round(p.x - 9 - cx), Math.round(p.y - 12 - cy), 18, 13); g.fillStyle = 'rgba(220,240,244,.75)'; g.fillRect(Math.round(p.x - 9 - cx), Math.round(p.y - 12 - cy), 18, 1); });
   (ACH.levelHooks = ACH.levelHooks || []).push(function () { S.W = null; motor(false); S.v = null; S.nada = false; });
 

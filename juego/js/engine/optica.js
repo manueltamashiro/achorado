@@ -17,7 +17,7 @@
     ssr: 1, vol: 0.72, lampAir: 1.0,             // reflejos en pantalla, luz del sol en el aire, halo de los postes
     taa: 0.09, sharp: 0.38,                     // cuánto entra del cuadro nuevo, nitidez al final
     bloom: 0.055, key: 0.32, adapt: 0.62, expo: 1.08, speed: 1.7,   // resplandor, gris medio, cuánto se acostumbra el ojo, exposición, rapidez
-    sat: 1.04, grain: 0.022, vign: 0.26, ca: 0.0010,
+    sat: 1.14, grain: 0.012, vign: 0.19, ca: 0.0010,
     dbg: 0                                      // 1 = oclusión, 2 = rebote, 3 = luz en el aire, 4 = sin suma temporal
   };
 

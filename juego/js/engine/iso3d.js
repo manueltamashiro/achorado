@@ -120,7 +120,8 @@
     if (gl) return gl;
     if (failed) return null;
     var c = ensureCanvas(); if (!c) return null;
-    try { var ga = { antialias: true, alpha: false, depth: true, stencil: true, premultipliedAlpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }; gl = ACH.gl2 ? ACH.gl2.context(c, ga) : c.getContext('webgl', ga) || c.getContext('experimental-webgl'); }   // laptops con dos tarjetas: la buena
+    try { var ga = { antialias: !(ACH.agreste && ACH.iso3d && ACH.iso3d.real && (ACH.iso3d.real() || ACH.agreste.want())),   // la realista trae su antialias: el del lienzo sería trabajo doble
+       alpha: false, depth: true, stencil: true, premultipliedAlpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }; gl = ACH.gl2 ? ACH.gl2.context(c, ga) : c.getContext('webgl', ga) || c.getContext('experimental-webgl'); }   // laptops con dos tarjetas: la buena
     catch (e) { gl = null; }
     if (!gl) { failed = 'sin WebGL'; console.warn('[ACHORADO] iso3d: sin WebGL → 2D'); return null; }
     U32 = gl.getExtension('OES_element_index_uint'); DERIV = gl.getExtension('OES_standard_derivatives'); DEPTHX = gl.getExtension('WEBGL_depth_texture');
@@ -434,6 +435,17 @@
     return t;
   }
   function upload(t, src) { gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); }
+  /* Subir un lienzo a la tarjeta es lo más caro del cuadro (1024² = varios ms). Por eso: el lienzo avisa si alguien pintó en él
+     (testigo: g._n), lo que sigue vacío no se vuelve a subir y del atlas solo van las filas usadas. */
+  function testigo(g) {
+    g._n = 0; g._sucio = true;
+    ['fillRect', 'strokeRect', 'drawImage', 'fill', 'stroke', 'fillText', 'strokeText', 'putImageData'].forEach(function (k) { var f = g[k]; if (typeof f === 'function') g[k] = function () { g._n++; return f.apply(g, arguments); }; });
+    return g;
+  }
+  function uploadOv(t, g) { if (g._n || g._sucio) { upload(t, g.canvas); stats.ups = (stats.ups || 0) + 1; } g._sucio = g._n > 0; }
+  function uploadRows(t, src, h) {
+    if (gl.texImage3D && h < src.height) { gl.bindTexture(gl.TEXTURE_2D, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, src.width, h, gl.RGBA, gl.UNSIGNED_BYTE, src); } else upload(t, src);
+  }
   // textura de un sprite estático (props): una vez por lienzo
   function texOf(c) {
     if (!c || !c.width) return null;
@@ -1563,6 +1575,7 @@
   }
 
   // ---------------- Tarjetas ----------------
+  var ovLast = null, atlasUsed = P.atlas;
   var cardBuf = null, CV = new Float32Array(13 * 6 * 512), atlasC = null, atlasG = null, atlasT = null, ovG = null, ovT = null, topC = null, topG = null, topT = null, shadowT = null, whiteT = null;
   var OVW = 768, OVH = 704;
   function ensureLayers() {
@@ -1570,7 +1583,7 @@
       atlasC = mk(P.atlas, P.atlas); atlasG = atlasC.getContext('2d'); atlasG.imageSmoothingEnabled = false; atlasT = newTex(atlasC);
       ovG = mk(OVW, OVH).getContext('2d'); ovG.imageSmoothingEnabled = false; ovT = newTex(ovG.canvas);
       topC = mk(OVW, OVH); topG = topC.getContext('2d'); topG.imageSmoothingEnabled = false; topT = newTex(topC);
-      upright(topG, true); upright(ovG, false);
+      upright(topG, true); upright(ovG, false); testigo(ovG); testigo(topG);
       var s = mk(32, 32), sg = s.getContext('2d'), gr = sg.createRadialGradient(16, 16, 2, 16, 16, 16);
       gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.55, 'rgba(0,0,0,.75)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
       sg.fillStyle = gr; sg.fillRect(0, 0, 32, 32); shadowT = newTex(s);
@@ -2370,7 +2383,7 @@
     SM.loose.length = 0;
     for (i = 0; i < list.length; i++) { var lo = list[i].loose; if (lo && typeof lo.x === 'number' && typeof lo.y === 'number') SM.loose.push(lo); }
     var cards = [], RAD = FP ? FP.far : (RO ? 760 : 640) * C.zoom, slotN = 0, SL = P.slot, perRow = Math.floor(P.atlas / SL), maxSlots = perRow * perRow;
-    atlasG.setTransform(1, 0, 0, 1, 0, 0); atlasG.clearRect(0, 0, P.atlas, P.atlas);
+    if (atlasUsed) { atlasG.setTransform(1, 0, 0, 1, 0, 0); atlasG.clearRect(0, 0, P.atlas, Math.min(P.atlas, atlasUsed)); }
     function near(x, y) { var dx = x - C.tx, dy = y - C.ty; return dx * dx + dy * dy < RAD * RAD; }
     function slotCard(x, y, drawFn, lit, extra) {
       if (slotN >= maxSlots) return null;
@@ -2407,7 +2420,7 @@
           if (pr.coche && ACH.coche) {   // los que se manejan: la misma malla, girada (coche.js)
             var mv = pr.coche, dv = ACH.coche.v() === mv, po = ACH.coche.pose(mv), vm3 = ACH.coche.mesh(mv, !!FP && dv && !(FP.tp > 0.3)), zm = zAt(po.x, po.y);
             if (vm3) {
-              addModel({ mesh: vm3, mats: wmat(po.x, po.y, zm + po.z, mulM(rotZ(po.ang), rotX(po.roll))) }, po.x, po.y, zm, false, { prop: pr, kind: 'veh', tall: true });
+              addModel({ mesh: vm3, mats: wmat(po.x, po.y, zm + po.z, mulM(rotZ(po.ang), mulM(rotY(po.pitch), rotX(po.roll)))) }, po.x, po.y, zm, false, { prop: pr, kind: 'veh', tall: true });
               var hL = vm3.max[0], hx = Math.abs(Math.cos(po.ang)) * hL + Math.abs(Math.sin(po.ang)) * vm3.max[1], hy = Math.abs(Math.sin(po.ang)) * hL + Math.abs(Math.cos(po.ang)) * vm3.max[1];
               if (FP && !dv) VEHB.push([po.x - hx, po.y - hy, zm, po.x + hx, po.y + hy, zm + vm3.max[2]]);
               if (!(FP && dv && !(FP.tp > 0.3))) for (var sk = -1; sk < 2; sk++) shadows.push({ x: po.x + Math.cos(po.ang) * hL * 0.55 * sk, y: po.y + Math.sin(po.ang) * hL * 0.55 * sk, z: zm, w: vm3.max[1] * 2.3, a: 0.62 });
@@ -2522,15 +2535,21 @@
 
     // --- capas planas (en px de mundo, centradas un poco hacia adelante de la cámara)
     var ox = Math.round(C.tx - OVW / 2), oy = Math.round(C.ty - OVH / 2 - 40); UP.ox = ox; UP.oy = oy; WORDS.length = 0;
-    ovG.setTransform(1, 0, 0, 1, 0, 0); ovG.clearRect(0, 0, OVW, OVH);
+    // las capas van pegadas al mundo: se repintan cuadro por medio y mientras tanto sirven las de antes, en su sitio
+    var fresh = !ovLast || (stats.frames & 1) === 0 || ovLast.fp !== !!FP || Math.abs(ox - ovLast.x) > 60 || Math.abs(oy - ovLast.y) > 60;
+    if (!fresh) { ox = ovLast.x; oy = ovLast.y; UP.ox = ox; UP.oy = oy; } else {
+    ovLast = { x: ox, y: oy, fp: !!FP };
+    ovG.setTransform(1, 0, 0, 1, 0, 0); ovG.clearRect(0, 0, OVW, OVH); ovG._n = 0;
     UP.on = true; UP.th = Math.atan2(C.r[1], C.r[0]); UP.sy = 1 / Math.max(0.3, Math.sin(C.elev * Math.PI / 180));
     try { ISO.ground(ovG, G, ox, oy); } catch (eG) { warnOnce('ground', eG); }
     for (i = 0; i < flat.length; i++) ISO.draw(ovG, flat[i], G, ox, oy);
-    topG.setTransform(1, 0, 0, 1, 0, 0); topG.clearRect(0, 0, OVW, OVH);
+    topG.setTransform(1, 0, 0, 1, 0, 0); topG.clearRect(0, 0, OVW, OVH); topG._n = 0;
     UP.on = true; UP.th = Math.atan2(C.r[1], C.r[0]); UP.sy = 1 / Math.max(0.3, Math.sin(C.elev * Math.PI / 180));
     if (!FP) { try { ISO.top(topG, G, ox, oy); } catch (eT) { warnOnce('top', eT); } }
     UP.on = false;
-    upload(atlasT, atlasC); upload(ovT, ovG.canvas); if (!FP) upload(topT, topC);
+    uploadOv(ovT, ovG); if (!FP) uploadOv(topT, topG);
+    }
+    var used = Math.ceil(slotN / perRow) * SL; if (used) uploadRows(atlasT, atlasC, Math.min(P.atlas, used)); atlasUsed = used;
     if (FP) {   // primera persona realista: el resto del cuadro (cielo, sombras del sol, vegetación, manos, atmósfera) lo dibuja agreste.js
       stats.draws = 0;
       ACH.agreste.draw(X3(), G, FP, { cards: cards, solids: solids, models: models, shadows: shadows, pools: pools, ox: ox, oy: oy, pz: pz, dt: dt, now: now });
@@ -3001,6 +3020,7 @@
     return o;
   }
   function rotZ(a) { var c = Math.cos(a), s = Math.sin(a); return new Float32Array([c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); }
+  function rotY(a) { var c = Math.cos(a || 0), s = Math.sin(a || 0); return new Float32Array([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]); }
   function rotX(a) { var c = Math.cos(a || 0), s = Math.sin(a || 0); return new Float32Array([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]); }
   function wmat(x, y, z, local) { var o = new Float32Array(local || [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); o[12] += x; o[13] += y; o[14] += z; return o; }
   function setSharedM() {

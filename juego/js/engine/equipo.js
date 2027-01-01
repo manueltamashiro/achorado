@@ -477,6 +477,21 @@
     for (var i = 0; i < S.belt.length; i++) { var b = S.belt[i]; if (b && b.id === id) { S.belt[i] = null; if (!call(ACH.armas, 'equip', b.id, b.dur)) { S.belt[i] = b; return false; } S.cur = i + 1; hudDirty(); return true; } }
     return false;
   }
+  // la rueda de armas: lo de la mano, la guitarra y lo de la correa. pos: -1 la mano, 0 la guitarra, 1… la correa
+  function opciones() {
+    var G = G0(), p = G && G.player, hi = heldInfo(), L = []; if (!p || (p.held && p.held.mode !== 'hand')) return L;
+    L.push({ pos: 0, id: 'guitarra', n: p.guitar && p.guitar.dur > 0 ? 'guitarra' : 'puños', icon: guitarIcon(), dur: p.guitar ? p.guitar.dur : 0, max: p.guitar && p.guitar.max, mano: !hi });
+    if (hi) L.push({ pos: -1, id: hi.id, n: nameOf(hi.id), icon: itemIcon(hi.id), dur: hi.dur, max: hi.max, mano: true });
+    S.belt.forEach(function (b, i) { if (b) L.push({ pos: i + 1, id: b.id, n: nameOf(b.id), icon: itemIcon(b.id), dur: b.dur, max: b.max }); }); return L;
+  }
+  function elige(pos) {
+    var G = G0(), p = G && G.player, b = pos > 0 ? S.belt[pos - 1] : null, hi = heldInfo(); if (!p || pos < 0 || (pos > 0 && !b) || p.atkT >= 0) return false;
+    if (hi && !guarda()) {   // la correa llena: cambian de sitio
+      if (!b) { toast('La correa está llena: suelta algo (F) o cuélgalo en tu cuarto.'); sfx('ui.back'); return false; }
+      var got = call(ACH.armas, 'stow'); if (!got) return false; S.belt[pos - 1] = { id: got.id, dur: got.dur, max: got.max }; if (!call(ACH.armas, 'equip', b.id, b.dur)) return false; S.cur = pos;
+    } else if (b) saca(b.id); else S.cur = 0;
+    sfx('grab', { x: p.x, y: p.y }); hudDirty(); return true;
+  }
   function nameOf(id) {
     if (WEAPONS[id]) return WEAPONS[id].name;
     if (ARMOR[id]) return ARMOR[id].name;
@@ -548,7 +563,7 @@
     var I = ACH.input;
     if (I && I.pressed) {
       if (I.pressed(KEYS.luz)) toggleLuz(false);
-      if (I.pressed(KEYS.arma)) swapWeapon(1);
+      if (ACH.estilo) { if (ACH.estilo.rueda.paso(G, I, KEYS.arma, dt) === 'toque') swapWeapon(1); } else if (I.pressed(KEYS.arma)) swapWeapon(1);   // O: un toque, la siguiente; mantenida, la rueda (estilo.js)
     }
     try { guitarMoves(G, p, I); } catch (e) { warn('guitarra', e); }
     try { updateLuz(G, p, dt); } catch (e) { warn('luz', e); }
@@ -1048,7 +1063,7 @@
     });
   })();
 
-  ACH.equipo = { guarda: guarda, saca: saca, correa: function () { return S.belt; },
+  ACH.equipo = { guarda: guarda, saca: saca, opciones: opciones, elige: elige, correa: function () { return S.belt; },
     CFG: CFG, WEAPONS: WEAPONS, ARMOR: ARMOR, SLOTS: SLOTS, KEYS: KEYS,
     playerStep: playerStep, filterHurt: filterHurt, update: update, carry: carry, restore: restore, reset: reset,
     swapWeapon: swapWeapon, giveWeapon: giveWeapon, equipArmor: equipArmor, unequipArmor: unequipArmor, armorDef: armorDef,

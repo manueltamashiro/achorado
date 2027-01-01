@@ -120,7 +120,7 @@
     sweeping = true; sweepI = TR.length - 1;
     (function slice() {
       var t0 = now(), tNow = t0;
-      while (sweepI >= 0 && now() - t0 < 6) {
+      while (sweepI >= 0 && now() - t0 < 2.5) {
         var it = TR[sweepI], c = it.r.deref();
         if (!c) { TR.splice(sweepI, 1); if (c === undefined && it.snapBytes) snapBytes -= it.snapBytes; }
         else if (c.isConnected && !c.__lzNoSnap) { if (c.__lzSnap) snapBytes -= c.__lzSnap.data.length; c.__lzSnap = null; snapOf(c); }   // íconos del HUD: copia fresca

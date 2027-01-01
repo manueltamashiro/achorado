@@ -26,7 +26,7 @@
     shadow: 2048, shadowR: 430, shadowSoft: 0.024,             // mapa de sombras: lado, medio ancho en px de mundo, cuánto se abre el borde por px de distancia
     shadowFar: 1900,                                           // v0.21: medio ancho de la sombra lejana (escalones con sh >= 2, primera persona); 0 = sin ella
     water: 1,                                                  // v0.21: agua con olas, reflejo y espuma (0 = el dibujo plano de siempre)
-    fogD: 0.00115, fogH: 0.012, fogMax: 0.97,                  // densidad de la niebla, cuánto baja con la altura, tope
+    fogD: 0.00085, fogH: 0.012, fogMax: 0.97,                  // densidad de la niebla, cuánto baja con la altura, tope
     grass: 1, grassFar: 400, denseFar: 230, ivy: 1, chunk: 192,   // vegetación: densidad, distancia (y la de la capa fina), enredaderas, lado del pedazo
     vegGL2: 1.35,                                              // WebGL 2: cuánto más lejos llega la maleza si a la tarjeta le sobra tiempo (drawVeg)
     // (exposición, resplandor, oclusión, grano, viñeta: ACH.optica.P)
@@ -51,7 +51,7 @@
    * ===================================================================================================== */
   // luz en LINEAL (optica.js): el sol de la tarde es unas seis veces más fuerte que el cielo que rellena la sombra
   var KEYS = [
-    { sun: [5.30, 3.85, 2.25], sky: [0.55, 0.67, 0.86], gnd: [0.37, 0.31, 0.22], fog: [0.44, 0.52, 0.60], sfog: [2.30, 1.55, 0.82], zen: [0.085, 0.20, 0.44], el: 33 },
+    { sun: [6.30, 4.75, 2.95], sky: [0.50, 0.66, 0.92], gnd: [0.40, 0.33, 0.23], fog: [0.42, 0.54, 0.68], sfog: [2.30, 1.62, 0.92], zen: [0.060, 0.19, 0.50], el: 36 },
     { sun: [4.20, 1.28, 0.32], sky: [0.25, 0.25, 0.42], gnd: [0.13, 0.092, 0.085], fog: [0.22, 0.155, 0.175], sfog: [2.30, 0.74, 0.20], zen: [0.040, 0.058, 0.17], el: 6 },
     { sun: [0.085, 0.13, 0.225], sky: [0.019, 0.030, 0.056], gnd: [0.0065, 0.0075, 0.010], fog: [0.0070, 0.0115, 0.021], sfog: [0.028, 0.042, 0.072], zen: [0.0016, 0.0034, 0.0105], el: 44 }
   ];
@@ -1262,8 +1262,9 @@
     { scale: 0.50, sh: 0.5, ao: 0, veg: 0.55, dense: 0, hd: 0 },
     { scale: 0.42, sh: 0, ao: 0, veg: 0.40, dense: 0, hd: 0 }
   ];
+  var SLOW0 = 18.4;   // ms por cuadro: más que esto y ya no son 60 por segundo → baja un escalón
   var LV0 = 2, LAST = TIERS.length - 1;
-  var Q8 = { scale: 1, veg: 1, sh: 1, ao: 1, dense: 0, hd: 1, avg: 16, n: 0, acc: 0, lv: LV0, ceil: 0, tries: 0, slow: 25, good: 0, stall: 0, trial: false, log: [] };   // calidad automática
+  var Q8 = { scale: 1, veg: 1, sh: 1, ao: 1, dense: 0, hd: 1, avg: 16, n: 0, acc: 0, lv: LV0, ceil: 0, tries: 0, slow: SLOW0, good: 0, stall: 0, trial: false, log: [] };   // calidad automática
   function tier(l) { var t = TIERS[l]; Q8.lv = l; Q8.scale = t.scale; Q8.sh = t.sh; Q8.ao = t.ao; Q8.veg = t.veg; Q8.dense = t.dense; Q8.hd = t.hd; Q8.taa = t.taa || 0; Q8.vol = t.vol || 0; Q8.ssr = t.ssr || 0; Q8.n = 0; Q8.acc = 0; Q8.good = 0; }
   tier(LV0);
   var FL = { p: [0, 0, 0], k: 0, d: [1, 0, 0], c: [1, 1, 1], cone: 1 };
@@ -1300,15 +1301,24 @@
     if (U.u_sunK) gl.uniform1f(U.u_sunK, 0.5);
     return U;
   }
-  function modelsPass(X, L, U, shadow) {
-    var gl = X.gl, i, k;
+  // ¿qué tan grande es? (para descartar lo que no se ve) una vez por malla
+  function radio(m) {
+    var q = m.mesh, r = q._rad; if (r === undefined) r = q._rad = q.max && q.min ? Math.hypot(Math.max(Math.abs(q.min[0]), Math.abs(q.max[0])), Math.max(Math.abs(q.min[1]), Math.abs(q.max[1]))) : 0;
+    return Math.max(40, (m.h || 30) * 1.4, r * 1.25);
+  }
+  // los dos costados de la mirada: [nx, ny, nz, d] con la normal hacia adentro
+  function costados(m) { return [1, -1].map(function (s) { var a = m[3] + s * m[0], b = m[7] + s * m[4], c = m[11] + s * m[8], d = m[15] + s * m[12], l = Math.hypot(a, b, c) || 1; return [a / l, b / l, c / l, d / l]; }); }
+  // caja: en el mapa de sombras, [x, y, medio ancho] de lo que entra en él
+  function modelsPass(X, L, U, shadow, caja) {
+    var gl = X.gl, i, k, CO = shadow ? null : costados(X.C.mvp);
     for (i = 0; i < L.length; i++) {
       var m = L[i]; if (m.alpha !== undefined && m.alpha < 0.05) continue;
-      if (shadow) { if (m.shadow === false) continue; }
+      if (shadow) { if (m.shadow === false) continue; if (caja && Math.hypot(m.x - caja[0], m.y - caja[1]) > caja[2] + radio(m)) continue; }
       else {
         if (m.hide) continue;
-        var dx = m.x - X.C.eye[0], dy = m.y - X.C.eye[1], r = Math.max(40, (m.h || 30) * 1.4);
+        var dx = m.x - X.C.eye[0], dy = m.y - X.C.eye[1], r = radio(m);
         if (!L.orbit && dx * X.C.f[0] + dy * X.C.f[1] < -r) continue;   // detrás
+        var zc = X.C.eye[2] * 0.5; if (!L.orbit && (CO[0][0] * m.x + CO[0][1] * m.y + CO[0][2] * zc + CO[0][3] < -r || CO[1][0] * m.x + CO[1][1] * m.y + CO[1][2] * zc + CO[1][3] < -r)) continue;   // a un costado
         if (m.alpha < 0.995) { gl.colorMask(true, true, true, false); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
         gl.uniform1f(U.u_alpha, Math.min(1, m.alpha)); gl.uniform1f(U.u_flash, m.flash || 0); gl.uniform1f(U.u_zom, m.zom ? 1 : 0); if (U.u_wnd) gl.uniform1f(U.u_wnd, m.wnd || 0); if (m.tint) gl.uniform4f(U.u_tint, m.tint[0], m.tint[1], m.tint[2], m.tint[3]); else gl.uniform4f(U.u_tint, 1, 1, 1, 0);
       }
@@ -1335,7 +1345,7 @@
     gl.useProgram(Q.sw.p); gl.uniformMatrix4fv(Q.sw.U.u_mvp, false, m); gl.uniform1i(Q.sw.U.u_tex, 0);
     drawRaw(X, X.meshS, X.sTex); drawRaw(X, X.meshG, X.gTex); drawRaw(X, X.meshX, X.sTex, 0.5); if (!X.casaIn) drawRaw(X, X.meshI, X.sTex);
     var pm = X.swap(Q.W, Q.C, Q.sm); gl.useProgram(Q.sm.p); gl.uniformMatrix4fv(Q.sm.U.u_mvp, false, m); gl.uniform1i(Q.sm.U.u_tex, 0); if (Q.sm.U.u_shadow) gl.uniform1f(Q.sm.U.u_shadow, 0);
-    modelsPass(X, L.models, Q.sm.U, true); X.swap(pm[0], pm[1], pm[2]);
+    modelsPass(X, L.models, Q.sm.U, true, [c[0], c[1], R * 1.5 + 60]); X.swap(pm[0], pm[1], pm[2]);
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true);
     gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, S.t);
     if (S.smp) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, S.t); gl.bindSampler(6, S.smp); }
@@ -1355,6 +1365,12 @@
   }
   function farPass(X, cam, L) {
     if (!unitsOk(X)) return; var gl = X.gl, S = farMap(X, Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), 2048)); if (!S.ok) return;
+    // los edificios no se mueven: se vuelve a dibujar solo si uno caminó, giró o el sol cambió (o cada 20 cuadros, por los carros)
+    var at = S.at; S.age = (S.age || 0) + 1;
+    if (at && S.age < 20 && at.ms === X.meshS && at.casa === X.casaIn && Math.hypot(cam.eye[0] - at.x, cam.eye[1] - at.y) < 40 && Math.abs(Math.atan2(Math.sin(cam.yaw - at.yaw), Math.cos(cam.yaw - at.yaw))) < 0.16 && Math.abs(ENV.dir[0] - at.d[0]) + Math.abs(ENV.dir[1] - at.d[1]) + Math.abs(ENV.dir[2] - at.d[2]) < 0.004) {
+      gl.activeTexture(gl.TEXTURE0 + 9); gl.bindTexture(gl.TEXTURE_2D, S.t); gl.activeTexture(gl.TEXTURE0); farOn = true; return;
+    }
+    S.age = 0; S.at = { x: cam.eye[0], y: cam.eye[1], yaw: cam.yaw, d: [ENV.dir[0], ENV.dir[1], ENV.dir[2]], ms: X.meshS, casa: X.casaIn };
     var d = ENV.dir, R = P.shadowFar, f = [-d[0], -d[1], -d[2]], rl = Math.hypot(d[0], d[1]) || 1, r = [f[1] / rl * -1, f[0] / rl, 0], u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
     var c = [cam.eye[0] + Math.cos(cam.yaw) * R * 0.6, cam.eye[1] + Math.sin(cam.yaw) * R * 0.6, 0], tx = 2 * R / S.n;
     function dt3(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
@@ -1383,6 +1399,10 @@
     var gl = X.gl, C = X.C, nt = ACH.render.iso.nightT(), now = L.now, i;
     build(X); var MT = ACH.optica.mats(X, COARSE), MV = new Float32Array(C.mvp); envFor(cam.ntForce !== undefined ? cam.ntForce : nt, now); targets(X, X.cv.width, X.cv.height);
     if (STAT.frames % 90 === 1 && ACH.modelos3d && ACH.modelos3d.prewarm) ACH.modelos3d.prewarm(G);
+    if (cam.tp > 0.3 && !cam.orbit && G.player) {   // letreros, postes y troncos entre la cámara y él: no se dibujan (su sombra sí)
+      var ex3 = C.eye[0], ey3 = C.eye[1], vx3 = G.player.x - ex3, vy3 = G.player.y - ey3, l3 = Math.hypot(vx3, vy3) || 1; vx3 /= l3; vy3 /= l3;
+      for (i = 0; i < L.models.length; i++) { var o3 = L.models[i]; if (o3.player || o3.zom || o3.kind === 'veh') continue; var px3 = o3.x - ex3, py3 = o3.y - ey3, a3 = px3 * vx3 + py3 * vy3; if (a3 < -6 || a3 > l3 - 9) continue; if (Math.abs(px3 * vy3 - py3 * vx3) < (o3.kind === 'tree' ? 7 : Math.min(20, Math.max(6, radio(o3) * 0.4)))) o3.hide = true; }
+    }
     L.models.orbit = !!cam.orbit; lampsIn(X, cam); handLamp(G, cam);
     waterTex(X); gl.activeTexture(gl.TEXTURE0 + 10); gl.bindTexture(gl.TEXTURE_2D, WM.tex); gl.activeTexture(gl.TEXTURE0);
     gl.disable(gl.STENCIL_TEST); gl.disable(gl.CULL_FACE); gl.depthFunc(gl.LEQUAL);
@@ -1393,11 +1413,12 @@
     try {
       for (i = 0; i < 6; i++) { if (i < 5 || mtlOk(X)) { gl.activeTexture(gl.TEXTURE0 + [1, 2, 3, 4, 7, 8][i]); gl.bindTexture(gl.TEXTURE_2D, MT.t[i]); } } gl.activeTexture(gl.TEXTURE0);
       gl.bindFramebuffer(gl.FRAMEBUFFER, PP.fbo); gl.viewport(0, 0, PP.w, PP.h); gl.clearColor(0, 0, 0, 1); gl.clearDepth(1); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      // cielo
-      gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); var U = use(X, Q.sky);
+      // cielo: después de los edificios y solo donde no hay nada (profundidad 1): con la calle llena es un tercio de la pantalla
+      var U; function cielo() { gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthRange(1, 1); gl.depthMask(false); gl.disable(gl.BLEND); U = use(X, Q.sky);
       gl.uniform3f(U.u_f, C.f[0], C.f[1], C.f[2]); gl.uniform3f(U.u_r, C.r[0], C.r[1], C.r[2]); gl.uniform3f(U.u_u, C.u[0], C.u[1], C.u[2]); gl.uniform2f(U.u_tan, C.th * C.aspect, C.th);
       gl.uniform1f(U.u_nt, ENV.nt); var sea = seaDir(); gl.uniform4f(U.u_sea, sea ? Math.cos(sea[0]) : 0, sea ? Math.sin(sea[0]) : 0, 0, sea ? 1 : 0); drawQuad(gl);
-      gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
+      gl.depthRange(0, 1); gl.depthMask(true); }
+      gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
       // edificios y suelo
       U = use(X, Q.W); gl.uniform4fv(U.u_boxA, X.BOXA); gl.uniform1f(U.u_mode, 0); gl.uniform1f(U.u_cut, 0); gl.uniform1f(U.u_pass, 0); gl.uniform1f(U.u_nk, cam.orbit ? 0.3 : 1); if (U.u_det) gl.uniform1f(U.u_det, 1);
       X.drawMesh(X.meshS, X.sTex); X.drawMesh(X.meshG, X.gTex); X.drawMesh(X.meshT, X.gTex); X.drawMesh(X.meshI, X.sTex); gl.uniform1f(U.u_cut, 0.5); X.drawMesh(X.meshX, X.sTex); gl.uniform1f(U.u_cut, 0);
@@ -1412,6 +1433,7 @@
       // tarjetas y sólidos sin modelo
       gl.uniform1f(U.u_cut, 0.5); var softC = []; X.drawCardGroups(L.cards.filter(function (c) { c.thick = 0; if (!cam.orbit) { c.col = [1, 1, 1, 1]; return !c.player; } if (c.col[3] < 0.995) { softC.push(c); return false; } return true; }));
       if (!cam.orbit) L.solids.forEach(function (q) { q.a = 1; }); X.drawSolids(L.solids.filter(function (q) { return !(q.a < 0.995); }));
+      cielo();
       // personas, animales, árboles, vehículos
       U = use(X, Q.M); gl.uniform1f(U.u_vm, 0); if (U.u_shadow) gl.uniform1f(U.u_shadow, 0); modelsPass(X, L.models, U, false);
       drawVeg(X, cam, now); drawWires(X); drawAir(X, cam, now, L.dt);
@@ -1514,7 +1536,7 @@
   /* ---------------- Tercera persona ----------------
      El mismo cuadro, la misma mirada y los mismos controles que la primera persona; la cámara sale de los ojos y se va detrás del hombro
      derecho (TP.dist px) sin meterse en las paredes (iso3d.js tapado()). c.tp 0..1 = cuánto salió: J la alterna (primera.js). */
-  var TP = { dist: 62, side: 11, up: 5, run: 8, tilt: -0.10, fov: 54 };
+  var TP = { dist: 70, side: 12, up: 6, run: 12, tilt: -0.11, fov: 56 };
   function tercera(G, S, dt, pitch, dead) {
     var c = CAM, p = G.player, want = S.tp && !c.cine ? 1 : 0; c.tp = c.tp === undefined || !S.tpSuave ? want : c.tp + (want - c.tp) * (1 - Math.exp(-dt * 11)); S.tpSuave = true;
     if (Math.abs(c.tp - want) < 0.004) c.tp = want;
@@ -1523,16 +1545,26 @@
     var apu = ACH.arsenal ? ACH.arsenal.S.aim : 0, DI = V ? V.dist : TP.dist + TP.run * c.run - 12 * c.cr - 26 * apu, UP = V ? V.up : TP.up, SD = V ? 0 : TP.side, tl = V ? V.tilt : TP.tilt;
     var pt = clamp(pitch + tl, -1.2, dead ? -0.45 : 0.75), yw = S.yaw, cy = Math.cos(yw), sy = Math.sin(yw), cp = Math.cos(pt), sp = Math.sin(pt);
     var bz = c.zs + (V ? 20 : lerp(lerp(25, 15, c.cr), 8, c.dead)) + Math.min(14, (p.z || 0) * 0.8) + UP, px = p.x, py = p.y;
-    // del cuerpo al hombro y del hombro hacia atrás: cada tramo para antes de la pared
-    var k1 = SD ? ACH.iso3d.tapado([px, py, bz], [px - sy * SD, py + cy * SD, bz], 3) : 1, hx = px - sy * SD * k1, hy = py + cy * SD * k1;
-    var to = [hx - cy * cp * DI, hy - sy * cp * DI, Math.max(c.zs + 4, bz - sp * DI)], k2 = ACH.iso3d.tapado([hx, hy, bz], to, 5), d = Math.max(9, DI * k2);
+    // el cuerpo se adelanta un poco y la cámara lo alcanza: así se siente el peso al arrancar y al frenar
+    if (!V) { if (c.sx3 === undefined || Math.abs(px - c.sx3) + Math.abs(py - c.sy3) > 40) { c.sx3 = px; c.sy3 = py; } var kf = calm() ? 1 : 1 - Math.exp(-dt * 13); c.sx3 += (px - c.sx3) * kf; c.sy3 += (py - c.sy3) * kf; px = c.sx3; py = c.sy3; } else { c.sx3 = undefined; }
+    /* Del cuerpo al hombro y del hombro hacia atrás; cada tramo para antes de la pared. Si detrás no hay sitio (la espalda contra un
+       muro), se prueba el otro hombro y desde más arriba, y se queda con lo que deje la cámara más lejos. */
+    function prueba(sd, alto) {
+      var k1 = sd ? ACH.iso3d.tapado([px, py, bz], [px - sy * sd, py + cy * sd, bz], 3) : 1, hx = px - sy * sd * k1, hy = py + cy * sd * k1, a2 = clamp(pt - alto, -1.25, 0.75), c2 = Math.cos(a2), s2 = Math.sin(a2);
+      var to = [hx - cy * c2 * DI, hy - sy * c2 * DI, Math.max(c.zs + 4, bz - s2 * DI)], k2 = ACH.iso3d.tapado([hx, hy, bz], to, 7); return { hx: hx, hy: hy, to: to, d: Math.max(9, DI * k2), sd: sd, alto: alto, pt: a2 };
+    }
+    var W3 = c.w3 || (c.w3 = { sd: SD, alto: 0 }); var best = prueba(SD, 0);
+    if (best.d < DI * 0.62) { var T3 = [[-SD, 0], [SD, 0.42], [-SD, 0.42], [SD * 0.3, 0.85]], sc = best.d; for (var t3 = 0; t3 < T3.length; t3++) { var o3 = prueba(T3[t3][0], T3[t3][1]), v3 = o3.d - 7 * (t3 + 1) + (W3.pick === t3 ? 10 : 0); if (v3 > sc) { sc = v3; best = o3; best.i = t3; } } }
+    W3.pick = best.i; var kw = 1 - Math.exp(-dt * 7); W3.sd += (best.sd - W3.sd) * kw; W3.alto += (best.alto - W3.alto) * kw; if (c.tp < 0.05) { W3.sd = best.sd; W3.alto = best.alto; }
+    var F3 = prueba(W3.sd, W3.alto), hx = F3.hx, hy = F3.hy, to = F3.to, d = F3.d; pt = F3.pt + W3.alto * 0.35;
     c.tpD = !c.tpD || d < c.tpD ? d : c.tpD + (d - c.tpD) * (1 - Math.exp(-dt * 5)); var q = Math.min(1, c.tpD / DI), e = ss(0, 1, c.tp);
     c.eye = [lerp(c.eye[0], lerp(hx, to[0], q), e), lerp(c.eye[1], lerp(hy, to[1], q), e), lerp(c.eye[2], lerp(bz, to[2], q), e)];
     c.pitch = lerp(c.pitch, clamp(pt + (G.shakeY || 0) * 0.003, -1.3, 1.3), e); c.yaw = lerp(c.yaw, yw + (G.shakeX || 0) * 0.0035, e); c.roll *= 1 - e; c.vfov = lerp(c.vfov, (V ? V.fov : TP.fov - 8 * apu) + P.fovRun * 0.6 * c.run * (calm() ? 0.25 : 1), e); c.hide = c.tpD < 15;
     // el cuerpo mira adonde camina; al pelear, apuntar o cubrirse, adonde mira la cámara
     var I = ACH.input, a = null, lucha = p.atkT >= 0 || p.guard > 0 || (G.sling && G.sling.charging) || p.apunta;
     if (V) a = V.ang; else if (p.moving && !lucha && I) { var ax = I.axis(); if (ax.x || ax.y) a = Math.atan2(ax.y, ax.x); }
-    if (lucha) a = yw; if (a === null) a = c.bodyA === undefined ? yw : c.bodyA; c.body = c.bodyA = a;
+    if (lucha) a = yw; if (a === null) a = c.bodyT === undefined ? yw : c.bodyT; c.bodyT = a; if (c.bodyA === undefined || V) c.bodyA = a;
+    c.bodyA += Math.atan2(Math.sin(a - c.bodyA), Math.cos(a - c.bodyA)) * (1 - Math.exp(-dt * (lucha ? 26 : 12))); c.body = c.bodyA;   // gira, no salta
   }
 
   /* ---------------- ¿va esta vista? ---------------- */
@@ -1561,7 +1593,7 @@
      El escalón se recuerda en la pestaña: el distrito siguiente (otra página) empieza donde quedó este. */
   var QK = 'ach.agreste.q', drops = [];
   var stored = false;
-  try { var qs = JSON.parse(window.sessionStorage.getItem(QK) || 'null'); if (qs && qs.t === TIERS.length && TIERS[qs.lv]) { Q8.ceil = qs.ceil || 0; Q8.tries = qs.tries || 0; Q8.slow = qs.slow || 25; tier(qs.lv); stored = true; } } catch (e) { /* memoria */ }
+  try { var qs = JSON.parse(window.sessionStorage.getItem(QK) || 'null'); if (qs && qs.t === TIERS.length && TIERS[qs.lv]) { Q8.ceil = qs.ceil || 0; Q8.tries = qs.tries || 0; Q8.slow = qs.slow || SLOW0; tier(qs.lv); stored = true; } } catch (e) { /* memoria */ }
   // v0.21: cada aparato empieza donde puede. Una tarjeta fuerte (Apple M Pro/Max/Ultra o M2 en adelante, RTX, Radeon RX/Pro, Arc) arranca en el
   // escalón más alto: supermuestreo, sombras 4096² más la lejana, todo prendido; una mediana (Apple M1, «Apple GPU» de Safari, Iris Xe), en el 1.
   // Si no aguanta, pace() baja como siempre. ?gpu=fuerte|media|base lo fuerza (pruebas).
@@ -1579,7 +1611,7 @@
     if (ms > 400) { if (++Q8.stall < 4) return; } else Q8.stall = 0;   // un tirón largo (carga, pestaña) no cuenta; varios seguidos, sí: es el aparato
     var lvl = level(); if (lvl !== lvWas) { if (lvWas !== null || lvl === 'ultra') { Q8.ceil = 0; Q8.tries = 0; drops = []; step(lvl === 'ultra' ? 0 : lvl === 'medio' ? LV0 + 1 : LV0, 'gráficos ' + lvl); } else if (Q8.lv < top()) step(top(), 'gráficos ' + lvl); lvWas = lvl; return; }
     if (Q8.n < 0) { Q8.n = Math.min(0, Q8.n + (ms > 150 ? 5 : 1)); Q8.avg = 16; return; }
-    var hi = lvl === 'ultra' ? Math.max(40, Q8.slow) : Q8.slow;
+    var hi = lvl === 'ultra' ? Math.max(23, Q8.slow) : Q8.slow;
     Q8.avg += (Math.min(ms, Math.max(40, Q8.avg * 2.2), 120) - Q8.avg) * clamp(Q8.avg / 280, 0.03, 0.3); Q8.n++; Q8.acc += Math.min(ms, 500);   // un tirón suelto no cuenta como lentitud
     var a = Q8.avg;
     if (a > hi) {
@@ -1599,9 +1631,10 @@
       if (Q8.up) { Q8.up = 0; Q8.tries++; }   // había subido: que no suba y baje sin fin
       step(Math.min(LAST, Q8.lv + (a > 70 ? 2 : 1)), 'lento'); return;
     }
-    if (a < (Q8.slow > 25 ? Q8.slow * 0.85 : 18.6)) Q8.good += ms; else Q8.good = Math.max(0, Q8.good - ms);
+    if (a < (Q8.slow > SLOW0 ? Q8.slow * 0.85 : 17.4)) Q8.good += ms; else Q8.good = Math.max(0, Q8.good - ms);
     if (Q8.good < (Q8.trial ? 4000 : 6000 + 6000 * Q8.tries)) return;
     if (Q8.trial) { Q8.trial = false; Q8.up = 1; drops = []; Q8.good = 3000; return; }   // aguanta: se queda
+    var gs = GPU ? GPU.fresh() : -1; if (gs > 10) { Q8.good = 3000; return; }   // la tarjeta ya usa casi todo el cuadro: subir rompería los 60
     if (Q8.lv > top() && Q8.tries < 3) { step(Q8.lv - 1, 'sobra'); Q8.trial = true; }
   }
   /* ---------------- las otras vistas (2D y 3D de iso3d.js): el mismo dibujo, desde afuera ---------------- */

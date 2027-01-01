@@ -1430,6 +1430,7 @@
     if (L.thrown && L.z > 0) m = mMul(mRy(((G && G.clock) || 0) * 9), m);   // por el aire, dando vueltas
     return { mesh: mesh, m: mMul(mMul(mT(0, 0, lift), mRz(s.ang)), m), shadow: true };
   }
+  var LW = new WeakMap(), LWn = 0;
   var LC = {}, LCn = [], lcv = null, lcg = null, missN = 0, missFrame = -1;
   function hashPx(d, w, h) { var a = 2166136261 | 0, b = w * 131 + h; for (var i = 0; i < d.length; i += 4) { if (d[i + 3] < 8) { b = (b * 33 + i) | 0; continue; } a = Math.imul(a ^ d[i], 16777619); a = Math.imul(a ^ d[i + 1], 16777619); a = Math.imul(a ^ (d[i + 2] + (d[i + 3] << 8)), 16777619); } return (a >>> 0).toString(36) + '.' + (b >>> 0).toString(36); }
   // e: la entrada de isoScene ({ loose }); draw(g, cx, cy) la pinta con los pies en (cx, cy)
@@ -1442,6 +1443,8 @@
     if (L && L.spr3d && ACH.mobiliario3d && ACH.iso3d && ACH.iso3d.P && ACH.iso3d.P.real) { var sp = L.spr3d, ms = ACH.mobiliario3d.model(sp.k, pixels(sp.s), sp.s); if (ms) { STATS.loose++; return { mesh: ms, m: mI() }; } }   // un sprite suelto con familia modelada (los puestos de los vendedores)
     if (L && L.ball3d && ACH.mobiliario3d) { STATS.loose++; var bd = L.ball3d, bm = ACH.mobiliario3d.ball(bd.leather ? [150, 92, 52] : null, 2.6); return { mesh: bm, m: mMul(mT(0, 0, 2.6 + (bd.z || 0)), mMul(mRz(bd.dir || 0), mRy((bd.roll || 0) * 1.57))), shadow: true }; }   // una pelota es una esfera, no un sprite inflado
     if (!draw) return null;
+    // rasterizarlo y leerlo cuesta: cada objeto se vuelve a mirar cada 5 cuadros (unas 12 veces por segundo, como su animación de píxeles)
+    var old = L && LW.get(L), fN = frameN || 0; if (old && fN - old.f < 5 && fN >= old.f && old.ver === VER && (old.none || LC[old.hit.key])) { if (old.none) return { none: true }; if (old.hit.mesh) { old.hit.t = fN; return looseOut(old.hit); } }
     var S = 128, AX = 64, AY = 104;
     if (!lcv) { lcv = document.createElement('canvas'); lcv.width = S; lcv.height = S; lcg = lcv.getContext('2d', { willReadFrequently: true }); }
     lcg.setTransform(1, 0, 0, 1, 0, 0); lcg.clearRect(0, 0, S, S);
@@ -1452,7 +1455,7 @@
     try { draw(lcg, wx - AX, wy - AY); } catch (er) { return null; }
     var d = lcg.getImageData(0, 0, S, S).data, x0 = S, y0 = S, x1 = -1, y1 = -1, x, y;
     for (y = 0; y < S; y++) for (x = 0; x < S; x++) if (d[(y * S + x) * 4 + 3] >= 128) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    if (x1 < 0) return { none: true };
+    if (x1 < 0) { if (L) LW.set(L, { f: fN - (fN + LWn++) % 3, none: true, ver: VER }); return { none: true }; }
     // lo que toca el borde del cuadro (algo más grande que 128 px) o vuela muy alto: mejor como estaba (tarjeta)
     if (x0 === 0 || y0 === 0 || x1 === S - 1 || y1 === S - 1) return null;
     var w = x1 - x0 + 1, h = y1 - y0 + 1, sub = lcg.getImageData(x0, y0, w, h), key = hashPx(sub.data, w, h) + '|' + VER;
@@ -1473,7 +1476,11 @@
         drop.forEach(function (k) { if (LC[k] && LC[k].mesh && API.dropMesh) API.dropMesh(LC[k].mesh); delete LC[k]; });
       }
     }
+    if (L && hit.mesh) LW.set(L, { f: fN - (fN + LWn++) % 3, hit: hit, ver: VER });
     if (!hit.mesh) return null;
+    return looseOut(hit);
+  }
+  function looseOut(hit) {
     STATS.loose++;
     // lo que flota sobre sus pies (algo en el aire, una pelota que rebota) sube lo mismo
     return { mesh: hit.mesh, m: mT(0, 0, hit.lift), shadow: hit.lift < 3, face: true };
