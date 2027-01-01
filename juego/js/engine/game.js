@@ -357,6 +357,7 @@
           G.hitstop -= dt; G.holdInput = true; break;
         }
         if (ACH.terrorNotas && ACH.terrorNotas.freeze(G)) break;   // leyendo un papel (TERROR.md)
+        if (ACH.encargos && ACH.encargos.freeze()) break;         // conversando con quien pide un encargo (HISTORIA.md)
         G.hitstop = 0;
         G.time += dt;
         ACH.input.setCam(Math.round(G.cam.x), Math.round(G.cam.y));

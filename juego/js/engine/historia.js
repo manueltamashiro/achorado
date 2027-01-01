@@ -158,7 +158,7 @@
 
   /* ---- el final que te toca (concierto.html) ---- */
   // completo: la mayoría duerme por ti y la doctora viene · bueno: te quedaste con varios · solo: seguiste de largo casi siempre
-  function final() { var p = cuenta(1), n = cuenta(-1), e = encargos(), q = data().quispe; if (p >= 9 && e >= 4 && q === 1) return 'completo'; if (p < 4 && n >= 6) return 'solo'; return 'bueno'; }
+  function final() { var p = cuenta(1), n = cuenta(-1), e = encargos(), q = data().quispe; if (p >= 9 && e >= 5 && q === 1) return 'completo'; if (p < 4 && n >= 6) return 'solo'; return 'bueno'; }
   ACH.radio = { call: call, on: function () { return !!R.cur; }, extra: function (nivel, c) { (R.extra[nivel] = R.extra[nivel] || []).push(c); }, state: function () { return { q: R.q.length, cur: R.cur, calma: R.calma, sig: R.sig }; } };
   ACH.historia = { KEY: KEY, JEFES: JEFES, DESP: DESP, LLAMADAS: LLAMADAS, data: data, save: save, nuevaPartida: nuevaPartida, snap: snap, merge: merge, despedir: despedir, decidido: decidido, quispe: quispe, quispeDice: quispeDice,
     perdon: function (id) { return data().perdon[id] || 0; }, perdonados: function () { return cuenta(1); }, duros: function () { return cuenta(-1); }, encargos: encargos, voces: function () { return Object.keys(data().oidas).filter(function (k) { return /^rd-[a-z]+0$/.test(k); }).length; }, final: final, vals: vals };
