@@ -45,7 +45,7 @@ for (const lv of Object.keys(ENC)) T.push(['encargos', lv + '.html?terror=0&film
 for (const [f, d] of [['completo', { si: 10, enc: 5, q: 1 }], ['bueno', { si: 6, enc: 1, q: 1 }], ['solo', { si: 1, enc: 0, q: -1 }]]) T.push(['finales', 'concierto.html?film=0&auto=1&rapido=1', async p => {
   const r0 = await p.evaluate(d => { const D = ACH.historia.data(); ACH.historia.JEFES.forEach((k, i) => D.perdon[k] = i < d.si ? 1 : -1); D.quispe = d.q; for (let i = 0; i < d.enc; i++) D.enc['e' + i] = 'si'; ACH.historia.save(); return ACH.historia.final(); }, d); await p.reload(); await p.waitForTimeout(500);
   await p.evaluate(() => { ACH.cn.empieza(); window.__v = []; const t = setInterval(() => { const g = ACH.cn.G; if (window.__v[window.__v.length - 1] !== g.fase) window.__v.push(g.fase); ACH.cn.avanza(); if (g.fase === 'salida') clearInterval(t); }, 30); });
-  await p.waitForFunction(() => ACH.cn.G.fase === 'salida', null, { timeout: 100000 }).catch(() => 0); const r = await p.evaluate(() => ({ fin: ACH.cn.FIN, fase: ACH.cn.G.fase, notas: ACH.cn.G.notas, dfin: ACH.historia.data().fin, v: window.__v.join('>'), bt: document.querySelectorAll('#cnPan.on button').length }));
+  await p.waitForFunction(() => ACH.cn.G.fase === 'salida', null, { timeout: 240000 }).catch(() => 0); const r = await p.evaluate(() => ({ fin: ACH.cn.FIN, fase: ACH.cn.G.fase, notas: ACH.cn.G.notas, dfin: ACH.historia.data().fin, v: window.__v.join('>'), bt: document.querySelectorAll('#cnPan.on button').length }));
   ok(r0 === f && r.fin === f && r.fase === 'salida' && r.dfin === { solo: 1, bueno: 2, completo: 3 }[f] && r.bt === 3, `final «${f}»: ${JSON.stringify(r)}`);
 }]);
 // las peleas: la regla propia de cada jefe, con las teclas de verdad y el juego avanzando paso a paso

@@ -13,7 +13,7 @@
   var Q = ''; try { Q = new URLSearchParams(window.location.search).get('terror') || ''; } catch (e) { Q = ''; }
   var P = {
     on: Q !== '0',
-    grab: { day: 0.16, night: 0.32, cd: 11, press: 0.135, hold: 0.6, decay: 0.24, max: 3.4, tick: 0.7, dmg: 0.32, end: 0.8 },
+    grab: { sorda: 0.7, day: 0.16, night: 0.32, cd: 11, press: 0.135, hold: 0.6, decay: 0.24, max: 3.4, tick: 0.7, dmg: 0.32, end: 0.8 },
     rise: { crawl: 0.4, day: 0.10, night: 0.24, t: [2.6, 5.2], up: 1.25, hp: 0.6, lie: 0.09, lieMax: 7, near: 24 },
     tap: { wait: [35, 60], again: [70, 115], d0: [170, 250], hop: 1.15, k: 0.74, reach: 24, dmg: 20, burn: 2.1, stare: 9, fov: 0.62, lit: 150 },
     dir: { night: [28, 52], day: [48, 85], up: 1.3, down: 0.14 },
@@ -73,7 +73,7 @@
     S.stress = 1; sfx('terror.agarre', { x: z.x, y: z.y, soft: soft() }); if (!soft()) G.hitstop = 0.05;
   }
   function endGrab(G, how) {
-    var g = S.grab, p = G.player, z; if (!g) return; z = g.z; S.grab = null; S.grabCD = P.grab.cd * (how === 'win' ? 1 : 1.4); z.agarra = false;
+    var g = S.grab, p = G.player, z; if (!g) return; z = g.z; S.grab = null; S.eSorda = P.grab.sorda; if (ACH.input && ACH.input.consume) ACH.input.consume('KeyE'); S.grabCD = P.grab.cd * (how === 'win' ? 1 : 1.4); z.agarra = false;
     p.mercyT = Math.max(p.mercyT || 0, 0.9);
     if (z.state !== 'muerto') {
       var nx = Math.cos(g.a), ny = Math.sin(g.a);
@@ -456,6 +456,7 @@
   function calm() { var A = ACH.animitas; return !!(A && A.S.was); }   // ¿dentro de la luz de una vela? (animitas.js)
   function pre(G, dt) {   // antes de updatePlayer: E (papeles y carros)
     if (!P.on || G.state !== 'playing') return; S.t += dt; var p = G.player, I = ACH.input;
+    if (S.eSorda > 0) { S.eSorda -= dt; if (I.consume) I.consume('KeyE'); }   // recién zafado: las E que sobran del forcejeo no abren puertas, ni compran, ni te meten bajo un carro
     S.near = null; if (S.grab || S.hide || S.jump > 0 || dlg() || p.hp <= 0) return;
     var N = ACH.terrorNotas, n = N && N.near ? N.near(G) : null;
     var v = ACH.animitas ? ACH.animitas.near(G) : null;

@@ -57,6 +57,7 @@ function logic() {
   { const calls = [], o = ACH.audio.fearMusic; ACH.audio.fearMusic = k => { calls.push(k); return o(k); }; calm(); T.negStart(G); step(60, 100); const hi = Math.max(...calls); T.onRespawn(G); step(30, 100); const lo = calls[calls.length - 1]; ACH.audio.fearMusic = o; check('the music steps back during La Negrura and returns', hi > 0.95 && lo < 0.1, hi + ' ' + lo); }
   // 5 hiding
   calm(); const car = (ACH.inter.hideSpots() || []).find(h => h.kind === 'car' && h.pr); check('there is a car to hide under', !!car);
+  if (car) { calm(); p.x = car.ax; p.y = car.pr.y + 8; z = mk(12); T.startGrab(G, z, { dmg: 10 }); let k = 0; while (S().grab && k++ < 30) tap('KeyE'); G.zombies.length = 0; for (let i = 0; i < 4; i++) tap('KeyE'); check('mashing E to break free does nothing else', !S().grab && !S().hide); step(60, 100); G.zombies.length = 0; tap('KeyE'); check('and a moment later E works again', !!S().hide); calm(); }
   if (car) { p.x = car.ax; p.y = car.pr.y + 8; const x0 = p.x, y0 = p.y; T.enterHide(G, car); check('hidden: zombies cannot see you', T.hidden()); z = mk(60); z.state = 'deambular'; step(120, 100); check('hidden: nobody chases', z.state !== 'perseguir' && z.state !== 'atacar', z.state); tap('KeyE'); check('E leaves the car', !S().hide && Math.hypot(p.x - x0, p.y - y0) < 12); }
   // 6 notes
   calm(); const N = ACH.terrorNotas, L = N.list(); check('two notes in the level', L.length === 2, L.length);

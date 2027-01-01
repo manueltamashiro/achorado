@@ -5,7 +5,7 @@ Todo es sintetizado y dibujado aquí: sin archivos de audio ni de imagen. Funcio
 
 | Sistema | Qué pasa | Dónde se ajusta |
 |---|---|---|
-| **Agarre** | Algunas mordidas se vuelven forcejeo: el zombie te sujeta, su cara llena la vista. E (machacar, o mantener) para zafarte; si no, 3,4 s de mordidas | `P.grab` |
+| **Agarre** | Algunas mordidas se vuelven forcejeo: el zombie te sujeta, su cara llena la vista. E (machacar, o mantener) para zafarte (las E que sobran se ignoran 0,7 s: antes, junto a una puerta, te metían a la tienda); si no, 3,4 s de mordidas | `P.grab` |
 | **Los que vuelven** | Hay cuerpos tendidos que no están muertos, y muertos que crujen y se paran una vez. Un golpe en el piso los remata | `P.rise` |
 | **Los que se arrastran** | 4 de cada 10 que vuelven ya no tienen piernas: bajan al suelo, con la misma ropa, y te buscan los tobillos. Lentos, bajos y fáciles de perder en la oscuridad | `P.rise.crawl`, `crawl()` |
 | **La Tapada** | De noche (o en la Negrura) te sigue una limeña de saya y manto. Solo avanza cuando NO la miras. La linterna sostenida o un golpe la deshacen; si te alcanza, abre el manto | `P.tap` |
