@@ -83,4 +83,4 @@ Lo jugó un programa con las teclas del juego; las capturas se miraron una por u
 1. Que 3 a 5 personas lo jueguen de noche y con audífonos, y ajustar `P` en `terror.js` con eso.
 2. Medir los cuadros por segundo con tarjeta de video y en un celular (grano de heridas y ojos suman algo de costo por píxel).
 3. Caras y movimientos hechos por un artista o capturados: es lo que separa a los personajes de un 9.
-4. En 3D siguen planos los carteles, murales y banderas, y las fachadas (puertas y ventanas sin hondo).
+4. En 3D siguen planos los carteles, murales y banderas, y las fachadas. Se probó hundir los vidrios con paralaje y se quitó: no se notaba. Hacen falta toldos, letreros y cortinas metálicas modelados.

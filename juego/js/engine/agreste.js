@@ -34,7 +34,6 @@
     motes: 130,                                                // polen y polvo en el aire
     maxW: 2880, maxWm: 1700,                                   // ancho máximo del cuadro (computadora, celular)
     relief: 1,                                                 // relieve que sale del dibujo de las fachadas y letreros
-    hondo: 2.6,                                                // cuánto se meten los vidrios en la pared (en px de mundo)
     auto: true                                                 // calidad automática según el ritmo real de cuadros (pace())
   };
 
@@ -256,9 +255,6 @@
       'uniform float u_smp; uniform vec2 u_gts; uniform float u_det; uniform vec3 u_sunW; uniform float u_sunK; uniform float u_water; uniform sampler2D u_wm; uniform vec2 u_wmS;\n' +
       'varying vec2 v_uv; varying float v_shade; varying vec3 v_p; varying float v_a; varying float v_h;\n' +
       X.DETAIL_FN + X.SMOOTH_FN + hdFn() + 'uniform float u_rel;\n' +
-      // ¿hay vidrio en este punto del dibujo? (suave entre texeles)
-      'uniform float u_hon;\nfloat vid1(vec2 p) { vec3 c = texture2D(u_tex, p * u_tts).rgb; return smoothstep(0.015, 0.06, c.b - c.r) * (1.0 - smoothstep(0.30, 0.42, hl(c))) * step(0.0, c.g - c.r); }\n' +
-      'float vidrio(vec2 uv) { vec2 p = uv / u_tts - 0.5, i = floor(p) + 0.5, f = smoothstep(0.3, 0.7, p - floor(p)); return mix(mix(vid1(i), vid1(i + vec2(1.0, 0.0)), f.x), mix(vid1(i + vec2(0.0, 1.0)), vid1(i + vec2(1.0, 1.0)), f.x), f.y); }\n' +
       // de qué está hecha la pared, según el color del dibujo (AGRESTE.md «Superficies»): ladrillo = rojo anaranjado, ni muy claro ni muy oscuro
       'float satC(vec3 c) { float mx = max(c.r, max(c.g, c.b)); return (mx - min(c.r, min(c.g, c.b))) / max(mx, 0.001); }\n' +
       'float dq(vec3 c, float s0, float h0) { return max(abs(satC(c) - s0), abs(hl(c) - h0) * 1.3); }\n' +   // cuánto cambia un texel: de tono o de luz
@@ -346,12 +342,7 @@
       '    n = normalize(n + (tx * g.x + vec3(0.0, 0.0, 1.0) * g.y) * 0.62); ro = mix(m1.a, 0.93, fall);\n' +
       '    ro = mix(ro, mix(0.80, 0.95, bt.a), wB); ro = mix(ro, mix(0.36 - 0.12 * (mm.b - 0.5), 0.90, mm.a / max(wM, 0.001)), wM); ro = mix(ro, 0.95, pt.a);\n' +   // ladrillo áspero, mortero más; el metal pintado brilla, el óxido no
       '    if (hk > 0.0 && u_rel > 0.0) { n = reliefN(n, v_p, lum0 * 1.5 - fall * 0.9 + bm * fall * 0.45, u_rel * hk * (1.0 - 0.85 * wB - 0.5 * (1.0 - wB - wM) * nr));\n' +
-      '      glass = gl0; n = normalize(mix(n, n0, glass * 0.985)); alb = mix(alb, t.rgb * 0.55, glass); ro = mix(ro, 0.07, glass);\n' +
-      // el vano: el vidrio está metido en la pared. Se sigue la mirada hasta el fondo; si ahí ya no hay vidrio, lo que se ve es el derrame (el canto)
-      '      vec2 wq = vec2(dot(v_p, tx), v_p.z), qx = dFdx(wq), qy = dFdy(wq), ux = dFdx(v_uv), uy = dFdy(v_uv); float dt = qx.x * qy.y - qx.y * qy.x;\n' +
-      '      if (glass > 0.02 && dist < 520.0 && abs(dt) > 1e-9) { vec2 uA = (ux * qy.y - uy * qx.y) / dt, uZ = (uy * qx.x - ux * qy.x) / dt; vec3 gd = -V; vec2 go = vec2(dot(gd, tx), gd.z) / max(-dot(gd, n0), 0.22) * u_hon * (1.0 - smoothstep(380.0, 520.0, dist));\n' +
-      '        vec2 uo = v_uv + uA * go.x + uZ * go.y; float gv = vidrio(uo), gs = vidrio(v_uv + uA * go.x + uZ * (go.y + u_hon * 0.9)) * (0.5 + 0.5 * vidrio(uo + uA * u_hon * 0.5) * vidrio(uo - uA * u_hon * 0.5));\n' +
-      '        vec3 ca = mix(texture2D(u_tex, uo).rgb, vec3(0.42, 0.39, 0.35), 0.45) * 0.42; alb = mix(ca, alb * (0.30 + 0.70 * gs), gv); glass *= gv; ro = mix(0.9, ro, gv); cav *= mix(0.62, 0.55 + 0.45 * gs, gv); } }\n' +   // vidrio: lo azul oscuro y liso de las fachadas
+      '      glass = gl0; n = normalize(mix(n, n0, glass * 0.985)); alb = mix(alb, t.rgb * 0.55, glass); ro = mix(ro, 0.07, glass); }\n' +   // vidrio: lo azul oscuro y liso de las fachadas
       '  } else if (n.z > 0.0) {\n' +
       '    vec4 m = mats(alb); vec2 w = v_p.xy; float big = vn(w * 0.021), md = vn(w * 0.11), hard = m.x + m.y, soft = m.z + m.w;\n' +
       '    vec4 a1 = texture2D(u_mA, w / 58.0), c1 = texture2D(u_mC, w / 60.0), d1 = texture2D(u_mD, w / 50.0); vec2 w2 = vec2(w.x * 0.8 - w.y * 0.6, w.x * 0.6 + w.y * 0.8); float mac = texture2D(u_mC, w2 / 260.0).b * 1.12 + texture2D(u_mD, w2 / 410.0 + 0.3).b * 1.12;\n' +   // grande y girado: que no se note que la textura se repite
@@ -1333,7 +1324,7 @@
     if (U.u_fl) gl.uniform4f(U.u_fl, FL.p[0], FL.p[1], FL.p[2], FL.k);
     if (U.u_flC) gl.uniform4f(U.u_flC, FL.c[0], FL.c[1], FL.c[2], FL.cone);
     if (U.u_smP) gl.uniform4f(U.u_smP, SMAP ? 1 / SMAP.n : 0, SMAP && SMAP.ok && Q8.sh ? 1 : 0, SMAP ? 2200 * P.shadowSoft * SMAP.n / (2 * SMAP.R) : 1, SMAP ? Math.min(14, 5.5 * SMAP.n / (2 * SMAP.R)) : 1);
-    if (U.u_rel) gl.uniform1f(U.u_rel, P.relief); if (U.u_hon) gl.uniform1f(U.u_hon, P.hondo);
+    if (U.u_rel) gl.uniform1f(U.u_rel, P.relief);
     if (U.u_leaf) gl.uniform1f(U.u_leaf, 1);
     if (U.u_smM && SMAP) gl.uniformMatrix4fv(U.u_smM, false, SMAP.m);
     if (U.u_sm2) gl.uniform1i(U.u_sm2, 9);
