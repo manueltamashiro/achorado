@@ -9,8 +9,11 @@ const ALL = ['index', 'miraflores', 'costaverde', 'barranco', 'jesusmaria', 'san
 (async () => {
   await new Promise(r => srv.listen(0, r)); const base = `http://localhost:${srv.address().port}/`, b = await chromium.launch();
   const Q = 'gfx=clasico&iso=1&realista=0&terror=0&film=0';   // vista 3D mirando al norte (NORTE): WASD = las cuatro direcciones, como recorrido-check.js
-  const NORTE = () => { setInterval(() => { try { Object.assign(ACH.iso3d.C, { yaw: 0, yawU: 0 }); } catch (e) { /* todavía no */ } }, 50); };
-  async function page(u, q) { const c = await b.newContext({ viewport: { width: 640, height: 360 } }), p = await c.newPage(); await p.addInitScript(NORTE); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); await p.goto(base + u + '.html?' + (q || Q)); await ready(p); await p.evaluate(START); return p; }
+  const NORTE = () => { try { localStorage.setItem('ach.iso3d', '1'); } catch (e) { /* nada */ } setInterval(() => { try { Object.assign(ACH.iso3d.C, { yaw: 0, yawU: 0 }); } catch (e) { /* todavía no */ } }, 50);
+    // aquí se prueban las reglas, no el dibujo (eso es smoke-test.js): sin tarjeta gráfica, dibujar frena el reloj del juego
+    for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) if (C) for (const n of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) if (C.prototype[n]) C.prototype[n] = function () { };
+  };
+  async function page(u, q) { const c = await b.newContext({ viewport: { width: 640, height: 360 } }), p = await c.newPage(); await p.addInitScript(NORTE); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); await p.goto(base + u + '.html?' + (q || Q), { timeout: 90000 }); await ready(p); await p.evaluate(START); return p; }
   async function ready(p) { await p.waitForFunction(() => window.ACH && ACH.G && ACH.G.player && ACH.mundo, null, { timeout: 30000 }); await p.waitForTimeout(500); }
   const START = `(()=>{ACH.debug.start();try{ACH.dialogo.close()}catch(e){};ACH.G.zombies.length=0;return 1})()`;
   const MUDO = `ACH.dialogo.play=function(l,o){setTimeout(()=>{try{o&&o.onDone&&o.onDone()}catch(e){}},0);return true}`;   // un diálogo para el juego y suelta las teclas: aquí no salen
@@ -24,7 +27,7 @@ const ALL = ['index', 'miraflores', 'costaverde', 'barranco', 'jesusmaria', 'san
       ok(go, 'Gambetta → Pueblo Libre por la Av. La Marina, sin escena de entrada'); if (!go) { console.log(await st(p).catch(() => '?')); return; }
       const s = await p.evaluate(() => { const m = ACH.mundo.list().find(q => q.id === 'lamarina'), q = ACH.G.player; return { d: Math.hypot(q.x - m.x, q.y - m.y), hp: q.hp, n: ACH.inv.count('sencillo') }; });
       ok(s.d < 70, 'aparece en la boca de la calle (a ' + Math.round(s.d) + ' px)'); ok(s.hp === 61 && s.n >= 7, 'lleva la vida y la mochila (' + s.hp + ', ' + s.n + ')');
-      await p.evaluate(() => { ACH.partida.flag('pueblolibre.jefe', true); }); await p.waitForTimeout(1400); await p.keyboard.down('KeyW'); const back = await wait(p, () => window.ACH && ACH.mundo && ACH.mundo.here() === 'gambetta' && ACH.G && ACH.G.state === 'playing', 15000); await p.keyboard.up('KeyW'); ok(back, 'y de vuelta a la Gambetta');
+      await p.evaluate(MUDO); await p.evaluate(() => { ACH.partida.flag('pueblolibre.jefe', true); }); await p.waitForTimeout(1400); const rep = setInterval(() => p.keyboard.down('KeyW').catch(() => 0), 250); /* un aviso suelta las teclas; un teclado de verdad repite la apretada */ const back = await wait(p, () => window.ACH && ACH.mundo && ACH.mundo.here() === 'gambetta' && ACH.G && ACH.G.state === 'playing', 15000); clearInterval(rep); await p.keyboard.up('KeyW'); ok(back, 'y de vuelta a la Gambetta');
       await p.evaluate(() => { const m = ACH.mundo.list().find(q => q.id === 'lamarina'); ACH.debug.teleport(m.ix, m.iy); }); await p.waitForTimeout(1400); await p.keyboard.down('KeyD'); await wait(p, () => window.ACH && ACH.mundo && ACH.mundo.here() === 'pueblolibre' && ACH.G && ACH.G.state === 'playing', 15000); await p.keyboard.up('KeyD');
       ok(await p.evaluate(() => ACH.partida.flag('pueblolibre.jefe') === true && ACH.mundo.portals().length > 0), 'el jefe vencido sigue vencido y hay portal'); await p.waitForTimeout(2500); ok((await st(p)).s === 'playing', 'nada se dispara solo al volver'); ok(!p.errs.length, 'sin errores ' + p.errs.join(' | ')); await p.context().close();
     },

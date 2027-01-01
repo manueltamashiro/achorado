@@ -128,7 +128,7 @@
     // empujar una fachada sin puerta de verdad: «CERRADO»
     if (p.moving && !p.auto) {
       var mv = ACH.input && ACH.input.axis ? ACH.input.axis() : { x: 0, y: 0 }, W = ACH.world, c = Math.floor(p.x / T), r = Math.floor((p.y - 12) / T);
-      var hit = mv.y < -0.7 && Math.abs(mv.x) < 0.5 && W.isSolidTile(c, r) && W.lotAt && W.lotAt(c, r) && Math.abs(p.y - (S.py || 0)) < 0.2; S.py = p.y;
+      var hit = mv.y < -0.7 && Math.abs(mv.x) < 0.5 && W.isSolidTile(c, r) && W.lotAt && W.lotAt[r] && W.lotAt[r][c] >= 0 && Math.abs(p.y - (S.py || 0)) < 0.2; S.py = p.y;
       if (hit && !S.doors.some(function (d) { return Math.hypot(d.x - p.x, d.y - p.y) < 34; })) { S.push += dt; if (S.push > 0.45 && (G.clock || 0) - S.said > 6) { S.said = G.clock || 0; S.push = 0; if (ACH.fx && ACH.fx.text) ACH.fx.text(p.x, p.y - 30, tr('CERRADO'), '#ff7a5a'); call(ACH.audio, 'emit', 'ui.back'); } } else S.push = 0;
     }
   }

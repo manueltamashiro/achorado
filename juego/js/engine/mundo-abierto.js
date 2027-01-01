@@ -111,13 +111,13 @@
   function update(G, dt) {
     var p = G.player, i; if (!p || G.state !== 'playing' || p.hp <= 0) return; if (S.cd > 0) S.cd -= dt; S.near = null;
     if (call(ACH.tocada, 'active') || call(ACH.puertas, 'active')) return;
-    var L = usable(), I = ACH.input, ax = I.axis();
+    var L = usable(), I = ACH.input, ax = I.axis(), E = I.pressed('KeyE') && !call(ACH.coche, 'ajena'); if (ACH.terror && ACH.terror.S && ACH.terror.S.grab) return;
     for (i = 0; i < L.length; i++) {
       var m = L[i], al = (p.x - m.x) * m.dx + (p.y - m.y) * m.dy, sd = Math.abs((p.x - m.x) * m.dy) + Math.abs((p.y - m.y) * m.dx); if (al < -34 || sd > 42) continue;
       var V = ACH.coche && ACH.coche.on() ? ACH.coche.vel() : null, go = V ? V.x * m.dx + V.y * m.dy > 20 : ax.x * m.dx + ax.y * m.dy > 0.4; if (!V) S.near = { k: 'calle', m: m };
-      if (S.cd <= 0 && ((go && al > (V ? -24 : -7)) || (!V && I.pressed('KeyE') && al > -26))) { if (I.consume) I.consume('KeyE'); cross(m, G); return; }
+      if (S.cd <= 0 && ((go && al > (V ? -24 : -7)) || (!V && E && al > -26))) { if (I.consume) I.consume('KeyE'); cross(m, G); return; }
     }
-    var Q = portals(); for (i = 0; i < Q.length; i++) if (Math.hypot(Q[i].x - p.x, Q[i].y - p.y) < 22 && !(ACH.coche && ACH.coche.on())) { S.near = { k: 'portal' }; if (S.cd <= 0 && I.pressed('KeyE')) { if (I.consume) I.consume('KeyE'); S.cd = 0.5; openPortal(); return; } }
+    var Q = portals(); for (i = 0; i < Q.length; i++) if (Math.hypot(Q[i].x - p.x, Q[i].y - p.y) < 22 && !(ACH.coche && ACH.coche.on())) { S.near = { k: 'portal' }; if (S.cd <= 0 && E) { if (I.consume) I.consume('KeyE'); S.cd = 0.5; openPortal(); return; } }
   }
   function label() { var n = S.near; return !n ? null : n.k === 'portal' ? { l: 'PORTAL', p: 'E usar el portal' } : { l: 'SALIR', p: 'E salir del distrito' }; }
 

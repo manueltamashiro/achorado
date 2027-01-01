@@ -120,7 +120,7 @@
     if (gl) return gl;
     if (failed) return null;
     var c = ensureCanvas(); if (!c) return null;
-    try { var ga = { antialias: !(ACH.agreste && ACH.iso3d && ACH.iso3d.real && (ACH.iso3d.real() || ACH.agreste.want())),   // la realista trae su antialias: el del lienzo sería trabajo doble
+    try { var ga = { antialias: !(ACH.agreste && ACH.agreste.able()),   // la realista trae su antialias: el del lienzo sería trabajo doble. Ojo: aquí no se puede preguntar real() ni want(), que vuelven a llamar a ensureGL()
        alpha: false, depth: true, stencil: true, premultipliedAlpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }; gl = ACH.gl2 ? ACH.gl2.context(c, ga) : c.getContext('webgl', ga) || c.getContext('experimental-webgl'); }   // laptops con dos tarjetas: la buena
     catch (e) { gl = null; }
     if (!gl) { failed = 'sin WebGL'; console.warn('[ACHORADO] iso3d: sin WebGL → primera persona'); return null; }
