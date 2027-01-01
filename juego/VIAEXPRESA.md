@@ -129,3 +129,10 @@ Con un bot de prueba que solo dispara y esquiva, antes: 18 muertes; ahora en Ach
 Pedido: **Vía Expresa → Lince → Chorrillos → San Isidro**. Hoy el final abre Chorrillos en el mapa; con `LINCE.md` (§1–§2) cambia: la radio
 de la combi pide una computadora potente para el laboratorio, Don Lucho los lleva a Lince y ENTER viaja a `lince.html` (ya no al mapa).
 `TRAS.viaexpresa = ['lince']`. Se hace en la pasada P1 de Lince; mientras tanto, esto sigue como está.
+
+## A pie y al volante (`js/viaexpresa/apie.js`, `ACH.vx.pie`)
+- Se empieza a pie junto a la combi de Don Lucho: caminar y **E** para subir.
+- **E** manejando frena y baja; a pie, E sube a la combi o a cualquier carro parado. Los malogrados piden una LLAVE (en los cajones de las estaciones).
+- A pie, ESPACIO es guitarrazo: al chofer de una mototaxi lo tumba y queda libre. En otro carro no hay cañón (se tiran piedras) y Don Lucho sigue con la combi.
+- Con el articulado encima no se baja. Al vencerlo queda un **destino**: cuadrarse en la salida a Barranco, bajar y salir por la escalera.
+- Prueba: `mundo-check.js --only=persecucion`.

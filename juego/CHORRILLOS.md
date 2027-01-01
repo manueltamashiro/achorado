@@ -287,3 +287,10 @@ Mando (gamepad): sí, desde el principio (es el nivel que más lo pide).
 (PROBAR NIVEL), `perfil.js` (12 niveles), `supabase/ranking.sql` (tope de 12 niveles: **la dueña tiene que correr la migración en
 Supabase**), `build-chorrillos.sh`, CI, `smoke-test.js` (recorre los dos niveles y pelea los jefes), `i18n-check.js`, en/ja.
 
+
+## Nadar y subirse (`js/lancha/nado.js`, `ACH.lx.nado`)
+- Se empieza en el agua: W nada, A/D giran, SHIFT más rápido. Hay que llegar a la lancha de Don Olaya y subirse con **E**.
+- Manejando, E frena y Alexander se tira al agua; nadando, el casco se rodea (no lo traba) y la corriente devuelve al que se aleja demasiado.
+- Al hundir a los jefes quedan flotando dos neveras: parar al lado, tirarse, tocarlas y volver. Después hay un **destino**: la playa San Isidro.
+- Mientras los jefes disparan no se baja.
+- Prueba: `mundo-check.js --only=lancha`.

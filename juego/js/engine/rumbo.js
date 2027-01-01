@@ -153,7 +153,7 @@
   }
   function poly(g, f, L, z) { g.beginPath(); for (var i = 0; i < L.length; i++) { var a = f(L[i][0], L[i][1], z); if (!a || a.d < 4) return false; if (i) g.lineTo(a.x, a.y); else g.moveTo(a.x, a.y); } g.closePath(); return true; }
   function word(g, s, x, y, h, c) { g.font = '600 ' + h + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = h / 4; g.strokeStyle = 'rgba(8,10,9,.8)'; g.lineJoin = 'round'; g.strokeText(s, x, y); g.fillStyle = c; g.fillText(s, x, y); }
-  var FONT = "'Barlow Condensed', 'Barlow', 'Arial Narrow', sans-serif";
+  var FONT = '"Barlow Condensed", Barlow, "Arial Narrow", sans-serif';
   var COL = { open: '#3fe08a', shut: '#ff5a46', go: '#f0b93a', car: '#6fc3ff', boat: '#6fc3ff', out: '#f0b93a', item: '#f2f2ea', portal: '#c78bff' };
   function paint(G) {
     dom(); var st = document.getElementById('stage'), dpr = Math.min(1.5, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr), g = cv.getContext('2d'), on = visible(G);

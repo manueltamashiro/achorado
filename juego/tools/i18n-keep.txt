@@ -270,3 +270,4 @@ COMIDA CRIOLLA
 CHOCLO
 PAPA HUEVO
 PARADERO
+"Barlow Condensed", Barlow, "Arial Narrow", sans-serif

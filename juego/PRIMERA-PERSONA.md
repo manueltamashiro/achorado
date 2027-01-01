@@ -12,7 +12,7 @@ Ahora funciona en todo nivel con mundo de calles: la Gambetta y el Cerro (`index
 María, San Felipe, Pueblo Libre, Loreto y San Isidro (todas esas páginas cargan `primera.js`). Lo que cambió está en «Todos los niveles», al final.
 
 ## Cómo se prende
-- **J** en el juego (también en la pausa y en el título). `KeyJ` quedó reservada en `input.js` (no se puede remapear encima).
+- **J** en el juego cambia al instante entre primera y **tercera persona** (`MUNDO-ABIERTO.md`; también en la pausa y en el título). `KeyJ` quedó reservada en `input.js` (no se puede remapear encima).
 - **Pausa ▸ Opciones ▸ VISTA: 2D → 3D (EXPERIMENTO) → PRIMERA PERSONA** (`pausa.js`, índice 9, después de IDIOMA): una sola fila para
   las dos vistas. **No van juntas**: prender una apaga la otra (`primera.set(true)` apaga `iso3d`, `iso3d.set(true)` apaga
   esta), y si las dos quedaron guardadas manda la 3D (`ACH.primera.active()` es falso mientras `ACH.iso3d.on()`); `?vista=1p` gana.

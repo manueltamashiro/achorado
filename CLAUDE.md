@@ -24,6 +24,8 @@ The story thread across districts (choices with every fallen boss, keepsakes, bo
 
 Survival-horror systems (zombie grabs, corpses that get back up, La Tapada — a veiled stalker that only moves when you are not looking —, La Negrura — daytime blackouts with a siren —, hiding under cars, notes, the scare director, the first-person death view, wounds that build up, eyes that reflect the hand light, candle-lit roadside shrines that work as safe rooms — `js/engine/animitas.js` —, limbs that come off under heavy blows) are described in `juego/TERROR.md` (`js/engine/terror.js`, `js/engine/terror-notas.js`, `js/audio/terror-sfx.js`, `css/terror.css`, translations in `js/idiomas/terror.js`); Pause ▸ Options ▸ SUSTOS (NORMAL / SUAVE / SIN SUSTOS), `?terror=0` turns it off. The scorecard against AAA horror games is in `juego/REVISION-JUEGO-3.md`.
 
+The open world is described in `juego/MUNDO-ABIERTO.md`: streets that lead on foot or by car into the neighbouring district (each district is still its own page), portals after a boss (`js/engine/mundo-abierto.js`), door lights, side mini-map and route marker (`js/engine/rumbo.js`, `css/rumbo.css`), J = instant first ↔ third person. Drivable cars and boats, repairs and swimming: `juego/VEHICULOS-MANEJAR.md` (`js/engine/coche.js`). Knives and firearms to pick up: `juego/ARSENAL.md` (`js/engine/arsenal.js`). Getting in and out in the two chases: `js/viaexpresa/apie.js`, `js/lancha/nado.js`. Translations of all of it: `js/idiomas/mundo.js`.
+
 ## Build
 `dist/` is not tracked. Rebuild all single-file pages with:
 
@@ -59,6 +61,10 @@ Horror systems, in every district and with every zombie type (run the three shar
 Whole levels played from start to finish with real keys, no teleports (Gambetta, Miraflores, Lince, the galleon and both chases; ~2 min each, `--src` and `--only=galeon` work):
 
     node juego/tools/recorrido-check.js 1/3
+
+Open world: crossing districts, portals, route, cars, boats, chases on foot, weapons (`--src` runs without building; run two or three parts at once with `--only=calles|portal|rumbo|persecucion|carros|botes|lancha|armas|armasCalle`):
+
+    node juego/tools/mundo-check.js --only=armas
 
 Per-place acoustics (every level starts its sound, picks its place, never passes −1 dBFS; see `juego/ACUSTICA.md`), and before/after WAV files to listen to:
 

@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var ACH = window.ACH = window.ACH || {}, VX = ACH.vx = ACH.vx || {}, A = null, G = null;
-  var VEH = { combi: { n: 'COMBI', hp: 100, v: 1, lat: 1, w: 42, h: 17 }, auto: { n: 'AUTO', hp: 75, v: 1.1, lat: 1.15, w: 32, h: 14 }, moto: { n: 'MOTOTAXI', hp: 50, v: 1.16, lat: 1.45, w: 28, h: 12 } };
+  var VEH = { combi: { n: 'COMBI', hp: 100, v: 1, lat: 1, w: 42, h: 17 }, auto: { n: 'CARRO', hp: 75, v: 1.1, lat: 1.15, w: 32, h: 14 }, moto: { n: 'MOTOTAXI', hp: 50, v: 1.16, lat: 1.45, w: 28, h: 12 } };
   var KMPX = 0.0833;   // metros por px (kmh() usa 0,3)
   function spec() { return VEH[(G.p && G.p.veh) || 'combi'] || VEH.combi; }
   function sprite(veh, v, f) { var R = VX.arte; return veh === 'auto' ? R.auto[v % 4] : veh === 'moto' ? R.moto[v % 4] : R.combi[f | 0]; }
