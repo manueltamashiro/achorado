@@ -14,7 +14,7 @@
 
   var P = {
     ao: 0.95, gi: 1.0, giR: 46,                 // oclusión, luz que rebota, hasta dónde busca (px de mundo: 16 = 1 m)
-    ssr: 1, vol: 0.72, lampAir: 1.0,             // reflejos en pantalla, luz del sol en el aire, halo de los postes
+    ssr: 1, vol: 0.58, lampAir: 1.0,             // reflejos en pantalla, luz del sol en el aire, halo de los postes
     taa: 0.09, sharp: 0.38,                     // cuánto entra del cuadro nuevo, nitidez al final
     bloom: 0.055, key: 0.32, adapt: 0.62, expo: 1.08, speed: 1.7,   // resplandor, gris medio, cuánto se acostumbra el ojo, exposición, rapidez
     sat: 1.14, grain: 0.012, vign: 0.19, ca: 0.0010,

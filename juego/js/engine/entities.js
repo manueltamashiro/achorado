@@ -599,7 +599,7 @@
         else p.dir = dirFromVec(Math.cos(p.faceAng), Math.sin(p.faceAng));   // vista 3D: la mirada asentada manda
       }
       var f0 = Math.floor(p.animT);
-      p.animT += dt * CFG.animFps * spd / CFG.animRefSpeed; // en cuadros: los pasos siguen a la velocidad
+      p.animT += ACH.andar ? dt * 4 * spd / ACH.andar.stride(spd) : dt * CFG.animFps * spd / CFG.animRefSpeed; // en cuadros (4 = dos pasos): los pasos siguen a la velocidad y al largo del paso (andar3d.js)
       var f1 = Math.floor(p.animT);   // paso: al entrar a los cuadros 1 y 3 del ciclo de 4 (2 por ciclo)
       if (f1 !== f0 && (f1 & 1)) sfx('step', { x: p.x, y: p.y, surface: surfaceAt(p.x, p.y), run: wantRun });
       // REVISION-JUEGO-2.md, it. 3: el paso se ve. Polvito al arrancar a correr, en cada pisada corriendo y al dar media vuelta

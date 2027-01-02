@@ -26,7 +26,7 @@
     shadow: 2048, shadowR: 430, shadowSoft: 0.024,             // mapa de sombras: lado, medio ancho en px de mundo, cuánto se abre el borde por px de distancia
     shadowFar: 1900,                                           // v0.21: medio ancho de la sombra lejana (escalones con sh >= 2, primera persona); 0 = sin ella
     water: 1,                                                  // v0.21: agua con olas, reflejo y espuma (0 = el dibujo plano de siempre)
-    fogD: 0.00085, fogH: 0.012, fogMax: 0.97,                  // densidad de la niebla, cuánto baja con la altura, tope
+    fogD: 0.00052, fogH: 0.012, fogMax: 0.97,                  // densidad de la niebla, cuánto baja con la altura, tope
     grass: 1, grassFar: 400, denseFar: 230, ivy: 1, chunk: 192,   // vegetación: densidad, distancia (y la de la capa fina), enredaderas, lado del pedazo
     vegGL2: 1.35,                                              // WebGL 2: cuánto más lejos llega la maleza si a la tarjeta le sobra tiempo (drawVeg)
     // (exposición, resplandor, oclusión, grano, viñeta: ACH.optica.P)
@@ -538,7 +538,9 @@
       '  if (eyeS > 0.0) c += vec3(1.0, 0.84, 0.50) * eyeS * pow(nv, 1.5) * (u_fl.w * hkk * 0.55 + 0.045 * smoothstep(0.30, 0.06, LUM(u_skyA)) * smoothstep(26.0, 70.0, distance(v_p, u_eye)));\n' +   // TERROR.md: el fondo del ojo devuelve la luz, como los animales
       '  c = mix(c, lin(u_tint.rgb) * dot(c, vec3(0.35, 0.45, 0.2)) * 1.9, u_tint.a);\n' +
       '  c = mix(c, vec3(0.52, 0.012, 0.006) * (hem + sunL + lamp) + c * 0.5, u_flash * 0.55);\n' +
-      '  gl_FragColor = OUT(u_vm > 0.5 ? c : aired(c, v_p), u_alpha);\n' +
+      // MOVIMIENTO.md «Que se vean»: a la gente la recorta el cielo (un filo de luz por el contorno) y la bruma se la come menos
+      '  float pe = u_vm < 0.5 && (u_gen > 0.5 || (mat > 0.5 && mat < 4.5)) ? 1.0 : 0.0; if (pe > 0.5) c += (B + 0.10) * (u_skyA * 0.75 * g_am * (0.35 + 0.65 * max(n.z, 0.0)) + u_sunC * sh * 0.05) * gA * pow(1.0 - nv, 2.5) + B * hem * 0.22;\n' +
+      '  gl_FragColor = OUT(u_vm > 0.5 ? c : mix(aired(c, v_p), c, 0.35 * pe), u_alpha);\n' +
       '}\n';
   }
   // tarjetas (lo que no tiene modelo: puestos, carteles, objetos): paradas, con la luz del punto donde están
