@@ -347,10 +347,10 @@
       '    vec4 m = mats(alb); vec2 w = v_p.xy; float big = vn(w * 0.021), md = vn(w * 0.11), hard = m.x + m.y, soft = m.z + m.w;\n' +
       '    vec4 a1 = texture2D(u_mA, w / 58.0), c1 = texture2D(u_mC, w / 60.0), d1 = texture2D(u_mD, w / 50.0); vec2 w2 = vec2(w.x * 0.8 - w.y * 0.6, w.x * 0.6 + w.y * 0.8); float mac = texture2D(u_mC, w2 / 260.0).b * 1.12 + texture2D(u_mD, w2 / 410.0 + 0.3).b * 1.12;\n' +   // grande y girado: que no se note que la textura se repite
       '    alb = cesped(alb, seco(w), m.z * 0.78); alb *= 1.0 - m.z * 0.30;\n' +   // el verde del dibujo, apagado y a manchas
-      '    float cr = abs(vn(w * 0.085 + 3.0) + 0.35 * vn(w * 0.4) - 0.68), crk = hard * smoothstep(0.016, 0.0, cr);\n' +
+      '    float cr = abs(vn(w * 0.060 + 3.0) + 0.30 * vn(w * 0.31) + 0.17 * vn(w * 1.15 + 7.0) + 0.08 * vn(w * 3.1) - 0.78), crk = hard * smoothstep(0.011, 0.002, cr) * smoothstep(0.46, 0.62, vn(w * 0.023 + 40.0));\n' +
       '    float dirt = hard * smoothstep(0.54, 0.82, big + 0.22 * (md - 0.5) + 0.35 * (d1.b - 0.42)) * 0.72;\n' +   // tierra que ganó la calle
       '    vec4 mt = a1 * m.x + c1 * m.y + d1 * soft + vec4(0.5, 0.5, 0.44, 0.30) * clamp(1.0 - hard - soft, 0.0, 1.0); mt = mix(mt, d1, max(dirt, crk));\n' +
-      '    alb *= mt.b * 2.25 * mix(1.0, mac, 0.55); alb = mix(alb, vec3(0.36, 0.305, 0.225) * d1.b * 2.3, dirt); alb = mix(alb, vec3(0.17, 0.165, 0.12), crk * 0.8);\n' +
+      '    alb *= mt.b * 2.25 * mix(1.0, mac, 0.55); alb = mix(alb, vec3(0.36, 0.305, 0.225) * d1.b * 2.3, dirt); alb = mix(alb, vec3(0.17, 0.165, 0.12), crk * 0.6);\n' +
       '    pud = hard * u_wet * smoothstep(0.60, 0.665, vn(w * 0.017 + 11.0) + 0.16 * (md - 0.5) - 0.10 * (mt.b - 0.45)); float damp = max(pud, hard * u_wet * smoothstep(0.44, 0.66, vn(w * 0.017 + 11.0) + 0.10 * (md - 0.5)));\n' +
       '    alb *= 1.0 - 0.42 * damp - 0.18 * pud; ro = mix(mt.a, mt.a * 0.52, damp * 0.85);\n' +   // mojado: más oscuro y más liso
       '    n = normalize(vec3(n.xy + (mt.xy * 2.0 - 1.0) * vec2(1.15) * (1.0 - pud) * mix(1.0, 0.6, damp), n.z)); cav = 1.0 - 0.35 * crk * nearK;\n' +
@@ -423,10 +423,10 @@
       '  if (fol && dot(n, V) < 0.0) n = -n;\n' +
       // copa: el borde se deshace en hojas (se descarta de refilón, donde la masa se ve como una bola)
       '  if (mat == 8.0 && u_leaf > 0.0) { float ed = abs(dot(n, V)), lf = vn3(v_p * 1.55) * 0.62 + vn3(v_p * 3.7 + 9.0) * 0.38; if (lf > 0.40 + ed * 0.95 / u_leaf) discard; }\n' +
-      '  if (mat == 9.0 && base.g > base.r) { float lb = dot(base, vec3(0.3, 0.6, 0.1)); base = mix(base, lb * vec3(0.78, 1.18, 0.34), 0.55); }\n' +
+      '  if (mat == 9.0 && base.g > base.r) { float lb = dot(base, vec3(0.3, 0.6, 0.1)); base = mix(base, lb * vec3(0.86, 1.06, 0.42), 0.62) * 0.88; }\n' +
       '  if (mat == 8.0) {\n' +
       '    vec3 q = v_p * 0.85; float l1 = vn3(q), l2 = vn3(q * 2.3 + 7.0), l3 = vn3(q * 0.4 + 3.0), l4 = vn3(q * 5.0);\n' +
-      '    float lb = dot(base, vec3(0.3, 0.6, 0.1)); base = mix(base, lb * vec3(0.74, 1.16, 0.36), 0.62) * 0.92; base *= (0.55 + 0.5 * l2 + 0.25 * l4) * (0.85 + 0.3 * l3) * mix(0.34, 1.0, smoothstep(0.2, 0.46, l1));\n' +
+      '    float lb = dot(base, vec3(0.3, 0.6, 0.1)); base = mix(base, lb * vec3(0.80, 1.08, 0.42), 0.66) * 0.84; base *= (0.55 + 0.5 * l2 + 0.25 * l4) * (0.85 + 0.3 * l3) * mix(0.34, 1.0, smoothstep(0.2, 0.46, l1));\n' +
       '    n = normalize(n + (vec3(l2, vn3(q * 2.3 + 19.0), l4) - 0.5) * 1.4);\n' +
       '  } else if (u_gen > 0.5) {\n' +
       // personas esculpidas (gente3d.js): v_uv = sangre y sombra de contacto; aquí van los poros, el tejido, las salpicaduras y el ojo
@@ -519,7 +519,7 @@
       '  if (mat == 1.0) { ro = 0.47; F0 = vec3(0.028); wr = vec3(0.46, 0.20, 0.11); }\n' +   // piel: la luz entra y sale roja
       '  else if (mat == 2.0) { ro = 0.88; wr = vec3(0.14); } else if (mat == 3.0) { ro = 0.40; F0 = vec3(0.046); wr = vec3(0.26); } else if (mat == 4.0) ro = 0.48; else if (mat == 5.0) { ro = 0.30; F0 = B * 0.9 + 0.05; } else if (mat == 13.0) { ro = 0.42; F0 = vec3(0.05); } else if (mat == 14.0) ro = 0.92; else if (mat >= 15.0) ro = mat > 15.5 ? 0.92 : 0.66;\n' +
       '  else if (mat == 6.0) ro = 0.09; else if (mat == 7.0) ro = u_gen > 0.5 ? 0.30 : 0.16; else if (fol) { ro = 0.55; wr = vec3(0.42, 0.50, 0.34); } else if (mat == 10.0) { ro = u_vm > 0.5 ? 0.34 : 0.5; cc = 1.0; }\n' +
-      '  float dust = 0.0; if (mat == 10.0 && u_vm < 0.5) { dust = smoothstep(0.35, 0.78, vn3(v_p * 0.35) * 0.55 + vn3(v_p * 1.7) * 0.3 + vn3(v_p * 7.0) * 0.15) * mix(0.75, 0.45, smoothstep(4.0, 26.0, v_h)); B = mix(B, vec3(0.115, 0.088, 0.062), dust * 0.8); }\n' +   // carro: polvo sobre la laca
+      '  float dust = 0.0; if (mat == 10.0 && u_vm < 0.5) { dust = smoothstep(0.35, 0.78, vn3(v_p * 0.35) * 0.55 + vn3(v_p * 1.7) * 0.3 + vn3(v_p * 7.0) * 0.15) * mix(0.62, 0.26, smoothstep(4.0, 26.0, v_h)); B = mix(B, vec3(0.115, 0.088, 0.062), dust * 0.62); ro = 0.42; }\n' +   // carro: polvo sobre la laca
       '  if (mat == 12.0) { dust = smoothstep(0.40, 0.85, vn3(v_p * 0.5) * 0.6 + vn3(v_p * 2.1) * 0.4) * 0.5; B = mix(B * 0.35, vec3(0.115, 0.088, 0.062), dust); ro = mix(0.05, 0.6, dust); }\n' +
       '  vec3 dif = max(vec3(0.0), (vec3(ndl) + wr) / ((1.0 + wr) * (1.0 + wr))), hd; float hkk = handK(v_p, hd), wm = wr.g;\n' +
       '  vec3 sunL = u_sunC * sh * dif, hem = mix(u_gndA, u_skyA, 0.5 + 0.5 * n.z) * g_am * ao, hl2 = u_flC.rgb * u_fl.w * hkk * max(vec3(0.0), (vec3(dot(n, hd)) + wr) / ((1.0 + wr) * (1.0 + wr))), lamp = lamps(v_p, n, wm);\n' +
@@ -1382,7 +1382,7 @@
         gl.uniform1f(U.u_alpha, Math.min(1, m.alpha)); gl.uniform1f(U.u_flash, m.flash || 0); gl.uniform1f(U.u_zom, m.zom ? 1 : 0); if (U.u_wnd) gl.uniform1f(U.u_wnd, m.wnd || 0); if (m.tint) gl.uniform4f(U.u_tint, m.tint[0], m.tint[1], m.tint[2], m.tint[3]); else gl.uniform4f(U.u_tint, 1, 1, 1, 0);
       }
       if (U.u_gz) gl.uniform1f(U.u_gz, m.gz || 0);
-      var mh = m.mesh; if (mh.lods) mh = ACH.gente3d.lod(mh, shadow ? (L.orbit ? 1e4 : 300) : (L.orbit ? 300 : Math.sqrt(dx * dx + dy * dy)));
+      var mh = m.mesh; if (mh.lods) mh = ACH.gente3d.lod(mh, shadow ? (L.orbit || mh.flora ? 1e4 : 300) : (L.orbit ? 300 : Math.sqrt(dx * dx + dy * dy) * (mh.flora ? 1.6 : 1)));
       X.drawMM(mh, m.mats); for (k = 0; k < (m.atts || []).length; k++) { var a = m.atts[k]; if (a && a.mesh) X.drawMM(a.mesh, a.mats || a.m); }
       if (!shadow && m.alpha < 0.995) { gl.disable(gl.BLEND); gl.colorMask(true, true, true, true); }
     }

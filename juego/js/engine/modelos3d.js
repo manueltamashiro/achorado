@@ -1410,7 +1410,7 @@
     mb.box(-12, -6, 6, 9, 6, 15, { t: sh(bodyC, 1.1), b: dk, n: sh(bodyC, 0.85), s: bodyC, e: sh(bodyC, 0.9), w: sh(bodyC, 0.9) }, 0);
     mb.box(-12.5, -6.5, 14.4, 9.5, 6.5, 15.6, dk, 0);                                    // borde
     var cols = fr.length ? fr : [[236, 140, 40, 255], [230, 200, 40, 255], [200, 40, 50, 255], [110, 180, 60, 255]];
-    for (var i = 0; i < 4; i++) for (var j = 0; j < 3; j++) { var c = cols[Math.floor((i * 3 + j) * cols.length / 12)] || cols[0]; mb.box(-11 + i * 5, -5 + j * 3.4, 15.6, -7.4 + i * 5, -2.2 + j * 3.4, 17.4 + ((i + j) % 2) * 0.6, c, 0); }
+    for (var i = 0; i < 4; i++) for (var j = 0; j < 3; j++) { var c = cols[Math.floor((i * 3 + j) * cols.length / 12)] || cols[0]; for (var q = 0; q < 5; q++) { var a = q * 2.4 + i, rr = q === 4 ? 0 : 1.15; mb.ell([-9.2 + i * 5 + Math.cos(a) * rr, -3.6 + j * 3.4 + Math.sin(a) * rr * 0.8, q === 4 ? 17.9 : 16.5], [1.02, 1.02, 0.95], 8, sh(c, 0.84 + 0.07 * ((q * 3 + i + j) % 5)), 0); } }
     [-7.5, 4.5].forEach(function (x) { wheel(mb, x, -6.8, 3.6, 3.6, 1.2, tire, hub, 0); wheel(mb, x, 6.8, 3.6, 3.6, 1.2, tire, hub, 0); });
     mb.tube([-7.5, -7.4, 3.6], [-7.5, 7.4, 3.6], 0.35, 4, hub, 0); mb.tube([4.5, -7.4, 3.6], [4.5, 7.4, 3.6], 0.35, 4, hub, 0);
     mb.tube([9, -4, 12], [15, -4, 13.5], 0.45, 4, wood, 0); mb.tube([9, 4, 12], [15, 4, 13.5], 0.45, 4, wood, 0); mb.tube([15, -4.4, 13.5], [15, 4.4, 13.5], 0.5, 4, wood, 0);
@@ -1637,6 +1637,10 @@
     var h3 = H3(), C3 = ACH.cuerpos3d; if (!h3 || !C3 || !C3.tagLook) return null;
     var kind = m.kind || 'humano', who = m.ent || D, px = proxyOf(who);
     px.x = D.x; px.y = D.y; px.z = m.z || 0;
+    if (kind === 'paloma') {   // calle.js: la bandada
+      if (!ACH.animales3d) return null; var fl = who.st === 'vuela' && !(who.re > 0), cae = fl && who.meta ? 1 : 0, tt = ((G && G.clock) || 0) + who.f;
+      return ACH.animales3d.ave('paloma', ent(D.x, D.y, zg + (fl ? who.z : 0), who.a), { posada: !fl, flap: fl ? Math.sin(tt * (cae ? 34 : 44)) * (cae ? 0.55 : 0.85) + 0.15 : 0, plan: 0, pitch: fl ? (cae ? -0.35 : -0.12) : 0, paso: !fl && who.acc === 'anda' ? who.paso : null, pica: fl ? 0 : who.pica, mira: !fl && who.acc === 'mira' ? Math.sin(tt * 1.7) * 0.9 : 0 });
+    }
     if (kind === 'perro' || kind === 'gato') {
       px.look3 = m.look; px.state = m.anim === 'sit' ? 'sit' : m.anim === 'lie' ? 'lie' : (m.anim === 'bark' ? 'bark' : ''); px.moving = stOf(px).spd > 4;
       if (typeof m.yaw === 'number') px.face = Math.cos(m.yaw) < 0 ? -1 : 1;

@@ -91,7 +91,7 @@
     '    vec2 c = cell(p, 84.0), d = cell(p + 0.4, 190.0); float w = fb(p, 7.0), up = step(0.30, c.y), s = smoothstep(0.03, 0.30, c.x) * up * (0.55 + 0.45 * c.y), s2 = smoothstep(0.04, 0.32, d.x) * (0.4 + 0.6 * d.y);\n' +
     '    float bare = smoothstep(0.34, 0.62, w);\n' +
     // grietas selladas con brea: una culebra negra, lisa y apenas alzada que brilla con el sol
-    '    float sc = abs(fb(p + 0.71, 3.0) - 0.5), tar = smoothstep(0.017, 0.007, sc) * smoothstep(0.46, 0.60, vp(p + 0.3, 4.0));\n' +
+    '    float sc = abs(fb(p + 0.71, 3.0) - 0.5), tar = smoothstep(0.011, 0.005, sc + 0.010 * (vp(p, 90.0) - 0.5)) * smoothstep(0.56, 0.68, vp(p + 0.3, 4.0)) * 0.55;\n' +
     '    vec3 o = vec3(mix(s2 * 0.34, max(s * 0.95, s2 * 0.45), bare) + w * 0.30, 0.34 + 0.20 * s * (0.4 + 1.2 * c.y) * bare + 0.12 * s2 * d.y + 0.16 * (w - 0.5), 0.94 - 0.20 * s * bare - 0.08 * (1.0 - w));\n' +
     '    return mix(o, vec3(0.62 + 0.02 * w, 0.10 + 0.04 * w, 0.30), tar);\n' +
     '  }\n' +

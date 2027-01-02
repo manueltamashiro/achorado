@@ -157,15 +157,15 @@
     'Dificultad anterior': '前の難易度',
     'Dificultad siguiente': '次の難易度',
     'PAPAYA': 'らくらく',
-    'Está papaya: menos zombis, pegan la mitad, caen más rápido, los jefes aguantan la mitad, la cama siempre cura y al morir no pierdes nada.':
-      'らくらく：ゾンビは少なめ、攻撃は半分、倒れやすい、ボスの体力は実質半分、ベッドでいつでも回復、死んでも何も失わない。',
+    'Está papaya: menos zombis, pegan menos de la mitad, caen más rápido, los jefes aguantan la mitad, la cama siempre cura y al morir no pierdes nada.':
+      'らくらく：ゾンビは少なめ、攻撃は半分以下、倒れやすい、ボスの体力は実質半分、ベッドでいつでも回復、死んでも何も失わない。',
     'TRANQUI': 'のんびり',
     'ACHORADO': 'ACHORADO',
     'BRAVAZO': 'ガチ',
-    'Para pasear: el daño normal, la cama siempre cura y al morir no pierdes nada.':
-      'お散歩気分：ダメージはふつう、ベッドでいつでも回復、死んでも何も失わない。',
-    'Como debe ser: los muertos pegan más fuerte y al morir se te cae la mitad de la bolsa.':
-      '本来の遊び方：ゾンビの攻撃は強め、死ぬとバッグの中身を半分落とす。',
+    'Para pasear: pegan más suave, la cama siempre cura y al morir no pierdes nada.':
+      'お散歩気分：攻撃はやさしめ、ベッドでいつでも回復、死んでも何も失わない。',
+    'Como debe ser: pelea pareja, y si te caes seguido el barrio te da una mano. Al morir se te cae parte de la bolsa.':
+      '本来の遊び方：互角の戦い。何度も倒れると街が手を貸してくれる。死ぬとバッグの中身を一部落とす。',
     'Solo para bravos: pegan durísimo, aguantan un golpe más, hay menos comida y al morir lo pierdes todo.':
       '命知らず専用：攻撃は激痛、ゾンビは一発多く耐え、食べ物は少なめ、死ぬと全部失う。',
     'Para pasear: los zombis pegan menos y no pierdes nada al morir.': 'お散歩気分：ゾンビの攻撃は弱め、死んでも何も失わない。',

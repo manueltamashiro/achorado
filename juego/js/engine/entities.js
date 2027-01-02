@@ -1127,6 +1127,7 @@
     calmaTick(G, dt);
     difCall('cullStart', G);
     if (ACH.huella) { try { ACH.huella.update(G, dt); } catch (eH) { hookWarn('huella', eH); } }
+    if (ACH.calle) { try { ACH.calle.update(G, dt); } catch (eC) { hookWarn('calle', eC); } }
     try { assignSlots(G); } catch (eA) { hookWarn('assignSlots', eA); }   // v0.16 PAPAYA: la primera vez tras cargar un nivel, la mitad de la población común se va
     for (var i = 0; i < G.zombies.length; i++) { curZ = G.zombies[i]; try { updateZombie(G, curZ, dt); } finally { curZ = null; } }
     if (ACH.zvar) { inZvar = true; try { ACH.zvar.update(G, dt); } finally { inZvar = false; } }   // v0.11: el muletazo pasa aquí (zvarSrc)

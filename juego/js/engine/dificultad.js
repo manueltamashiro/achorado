@@ -7,7 +7,7 @@
    - canEnterBase(G): game.js (goBase) — bloquea con jefe en pelea o zombie persiguiendo a ≤ 140 px, en todos los modos.
    - camaCura(G) / usarCama(G): base.js (la cama) — Papaya y Tranqui siempre; Achorado y Bravazo, una vez por nivel (página + nivel).
    - v0.16 PAPAYA: popMul() (mitad de zombis comunes: cullStart al cargar + tope de reaparición), zDmgMul() (golpes ×1,5 a zombis),
-     bossDmgMul() (golpes ×2 a jefes: la vida y las fases no cambian, solo caen en la mitad de golpes), dmgMul() 0,5.
+     bossDmgMul() (golpes ×2 a jefes: la vida y las fases no cambian, solo caen en la mitad de golpes), dmgMul() 0,4.
    - onDeath(G): game.js justo al morir — saca sencillos y comida/curación de la mochila a la bolsa (ACH.inv.setDeathBag).
    No depende de otros módulos al cargar: todo se lee al llamar. */
 (function () {
@@ -17,29 +17,29 @@
   var MODOS = ['papaya', 'tranqui', 'achorado', 'bravazo'];   // v0.16: PAPAYA («está papaya» = está facilísimo), más fácil que Tranqui
   var NOMBRE = { papaya: 'PAPAYA', tranqui: 'TRANQUI', achorado: 'ACHORADO', bravazo: 'BRAVAZO' };
   var DESC = {
-    papaya: 'Está papaya: menos zombis, pegan la mitad, caen más rápido, los jefes aguantan la mitad, la cama siempre cura y al morir no pierdes nada.',
-    tranqui: 'Para pasear: el daño normal, la cama siempre cura y al morir no pierdes nada.',
-    achorado: 'Como debe ser: los muertos pegan más fuerte y al morir se te cae la mitad de la bolsa.',
+    papaya: 'Está papaya: menos zombis, pegan menos de la mitad, caen más rápido, los jefes aguantan la mitad, la cama siempre cura y al morir no pierdes nada.',
+    tranqui: 'Para pasear: pegan más suave, la cama siempre cura y al morir no pierdes nada.',
+    achorado: 'Como debe ser: pelea pareja, y si te caes seguido el barrio te da una mano. Al morir se te cae parte de la bolsa.',
     bravazo: 'Solo para bravos: pegan durísimo, aguantan un golpe más, hay menos comida y al morir lo pierdes todo.'
   };
-  var DMG = { papaya: 0.5, tranqui: 1.0, achorado: 1.3, bravazo: 1.6 };
-  var LOSE = { papaya: 0, tranqui: 0, achorado: 0.5, bravazo: 1 };
+  var DMG = { papaya: 0.4, tranqui: 0.7, achorado: 1.0, bravazo: 1.6 };
+  var LOSE = { papaya: 0, tranqui: 0, achorado: 0.25, bravazo: 1 };
   // v0.16 PAPAYA: población (fracción de zombis comunes que quedan al cargar un nivel y tope de reaparición), daño a zombis y a jefes
   var POP = { papaya: 0.5 }, ZDMG = { papaya: 1.5 }, BOSSDMG = { papaya: 2 };
   var CHASE_R = 140;
-  var MACIZO = { papaya: 0, tranqui: 0.08, achorado: 0.15, bravazo: 0.25 };   // v0.19 (REVISION-JUEGO.md, it. 3): caminantes macizos (entities.js)
-  function macizoChance() { var m = MACIZO[get()]; return m === undefined ? 0.15 : m; }
+  var MACIZO = { papaya: 0, tranqui: 0.04, achorado: 0.09, bravazo: 0.25 };   // v0.19 (REVISION-JUEGO.md, it. 3): caminantes macizos (entities.js)
+  function macizoChance() { var m = MACIZO[get()]; return m === undefined ? 0.09 : m; }
   // v0.19 (REVISION-JUEGO.md, it. 5): el CALOR del nivel. Sube de 0 a 1 con los zombis que tumbas en este nivel (36) o con el
   // tiempo que llevas en él (10 min), lo que llegue antes. entities.js lo usa para que la mancha crezca a medida que avanzas:
   // reaparecen más seguido, el tope sube y salen más macizos. rampa() dice cuánto pesa en cada dificultad (nada en Papaya).
-  var RAMPA = { papaya: 0, tranqui: 0.6, achorado: 1, bravazo: 1.2 };
+  var RAMPA = { papaya: 0, tranqui: 0.35, achorado: 0.65, bravazo: 1.2 };
   var CALOR = { kills: 36, secs: 600 };
   function calor(G) {
     G = G || ACH.G; if (!G) return 0;
     var k = Math.max(0, (G.fans || 0) - (G.fans0 || 0)) / CALOR.kills, t = (G.time || 0) / CALOR.secs;
     var v = Math.max(k, t); return v > 1 ? 1 : v > 0 ? v : 0;
   }
-  function rampa() { var r = RAMPA[get()]; return r === undefined ? 1 : r; }
+  function rampa() { var r = RAMPA[get()]; return r === undefined ? 0.65 : r; }
   var MSG = {
     jefe: '¡Con la jefa encima no hay cuarto que valga!',
     chef: '¡Con el chef encima no hay cuarto que valga!',
@@ -71,7 +71,12 @@
   }
   function nombre(m) { return NOMBRE[valid(m) ? m : get()]; }
   function desc(m) { return DESC[valid(m) ? m : get()]; }
-  function dmgMul() { return DMG[get()] || 1; }
+  // LA MANO: si te caes seguido en el mismo nivel, pegan menos (−12 % por caída desde la segunda, hasta −36 %). En Bravazo no.
+  var caidas = 0;
+  function mano() { return get() === 'bravazo' ? 1 : 1 - 0.12 * Math.min(3, Math.max(0, caidas - 1)); }
+  ACH.levelHooks = ACH.levelHooks || []; var nivelDe = '';
+  ACH.levelHooks.push(function () { var k = camaKey(); if (k !== nivelDe) { nivelDe = k; caidas = 0; } });
+  function dmgMul() { return (DMG[get()] || 1) * mano(); }
   function foodMul() { return get() === 'bravazo' ? 0.6 : 1; }
   function zHpBonus(z) {
     if (get() !== 'bravazo' || !z) return 0;
@@ -165,6 +170,7 @@
   /* ---------------- Al morir: la bolsa ---------------- */
   function isLoss(id, d) { return id === 'sencillo' || !!(d && d.use && d.use.hp > 0); }
   function onDeath(G) {
+    caidas++;
     G = G || (ACH.game && ACH.game.G);
     var iv = ACH.inv, frac = LOSE[get()] || 0, p = G && G.player;
     if (!iv || !p || typeof iv.setDeathBag !== 'function') return null;
@@ -193,7 +199,7 @@
 
   ACH.dif = {
     MODOS: MODOS, get: get, set: set, nombre: nombre, desc: desc,
-    dmgMul: dmgMul, zHpBonus: zHpBonus, foodMul: foodMul, easy: easy, popMul: popMul, zDmgMul: zDmgMul, bossDmgMul: bossDmgMul, isBoss: isBoss, cullStart: cullStart, armCull: armCull,
+    dmgMul: dmgMul, mano: mano, caidas: function () { return caidas; }, zHpBonus: zHpBonus, foodMul: foodMul, easy: easy, popMul: popMul, zDmgMul: zDmgMul, bossDmgMul: bossDmgMul, isBoss: isBoss, cullStart: cullStart, armCull: armCull,
     canEnterBase: canEnterBase, bossFight: bossFight, chased: chased, camaCura: camaCura, usarCama: usarCama, MSG: MSG,
     onDeath: onDeath, state: state, restore: restore, resetRun: resetRun, macizoChance: macizoChance, calor: calor, rampa: rampa, CALOR: CALOR
   };

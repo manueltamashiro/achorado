@@ -153,15 +153,15 @@
     'Dificultad anterior': 'Previous difficulty',
     'Dificultad siguiente': 'Next difficulty',
     'PAPAYA': 'PAPAYA',
-    'Está papaya: menos zombis, pegan la mitad, caen más rápido, los jefes aguantan la mitad, la cama siempre cura y al morir no pierdes nada.':
-      'Papaya (Peruvian for "a piece of cake"): fewer zombies, they hit for half, go down faster, bosses last half as long, the bed always heals, and you lose nothing when you die.',
+    'Está papaya: menos zombis, pegan menos de la mitad, caen más rápido, los jefes aguantan la mitad, la cama siempre cura y al morir no pierdes nada.':
+      'Papaya (Peruvian for "a piece of cake"): fewer zombies, they hit for less than half, go down faster, bosses last half as long, the bed always heals, and you lose nothing when you die.',
     'TRANQUI': 'CHILL',
     'ACHORADO': 'ACHORADO',
     'BRAVAZO': 'HARDCORE',
-    'Para pasear: el daño normal, la cama siempre cura y al morir no pierdes nada.':
-      'Just strolling: normal damage, the bed always heals, and you lose nothing when you die.',
-    'Como debe ser: los muertos pegan más fuerte y al morir se te cae la mitad de la bolsa.':
-      'The way it should be: the dead hit harder, and you drop half your bag when you die.',
+    'Para pasear: pegan más suave, la cama siempre cura y al morir no pierdes nada.':
+      'Just strolling: they hit softer, the bed always heals, and you lose nothing when you die.',
+    'Como debe ser: pelea pareja, y si te caes seguido el barrio te da una mano. Al morir se te cae parte de la bolsa.':
+      'The way it should be: a fair fight, and if you keep falling the neighborhood lends you a hand. You drop part of your bag when you die.',
     'Solo para bravos: pegan durísimo, aguantan un golpe más, hay menos comida y al morir lo pierdes todo.':
       'Only for the brave: they hit super hard, take one extra hit, food is scarce, and you lose everything when you die.',
     'Para pasear: los zombis pegan menos y no pierdes nada al morir.': 'Just strolling: zombies hit softer and you lose nothing when you die.',

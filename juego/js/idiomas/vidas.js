@@ -291,6 +291,17 @@
     ['DOÑA ROSA', 'DOÑA ROSA', 'ロサおばちゃん'],
     ['(Quiero devolverlo. No me alcanza.)', '(I want to give it back. I haven’t got enough.)', '（返したい。でも、足りない。）'],
     ['¡ESO NO ERA TUYO!', 'THAT WASN’T YOURS!', 'あれはお前のじゃない！'],
-    ['S/ 15 menos, y un callo menos en la mano', 'S/ 15 less, and one callus less on your hand', '15ソル減って、手のタコも一つ減る']
+    ['S/ 15 menos, y un callo menos en la mano', 'S/ 15 less, and one callus less on your hand', '15ソル減って、手のタコも一つ減る'],
+    // calle.js
+    ['¡Buenas, causa!', 'Morning, pal!', 'やあ、兄弟！'],
+    ['Cuídate, hermano.', 'Take care, brother.', '気をつけてな。'],
+    ['Por allá está feo, ah.', 'It’s ugly over there, eh.', 'あっちはヤバいぞ。'],
+    ['¿Hay agua en tu cuadra?', 'Got water on your block?', 'そっちは水、出てる？'],
+    ['Camina por la sombra.', 'Walk in the shade.', '日陰を歩きなよ。'],
+    ['Ayer no pasó nadie. Hoy tú.', 'Nobody came by yesterday. Today, you.', '昨日は誰も来なかった。今日は君だ。'],
+    ['¡Ahí vienen!', 'Here they come!', '来るぞ！'],
+    ['¡Corre, corre!', 'Run, run!', '走れ、走れ！'],
+    ['¡Por aquí no!', 'Not this way!', 'こっちはだめだ！'],
+    ['¡QUÉ PICHANGA!', 'WHAT A KICKABOUT!', '最高の草サッカー！']
   ]);
 })();

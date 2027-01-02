@@ -9,3 +9,10 @@ Los vehículos de las vistas 3D ya no salen de inflar el sprite 2D: son mallas h
 
 ## San Isidro
 `si_bus` (el corredor rojo de Javier Prado, sin equipaje en el techo) y `si_serenazgo` (patrullero blanco con franja, `liv`, y circulina).
+
+## Chapa curva
+
+- `fina()` pasa las estaciones de la carrocería por una curva que no se pasa de largo (Fritsch–Carlson); el parabrisas y la luna trasera siguen rectos porque encima van vidrios planos. `at()` y `yAt()` usan las mismas estaciones, así que vidrios, faros y ruedas caen sobre la chapa.
+- La sección tiene 14 puntos: zócalo, panza, hombro, canto del techo y techo bombeado.
+- Los pozos de las ruedas están abiertos de verdad: `hueco()` borra la chapa en la textura y el sombreador descarta lo transparente.
+- `bumper()` curva el parachoques con la nariz; los faros llevan bisel, lente y foco. Hay menos óxido y menos polvo que antes.

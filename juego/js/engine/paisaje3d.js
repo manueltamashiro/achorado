@@ -92,8 +92,8 @@
 
   /* ---------------- árbol de hoja ancha ---------------- */
   // cuántas hojas sueltas por copa (la malla se comparte entre todos los árboles del mismo dibujo)
-  var LEAVES = 5600; try { if (window.matchMedia('(pointer: coarse)').matches) LEAVES = 1500; } catch (e) { /* sin matchMedia */ }
-  function broadleaf(A, seed) {
+  var LEAVES = 6600, LF = 30; try { if (window.matchMedia('(pointer: coarse)').matches) { LEAVES = 1700; LF = 16; } } catch (e) { /* sin matchMedia */ }
+  function broadleaf(A, seed, far) {
     var L = H(), G = new L.Geo(), R = A.maxW / 2, crownH = Math.max(10, A.crownH), trunkH = Math.max(4, A.trunkH);
     var Rz = crownH * 0.5, czc = trunkH + crownH * 0.5, cxc = A.cx * 0.6, Ry = R * 0.88;
     var r0 = Math.max(1.4, Math.min(A.tw / 2, A.maxW * 0.06, 4.5)), defBark = [96, 74, 56];
@@ -119,26 +119,26 @@
       blobs.push([ex, ey, ez, 0.42 + 0.1 * rnd(seed, 40 + b)]);
     }
     // masas de follaje: una central y un anillo (más arriba que abajo); juntas dan la silueta de la copa del sprite
-    blobs.push([cxc, 0, czc + Rz * 0.12, 0.62]);
+    blobs.push([cxc, 0, czc + Rz * 0.08, 0.52]);
     var ring = 7;
     for (var q = 0; q < ring; q++) {
       var a2 = q / ring * Math.PI * 2 + rnd(seed, 50 + q) * 0.5, up = rnd(seed, 60 + q);
-      blobs.push([cxc + Math.cos(a2) * R * 0.5, Math.sin(a2) * Ry * 0.5, czc + Rz * (up - 0.35) * 0.9, 0.4 + 0.12 * rnd(seed, 70 + q)]);
+      blobs.push([cxc + Math.cos(a2) * R * (0.46 + 0.2 * rnd(seed, 64 + q)), Math.sin(a2) * Ry * (0.46 + 0.2 * rnd(seed, 65 + q)), czc + Rz * (up - 0.4) * 1.15, 0.30 + 0.17 * rnd(seed, 70 + q)]);
     }
     blobs.push([cxc + R * 0.08, -R * 0.05, czc + Rz * 0.55, 0.45]);
-    for (var q3 = 0; q3 < 10; q3++) {   // matas chicas en el borde: la silueta se rompe como una copa de verdad
+    for (var q3 = 0; q3 < 13; q3++) {   // matas chicas en el borde: la silueta se rompe como una copa de verdad
       var a3 = q3 * 2.39996 + seed, e3 = (rnd(seed, 110 + q3) - 0.4) * 1.6;
-      blobs.push([cxc + Math.cos(a3) * Math.cos(e3) * R * 0.74, Math.sin(a3) * Math.cos(e3) * Ry * 0.74, czc + Math.sin(e3) * Rz * 0.7, 0.24 + 0.08 * rnd(seed, 120 + q3)]);
+      blobs.push([cxc + Math.cos(a3) * Math.cos(e3) * R * 0.80, Math.sin(a3) * Math.cos(e3) * Ry * 0.80, czc + Math.sin(e3) * Rz * 0.84, 0.16 + 0.12 * rnd(seed, 120 + q3)]);
     }
     var fl = A.flower, sKy = Rz / R;
     blobs.forEach(function (bl, bi) {
       var rr = bl[3] * R, rz = bl[3] * R * Math.max(0.55, Math.min(1.1, sKy)) * 0.95, c0 = [bl[0], bl[1], bl[2]];
-      L.surf(G, 24, 16, function (u, v, o) {
+      L.surf(G, far ? 10 : 18, far ? 6 : 11, function (u, v, o) {
         var th = u * Math.PI * 2, ph = v * Math.PI, sp = Math.sin(ph);
         var dx = Math.cos(th) * sp, dy = Math.sin(th) * sp, dz = -Math.cos(ph);
         // bultos de follaje (dos escalas de ruido): no una esfera lisa
         var nz = L.vnoise(dx * 2.3 + bi * 7.1, dy * 2.3 + seed, dz * 2.3) * 0.5 + L.vnoise(dx * 5.1, dy * 5.1 + bi, dz * 5.1 + seed) * 0.3 + L.vnoise(dx * 11, dy * 11 + bi, dz * 11) * 0.2;
-        var k = 0.76 + 0.46 * nz;
+        var k = 0.60 + 0.46 * nz;
         if (dz < -0.2) k *= 1 - 0.25 * (-dz - 0.2);   // la panza de la copa, más plana
         o.p = [c0[0] + dx * rr * k, c0[1] + dy * rr * k * (Ry / R), c0[2] + dz * rz * k]; o.c = c0;
       }, function (u, v, p, n) {
@@ -146,7 +146,7 @@
         var t = L.clamp(0.05 + 0.45 * hz + 0.25 * n[2] + 0.2 * (out - 0.5), 0, 1);
         var c = t < 0.5 ? L.mixc(A.deep, A.base, t * 2) : L.mixc(A.base, A.light, (t - 0.5) * 2);
         var leaf = L.vnoise(p[0] * 0.9, p[1] * 0.9, p[2] * 0.9), fine = L.vnoise(p[0] * 2.6, p[1] * 2.6, p[2] * 2.6);
-        c = L.shc(c, 0.62 + 0.34 * leaf + 0.3 * fine);
+        c = L.shc(c, 0.42 + 0.26 * leaf + 0.22 * fine);
         if (fl && L.vnoise(p[0] * 0.45 + 3, p[1] * 0.45, p[2] * 0.45) > 0.52 && n[2] > -0.3) c = L.mixc(c, L.shc(fl, 0.85 + 0.3 * fine), 0.85);
         return [c, FOL, 0, 0, 0];
       });
@@ -155,18 +155,18 @@
     return G.done({ flora: 'tree' });
     // hojas de verdad sobre las masas: rombitos doblados, en ramilletes, que rompen la silueta (AGRESTE.md «Calidad»)
     function leaves() {
-      var N = LEAVES, tot = 0, i, k3 = 0; blobs.forEach(function (bl) { tot += bl[3] * bl[3]; });
+      var N = far ? LEAVES * 0.28 : LEAVES, gr = far ? 1.75 : 1, tot = 0, i, k3 = 0; blobs.forEach(function (bl) { tot += bl[3] * bl[3]; });
       function rr1() { return rnd(seed + 3.7, 500 + k3++ * 1.37); }
       blobs.forEach(function (bl, bi) {
         var n = Math.round(N * bl[3] * bl[3] / tot), rr = bl[3] * R, rz = bl[3] * R * Math.max(0.55, Math.min(1.1, sKy)) * 0.95;
         for (i = 0; i < n; i++) {
           var z = 1 - 1.75 * rr1(), a = rr1() * Math.PI * 2, h = Math.sqrt(Math.max(0, 1 - z * z)), dx = Math.cos(a) * h, dy = Math.sin(a) * h;
-          var nz = L.vnoise(dx * 2.3 + bi * 7.1, dy * 2.3 + seed, z * 2.3) * 0.5 + L.vnoise(dx * 5.1, dy * 5.1 + bi, z * 5.1 + seed) * 0.3 + L.vnoise(dx * 11, dy * 11 + bi, z * 11) * 0.2, k = (0.76 + 0.46 * nz) * (0.97 + 0.13 * rr1());
+          var nz = L.vnoise(dx * 2.3 + bi * 7.1, dy * 2.3 + seed, z * 2.3) * 0.5 + L.vnoise(dx * 5.1, dy * 5.1 + bi, z * 5.1 + seed) * 0.3 + L.vnoise(dx * 11, dy * 11 + bi, z * 11) * 0.2, k = (0.66 + 0.46 * nz) * (0.92 + 0.30 * rr1());
           var p = [bl[0] + dx * rr * k, bl[1] + dy * rr * k * (Ry / R), bl[2] + z * rz * k], hid = false;
           for (var j = 0; j < blobs.length && !hid; j++) if (j !== bi) { var o = blobs[j], ro = o[3] * R, qx = (p[0] - o[0]) / ro, qy = (p[1] - o[1]) / (ro * Ry / R), qz = (p[2] - o[2]) / (o[3] * R * Math.max(0.55, Math.min(1.1, sKy)) * 0.95); if (qx * qx + qy * qy + qz * qz < 0.62) hid = true; }
           if (hid) continue;
           // eje de la hoja: hacia afuera y algo caída
-          var t = [dx + (rr1() - 0.5) * 1.5, dy + (rr1() - 0.5) * 1.5, z * 0.5 + (rr1() - 0.75) * 1.3], tl = Math.hypot(t[0], t[1], t[2]) || 1, len = 1.1 + 1.3 * rr1(), w = len * (0.24 + 0.12 * rr1()); t = [t[0] / tl, t[1] / tl, t[2] / tl];
+          var t = [dx + (rr1() - 0.5) * 1.5, dy + (rr1() - 0.5) * 1.5, z * 0.5 + (rr1() - 0.75) * 1.3], tl = Math.hypot(t[0], t[1], t[2]) || 1, len = (1.2 + 1.5 * rr1()) * gr, w = len * (0.20 + 0.12 * rr1()); t = [t[0] / tl, t[1] / tl, t[2] / tl];
           var s = [t[1] * z - t[2] * dy, t[2] * dx - t[0] * z, t[0] * dy - t[1] * dx], sl = Math.hypot(s[0], s[1], s[2]) || 1; s = [s[0] / sl, s[1] / sl, s[2] / sl];
           var hz = (p[2] - (czc - Rz)) / (2 * Rz), tn = L.clamp(0.12 + 0.5 * hz + 0.25 * z, 0, 1), c = tn < 0.5 ? L.mixc(A.deep, A.base, tn * 2) : L.mixc(A.base, A.light, (tn - 0.5) * 2); c = L.shc(c, 0.62 + 0.75 * rr1());
           if (fl && L.vnoise(p[0] * 0.45 + 3, p[1] * 0.45, p[2] * 0.45) > 0.50) c = L.mixc(c, L.shc(fl, 0.8 + 0.4 * rr1()), 0.85);
@@ -183,7 +183,7 @@
   }
 
   /* ---------------- palmera ---------------- */
-  function palm(A, seed, dry) {
+  function palm(A, seed, dry, far) {
     var L = H(), G = new L.Geo(), R = Math.max(14, A.maxW / 2), Ht = Math.max(20, A.trunkH + A.crownH * 0.35);
     var r0 = Math.max(1.6, Math.min(3.2, A.tw / 2)), lean = (rnd(seed, 3) - 0.5) * 0.5, defBark = [130, 112, 92];
     var green = dry ? [150, 128, 78] : A.base, gDeep = dry ? [104, 84, 52] : A.deep, gLight = dry ? [196, 176, 120] : A.light, straw = [156, 122, 74];
@@ -206,38 +206,26 @@
       var ak = k * 2.4 + seed;
       L.ellipsoid(G, 6, 5, [T[0] + Math.cos(ak) * r0 * 1.3, T[1] + Math.sin(ak) * r0 * 1.3, T[2] - r0 * 1.6 - (k % 2) * 0.8], [0.9, 0.9, 1.4], function () { return [[176, 104, 40], FOL, 0, 0, 0]; });
     }
-    // pencas: raquis en arco; la hoja en V con dientes (los folíolos)
+    // pencas de verdad: el raquis en arco y sus folíolos uno por uno (angostos, en V, más largos a media penca, cada cual caído y torcido a su modo)
     function frond(az, el, len, droop, cA, cB, cTip, wK) {
-      var nv = 16, ca = Math.cos(az), sa = Math.sin(az), side = [-sa, ca, 0], base = G.n, j2;
-      var pts = [];
-      for (j2 = 0; j2 <= nv; j2++) {
-        var s = j2 / nv, hx = Math.cos(el) * len * s, hz = Math.sin(el) * len * s - droop * len * s * s;
-        pts.push([T[0] + ca * hx, T[1] + sa * hx, T[2] + hz]);
-      }
-      for (j2 = 0; j2 <= nv; j2++) {
-        var s2 = j2 / nv, p = pts[j2], pa = pts[Math.max(0, j2 - 1)], pb = pts[Math.min(nv, j2 + 1)];
-        var tg = [pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]], tl = Math.hypot(tg[0], tg[1], tg[2]) || 1; tg = [tg[0] / tl, tg[1] / tl, tg[2] / tl];
-        var nrm = [side[1] * tg[2] - side[2] * tg[1], side[2] * tg[0] - side[0] * tg[2], side[0] * tg[1] - side[1] * tg[0]];
-        if (nrm[2] < 0) nrm = [-nrm[0], -nrm[1], -nrm[2]];
-        var wd = len * 0.17 * wK * Math.pow(Math.sin(Math.PI * Math.min(1, s2 * 1.05)), 0.75) * (j2 % 2 ? 1 : 0.6);   // dientes
-        var fold = wd * 0.45;   // los folíolos caen hacia los costados (V invertida)
-        var col = L.mixc(cA, cB, s2), tip = L.mixc(col, cTip, 0.6);
-        for (var e = -1; e <= 1; e++) {
-          var q = [p[0] + side[0] * wd * e, p[1] + side[1] * wd * e, p[2] - fold * Math.abs(e)];
-          var nn = [nrm[0] + side[0] * e * 0.45, nrm[1] + side[1] * e * 0.45, nrm[2]], nl = Math.hypot(nn[0], nn[1], nn[2]) || 1;
-          G.vert(q, [nn[0] / nl, nn[1] / nl, nn[2] / nl], L.shc(e === 0 ? L.mixc(col, [200, 190, 110], 0.35) : tip, 0.9 + 0.2 * L.vnoise(q[0], q[1], q[2])), FROND, 0, 0, 0);
-        }
-      }
-      for (j2 = 0; j2 < nv; j2++) {
-        var a0 = base + j2 * 3;
-        G.tri(a0, a0 + 1, a0 + 4); G.tri(a0, a0 + 4, a0 + 3);
-        G.tri(a0 + 1, a0 + 2, a0 + 5); G.tri(a0 + 1, a0 + 5, a0 + 4);
+      var nv = 14, ca = Math.cos(az), sa = Math.sin(az), side = [-sa, ca, 0], pts = [], j2, tw = (rnd(az, 7) - 0.5) * 0.5;
+      for (j2 = 0; j2 <= nv; j2++) { var s = j2 / nv, hx = Math.cos(el) * len * s, hz = Math.sin(el) * len * s - droop * len * s * s; pts.push([T[0] + ca * hx - sa * tw * len * s * s * 0.5, T[1] + sa * hx + ca * tw * len * s * s * 0.5, T[2] + hz]); }
+      tube(G, L, pts, function (v) { return 0.42 * (1 - 0.8 * v) + 0.05; }, 4, function (u, v) { return [L.shc(L.mixc(cA, [186, 170, 100], 0.45), 0.9), FROND, 0, 0, 0]; });
+      var nl = Math.round((far ? LF * 0.45 : LF) * (0.7 + 0.3 * wK)), sd = az * 3.1, i2;
+      for (i2 = 0; i2 < nl; i2++) for (var e = -1; e < 2; e += 2) {
+        var f0 = 0.10 + 0.90 * (i2 + 0.35 * e * 0.5 + 0.5) / nl, q = f0 * nv, a = Math.min(nv - 1, Math.floor(q)), k3 = q - a, p0 = pts[a], p1 = pts[a + 1], p = [L.mix(p0[0], p1[0], k3), L.mix(p0[1], p1[1], k3), L.mix(p0[2], p1[2], k3)];
+        var tg = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], tl = Math.hypot(tg[0], tg[1], tg[2]) || 1; tg = [tg[0] / tl, tg[1] / tl, tg[2] / tl]; var nr = [side[1] * tg[2] - side[2] * tg[1], side[2] * tg[0] - side[0] * tg[2], side[0] * tg[1] - side[1] * tg[0]]; if (nr[2] < 0) nr = [-nr[0], -nr[1], -nr[2]];
+        var r1 = rnd(sd + i2 * 1.7, e + 3), r2 = rnd(sd + i2 * 2.3, e + 9); if (r1 < (1 - wK) * 0.7) continue;
+        var ll = len * 0.30 * Math.pow(Math.sin(Math.PI * Math.min(0.97, 0.12 + f0 * 0.85)), 0.7) * (0.82 + 0.3 * r2), fw = 0.55 + 0.55 * f0 + (r1 - 0.5) * 0.3, dr = 0.30 + 0.35 * r2 + (dry ? 0.5 : 0), d = [side[0] * e + tg[0] * fw + nr[0] * 0.35, side[1] * e + tg[1] * fw + nr[1] * 0.35, tg[2] * fw + nr[2] * 0.35], dl = Math.hypot(d[0], d[1], d[2]); d = [d[0] / dl, d[1] / dl, d[2] / dl];
+        var w = (0.34 + 0.10 * r1) * (far ? 1.9 : 1), m = [p[0] + d[0] * ll * 0.5, p[1] + d[1] * ll * 0.5, p[2] + d[2] * ll * 0.5 - ll * dr * 0.12], tp2 = [p[0] + d[0] * ll * 0.96, p[1] + d[1] * ll * 0.96, p[2] + d[2] * ll * 0.96 - ll * dr * 0.62], c = L.shc(L.mixc(cA, cB, f0 * 0.6 + 0.4 * r2), 0.78 + 0.4 * r1), nn = [nr[0] * 0.8 + side[0] * e * 0.5, nr[1] * 0.8 + side[1] * e * 0.5, nr[2] * 0.8 + 0.15], nz = Math.hypot(nn[0], nn[1], nn[2]) || 1, b0 = G.n; nn = [nn[0] / nz, nn[1] / nz, nn[2] / nz];
+        G.vert(p, nn, L.shc(c, 0.72), FROND, 0, 0, 0); G.vert([m[0] + tg[0] * w, m[1] + tg[1] * w, m[2] + tg[2] * w], nn, c, FROND, 0, 0, 0); G.vert([m[0] - tg[0] * w, m[1] - tg[1] * w, m[2] - tg[2] * w], nn, L.shc(c, 0.9), FROND, 0, 0, 0); G.vert(tp2, nn, L.mixc(c, cTip, 0.55), FROND, 0, 0, 0);
+        G.tri(b0, b0 + 1, b0 + 2); G.tri(b0 + 1, b0 + 3, b0 + 2);
       }
     }
-    var nf = dry ? 10 : 15, len = R * 1.08;
+    var nf = dry ? 12 : LF > 20 ? 24 : 17, len = R * 1.16;
     for (var f = 0; f < nf; f++) {
       var az = f * 2.39996 + seed, tier = f / nf;   // ángulo de oro: sin huecos
-      var el = 0.95 - tier * 1.15 + (rnd(seed, 80 + f) - 0.5) * 0.25;
+      var el = 1.15 - tier * 1.55 + (rnd(seed, 80 + f) - 0.5) * 0.25;
       frond(az, el, len * (0.85 + 0.25 * rnd(seed, 90 + f)) * (1 - 0.25 * Math.max(0, el - 0.6)), dry ? 1.1 : 0.75, L.mixc(gDeep, green, 0.5), green, gLight, dry ? 0.75 : 1);
     }
     // pencas secas colgando (la «falda»)
@@ -246,6 +234,7 @@
     return G.done({ flora: 'palm' });
   }
 
+  // de lejos (y en las sombras) el mismo árbol con un cuarto de las hojas, más grandes: agreste.js elige por distancia (gente3d.lod)
   var CACHE = {};
   function tree(I, k) {
     if (!I || !H()) return null;
@@ -256,8 +245,8 @@
       var A = analyze(I);
       if (A) {
         var seed = (I.w * 7 + I.h * 13) % 97 / 9.7;
-        if (/palm/i.test(k || '')) { m = palm(A, seed, /seca/i.test(k || '')); STATS.palms++; }
-        else { m = broadleaf(A, seed); STATS.trees++; }
+        if (/palm/i.test(k || '')) { m = palm(A, seed, /seca/i.test(k || '')); m.lods = [m, m, palm(A, seed, /seca/i.test(k || ''), true)]; STATS.palms++; }
+        else { m = broadleaf(A, seed); m.lods = [m, m, broadleaf(A, seed, true)]; STATS.trees++; }
       }
     } catch (e) { STATS.fails++; if (!tree.warned) { tree.warned = 1; console.warn('[ACHORADO] paisaje3d.tree', e); } m = null; }
     STATS.ms += performance.now() - t0;

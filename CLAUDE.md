@@ -25,6 +25,8 @@ The story thread across districts (choices with every fallen boss, keepsakes, bo
 
 Survival-horror systems (zombie grabs, corpses that get back up, La Tapada — a veiled stalker that only moves when you are not looking —, La Negrura — daytime blackouts with a siren —, hiding under cars, notes, the scare director, the first-person death view, wounds that build up, eyes that reflect the hand light, candle-lit roadside shrines that work as safe rooms — `js/engine/animitas.js` —, limbs that go numb under heavy blows, or come off with SUSTOS: CRUDO, a quiet first 9 seconds at every start, a padlocked trunk per district whose combination is on the back of the notes — `js/engine/baules.js` —, fuse boxes that end a blackout early with a lever puzzle while the world keeps going — `js/engine/tableros.js`) are described in `juego/TERROR.md` (`js/engine/terror.js`, `js/engine/terror-notas.js`, `js/audio/terror-sfx.js`, `css/terror.css`, translations in `js/idiomas/terror.js`); Pause ▸ Options ▸ SUSTOS (NORMAL / SUAVE / SIN SUSTOS / CRUDO), `?terror=0` turns it off. The scorecard against AAA horror games is in `juego/REVISION-JUEGO-3.md`.
 
+Movement and street life are described in `juego/MOVIMIENTO.md`: the distance-driven gait, per-person styles, zombie gaits and idle gestures (`js/engine/andar3d.js`), sculpted dogs, cats and birds (`js/engine/animales3d.js`), and passers-by, kickabouts and pigeon flocks (`js/engine/calle.js`, `?calle=0` turns them off).
+
 The open world is described in `juego/MUNDO-ABIERTO.md`: streets that lead on foot or by car into the neighbouring district (each district is still its own page), portals after a boss (`js/engine/mundo-abierto.js`), door lights, side mini-map and route marker (`js/engine/rumbo.js`, `css/rumbo.css`), J = instant first ↔ third person. Drivable cars and boats, repairs and swimming: `juego/VEHICULOS-MANEJAR.md` (`js/engine/coche.js`). Knives and firearms to pick up: `juego/ARSENAL.md` (`js/engine/arsenal.js`). Getting in and out in the two chases: `js/viaexpresa/apie.js`, `js/lancha/nado.js`. Shoulder camera, weapon wheel (hold O), on-screen names and the daytime look: `js/engine/estilo.js`, section «Aire de mundo abierto» of the same doc. Prop collisions go through a grid (`js/engine/cerca.js`): use `ACH.cerca` in any new level's `mundo.js`. Translations of all of it: `js/idiomas/mundo.js`. Scorecard of how graphics, driving and open world fit together: `juego/REVISION-JUEGO-5.md`.
 
 ## Build
@@ -70,6 +72,10 @@ Whole levels played from start to finish with real keys, no teleports (every str
 Open world: crossing districts, portals, route, cars, boats, chases on foot, weapons (`--src` runs without building; run two or three parts at once with `--only=calles|portal|rumbo|persecucion|carros|botes|lancha|armas|armasCalle`):
 
     node juego/tools/mundo-check.js --only=armas
+
+Street life (passers-by, pigeons, kickabout, in every street level; `--src` runs without building):
+
+    node juego/tools/calle-check.js 1/2
 
 Per-place acoustics (every level starts its sound, picks its place, never passes −1 dBFS; see `juego/ACUSTICA.md`), and before/after WAV files to listen to:
 
