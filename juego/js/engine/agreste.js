@@ -991,7 +991,8 @@
     }
     gl.enable(gl.BLEND); gl.depthMask(false); gl.colorMask(true, true, true, false);
     var lu = LIGHTS4(X), nt = ENV.nt;
-    if (nt > 0.05) { for (i = 0; i < lu.length; i++) put(lu[i][0], lu[i][1], lu[i][2] + 48, Q8.vol ? 20 : 46, 1.0, 0.44, 0.12, (Q8.vol ? 0.30 : 0.14) * Math.min(1.2, lu[i][3])); }   // con luz en el aire, el halo grande lo hace optica.js
+    if (nt > 0.05) { for (i = 0; i < lu.length; i++) if (!lu[i][4]) put(lu[i][0], lu[i][1], lu[i][2] + 48, Q8.vol ? 20 : 46, 1.0, 0.44, 0.12, (Q8.vol ? 0.30 : 0.14) * Math.min(1.2, lu[i][3])); }   // con luz en el aire, el halo grande lo hace optica.js
+    if (nt > 0.05 && ACH.transito) { var fa = ACH.transito.faros(); for (i = 0; i < fa.length; i++) { var fo = fa[i]; put(fo[0], fo[1], X.zAt(fo[0], fo[1]) + 7.5, fo[2] ? 5.5 : 3.4, 1, fo[2] ? 0.82 : 0.06, fo[2] ? 0.5 : 0.03, (fo[2] ? 0.95 : 0.7) * nt); } }   // faros y luces de atrás
     var bx = cam.orbit ? 420 : 170, sun = ENV.sun, k = clamp(sun[0] * 0.5 + 0.06, 0, 0.6);
     for (i = 0; i < P.motes; i++) {
       var h1 = hash(i, 1), h2 = hash(i, 2), h3 = hash(i, 3), sx = h1 * bx + now * (3 + 5 * h3) + Math.sin(now * 0.7 + i) * 3, sy = h2 * bx + Math.sin(now * 0.5 + i * 2) * 4, z = 2 + h3 * 52 + Math.sin(now * 0.6 + i) * 3;
@@ -1530,6 +1531,7 @@
     if (ACH.rumbo) ACH.rumbo.lamps().forEach(function (v) { L.push([v.x, v.y, X.zAt(v.x, v.y), v.s * (0.35 + 0.65 * nt)]); });   // el foco de las puertas que se abren
     if (ACH.animitas) ACH.animitas.lamps().forEach(function (v) { L.unshift([v.x, v.y, X.zAt(v.x, v.y), v.s * (0.35 + 0.65 * nt)]); });   // la vela de una animita
     if (ACH.tableros) ACH.tableros.lamps().forEach(function (v) { L.unshift([v.x, v.y, X.zAt(v.x, v.y) + 8, v.s]); });   // las chispas de un tablero (tableros.js)
+    if (ACH.transito) ACH.transito.lamps().forEach(function (v) { L.unshift([v.x, v.y, X.zAt(v.x, v.y) - 26, v.s, 1]); });   // los faros de los que pasan
     X._lights = L;
   }
   function handLamp(G, cam) {

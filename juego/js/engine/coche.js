@@ -51,16 +51,20 @@
   function pts(v, a) { var t = TY[v.t], q = a === undefined ? v.ang : a, c = Math.cos(q), s = Math.sin(q), d = t.L * 0.33; return [[v.x, v.y], [v.x + c * d, v.y + s * d], [v.x - c * d, v.y - s * d]]; }
   function blocked(v, x, y, a) {
     var t = TY[v.t], W = ACH.world, r = t.W2 * 0.42, L = pts({ t: v.t, x: x, y: y, ang: a }), i;
-    for (i = 0; i < 3; i++) { if (t.agua) { if (!sea(L[i][0], L[i][1]) || !sea(L[i][0] + r, L[i][1]) || !sea(L[i][0] - r, L[i][1]) || !sea(L[i][0], L[i][1] + r) || !sea(L[i][0], L[i][1] - r)) return true; } else if (W.collideCircle(L[i][0], L[i][1], r)) return true; }
+    for (i = 0; i < 3; i++) { if (t.agua) { if (!sea(L[i][0], L[i][1]) || !sea(L[i][0] + r, L[i][1]) || !sea(L[i][0] - r, L[i][1]) || !sea(L[i][0], L[i][1] + r) || !sea(L[i][0], L[i][1] - r)) return true; } else if (W.collideCircle(L[i][0], L[i][1], r) || (v === S.v && ACH.transito && ACH.transito.toca(L[i][0], L[i][1], r))) return true; }
     return false;
   }
-  function make(t, x, y, a, roto, vr, hp) {
+  function make(t, x, y, a, roto, vr, hp, suelto) {
     var v = { t: t, x: x, y: y, ang: a, sp: 0, hp: roto ? 0 : hp || 100, roto: !!roto, vr: vr | 0, id: t + (vr | 0) + Math.round(x), pr: null };
     v.pr = { k: 'mx_' + t, v: 0, dir: 'E', x: x, y: y, fw: 1, fh: 1, x0: 0, y0: 0, x1: 0, y1: 0, tall: false, tree: false, cob: false, fade: 1, fb: null, lift: 0, sortDy: 0, coche: v };
-    S.list.push(v); ACH.world.props.push(v.pr); sync(v); return v;
+    if (suelto) v.tr = {}; else S.list.push(v); ACH.world.props.push(v.pr); sync(v); return v;
   }
+  // los de la calle (transito.js): no están en la lista hasta que Alexander se los lleva
+  function crea(t, x, y, a, vr) { return make(t, x, y, a, false, vr, 100, true); }
+  function borra(v) { var P = ACH.world.props, i = P.indexOf(v.pr); if (i >= 0) P.splice(i, 1); }
+  function adopta(v) { v.tr = null; if (S.list.indexOf(v) < 0) S.list.push(v); sync(v); }
   function sync(v) {   // huella (0 mientras se maneja) y sprite de la vista clásica
-    var t = TY[v.t], p = v.pr, c = Math.abs(Math.cos(v.ang)), s = Math.abs(Math.sin(v.ang)), hx = (c * t.L + s * t.W2) * 0.46, hy = (s * t.L + c * t.W2) * 0.46, on = S.v !== v;
+    var t = TY[v.t], p = v.pr, c = Math.abs(Math.cos(v.ang)), s = Math.abs(Math.sin(v.ang)), hx = (c * t.L + s * t.W2) * 0.46, hy = (s * t.L + c * t.W2) * 0.46, on = S.v !== v && !v.tr;
     p.x0 = v.x - hx; p.x1 = v.x + hx; p.y0 = v.y - hy; p.y1 = v.y + hy; p.fw = on ? hx * 2 : 0; p.fh = on ? hy * 2 : 0;
     var sp = spr(v); p.x = v.x; p.y = v.y + (t.agua ? t.W2 * 0.5 : hy); p._spr = sp; p.rx0 = p.x - (sp.ax | 0); p.ry0 = p.y - (sp.ay === undefined ? sp.height : sp.ay); p.rx1 = p.rx0 + sp.width; p.ry1 = p.ry0 + sp.height;
   }
@@ -111,6 +115,7 @@
   }
   function saca(G) { var id = S.mano; S.mano = null; if (id && !S.nada && !G.player.held) call(ACH.equipo, 'saca', id); }
   function use(G, v) {
+    if (v.tr) { ACH.transito.roba(G, v); adopta(v); }
     if (!v.roto) { manos(G); enter(G, v); return; }
     var m = missing(v); if (m.length) { toast(tr('Está malogrado. Te falta:') + ' ' + m.join(' · ')); sfx('ui.back'); return; }
     S.fix = { v: v, t: 0, hp: G.player.hp }; sfx('ui.ok');
@@ -124,6 +129,7 @@
   }
 
   // la E que ya es de otro: del forcejeo (y las que sobran justo después), del escondite o de la maña (guardia + E)
+  function otra() { try { var o = ACH.armas.context(); return !!(o && o.code === 'KeyE'); } catch (e) { return false; } }   // (con S.near vacío: lo que ofrecen los demás)
   function ajena() { var s = ACH.terror && ACH.terror.S, p = ACH.G && ACH.G.player; return !!(s && (s.grab || s.hide || s.eSorda > 0)) || !!(p && (p.guard > 0 || ACH.input.down('KeyN'))); }
   /* ---------------- pre: antes de updatePlayer, E manda aquí primero ---------------- */
   function pre(G, dt) {
@@ -131,6 +137,7 @@
     if (S.v) { if (p.hp <= 0) { exit(G, true); return; } if (Math.hypot(p.x - S.v.x, p.y - S.v.y) > 40) { var b = S.v; S.v = null; b.sp = 0; sync(b); motor(false); return; } return; }   // una escena lo movió: el carro se queda
     if (S.fix || p.hp <= 0 || (ACH.terror && ACH.terror.S && (ACH.terror.S.grab || ACH.terror.S.hide))) return;
     var bd = 30; for (i = 0; i < S.list.length; i++) { v = S.list[i]; var t = TY[v.t], c = Math.cos(v.ang), s = Math.sin(v.ang), dx = p.x - v.x, dy = p.y - v.y, a = Math.max(0, Math.abs(dx * c + dy * s) - t.L / 2), e = Math.max(0, Math.abs(-dx * s + dy * c) - t.W2 / 2), d = Math.hypot(a, e); if (d < (t.agua ? 34 : 20) && d < bd) { bd = d; S.near = v; } }
+    if (!S.near && ACH.transito && (v = ACH.transito.cerca(p)) && !otra()) S.near = v;   // el que pasa no le quita la E a un vecino, una puerta o algo que recoger
     if (S.near && !(p.held && p.held.mode !== 'hand') && I.pressed('KeyE') && S.out <= 0 && !ajena()) { if (I.consume) I.consume('KeyE'); use(G, S.near); return; }
     if (hasSea() && !S.nada && p.moving !== undefined) {   // caminar contra el mar: se mete a nadar
       var ax = I.axis(), l = Math.hypot(ax.x, ax.y); if (l > 0.3 && sea(p.x + ax.x / l * 11, p.y + ax.y / l * 11) && !sea(p.x, p.y)) { S.wet += dt; if (S.wet > 0.3) { S.wet = 0; S.nada = true; p.nada = true; p.x += ax.x / l * 13; p.y += ax.y / l * 13; p.atkT = -1; manos(G); sfx('water.splash', { x: p.x, y: p.y }); splash(p.x, p.y, 8); call(ACH.tuto, 'vez', 'coche.nadar', 'Nadas: se gasta el aliento. Llega a un bote (signo azul) y súbete con E', 'KeyE'); } } else S.wet = 0;
@@ -171,8 +178,10 @@
     var agarre = t.agua ? 2.6 : hb ? 1.5 : 10 - 4.5 * Math.abs(st) * Math.min(1, Math.abs(v.sp) / t.v); if (v.va === undefined || Math.abs(v.sp) < 25) v.va = v.ang; v.va = wrapA(v.va + clamp(wrapA(v.ang - v.va), -0.95, 0.95) * (1 - Math.exp(-dt * agarre))); if (Math.abs(wrapA(v.ang - v.va)) > 0.95) v.va = wrapA(v.ang - 0.95 * (wrapA(v.ang - v.va) > 0 ? 1 : -1));
     v.slip = Math.abs(wrapA(v.ang - v.va)); if (v.slip > 0.25) v.sp *= Math.exp(-0.5 * v.slip * dt); huella(v, t, hb && Math.abs(v.sp) > 60, dt);
     var c = Math.cos(v.va), s = Math.sin(v.va), D = v.sp * dt, n = Math.max(1, Math.ceil(Math.abs(D) / 3)), i;
+    if (ACH.transito) ACH.transito.S.hit = null;
     for (i = 0; i < n; i++) {
       var x = v.x + c * D / n, y = v.y + s * D / n; if (!blocked(v, x, y, v.ang)) { v.x = x; v.y = y; continue; }
+      if (ACH.transito && ACH.transito.S.hit) ACH.transito.empuja(v.sp, c, s);
       if (Math.abs(v.sp) > 75) ram(G, v, c * (v.sp > 0 ? 1 : -1), s * (v.sp > 0 ? 1 : -1));
       if (Math.abs(c) > 0.25 && !blocked(v, x, v.y, v.ang)) { v.x = x; bump(G, v, Math.abs(s)); } else if (Math.abs(s) > 0.25 && !blocked(v, v.x, y, v.ang)) { v.y = y; bump(G, v, Math.abs(c)); } else { bump(G, v, 1); break; }
     }
@@ -236,6 +245,7 @@
   }
   // dónde se dibuja: entre el paso anterior y el actual, como Alexander (p.x ya viene interpolado en el cuadro)
   function pose(v) {
+    if (v.tr && ACH.transito) return ACH.transito.pose(v);
     if (S.v !== v || !ACH.G) return { x: v.x, y: v.y, ang: v.ang, z: TY[v.t].agua ? Math.sin(performance.now() / 700 + v.x) * 0.5 : 0, roll: 0 };
     var p = ACH.G.player, a = ACH.G.alpha; if (!(a >= 0 && a <= 1)) a = 1; return { x: p.x, y: p.y, ang: v.ang0 === undefined ? v.ang : v.ang0 + wrapA(v.ang - v.ang0) * a, z: TY[v.t].agua ? Math.sin(performance.now() / 700 + 1) * 0.5 : 0, roll: v.roll || 0, pitch: v.pitch || 0 };
   }
@@ -272,5 +282,5 @@
   DH.air.push(function (g, G, cx, cy) { var p = G && G.player; if (!p || !S.nada || (ACH.iso3d && ((ACH.iso3d.on && ACH.iso3d.on()) || (ACH.iso3d.real && ACH.iso3d.real())))) return; g.fillStyle = 'rgba(52,104,128,.9)'; g.fillRect(Math.round(p.x - 9 - cx), Math.round(p.y - 12 - cy), 18, 13); g.fillStyle = 'rgba(220,240,244,.75)'; g.fillRect(Math.round(p.x - 9 - cx), Math.round(p.y - 12 - cy), 18, 1); });
   (ACH.levelHooks = ACH.levelHooks || []).push(function () { S.W = null; motor(false); S.v = null; S.nada = false; });
 
-  ACH.coche = { ajena: ajena, S: S, T: TY, SITE: SITE, on: function () { return !!S.v; }, v: function () { return S.v; }, vel: function () { var v = S.v; return v ? { x: Math.cos(v.ang) * v.sp, y: Math.sin(v.ang) * v.sp, agua: !!TY[v.t].agua } : null; }, list: list, enter: enter, exit: exit, pre: pre, step: step, hurt: hurt, cam: cam, pose: pose, lift: lift, hidden: hidden, faro: faro, mesh: mesh, carry: carry, restore: restore, sea: sea, swimming: function () { return S.nada; } };
+  ACH.coche = { ajena: ajena, S: S, T: TY, SITE: SITE, on: function () { return !!S.v; }, v: function () { return S.v; }, vel: function () { var v = S.v; return v ? { x: Math.cos(v.ang) * v.sp, y: Math.sin(v.ang) * v.sp, agua: !!TY[v.t].agua } : null; }, list: list, enter: enter, exit: exit, pre: pre, step: step, hurt: hurt, cam: cam, pose: pose, lift: lift, hidden: hidden, faro: faro, mesh: mesh, crea: crea, borra: borra, adopta: adopta, sync: sync, carry: carry, restore: restore, sea: sea, swimming: function () { return S.nada; } };
 })();

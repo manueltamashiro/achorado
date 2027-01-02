@@ -16,7 +16,7 @@ por segundo y acercar el aspecto y el manejo a Grand Theft Auto.
 | Calles y edificios | GTA V | 6,0 | 6,5 | Las fachadas ya no desaparecen. Las ventanas y los muros se repiten mucho. |
 | Alexander y la gente | GTA V | 5,0 | 5,5 | Gira y camina con más peso. De cerca siguen siendo simples. |
 | Cámara, 1.ª ↔ 3.ª persona | GTA V, The Forest | 5,0 | 7,5 | Una tecla (J). Busca sitio junto a las paredes y aparta los árboles al manejar. |
-| Manejo | GTA V | no había | 6,0 | Derrapa, chilla y deja huella. Hay pocos carros y ninguno más circula. |
+| Manejo | GTA V | no había | 6,0 | Derrapa, chilla y deja huella. Ya circulan otros carros y se los puede tomar (`TRANSITO.md`, 2027-01-02). |
 | Mundo abierto | GTA V | 2,0 | 6,0 | Se cruza a pie o en carro y conserva vida y mochila. Cada cruce carga otra página. |
 | Saber adónde ir | GTA V | 4,0 | 7,5 | Mapita, ruta, rombo con metros y luces en las puertas. |
 | Armas | GTA V | 5,0 | 6,5 | Cuchillos, armas de fuego y rueda. Hay pocas balas, a propósito. |
@@ -61,7 +61,7 @@ Trabajo del procesador por cuadro; a 60 por segundo el límite es 16,7 ms.
 
 ## Lo que más lo acercaría a GTA, en orden
 1. **Que alguien lo juegue 20 minutos** en su computadora y en su celular, mirando los cuadros por segundo.
-2. **Calles con vida**: carros que circulan y gente que camina. Es la mayor diferencia que queda.
+2. **Calles con vida**: hecho el 2027-01-02 (`TRANSITO.md`): carros que circulan y gente que camina. Falta que haya semáforos y que los carros crucen de un distrito a otro.
 3. **Cargar el distrito vecino antes de llegar**, para que el cruce casi no se note.
 4. **Fachadas más variadas**: ventanas, balcones, letreros y techos distintos por distrito.
 5. **Quitar los tirones de la Gambetta.**

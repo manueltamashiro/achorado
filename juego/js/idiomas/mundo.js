@@ -94,7 +94,35 @@
     ['¡LAS DOS NEVERAS! VUELVE A LA LANCHA', 'BOTH COOLERS! BACK TO THE BOAT', 'クーラーボックス二つ！ボートに戻れ'], ['UNA NEVERA: FALTA OTRA', 'ONE COOLER: ONE TO GO', '一つ回収：あと一つ'],
     ['¡LAS NEVERAS FLOTAN! PÁRATE JUNTO A ELLAS', 'THE COOLERS ARE AFLOAT! STOP NEXT TO THEM', 'クーラーボックスが浮いている！そばで止まれ'],
     ['Frena junto a las neveras y E: tírate al agua y tócalas', 'Brake next to the coolers and press E: dive in and touch them', 'クーラーボックスのそばで止まりE：飛び込んで触れろ'],
-    ['NADA HASTA LA LANCHA', 'SWIM TO THE BOAT', 'ボートまで泳げ'], ['VUELVE A LA LANCHA', 'BACK TO THE BOAT', 'ボートに戻れ'], ['RECOGE LAS NEVERAS {x}/2', 'COLLECT THE COOLERS {x}/2', 'クーラーボックスを集めろ {x}/2'], ['HUNDE A LOS PIRATAS', 'SINK THE PIRATES', '海賊を沈めろ']
+    ['NADA HASTA LA LANCHA', 'SWIM TO THE BOAT', 'ボートまで泳げ'], ['VUELVE A LA LANCHA', 'BACK TO THE BOAT', 'ボートに戻れ'], ['RECOGE LAS NEVERAS {x}/2', 'COLLECT THE COOLERS {x}/2', 'クーラーボックスを集めろ {x}/2'], ['HUNDE A LOS PIRATAS', 'SINK THE PIRATES', '海賊を沈めろ'],
+    // transito.js: la gente y los carros de la calle
+    ['¡Oe, fíjate!', 'Hey, watch it!', 'おい、気をつけろ！'],
+    ['¡Con cuidado, causa!', 'Careful, buddy!', '気をつけな、兄弟！'],
+    ['¡Permiso, joven!', 'Excuse me, young man!', 'ちょっと失礼、若いの！'],
+    ['¡Corre, corre!', 'Run, run!', '走れ、走れ！'],
+    ['¡Ahí vienen!', 'Here they come!', '来るぞ！'],
+    ['¡Mamita linda!', 'Oh, sweet mother!', 'なんてこった！'],
+    ['¡Por la sombrita!', 'Keep to the shade!', '日陰を行け！'],
+    ['¡Mi carro, causa!', 'My car, man!', '俺の車が！'],
+    ['¡Ni lo he terminado de pagar!', 'I haven\'t even finished paying for it!', 'まだローンが残ってるのに！'],
+    ['¡Devuélvemelo con gasolina!', 'Bring it back with a full tank!', 'ガソリン入れて返せよ！'],
+    ['¡Loco!', 'You\'re crazy!', '正気か！'],
+    ['¡Casi me matas!', 'You nearly killed me!', '殺す気か！'],
+    ['¿Quién te dio brevete?', 'Who gave you a licence?', '誰が免許をやったんだ？'],
+    ['¿Supiste lo del cerro?', 'Did you hear about the hill?', '丘の話、聞いた？'],
+    ['Dicen que hoy sí llega el agua.', 'They say the water is coming back today.', '今日こそ水が来るってさ。'],
+    ['No he pegado el ojo, vecina.', 'I haven\'t slept a wink, neighbour.', '一睡もできなかったよ、お隣さん。'],
+    ['De noche no salgas.', 'Don\'t go out at night.', '夜は出歩くなよ。'],
+    ['El pan está a un sol cincuenta.', 'Bread is one sol fifty now.', 'パンが1ソル50だって。'],
+    ['Yo ya no prendo la radio.', 'I don\'t turn the radio on any more.', 'もうラジオはつけないんだ。'],
+    ['¡Habla, guitarrista!', 'What\'s up, guitar man!', 'よう、ギター弾き！'],
+    ['¡Toca una, pues!', 'Play us one, then!', '一曲弾いてくれよ！'],
+    ['Suerte, flaco.', 'Good luck, skinny.', 'がんばれよ、細いの。'],
+    ['CALLES', 'STREETS', '通り'],
+    ['CON VIDA', 'ALIVE', 'にぎやか'],
+    ['POCA GENTE', 'FEW PEOPLE', '人は少なめ'],
+    ['VACÍAS', 'EMPTY', '無人'],
+    ['Carros que pasan y gente en las veredas. Menos gente, más miedo (y más liviano).', 'Passing cars and people on the sidewalks. Fewer people, more fear (and lighter to run).', '走る車と歩道の人々。人が少ないほど怖い（動作も軽い）。']
   ];
   var en = {}, ja = {};
   F.forEach(function (f) { en[f[0]] = f[1]; ja[f[0]] = f[2]; });

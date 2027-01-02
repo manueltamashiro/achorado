@@ -215,6 +215,9 @@
     var gIdx = rows.length, GM = ['si', 'mapa', 'no'];   // rumbo.js: mapita, ruta y rombo del destino
     function guia(d) { ACH.rumbo.set(GM[(GM.indexOf(ACH.rumbo.mode()) + d + 3) % 3]); render(); }
     if (ACH.rumbo) optRow('GUÍA', { si: 'MAPA Y RUTA', mapa: 'SOLO MAPA', no: 'APAGADA' }[ACH.rumbo.mode()], function () { guia(1); }, guia);
+    var aIdx = rows.length, AM = ['si', 'poca', 'no'];   // transito.js: carros que circulan y gente en las veredas
+    function calles(d) { ACH.transito.set(AM[(AM.indexOf(ACH.transito.mode()) + d + 3) % 3]); render(); }
+    if (ACH.transito) optRow('CALLES', { si: 'CON VIDA', poca: 'POCA GENTE', no: 'VACÍAS' }[ACH.transito.mode()], function () { calles(1); }, calles);
     if (ACH.compas) btn('COMPÁS ▸', function () { cIdx = rows.length - 2; go('compas'); }, true);   // COMPAS.md: ayuda de ritmo y sincronía
     btn('◀ VOLVER', function () { go('menu', backSel()); }, true, 'alt');
     var f = rows[sel] && rows[sel].b; el('p', 'pz-note pz-msg', box, '');
@@ -226,6 +229,7 @@
       : !(ACH.iso3d && ACH.iso3d.available()) ? 'Aquí no hay vista 3D, causa.' : ACH.agreste && ACH.agreste.want() ? 'Realista, desde los ojos de Alexander. Tecla J.' : 'Desde los ojos de Alexander. Tecla J.');
     if (tMode && sel === tIdx) msgSoft({ normal: 'Con todo: la Tapada, los apagones y los gritos.', suave: 'Menos seguido y sin golpes de volumen.', off: 'Sin apariciones ni sobresaltos. El agarre queda, más fácil.' }[tMode]);
     if (ACH.rumbo && sel === gIdx) msgSoft('El mapita del costado y por dónde seguir.');
+    if (ACH.transito && sel === aIdx) msgSoft('Carros que pasan y gente en las veredas. Menos gente, más miedo (y más liviano).');
     void f;
   }
   function msgSoft(t) { var m = box && box.querySelector('.pz-msg'); if (m) m.textContent = t || ''; }

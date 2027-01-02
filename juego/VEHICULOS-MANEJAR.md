@@ -8,6 +8,7 @@ Los modelos 3D son los de `VEHICULOS.md`; aquí está subirse, manejar, chocar, 
 - Con peso: el timón entra de a pocos, el carro se sienta al acelerar y clava la nariz al frenar. Con ESPACIO en una curva derrapa (`v.va` = adónde va, `v.ang` = adónde mira, `v.slip` = la diferencia), chilla, echa humo y deja huellas de llanta 16 segundos.
 - Chocar lo gasta; sin vida se malogra y hay que repararlo. Atropellar zombies también cuenta. El ruido del motor los llama.
 - El carro cruza con uno de un distrito a otro.
+- Los que circulan también se pueden tomar: `TRANSITO.md`.
 
 | Vehículo | Se repara con |
 |---|---|

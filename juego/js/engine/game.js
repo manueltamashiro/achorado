@@ -367,7 +367,7 @@
         G.time += dt;
         ACH.input.setCam(Math.round(G.cam.x), Math.round(G.cam.y));
         tryCall(ACH.primera, 'step', G, dt);                      // vista en primera persona: la mirada manda (PRIMERA-PERSONA.md)
-        tryCall(ACH.coche, 'pre', G, dt); tryCall(ACH.mundo, 'update', G, dt);   // subirse a carros y botes · calles y portales (MUNDO-ABIERTO.md)
+        tryCall(ACH.coche, 'pre', G, dt); tryCall(ACH.transito, 'update', G, dt); tryCall(ACH.mundo, 'update', G, dt);   // subirse a carros y botes · calles y portales (MUNDO-ABIERTO.md)
         tryCall(ACH.terror, 'pre', G, dt);                        // TERROR.md: E lee papeles y mete a Alexander bajo un carro
         ACH.ent.updatePlayer(G, dt);
         if (ACH.armas) ACH.armas.update(G, dt);                   // v0.8: E / F, objetos sueltos y lanzados, temporizadores
