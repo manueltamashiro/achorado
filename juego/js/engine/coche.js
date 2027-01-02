@@ -51,7 +51,7 @@
   function pts(v, a) { var t = TY[v.t], q = a === undefined ? v.ang : a, c = Math.cos(q), s = Math.sin(q), d = t.L * 0.33; return [[v.x, v.y], [v.x + c * d, v.y + s * d], [v.x - c * d, v.y - s * d]]; }
   function blocked(v, x, y, a) {
     var t = TY[v.t], W = ACH.world, r = t.W2 * 0.42, L = pts({ t: v.t, x: x, y: y, ang: a }), i;
-    for (i = 0; i < 3; i++) { if (t.agua) { if (!sea(L[i][0], L[i][1]) || !sea(L[i][0] + r, L[i][1]) || !sea(L[i][0] - r, L[i][1]) || !sea(L[i][0], L[i][1] + r) || !sea(L[i][0], L[i][1] - r)) return true; } else if (W.collideCircle(L[i][0], L[i][1], r) || (v === S.v && ACH.transito && ACH.transito.toca(L[i][0], L[i][1], r))) return true; }
+    for (i = 0; i < 3; i++) { if (t.agua) { if (!sea(L[i][0], L[i][1]) || !sea(L[i][0] + r, L[i][1]) || !sea(L[i][0] - r, L[i][1]) || !sea(L[i][0], L[i][1] + r) || !sea(L[i][0], L[i][1] - r)) return true; } else if ((v === S.v && ACH.transito && ACH.transito.toca(L[i][0], L[i][1], r)) || W.collideCircle(L[i][0], L[i][1], r)) return true; }
     return false;
   }
   function make(t, x, y, a, roto, vr, hp, suelto) {

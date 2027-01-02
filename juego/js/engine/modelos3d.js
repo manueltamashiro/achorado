@@ -832,7 +832,7 @@
         var st = c.state; c.state = 'sit'; ACH.inter.drawCat(g, c, Math.round(c.x) - 24, Math.round(c.y - (c.z || 0)) - 30); c.state = st;
         var I = pixels(cv); delete cv.__m3px; var m = I && modeOf(armRegion(I, 0, 47, 0, 39)); if (m) fur = m;
       } catch (e) { /* nada */ }
-      return { mesh: qMesh(fur, sh(fur, 0.6), { L: 7.5, W: 3.4, Hb: 3.4, legH: 3.4, hW: 3.6, hH: 3.2, hL: 2.8, snout: 0.8, tail: 4.5, cat: true }), quad: { hipZ: 3.7, L: 7.5, W: 3.4, Hb: 3.4 } };
+      return { fur: fur, mesh: qMesh(fur, sh(fur, 0.6), { L: 7.5, W: 3.4, Hb: 3.4, legH: 3.4, hW: 3.6, hH: 3.2, hL: 2.8, snout: 0.8, tail: 4.5, cat: true }), quad: { hipZ: 3.7, L: 7.5, W: 3.4, Hb: 3.4 } };
     });
   }
   function birdModel(kind) {
@@ -852,12 +852,29 @@
   function track(e, s, dt, want) {
     var dx = e.x - s.lx, dy = e.y - s.ly, d = Math.hypot(dx, dy);
     if (dt > 0) { var v = d / dt; if (d > 40) v = 0; s.spd += (v - s.spd) * Math.min(1, dt * 10); }
-    s.lx = e.x; s.ly = e.y; s.t += dt;
+    s.mx = d < 40 ? dx : 0; s.my = d < 40 ? dy : 0; s.md = d < 40 ? d : 0;   // lo que avanzó en este cuadro (marcha: andar3d.js)
+    s.lx = e.x; s.ly = e.y; s.t += dt; var a0 = s.ang;
     if (want === null || want === undefined) want = d > 0.05 && d < 40 ? Math.atan2(dy, dx) : s.ang;
     if (s.ang === null) s.ang = want || 0;
-    else if (want !== null && want !== undefined) s.ang = angLerp(s.ang, want, Math.min(1, dt * 12 + (dt <= 0 ? 1 : 0)));
+    else if (want !== null && want !== undefined) s.ang = angLerp(s.ang, want, Math.min(1, dt * (s.gk || 12) + (dt <= 0 ? 1 : 0)));
+    if (dt > 0) {
+      var k = Math.min(1, dt * 9), da = a0 === null ? 0 : wrapA(s.ang - a0), ac = (s.spd - (s.sp0 || 0)) / dt; s.sp0 = s.spd;
+      s.tr = (s.tr || 0) + (clamp(da / dt, -9, 9) - (s.tr || 0)) * k; s.ac = (s.ac || 0) + (clamp(ac, -500, 500) - (s.ac || 0)) * k;
+    }
   }
-  function Q() { return { bob: 0, lean: 0, twist: 0, roll: 0, hp: 0, hy: 0, hr: 0, aR: [0, 0.06], aL: [0, 0.06], lR: 0, lL: 0, root: null, hip: null, eR: null, eL: null, kR: null, kL: null }; }
+  /* la fase de la marcha sale de lo que de verdad avanzó: el pie apoyado no patina. Si va de costado o para atrás respecto de adonde mira,
+     la cadera gira hacia el camino y las piernas andan al revés. Devuelve { u, v, rel } */
+  var GA = { u: 0, v: 0, rel: 0 };
+  function paso(s, cad) {
+    var A = ACH.andar, v = s.spd, rel = 0, back = false; if (s.u === undefined) s.u = Math.random();
+    if (s.md > 0.01) { s.rel = angLerp(s.rel || 0, wrapA(Math.atan2(s.my, s.mx) - s.ang), 0.25); } rel = s.rel || 0; if (Math.abs(rel) > 1.75) { back = true; rel = wrapA(rel + Math.PI); }
+    s.u += (back ? -1 : 1) * s.md / A.stride(Math.max(v, 6)) * (cad || 1); GA.u = s.u; GA.v = v; GA.rel = clamp(rel, -1.0, 1.0); return GA;
+  }
+  function peso(q, s, k) {   // el cuerpo se echa al arrancar, se sienta al frenar y se inclina en la curva
+    q.lean += clamp((s.ac || 0) * 0.00045, -0.16, 0.20) * k; q.roll += clamp((s.tr || 0) * s.spd * 0.00032, -0.16, 0.16) * k;
+  }
+  function Q() { return { bob: 0, lean: 0, twist: 0, roll: 0, hp: 0, hy: 0, hr: 0, aR: [0, 0.06], aL: [0, 0.06], lR: 0, lL: 0, root: null, hip: null, eR: null, eL: null, kR: null, kL: null, pv: 0, sw: 0, pr: 0, far: false }; }
+  function codos(q) { if (q.eR === null) q.eR = elbowOf(q, q.aR); if (q.eL === null) q.eL = elbowOf(q, q.aL); if (q.kR === null) q.kR = kneeOf(q.lR); if (q.kL === null) q.kL = kneeOf(q.lL); return q; }
   // v6 (humanos3d.js): codos y rodillas. Si la pose no los dio: el codo se dobla un poco (más con el brazo adelante); la rodilla,
   // con el muslo levantado (sentado, saltando: la canilla queda vertical) o un poco con la pierna atrás
   function elbowOf(q, a) { return 0.14 + Math.max(0, Math.min(2.4, a[0])) * 0.22; }
@@ -879,28 +896,32 @@
   }
   // v6: esqueleto de 11 huesos (humanos3d.js). La malla está en el espacio del modelo de pie: cada matriz es la del hueso por la inversa
   // de su pivote de descanso (skinning lineal: la piel cerca de una articulación mezcla dos huesos).
+  // sin crear nada por cuadro: cada giro multiplica en su sitio (eran unas 50 matrices nuevas por persona y por cuadro)
+  function gT(m, x, y, z) { m[12] += m[0] * x + m[4] * y + m[8] * z; m[13] += m[1] * x + m[5] * y + m[9] * z; m[14] += m[2] * x + m[6] * y + m[10] * z; return m; }
+  function gX(m, a) { var c = Math.cos(a), s = Math.sin(a), i, u, v; for (i = 0; i < 3; i++) { u = m[4 + i]; v = m[8 + i]; m[4 + i] = c * u + s * v; m[8 + i] = c * v - s * u; } return m; }
+  function gY(m, a) { var c = Math.cos(a), s = Math.sin(a), i, u, v; for (i = 0; i < 3; i++) { u = m[i]; v = m[8 + i]; m[i] = c * u - s * v; m[8 + i] = s * u + c * v; } return m; }
+  function gZ(m, a) { var c = Math.cos(a), s = Math.sin(a), i, u, v; for (i = 0; i < 3; i++) { u = m[i]; v = m[4 + i]; m[i] = c * u + s * v; m[4 + i] = c * v - s * u; } return m; }
+  function sk(out, i, m, x, y, z) {   // hueso i: su matriz por la inversa de su pivote de descanso
+    var o = i * 16, k; for (k = 0; k < 12; k++) out[o + k] = m[k]; out[o + 12] = m[12] - m[0] * x - m[4] * y - m[8] * z; out[o + 13] = m[13] - m[1] * x - m[5] * y - m[9] * z; out[o + 14] = m[14] - m[2] * x - m[6] * y - m[10] * z; out[o + 15] = 1;
+  }
+  var HB = []; (function () { for (var i = 0; i < 14; i++) HB.push(mI()); })();
+  // lo que devuelve vale hasta la siguiente persona: quien guarde una matriz, la copia
+  var HR = { Mp: HB[0], Mt: HB[1], Mh: HB[2], Ma: HB[3], Mb: HB[4], v2: true, rig: null, hand: function (side) { return gT(new Float32Array(side < 0 ? HB[12] : HB[11]), 0, 0, -HR.rig.fa - HR.rig.hand * 0.45); } };
   function humanMats2(rig, E, q, out) {
-    var hz = (q.hip === null || q.hip === undefined ? rig.hipZ : q.hip) + q.bob, H0 = rig.hipZ;
-    var M0 = q.root ? mMul(E, q.root) : E;
-    var Mp = mMul(M0, mT(0, 0, hz));
-    var Mt = chain(Mp, mRz(q.twist), mRy(q.lean), mRx(q.roll));
-    var Mh = chain(Mt, mT(0, 0, rig.torsoH), mRy(q.hp), mRz(q.hy), mRx(q.hr));
-    var Ma = chain(Mt, mT(0, rig.shY, rig.shZ), mRy(-q.aR[0]), mRx(q.aR[1]));
-    var Mb = chain(Mt, mT(0, -rig.shY, rig.shZ), mRy(-q.aL[0]), mRx(-q.aL[1]));
-    var eR = q.eR === null || q.eR === undefined ? elbowOf(q, q.aR) : q.eR, eL = q.eL === null || q.eL === undefined ? elbowOf(q, q.aL) : q.eL;
-    var kR = q.kR === null || q.kR === undefined ? kneeOf(q.lR) : q.kR, kL = q.kL === null || q.kL === undefined ? kneeOf(q.lL) : q.kL;
-    var Mfa = chain(Ma, mT(0, 0, -rig.ua), mRy(-eR)), Mfb = chain(Mb, mT(0, 0, -rig.ua), mRy(-eL)), Ma0 = Mfa, Mb0 = Mfb;
-    var Ml = chain(Mp, mT(0, rig.legY, 0), mRy(-q.lR)), Mm = chain(Mp, mT(0, -rig.legY, 0), mRy(-q.lL));
-    var Msl = chain(Ml, mT(0, 0, -rig.thigh), mRy(kR)), Msm = chain(Mm, mT(0, 0, -rig.thigh), mRy(kL));
-    var piv = [[0, 0, H0], [0, 0, H0], [0, 0, H0 + rig.torsoH], [0, rig.shY, H0 + rig.shZ], [0, -rig.shY, H0 + rig.shZ], [0, rig.legY, H0], [0, -rig.legY, H0],
-      [0, rig.shY, H0 + rig.shZ - rig.ua], [0, -rig.shY, H0 + rig.shZ - rig.ua], [0, rig.legY, H0 - rig.thigh], [0, -rig.legY, H0 - rig.thigh]];
-    if (rig.abd) {   // gente3d.js: la malla se esculpe con los brazos abiertos; aquí se cierran
-      var ab = rig.abd, ey = rig.shY + rig.ua * Math.sin(ab), eh = H0 + rig.shZ - rig.ua * Math.cos(ab); piv[7] = [0, ey, eh]; piv[8] = [0, -ey, eh];
-      Ma = mMul(Ma, mRx(-ab)); Mfa = mMul(Mfa, mRx(-ab)); Mb = mMul(Mb, mRx(ab)); Mfb = mMul(Mfb, mRx(ab));
-    }
-    [Mp, Mt, Mh, Ma, Mb, Ml, Mm, Mfa, Mfb, Msl, Msm].forEach(function (m, i) { out.set(mMul(m, mT(-piv[i][0], -piv[i][1], -piv[i][2])), i * 16); }); jawMat(rig, out, q.jaw, q.lid, q.mira, q.ceja);
-    return { Mp: Mp, Mt: Mt, Mh: Mh, Ma: Ma, Mb: Mb, v2: true,
-      hand: function (side) { return chain(side < 0 ? Mb0 : Ma0, mT(0, 0, -rig.fa - rig.hand * 0.45)); } };
+    var hz = (q.hip === null || q.hip === undefined ? rig.hipZ : q.hip) + q.bob, H0 = rig.hipZ, ab = rig.abd || 0;
+    var Mp = HB[0], Mt = HB[1], Mh = HB[2], Ma = HB[3], Mb = HB[4], Ml = HB[5], Mm = HB[6], Mfa = HB[7], Mfb = HB[8], Msl = HB[9], Msm = HB[10];
+    Mp.set(E); if (q.root) Mp.set(mMul(E, q.root)); gT(Mp, 0, q.sw || 0, hz);
+    Mt.set(Mp); gZ(Mt, q.twist); gY(Mt, q.lean); gX(Mt, q.roll); if (q.pv) gZ(Mp, q.pv); if (q.pr) gX(Mp, q.pr);   // la cadera gira aparte de los hombros (andar3d.js)
+    Mh.set(Mt); gT(Mh, 0, 0, rig.torsoH); gY(Mh, q.hp); gZ(Mh, q.hy); gX(Mh, q.hr);
+    Ma.set(Mt); gT(Ma, 0, rig.shY, rig.shZ); gY(Ma, -q.aR[0]); gX(Ma, q.aR[1]); Mb.set(Mt); gT(Mb, 0, -rig.shY, rig.shZ); gY(Mb, -q.aL[0]); gX(Mb, -q.aL[1]);
+    codos(q); Mfa.set(Ma); gT(Mfa, 0, 0, -rig.ua); gY(Mfa, -q.eR); Mfb.set(Mb); gT(Mfb, 0, 0, -rig.ua); gY(Mfb, -q.eL); HB[11].set(Mfa); HB[12].set(Mfb); HR.rig = rig;
+    Ml.set(Mp); gT(Ml, 0, rig.legY, 0); gY(Ml, -q.lR); Mm.set(Mp); gT(Mm, 0, -rig.legY, 0); gY(Mm, -q.lL);
+    Msl.set(Ml); gT(Msl, 0, 0, -rig.thigh); gY(Msl, q.kR); Msm.set(Mm); gT(Msm, 0, 0, -rig.thigh); gY(Msm, q.kL);
+    var ey = rig.shY, eh = H0 + rig.shZ - rig.ua, sz = H0 + rig.shZ;
+    if (ab) { ey = rig.shY + rig.ua * Math.sin(ab); eh = sz - rig.ua * Math.cos(ab); gX(Mfa, -ab); gX(Mfb, ab); gX(Ma, -ab); gX(Mb, ab); }   // gente3d.js: la malla se esculpe con los brazos abiertos; aquí se cierran
+    sk(out, 0, Mp, 0, 0, H0); sk(out, 1, Mt, 0, 0, H0); sk(out, 2, Mh, 0, 0, H0 + rig.torsoH); sk(out, 3, Ma, 0, rig.shY, sz); sk(out, 4, Mb, 0, -rig.shY, sz); sk(out, 5, Ml, 0, rig.legY, H0); sk(out, 6, Mm, 0, -rig.legY, H0);
+    sk(out, 7, Mfa, 0, ey, eh); sk(out, 8, Mfb, 0, -ey, eh); sk(out, 9, Msl, 0, rig.legY, H0 - rig.thigh); sk(out, 10, Msm, 0, -rig.legY, H0 - rig.thigh);
+    jawMat(rig, out, q.jaw, q.lid, q.far ? null : q.mira, q.ceja, q.far); return HR;
   }
   // las mismas matrices desde los 11 huesos ya puestos en el mundo (jefes3d.js copia la animación de cuerpos3d.js)
   function skinOut(rig, B, out) {
@@ -910,12 +931,13 @@
     B.forEach(function (m, i) { if (ab && (i === 3 || i === 7)) m = mMul(m, mRx(-ab)); else if (ab && (i === 4 || i === 8)) m = mMul(m, mRx(ab)); out.set(mMul(m, mT(-piv[i][0], -piv[i][1], -piv[i][2])), i * 16); }); jawMat(rig, out, rig.boca, rig.ojo, rig.mira, rig.ceja);
   }
   // la quijada (gente3d.js, hueso 11): gira en la bisagra, delante de la oreja. a = cuánto se abre (rad); los vivos se esculpen con los labios apartados y en reposo la cierran (jaw[3])
-  function jawMat(rig, out, a, lid, mira, ceja) {
-    if (!rig.jaw || out.length < 192) return; var H = out.subarray(32, 48), h = rig.jaw;
-    out.set(mMul(mMul(mMul(H, mT(h[0], 0, h[2])), mRy((a || 0) + h[3])), mT(-h[0], 0, -h[2])), 176);
-    if (out.length < 256) return; ojosMat(rig, out, H, mira, ceja); var l = rig.lid, c = clamp(lid || 0, 0, 1); if (!l) { out.set(H, 192); return; }   // los párpados (hueso 12): 0 abiertos, 1 cerrados
-    out.set(mMul(mMul(mMul(H, mT(l[0], 0, l[2])), mRy(-0.98 * (1 - c))), mT(-l[0], 0, -l[2])), 192);
+  function jawMat(rig, out, a, lid, mira, ceja, far) {   // far: de lejos los ojos y las cejas van con la cabeza (no se distinguen)
+    if (!rig.jaw || out.length < 192) return; var H = HB[13], h = rig.jaw, J = JM, i; for (i = 0; i < 16; i++) H[i] = out[32 + i];
+    J.set(H); gT(J, h[0], 0, h[2]); gY(J, (a || 0) + h[3]); gT(J, -h[0], 0, -h[2]); out.set(J, 176);
+    if (out.length < 256) return; if (far) { out.set(H, 208); out.set(H, 224); out.set(H, 240); } else ojosMat(rig, out, H, mira, ceja); var l = rig.lid, c = clamp(lid || 0, 0, 1); if (!l) { out.set(H, 192); return; }   // los párpados (hueso 12): 0 abiertos, 1 cerrados
+    J.set(H); gT(J, l[0], 0, l[2]); gY(J, -0.98 * (1 - c)); gT(J, -l[0], 0, -l[2]); out.set(J, 192);
   }
+  var JM = mI();
   // los ojos (huesos 13 y 14) giran cada uno en su centro; las cejas (15) suben (+) o bajan (−). mira = {x, y, z} un punto del mundo, {a, b} ángulos (lado, arriba) o nada (de frente)
   function ojosMat(rig, out, H, mira, ceja) {
     var e = rig.eye, i; out.set(ceja ? mMul(H, mT(0.0006 * rig.H * Math.max(0, ceja), 0, 0.0030 * rig.H * ceja)) : H, 240); if (!e || !mira) { out.set(H, 208); out.set(H, 224); return; }
@@ -925,7 +947,7 @@
         var wx = mira.x - (H[0] * cx + H[4] * cy + H[8] * cz + H[12]), wy = mira.y - (H[1] * cx + H[5] * cy + H[9] * cz + H[13]), wz = mira.z - (H[2] * cx + H[6] * cy + H[10] * cz + H[14]), lx = H[0] * wx + H[1] * wy + H[2] * wz, ly = H[4] * wx + H[5] * wy + H[6] * wz, lz = H[8] * wx + H[9] * wy + H[10] * wz;
         a += lx > 0 ? Math.atan2(ly, lx) : ly > 0 ? 1 : -1; b += Math.atan2(lz, Math.max(1e-3, Math.hypot(lx, ly)));
       }
-      out.set(mMul(chain(H, mT(cx, cy, cz), mRz(clamp(a, -0.50, 0.50)), mRy(-clamp(b, -0.34, 0.34))), mT(-cx, -cy, -cz)), 208 + i * 16);
+      JM.set(H); gT(JM, cx, cy, cz); gZ(JM, clamp(a, -0.50, 0.50)); gY(JM, -clamp(b, -0.34, 0.34)); gT(JM, -cx, -cy, -cz); out.set(JM, 208 + i * 16);
     }
   }
   // adónde mira alguien tranquilo: salta de un punto a otro, no se desliza; con alguien delante, lo mira y de rato en rato aparta la vista
@@ -943,7 +965,7 @@
   function talkJaw(t) { var v = Math.sin(t * 13.1) * 0.5 + Math.sin(t * 8.3 + 1) * 0.5, p = Math.sin(t * 1.9) > -0.55 ? 1 : 0.1; return Math.max(0, 0.06 + 0.11 * v) * p; }
   var KJ = { mul: mMul, chain: chain, T: mT, S: mS, ent: function (x, y, z, a, s) { return ent(x, y, z, a, s); }, skin: skinOut, blink: blink, vista: vista };
   function faceAt(rig, m) { var h = (rig.H - rig.hipZ - rig.torsoH) * 0.52, f = rig.H * 0.05; return [m[0] * f + m[8] * h + m[12], m[1] * f + m[9] * h + m[13], m[2] * f + m[10] * h + m[14]]; }
-  function matsOf(rig) { return new Float32Array(16 * (rig.v2 ? 16 : 7)); }
+  function matsOf(rig, s) { var n = 16 * (rig.v2 ? 16 : 7); if (!s) return new Float32Array(n); if (!s.out || s.out.length !== n) s.out = new Float32Array(n); return s.out; }   // cada quien reusa las suyas
   function ent(x, y, z, ang, s) { var E = mMul(mT(x, y, z), mRz(ang)); return s && s !== 1 ? mMul(E, mS(s, s, s)) : E; }
   function walkQ(q, ph, A, run) {
     var s = Math.sin(ph);
@@ -963,6 +985,7 @@
     var a0 = Math.atan2(t[0], -t[2]) - Math.atan2(fb * Math.sin(e), L * Math.cos(th)); if (a0 < -2.2) a0 += Math.PI * 2;
     return [a0, side * th, e];
   }
+  if (ACH.andar) ACH.andar.IK = armIK;
   // la guitarra en las manos: la caja va hacia −Z en su malla y la tapa mira a +X
   function gripBasis(P, D, N) {
     var l = Math.hypot(D[0], D[1], D[2]) || 1, z = [-D[0] / l, -D[1] / l, -D[2] / l], k = N[0] * z[0] + N[1] * z[1] + N[2] * z[2], x = [N[0] - z[0] * k, N[1] - z[1] * k, N[2] - z[2] * k]; l = Math.hypot(x[0], x[1], x[2]) || 1; x = [x[0] / l, x[1] / l, x[2] / l];
@@ -976,6 +999,11 @@
   }
   function heldBasis(P, D, N) { var g = gripBasis(P, D, N), c = mI(); c[0] = 0; c[1] = -1; c[4] = -1; c[5] = 0; c[10] = -1; return mMul(g, c); }   // de la base de la guitarra a la de las armas (+Z = la punta, −Y = la cara)
   // ---- Alexander ----
+  // ¿lo persiguen? 0..1, mirado cuatro veces por segundo
+  function alerta(G, p, s, now) {
+    if (!(now - s.alT < 0.25) || now < s.alT) { s.alT = now; var Z = G && G.zombies || [], n = 1e9, i, z, d; for (i = 0; i < Z.length; i++) { z = Z[i]; if (z.soc || !(z.state === 'perseguir' || z.state === 'atacar')) continue; d = (z.x - p.x) * (z.x - p.x) + (z.y - p.y) * (z.y - p.y); if (d < n) n = d; } s.alW = clamp(1.5 - Math.sqrt(n) / 130, 0, 1); }
+    s.al = (s.al || 0) + ((s.alW || 0) - (s.al || 0)) * 0.08; return s.al < 0.02 ? 0 : s.al;
+  }
   function alexPose(p, G, dt, zg, faceAng) {
     var mdl = alexModel(p); if (!mdl) return null;
     var s = stOf(p), rig = mdl.rig, q = Q(), now = (G && G.clock) || 0, CFG = ACH.ent && ACH.ent.CFG || {};
@@ -984,7 +1012,16 @@
     var w = p.atkW || {}, dur = w.dur || CFG.atkDur || 0.27, t = p.atkT >= 0 ? clamp(p.atkT / dur, 0, 1) : -1;
     var held = null, guitar = 'back', run = p.moving && p.running, ES = ACH.esgrima, EB = null, gripM = null;
     if (ES && !(ACH.agreste && ACH.agreste.on && ACH.agreste.on())) ES.frame(G, dt);   // en primera persona el reloj de la pose lo lleva agreste.js
-    if (p.moving) walkQ(q, p.animT / 4 * Math.PI * 2, run ? [P.runLeg, P.runArm] : [P.walkLeg, P.walkArm], run);
+    var AN = rig.v2 ? ACH.andar : null, lib = p.atkT < 0 && !p.held && !(p.dashT > 0) && !(p.hurtT > 0), gst = null, mal = clamp((38 - p.hp) / 30, 0, 1), al = AN ? alerta(G, p, s, now) : 0;
+    if (AN && p.moving) {   // la marcha sale de lo que avanzó (andar3d.js); el ruido de la pisada (p.animT) y el talón van juntos
+      var ga = paso(s, 1), df = p.animT / 4 + 0.75 - ga.u; df -= Math.round(df * 2) / 2; s.u += df * Math.min(1, dt * 3);
+      AN.gait(q, ga.u, ga.v, rig, { amp: p.agacha ? 0.72 : 1, drag: mal > 0.2 ? 1 : 0, dragK: mal * 0.55, sway: 1 + mal }); q.pv += ga.rel * 0.85; q.twist += ga.rel * 0.25; q.hy -= ga.rel * 0.25; peso(q, s, 1); s.idle = 0;
+    } else if (AN) {
+      s.idle = (s.idle || 0) + dt; gst = AN.gesture(q, rig, now, 3.3, { hands: lib && s.idle > 2.5 && !p.agacha && al < 0.2 && p.hp > 30 });
+      var tu = Math.min(1, Math.abs(s.tr || 0) / 3.5); if (tu > 0.08) { s.u = (s.u || 0) + Math.abs(s.tr) * dt * 0.28; var uu = Math.sin(s.u * 6.283); q.lR += 0.35 * tu * Math.max(0, uu); q.kR += 0.75 * tu * Math.max(0, uu); q.lL += 0.35 * tu * Math.max(0, -uu); q.kL += 0.75 * tu * Math.max(0, -uu); }   // gira sobre el sitio con pasitos
+      if (al > 0) { q.lR += 0.30 * al; q.kR += 0.38 * al; q.lL -= 0.18 * al; q.kL += 0.34 * al; q.bob -= 1.0 * al; q.lean += 0.13 * al; q.hp -= 0.09 * al; q.aR[0] += 0.42 * al; q.aL[0] += 0.55 * al; q.eR += 0.85 * al; q.eL += 0.95 * al; q.hy *= 1 - 0.7 * al; }   // alguien lo persigue: rodillas sueltas, manos listas
+      if (mal > 0) { q.lean += (0.20 + 0.03 * Math.sin(now * 4.4)) * mal; AN.hand(q, rig, -1, 0.12, 0.10, -0.30, mal * (lib ? 0.9 : 0)); }   // malherido: se agarra el costado y respira hondo
+    } else if (p.moving) walkQ(q, p.animT / 4 * Math.PI * 2, run ? [P.runLeg, P.runArm] : [P.walkLeg, P.walkArm], run);
     else { q.bob = Math.sin(now * 2.2) * 0.18; q.aR[0] = Math.sin(now * 1.3) * 0.04; q.aL[0] = -q.aR[0]; }
     var hd = p.held && ACH.armas && ACH.armas.defs ? ACH.armas.defs[p.held.id] : null;
     if (hd) held = { spr: hd.spr || p.held.id, carry: hd.mode === 'carry', push: hd.mode === 'push' };
@@ -1002,7 +1039,7 @@
       var fist = !held && (ps === 'punch' || (ACH.ent.curWeapon(p) || {}).kind === 'punch'), hR = fist ? EB.fR : EB.R, hL = fist ? EB.fL : EB.L;
       var iR = armIK(rig, [hR[0], hR[1] - rig.shY, hR[2]], 1), iL = armIK(rig, [hL[0], hL[1] + rig.shY, hL[2]], -1);
       q.aR = [iR[0], iR[1]]; q.eR = iR[2]; if (!held || fist) { q.aL = [iL[0], iL[1]]; q.eL = iL[2]; }
-      q.twist = EB.twist; q.lean = EB.lean; q.hy = -EB.twist * 0.7; q.hp = -EB.lean * 0.6;
+      q.twist = EB.twist; q.lean = EB.lean; q.hy = -EB.twist * 0.7; q.hp = -EB.lean * 0.6; q.roll = q.hr = 0; if (!p.moving) q.sw = q.pr = 0;
       if (!p.moving || EB.lunge > 0.1) {   // piernas: de guardia (una adelante) y a fondo en la estocada
         var lg = EB.lunge, gd = Math.max(EB.guard, 0.6) * (1 - lg); q.lR = 0.42 * gd + 1.05 * lg; q.kR = 0.42 * gd + 0.95 * lg; q.lL = -0.30 * gd - 0.75 * lg; q.kL = 0.35 * gd + 0.12 * lg; q.bob = -0.7 * gd - 3.0 * lg;
       }
@@ -1020,6 +1057,7 @@
     }
     if (held && !held.carry && t < 0 && !EB && ps !== 'escobaSpin') { q.aR = [held.push ? 1.2 : 0.55, 0.05]; if (held.push) q.aL = [1.2, 0.05]; }
     if (ps === 'sick') { q.lean = 0.32 + Math.sin(now * 6) * 0.04; q.hp = 0.25; q.aR = [0.5, 0.1]; q.aL = [0.5, 0.1]; }
+    if (p.agacha && rig.v2 && !(p.dashT > 0) && !(p.jumpT >= 0) && !(EB && EB.lunge > 0.1)) { q.lR += 0.72; q.kR += 1.22; q.lL += 0.72; q.kL += 1.22; q.hip = rig.hipZ - rig.thigh * 0.26 - rig.shin * 0.20; q.lean += 0.34; q.hp -= 0.30; if (!EB && !held) { q.aR[0] += 0.45; q.aL[0] += 0.45; q.eR = Math.max(q.eR || 0, 0.9); q.eL = Math.max(q.eL || 0, 0.9); } }   // agachado (C): antes, en tercera persona, caminaba parado
     // salto: p.z arriba, las piernas recogidas
     var lift = 0;
     if (p.jumpT >= 0 || p.z > 0) { lift = p.z || 0; q.lR = 0.9; q.lL = 0.5; q.aR[0] = Math.max(q.aR[0], 1.2); q.aL[0] = Math.max(q.aL[0], 1.2); q.bob = 0; }
@@ -1032,8 +1070,10 @@
     var dead = p.hp <= 0;
     if (dead) { var ft = clamp((G && G.deadT || 0) / 0.35, 0, 1); q.root = mMul(mT(0, 0, ft * 2.6), mRx(ft * Math.PI / 2)); q.aR = [0.3, 0.9 * ft]; q.aL = [0.3, 0.9 * ft]; }
     q.mira = vista(now, 1, null, 0); q.ceja = p.hurtT > 0 ? -1 : p.atkT >= 0 ? -0.8 : p.hp < 35 ? 0.7 : 0;
-    q.lid = dead ? 1 : p.hurtT > 0 ? 0.8 : blink(now, 1);   // el golpe le cierra los ojos
-    var out = matsOf(rig), E = ent(p.x, p.y, zg + lift, s.ang), H = humanMats(rig, E, q, out), atts = [];
+    q.lid = dead ? 1 : p.hurtT > 0 ? 0.8 : Math.max(blink(now, 1), gst ? gst.lid : 0);   // el golpe le cierra los ojos
+    if (gst && gst.jaw) q.jaw = gst.jaw;
+    if (AN) AN.settle(s, codos(q), (dead ? 'x' : p.dashT > 0 ? 'd' : lift > 0 || p.jumpT >= 0 ? 'j' : EB || t >= 0 ? 'e' : ps || (p.moving ? 'm' : 'i')) + (p.agacha ? 'a' : ''), dt, EB || p.dashT > 0 ? 0.07 : lift > 0 ? 0.10 : 0.20, rig);
+    var out = matsOf(rig, s), E = ent(p.x, p.y, zg + lift, s.ang), H = humanMats(rig, E, q, out), atts = [];
     if (guitar === 'hand' && !held) { var gm = guitarFor(p); if (gm) atts.push({ mesh: gm, m: gripM ? chain(H.Mt, gripM, mT(0, 0, 1.4)) : mMul(H.hand(1), mRy(-0.25)) }); }
     else { var gb = guitarFor(p); if (gb) atts.push({ mesh: gb, m: chain(H.Mt, mT(rig.v2 ? rig.backX - 0.7 : -4.3, rig.v2 ? 0.6 : 2.2, rig.torsoH + (rig.v2 ? 1.5 : 2.5)), mRx(-0.42), mRz(Math.PI)) }); }
     if (held) {
@@ -1075,6 +1115,17 @@
   }
 
   function wrapA(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
+  /* la mordida y el manotazo: el amago (z.tell) recoge el cuerpo hacia atrás, el golpe lo suelta hacia adelante y sigue de largo. Cuatro
+     maneras (dos manos, zarpazo de un lado u otro, cabezazo con la boca abierta): cada ataque saca una. */
+  function ataque(q, s, z, st, dt, now, seed) {
+    var c = 0, r = 0, k; if (z.tell > 0 || z.lungeTell > 0) { k = z.tell > 0 ? z.tell / (z.tellMax || 0.45) : z.lungeTell / (z.lungeTellMax || 0.16); if (!(s.tk > 0)) { s.tn = (s.tn || 0) + 1; s.tv = Math.floor(ACH.andar.rnd(s.tn, seed) * 4); } s.tk = 1; c = clamp((1 - k) * 2.2, 0, 1); c = c * (2 - c); }
+    else if (s.tk > 0) { r = 1 - s.tk; s.tk = Math.max(0, s.tk - dt * 2.6); c = Math.max(0, 1 - r * 7); r = clamp(r * 5, 0, 1) * clamp((1 - r) * 1.5, 0, 1); }
+    if (z.lungeT > 0) r = Math.max(r, 0.8); if (c + r < 0.01) return; var v = s.tv || 0, S = v === 2 ? -1 : 1, a = S > 0 ? q.aR : q.aL, b = S > 0 ? q.aL : q.aR, h = 1 - Math.min(1, c + r);
+    q.lean = q.lean * h - 0.20 * c + 0.52 * r; q.lR += 0.34 * r - 0.12 * c; q.lL -= 0.42 * r - 0.10 * c; q.kR += 0.30 * (c + r); q.kL += 0.22 * (c + r); q.bob -= 0.9 * (c + r); q.hp = q.hp * h - 0.22 * c - 0.34 * r;
+    if (v === 0) { q.aR[0] = q.aR[0] * h + 1.42 * c + 1.12 * r; q.aL[0] = q.aL[0] * h + 1.34 * c + 1.20 * r; q.aR[1] = q.aL[1] = 0.34 * c + 0.02 * r; q.eR = q.eR * h + 1.15 * c + 0.16 * r; q.eL = q.eL * h + 1.20 * c + 0.16 * r; }
+    else if (v < 3) { a[0] = a[0] * h + 1.55 * c + 1.05 * r; a[1] = a[1] * h + 1.15 * c - 0.42 * r; b[0] = b[0] * h + 0.75 * c + 0.30 * r; q.twist = q.twist * h + S * (0.55 * c - 0.70 * r); q.hy = q.hy * h - S * (0.50 * c - 0.62 * r); if (S > 0) { q.eR = 0.85 * c + 0.20 * r; } else { q.eL = 0.85 * c + 0.20 * r; } }
+    else { q.aR[0] = q.aR[0] * h + 0.55 * c + 0.62 * r; q.aL[0] = q.aL[0] * h + 0.55 * c + 0.62 * r; q.aR[1] = q.aL[1] = 0.55 * (c + r); q.eR = q.eL = 1.30 * c + 0.95 * r; q.lean += 0.16 * r; q.hr = q.hr * h + 0.35 * r; }
+  }
   // cómo se dobla un cuerpo según el golpe. A = fuerza del sacudón (0..1); en el modelo: +x = su frente, +y = su derecha
   function hitPose(q, rig, s, rk, A, stand) {
     var mv = rk ? rk.mv : '', a = rk ? rk.ang - (mv === 'bat' ? rk.side * Math.PI / 2 : 0) - s.ang : Math.PI, fx = Math.cos(a), fy = Math.sin(a);
@@ -1113,8 +1164,14 @@
     var ph = z.animT * fps / 4 * Math.PI * 2, mv = z.moving && !dead;
     var atts = [], scale = 1, hip = null, seed = (z.id || 0) * 0.37 + (z.x0 || z.homeY || 0) * 0.01;
     // la base: caminar arrastrando los pies, brazos hacia adelante
-    if (mv) walkQ(q, ph, [0.45, 0.12], false);
-    if (mdl.gen) {   // gente3d.js: cada uno a su manera — un brazo busca, el otro cuelga; encorvado, la cabeza ladeada, una pierna que arrastra
+    var AN = rig.v2 ? ACH.andar : null, hunt = !dead && (z.state === 'perseguir' || z.state === 'atacar'), zst = null, pd = p ? Math.hypot(p.x - z.x, p.y - z.y) : 999;
+    if (AN) {   // cada uno con su cuerpo malogrado (andar3d.js): la fase sale de lo que avanza, los pies no patinan
+      zst = AN.style(seed); if (loco === 'cojo') zst = s.coj || (s.coj = Object.assign({}, zst, { drag: 1, dragK: 1, warp: 0.55, sway: 2.6, stiff: 0 }));
+      var zg1 = paso(s, zst.cad); if (/^(cojo|muletas)$/.test(loco)) ph = zg1.u * Math.PI * 2;
+      AN.zombie(q, zst, zg1.u, zg1.v, rig, now, seed, mv, dead ? 0 : clamp(1 - (pd - 26) / 60, 0, 1), hunt, dt); if (mv) { q.pv += zg1.rel * 0.7; q.twist += zg1.rel * 0.2; peso(q, s, 0.8); }
+      if (dead) { q.aR = [0.3, 0.1]; q.aL = [0.3, 0.1]; q.pv = q.sw = q.pr = 0; }
+    } else if (mv) walkQ(q, ph, [0.45, 0.12], false);
+    if (AN) { /* ya está */ } else if (mdl.gen) {   // gente3d.js: cada uno a su manera — un brazo busca, el otro cuelga; encorvado, la cabeza ladeada, una pierna que arrastra
       var r1 = hsh(Math.round(seed * 97) + 3, 7), r2 = hsh(Math.round(seed * 89) + 5, 13), r3 = hsh(Math.round(seed * 83) + 9, 19), sR = r1 > 0.5, nr = p ? clamp(1 - (Math.hypot(p.x - z.x, p.y - z.y) - 26) / 60, 0, 1) : 0, hi = 0.62 + 0.45 * r2 + (0.62 - 0.38 * r2) * nr, lo = 0.12 + 0.45 * r3 + (0.92 - 0.35 * r3) * nr;   // de cerca, los dos brazos buscan hacia adelante (nunca en alto: parecía un saludo)
       if (dead) hi = lo = 0.3;
       var A1 = sR ? q.aR : q.aL, A2 = sR ? q.aL : q.aR; A1[0] += hi + Math.sin(ph + 1 + seed) * 0.10; A2[0] += lo + Math.sin(ph + seed) * 0.12; A1[1] = 0.02 + 0.16 * r3; A2[1] = 0.12 + 0.12 * r1;
@@ -1126,7 +1183,7 @@
     q.aR[0] += P.zReach + Math.sin(ph + 1) * 0.12; q.aL[0] += P.zReach + Math.sin(ph) * 0.12;
     q.lean += 0.1; q.hr = Math.sin(now * 1.3 + seed) * 0.16; q.roll = Math.sin(ph * 0.5) * 0.06; q.hp = 0.12;
     }
-    if (!mv) { q.bob = Math.sin(now * 2 + seed) * 0.2; q.aR[0] += Math.sin(now * 1.7 + seed) * 0.08; }
+    if (!mv && !AN) { q.bob = Math.sin(now * 2 + seed) * 0.2; q.aR[0] += Math.sin(now * 1.7 + seed) * 0.08; }
     var type = z.type;
     if (type === 'ciego') { q.aR = [0.5, 1.1 + Math.sin(ph) * 0.15]; q.aL = [0.5, 1.1 - Math.sin(ph) * 0.15]; }
     else if (type === 'cobrador' && !(p && Math.hypot(p.x - z.x, p.y - z.y) < 60)) { q.aR = [2.9 + Math.sin(now * 5) * 0.1, 0.1]; }
@@ -1139,10 +1196,12 @@
       if (pot) atts.push({ kind: 'pot', mesh: pot });
     }
     if (z.sling) { q.aR = [2.8 + Math.sin(now * 16) * 0.3, 0.3 + Math.cos(now * 16) * 0.3]; }
-    if (z.state === 'atacar' || z.lungeT > 0) { var at = Math.sin(now * 14); q.aR[0] = 1.7 + at * 0.35; q.aL[0] = 1.7 - at * 0.35; q.lean = 0.25; if (mdl.gen) { q.aR[0] = 1.42 + at * 0.24; q.aL[0] = 1.42 - at * 0.24; q.eR = 0.14 + 0.12 * at; q.eL = 0.14 - 0.12 * at; } }   // la gente esculpida suma el codo: sin esto las manos acababan arriba
+    if (AN && !dead && (hunt || z.lungeT > 0) && !z.agarra && !z.come && /^(camina|cojo)$/.test(loco)) ataque(q, s, z, zst, dt, now, seed);
+    else if (z.state === 'atacar' || z.lungeT > 0) { var at = Math.sin(now * 14); q.aR[0] = 1.7 + at * 0.35; q.aL[0] = 1.7 - at * 0.35; q.lean = 0.25; if (mdl.gen) { q.aR[0] = 1.42 + at * 0.24; q.aL[0] = 1.42 - at * 0.24; q.eR = 0.14 + 0.12 * at; q.eL = 0.14 - 0.12 * at; } }   // la gente esculpida suma el codo: sin esto las manos acababan arriba
     // formas de moverse
     switch (loco) {
       case 'cojo':
+        if (AN) { if (z.hop) q.bob += Math.abs(Math.sin(ph)) * 2.0; break; }
         q.lL = 0.15; q.lR = mv ? Math.sin(ph) * 0.5 : 0; q.bob = z.hop ? Math.abs(Math.sin(ph)) * 2.5 : 0; q.roll = 0.18; break;
       case 'muletas':
         q.aR = [0.35 + (mv ? Math.sin(ph) * 0.25 : 0), 0.35]; q.aL = [0.35 + (mv ? Math.sin(ph) * 0.25 : 0), 0.35];
@@ -1174,6 +1233,7 @@
       case 'cantor':
         q.aR = [1.9 + Math.sin(now * 3) * 0.2, 0.6]; q.aL = [1.9 - Math.sin(now * 3) * 0.2, 0.6]; q.hp = -0.35; break;
     }
+    if (!/^(camina|cojo)$/.test(loco)) { q.pv = q.sw = q.pr = 0; }
     // golpeado: echado para atrás, brazos sueltos
     var flash = 0;
     var rk = z.rk || null, stand = /^(camina|cojo|muletas|carretilla|cantor)$/.test(loco);
@@ -1221,7 +1281,8 @@
     }
     q.jaw = dead ? 0.16 : z.agarra ? 0.14 + 0.20 * Math.abs(Math.sin(now * 8.5)) : z.come ? 0.05 + 0.26 * Math.abs(Math.sin(now * 5.2 + seed)) : groanJaw(now, seed);
     if (!dead) { var jt = z.tell > 0 ? 0.40 * clamp(1.25 * (1 - z.tell / (z.tellMax || 0.45)) + 0.3, 0, 1) : z.lungeT > 0 || z.lungeTell > 0 || z.shoutT > 0 ? 0.36 : (z.state === 'perseguir' ? 0.07 : 0); if (!z.agarra && !z.come) s.jaw = (s.jaw || 0) + (jt - (s.jaw || 0)) * Math.min(1, dt * (jt > (s.jaw || 0) ? 14 : 26)); else s.jaw = 0; q.jaw = Math.min(0.46, q.jaw + s.jaw); }   // antes de morder abre la boca; la cierra de golpe
-    q.hip = hip;
+    q.hip = hip; q.far = pd > 190;
+    if (AN) AN.settle(s, codos(q), dead ? 'x' : z.agarra ? 'g' : z.come ? 'c' : z.state === 'golpeado' ? 'h' : (mv ? 'm' : 'i') + (hunt ? 'p' : ''), dt, z.agarra || z.state === 'golpeado' ? 0.06 : 0.24, rig);
     // los ojos: el que te persigue no te los quita de encima; el muerto los tiene en blanco, y el que se hace el muerto… te mira
     var ve = p && p.hp > 0 && (z.agarra || z.mira || z.state === 'perseguir' || z.state === 'atacar' || z.tell > 0 || (dead && (z.gira || z.tendido || z.vuelve > 0) && Math.hypot(p.x - z.x, p.y - z.y) < (z.gira ? 240 : 90)));
     q.mira = rig.blind ? null : ve ? { x: p.x, y: p.y, z: zg + 24 + (p.z || 0) } : dead ? { a: 0.12, b: 0.34 } : z.come ? { a: 0, b: -0.2 } : vista(now * 0.6, seed, null, 0);
@@ -1231,10 +1292,10 @@
       var qx = z.x - p.x, qy = z.y - p.y, qd = Math.hypot(qx, qy) || 1; if (loco === 'gusano' ? qd < 56 : qd < 20) { var qn = loco === 'gusano' ? 44 + 12 * qd / 56 : 15.5 + 4.5 * qd / 20; vx = p.x + qx / qd * qn; vy = p.y + qy / qd * qn; }
     }
     if (z.brazoMal && !dead) { var bm = Math.sin(now * 5 + seed) * 0.06; if (z.brazoMal === 7) { q.aL = [0.05 + bm, 0.08]; } else { q.aR = [0.05 + bm, 0.08]; } }   // un brazo que no responde (terror.js «Los cortes»): cuelga
-    var out = matsOf(rig), E = ent(vx, vy, zg, s.ang, scale), H = humanMats(rig, E, q, out);
+    var out = matsOf(rig, s), E = ent(vx, vy, zg, s.ang, scale), H = humanMats(rig, E, q, out);
     if (z.agarra || z.come || (p && p.hp <= 0)) z.cara = faceAt(rig, H.Mh);   // terror.js: la cámara mira la cara de verdad
     var fa = []; if (z.cortes && z.cortes.length && rig.v2) cut(z, rig, out, mdl.mesh, zg, dt, fa);
-    if (z.duerme) { var mk = Math.abs(Math.round(z.x * 7 + z.y)) % 3, mt = Math.round(rig.torsoH * 0.82 * 2) / 2, mb0 = -Math.round(rig.hipZ * 2) / 2 - 0.5, mm = acc('manta|' + mk + '|' + mt + '|' + mb0, function () { return mantaMesh(MANTA[mk], mt, mb0); }); if (mm) fa.push({ mesh: mm, m: H.Mp }); }
+    if (z.duerme) { var mk = Math.abs(Math.round(z.x * 7 + z.y)) % 3, mt = Math.round(rig.torsoH * 0.82 * 2) / 2, mb0 = -Math.round(rig.hipZ * 2) / 2 - 0.5, mm = acc('manta|' + mk + '|' + mt + '|' + mb0, function () { return mantaMesh(MANTA[mk], mt, mb0); }); if (mm) fa.push({ mesh: mm, m: new Float32Array(H.Mp) }); }
     atts.forEach(function (a) {
       switch (a.kind) {
         case 'pot': fa.push({ mesh: a.mesh, m: chain(H.Mt, mT(4.5, 0, rig.torsoH * 0.15)) }); break;
@@ -1289,13 +1350,21 @@
     });
     return { mesh: mdl.mesh, mats: o, nb: 7, atts: [], alpha: 1, flash: 0, tint: null, ang: s.ang, shadow: true, h: 10 };
   }
-  function dogPose(d, G, dt, zg) { var m = dogModel(d); return m && quadPose(m, d, G, dt, zg, d.state === 'flee' || d.state === 'chase', !d.moving && d.state !== 'bark', d.state === 'bark'); }
-  function catPose(c, G, dt, zg) { var m = catModel(c); return m && quadPose(m, c, G, dt, zg, c.state === 'run', c.state === 'sit' || c.state === 'sleep' || c.state === 'lick' || c.state === 'hide', false); }
+  // animales3d.js: los de verdad, en el dibujo realista
+  function animal(e, G, dt, zg, o) {
+    var A = ACH.animales3d; if (!A || !(ACH.iso3d && ACH.iso3d.rich && ACH.iso3d.rich())) return null; var s = stOf(e), want = null; if (typeof e.face === 'number' && !(s.spd > 4)) want = e.face < 0 ? Math.PI : 0; s.gk = 9; track(e, s, dt, s.spd > 4 ? undefined : want); return A.quad(e, s, o, G, dt, zg);
+  }
+  function dogPose(d, G, dt, zg) { var r = animal(d, G, dt, zg, { modo: d.state === 'bark' ? 'bark' : d.state === 'sit' ? 'sit' : d.state === 'lie' ? 'lie' : null, run: d.state === 'flee' || d.state === 'chase', look: d.look3 }); if (r) return r; var m = dogModel(d); return m && quadPose(m, d, G, dt, zg, d.state === 'flee' || d.state === 'chase', !d.moving && d.state !== 'bark', d.state === 'bark'); }
+  function catPose(c, G, dt, zg) { var m = catModel(c), r = m && animal(c, G, dt, zg, { cat: true, modo: c.state === 'sleep' ? 'sleep' : c.state === 'lick' ? 'lick' : c.state === 'sit' || c.state === 'hide' ? 'sit' : null, run: c.state === 'run', look: c.look3, fur: m.fur }); if (r) return r; return m && quadPose(m, c, G, dt, zg, c.state === 'run', c.state === 'sit' || c.state === 'sleep' || c.state === 'lick' || c.state === 'hide', false); }
   // ---- aves (gallinazos posados o en vuelo, Titina volando) ----
   function birdPose(b, G, dt, zg, kind) {
     var m = birdModel(kind); if (!m) return null;
     var s = stOf(b), now = (G && G.clock) || 0, perch = b.state === 'perch' || b.state === 'hombro';
     track(b, s, dt, perch ? (b.flip ? Math.PI : (s.ang === null ? Math.PI : s.ang)) : (typeof b.ang === 'number' ? b.ang : undefined));
+    if (ACH.animales3d && ACH.iso3d && ACH.iso3d.rich && ACH.iso3d.rich()) {   // aletea un rato, planea otro; posada se acicala y mira de un lado a otro
+      var ga = kind !== 'titina', hz2 = ga ? 3.4 : 7.5, pl = perch ? 0 : ga ? ACH.andar.ss(-0.2, 0.3, Math.sin(now * 0.35 + (b.id || 0) * 2)) : ACH.andar.ss(0.75, 0.95, Math.sin(now * 0.9)), lk = Math.floor(now / 1.3 + (s.r0 || (s.r0 = Math.random() * 9))), E2 = ent(b.x, b.y, zg + (b.z || 0) - (perch ? 0 : 2), s.ang); if (!perch) E2 = mMul(E2, mRx(clamp((s.tr || 0) * 0.35, -0.6, 0.6)));
+      var wk = perch && s.spd > 2 ? (s.u = (s.u || 0) + s.md / 5) : null, po = ACH.animales3d.ave(kind === 'titina' ? 'titina' : 'gallinazo', E2, { posada: perch, flap: perch ? 0 : (Math.sin(now * hz2 * 6.283 * 0.5 + s.r0) * 0.75 + 0.12) * (1 - pl) + 0.16 * pl, plan: pl, paso: wk, mira: perch ? (ACH.andar.rnd(lk, s.r0) - 0.5) * 2 : 0, pica: b.state === 'picotea' || b.pecking ? Math.max(0, Math.sin(now * 5)) : 0 }, s.am || (s.am = new Float32Array(144))); if (po) return po;
+    }
     var flap = perch ? 0 : Math.sin(now * (kind === 'titina' ? 22 : 9) + (b.x || 0)) * 0.9;
     var k = kind === 'titina' ? (H3() ? 0.62 : 0.75) : 1.05, E = ent(b.x, b.y, zg + (b.z || 0), s.ang);
     if (!perch) E = mMul(E, mRy(0.15));
@@ -1341,7 +1410,7 @@
     mb.box(-12, -6, 6, 9, 6, 15, { t: sh(bodyC, 1.1), b: dk, n: sh(bodyC, 0.85), s: bodyC, e: sh(bodyC, 0.9), w: sh(bodyC, 0.9) }, 0);
     mb.box(-12.5, -6.5, 14.4, 9.5, 6.5, 15.6, dk, 0);                                    // borde
     var cols = fr.length ? fr : [[236, 140, 40, 255], [230, 200, 40, 255], [200, 40, 50, 255], [110, 180, 60, 255]];
-    for (var i = 0; i < 4; i++) for (var j = 0; j < 3; j++) { var c = cols[Math.floor((i * 3 + j) * cols.length / 12)] || cols[0]; mb.box(-11 + i * 5, -5 + j * 3.4, 15.6, -7.4 + i * 5, -2.2 + j * 3.4, 17.4 + ((i + j) % 2) * 0.6, c, 0); }
+    for (var i = 0; i < 4; i++) for (var j = 0; j < 3; j++) { var c = cols[Math.floor((i * 3 + j) * cols.length / 12)] || cols[0]; for (var q = 0; q < 5; q++) { var a = q * 2.4 + i, rr = q === 4 ? 0 : 1.15; mb.ell([-9.2 + i * 5 + Math.cos(a) * rr, -3.6 + j * 3.4 + Math.sin(a) * rr * 0.8, q === 4 ? 17.9 : 16.5], [1.02, 1.02, 0.95], 8, sh(c, 0.84 + 0.07 * ((q * 3 + i + j) % 5)), 0); } }
     [-7.5, 4.5].forEach(function (x) { wheel(mb, x, -6.8, 3.6, 3.6, 1.2, tire, hub, 0); wheel(mb, x, 6.8, 3.6, 3.6, 1.2, tire, hub, 0); });
     mb.tube([-7.5, -7.4, 3.6], [-7.5, 7.4, 3.6], 0.35, 4, hub, 0); mb.tube([4.5, -7.4, 3.6], [4.5, 7.4, 3.6], 0.35, 4, hub, 0);
     mb.tube([9, -4, 12], [15, -4, 13.5], 0.45, 4, wood, 0); mb.tube([9, 4, 12], [15, 4, 13.5], 0.45, 4, wood, 0); mb.tube([15, -4.4, 13.5], [15, 4.4, 13.5], 0.5, 4, wood, 0);
@@ -1547,12 +1616,33 @@
   /* ---- v6: NPC con etiqueta m3d (vecinos, vendedores, jefes, sobrevivientes…): persona lisa (humanos3d.js) con su animación ---- */
   var PX = typeof WeakMap === 'function' ? new WeakMap() : null;
   function proxyOf(e) { var o = PX ? PX.get(e) : e.__m3px2; if (!o) { o = { x: 0, y: 0, z: 0, state: '', moving: false }; if (PX) PX.set(e, o); else e.__m3px2 = o; } return o; }
+  /* el vecino que nadie mira de cerca no espera plantado: da unos pasos, se para, vuelve. Es solo el dibujo (el sitio para hablarle es el mismo) y
+     cuando Alexander se acerca ya está de regreso */
+  function pasea(px, s, D, p, now, seed, dt) {
+    var W = ACH.world, d = p ? Math.hypot(p.x - D.x, p.y - D.y) : 0, o = s.ps || (s.ps = { x: 0, y: 0, tx: 0, ty: 0, n: -1 }), AN = ACH.andar, k, f;
+    if (d < 120) { o.tx = o.ty = 0; } else if (d < 700) {
+      k = Math.floor(now / 7.5 + seed); if (k !== o.n) { o.n = k; var a = AN.rnd(k, seed) * 6.283, r = AN.rnd(k + 5, seed) < 0.3 ? 0 : 14 + 22 * AN.rnd(k + 2, seed), ok = true; for (f = 1; f <= 4 && ok; f++) { var x = D.x + Math.cos(a) * r * f / 4, y = D.y + Math.sin(a) * r * f / 4; try { ok = !W.collideCircle(x, y, 7); } catch (e) { ok = false; } } o.tx = ok ? Math.cos(a) * r : 0; o.ty = ok ? Math.sin(a) * r : 0; }
+    }
+    var dx = o.tx - o.x, dy = o.ty - o.y, L = Math.hypot(dx, dy), v = Math.min(L * 3 + 2, d < 120 ? 42 : 20) * Math.min(1, dt > 0 ? 1 : 0); if (L > 0.3) { f = Math.min(1, v * dt / L); o.x += dx * f; o.y += dy * f; }
+    px.x += o.x; px.y += o.y;
+  }
+  // hablar con las manos: cada frase (1,1 a 1,9 s) saca un gesto: una mano que explica, las dos que abren, el dedo que cuenta, la mano al pecho
+  function habla(q, rig, AN, now, sd) {
+    var per = 1.55, u = now / per + sd, n = Math.floor(u), f = u - n, w = AN.ss(0, 0.22, f) * AN.ss(1, 0.78, f), g = Math.floor(AN.rnd(n, sd) * 6), sh = rig.shY / rig.s, b = Math.sin(now * 7.5) * 0.02 + Math.sin(now * 3.1) * 0.03, side = AN.rnd(n >> 2, sd) > 0.4 ? 1 : -1;
+    AN.hand(q, rig, 1, 0.20, -sh + 0.06, -0.24, 0.75); AN.hand(q, rig, -1, 0.20, sh - 0.06, -0.26, 0.75);   // en reposo, las manos quedan a la altura del ombligo
+    if (g === 0 || g === 5) AN.hand(q, rig, side, 0.34, 0.10 * side, -0.06 + b, w); else if (g === 1) { AN.hand(q, rig, 1, 0.30, 0.16, -0.12 + b, w); AN.hand(q, rig, -1, 0.30, -0.16, -0.12 - b, w); q.hr += 0.08 * w; } else if (g === 2) AN.hand(q, rig, side, 0.28, 0.04 * side, 0.08 + b * 1.6, w); else if (g === 3) AN.hand(q, rig, side, 0.15, -sh * side + 0.02 * side, -0.12, w);
+    q.hp += 0.05 * Math.sin(now * 5.1 + sd) * (0.4 + w) + (g === 5 ? 0.10 * w : 0); q.hr += 0.05 * Math.sin(now * 2.2 + sd); q.twist += 0.05 * Math.sin(now * 1.7 + sd); q.lean += 0.03 * w;
+  }
   function npcPose(D, m, G, dt, zg) {
     var h3 = H3(), C3 = ACH.cuerpos3d; if (!h3 || !C3 || !C3.tagLook) return null;
     var kind = m.kind || 'humano', who = m.ent || D, px = proxyOf(who);
     px.x = D.x; px.y = D.y; px.z = m.z || 0;
+    if (kind === 'paloma') {   // calle.js: la bandada
+      if (!ACH.animales3d) return null; var fl = who.st === 'vuela' && !(who.re > 0), cae = fl && who.meta ? 1 : 0, tt = ((G && G.clock) || 0) + who.f;
+      return ACH.animales3d.ave('paloma', ent(D.x, D.y, zg + (fl ? who.z : 0), who.a), { posada: !fl, flap: fl ? Math.sin(tt * (cae ? 34 : 44)) * (cae ? 0.55 : 0.85) + 0.15 : 0, plan: 0, pitch: fl ? (cae ? -0.35 : -0.12) : 0, paso: !fl && who.acc === 'anda' ? who.paso : null, pica: fl ? 0 : who.pica, mira: !fl && who.acc === 'mira' ? Math.sin(tt * 1.7) * 0.9 : 0 });
+    }
     if (kind === 'perro' || kind === 'gato') {
-      px.state = m.anim === 'sit' || m.anim === 'lie' ? 'sit' : (m.anim === 'bark' ? 'bark' : ''); px.moving = stOf(px).spd > 4;
+      px.look3 = m.look; px.state = m.anim === 'sit' ? 'sit' : m.anim === 'lie' ? 'lie' : (m.anim === 'bark' ? 'bark' : ''); px.moving = stOf(px).spd > 4;
       if (typeof m.yaw === 'number') px.face = Math.cos(m.yaw) < 0 ? -1 : 1;
       return kind === 'gato' ? catPose(px, G, dt, zg) : dogPose(px, G, dt, zg);
     }
@@ -1567,14 +1657,19 @@
     if (typeof m.yaw === 'number') want = m.yaw;
     else if (typeof m.face === 'number') want = m.face < 0 ? Math.PI : 0;
     else if (p && !m.zombie && (p.x - D.x) * (p.x - D.x) + (p.y - D.y) * (p.y - D.y) < 70 * 70) want = Math.atan2(p.y - D.y, p.x - D.x);
+    var gs = s.gs || (s.gs = 1 + Math.random() * 40);
+    if (rig.v2 && !m.zombie && !(m.dead > 0) && typeof m.yaw !== 'number' && m.pasea !== false && (!m.anim || m.anim === 'idle' || m.anim === 'talk') && kind === 'humano') pasea(px, s, D, p, now, gs, dt);
     var ox = s.lx, oy = s.ly;
-    track(px, s, dt, s.spd > 6 ? undefined : want);
+    s.gk = 6; track(px, s, dt, s.spd > 6 ? undefined : want);
     s.ph = (s.ph || 0) + Math.hypot(D.x - ox, D.y - oy) / Math.max(4, rig.H * 0.42) * Math.PI;
-    var anim = m.anim || 'idle', mv = s.spd > 6, t = now + seed, k;
-    if (mv && anim !== 'sit' && anim !== 'lie') walkQ(q, s.ph, m.zombie ? [0.45, 0.12] : [P.walkLeg, P.walkArm], false);
+    var anim = m.anim || 'idle', mv = s.spd > 6, t = now + seed, k, AN = rig.v2 && !m.zombie ? ACH.andar : null, gst = null;
+    if (AN && mv && anim !== 'sit' && anim !== 'lie') { var gn = paso(s, 1); AN.gait(q, gn.u, gn.v, rig, null); q.pv += gn.rel * 0.8; peso(q, s, 1); }
+    else if (AN && anim !== 'sit' && anim !== 'lie') { gst = AN.gesture(q, rig, now, gs, { hands: anim === 'idle' && !m.manos }); }
+    else if (mv && anim !== 'sit' && anim !== 'lie') walkQ(q, s.ph, m.zombie ? [0.45, 0.12] : [P.walkLeg, P.walkArm], false);
     else { q.bob = Math.sin(t * 2.1) * 0.15; q.aR[0] = Math.sin(t * 1.3) * 0.05; q.aL[0] = -q.aR[0]; q.hy = Math.sin(t * 0.4) * 0.25; }
     switch (anim) {
-      case 'talk': k = Math.sin(t * 3.1); q.aR = [0.45 + 0.25 * k, 0.15]; q.eR = 1.25 + 0.3 * k; q.aL = [0.3 - 0.15 * k, 0.12]; q.eL = 1.0; q.hp = 0.05 * Math.sin(t * 5); break;
+      case 'talk': if (!AN) { k = Math.sin(t * 3.1); q.aR = [0.45 + 0.25 * k, 0.15]; q.eR = 1.25 + 0.3 * k; q.aL = [0.3 - 0.15 * k, 0.12]; q.eL = 1.0; q.hp = 0.05 * Math.sin(t * 5); break; }
+        habla(q, rig, AN, now, gs); break;
       case 'wave': q.aR = [2.5, 0.55 + 0.35 * Math.sin(t * 9)]; q.eR = 0.6; break;
       case 'cheer': q.aR = [2.8, 0.25 + 0.2 * Math.sin(t * 7)]; q.aL = [2.8, 0.25 - 0.2 * Math.sin(t * 7)]; q.eR = q.eL = 0.3; q.bob = Math.abs(Math.sin(t * 7)) * 1.2; break;
       case 'point': q.aR = [1.5, 0.05]; q.eR = 0.05; break;
@@ -1601,9 +1696,10 @@
       ok = gd > 6 && gd < 110 && Math.abs(ga) < 1.9; s.mira = (s.mira || 0) + ((ok ? clamp(ga, -1.05, 1.05) : 0) - (s.mira || 0)) * (1 - Math.exp(-(dt || 0) * 4)); q.hy = q.hy * (ok ? 0.3 : 1) + s.mira; if (ok) q.hp += 0.04;
     }
     q.lid = m.dead > 0.3 || anim === 'lie' ? 1 : m.dead > 0 ? 0.5 : anim === 'cower' ? Math.max(0.75, blink(now, seed)) : blink(now, seed);
-    var out = matsOf(rig), E = ent(D.x, D.y, zg + (m.z || 0), s.ang, m.scale || 1);
+    if (AN && anim !== 'lie') { if (gst && gst.jaw) { q.jaw = Math.max(q.jaw, gst.jaw); q.lid = Math.max(q.lid, gst.lid); } q.far = p && (p.x - D.x) * (p.x - D.x) + (p.y - D.y) * (p.y - D.y) > 36100; AN.settle(s, codos(q), anim + (mv ? 'm' : ''), dt, 0.35, rig); }
+    var out = matsOf(rig, s), E = ent(px.x, px.y, zg + (m.z || 0), s.ang, m.scale || 1);
     var Hn = humanMats(rig, E, q, out); if (m.cara) who.cara = faceAt(rig, Hn.Mh);
-    return { mesh: mdl.mesh, mats: out, nb: 11, atts: [], alpha: m.alpha === undefined ? 1 : m.alpha, flash: m.hurt ? 0.5 : (m.flash || 0), tint: null, ang: s.ang, shadow: !(m.dead > 0.5), h: rig.H * (m.scale || 1), zom: !!m.zombie };
+    return { mesh: mdl.mesh, mats: out, nb: 11, atts: [], x: px.x, y: px.y, alpha: m.alpha === undefined ? 1 : m.alpha, flash: m.hurt ? 0.5 : (m.flash || 0), tint: null, ang: s.ang, shadow: !(m.dead > 0.5), h: rig.H * (m.scale || 1), zom: !!m.zombie };
   }
   // cadáveres 3D: los muertos se tumban con zombiePose; render.js deja de pintarlos en el suelo mientras esto esté prendido
   function corpses() { return !!P.on; }

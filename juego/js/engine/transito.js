@@ -26,20 +26,7 @@
     galeon: [[1, 11.5, 205, 11.5, 3, 1.2, 1.2], [1, 28.5, 205, 28.5, 3, 1.2, 0], [1, 31, 204, 31, 0], [8, 20, 56, 20, 0], [2, 43, 90, 43, 0]],
     sanisidro: [[108, 4, 108, 56, 4, 1.5, 1.5], [1, 57, 111, 57, 4, 1.2, 0], [1, 63, 111, 63, 4, 0, 1.2], [110, 49, 199, 49, 4, 1.5, 1.2], [128, 12, 170, 12, 0], [147.5, 14, 147.5, 44, 0], [114, 69.5, 168, 69.5, 0]]
   };
-  function R(c, n) { return { s: c, c: n }; }
-  // la gente: ropa de calle limeña. v = paso (px/s)
-  var LOOK = [
-    { H: 26, skin: '#b07a54', hair: R('corto', '#1c1a22'), top: '#3f6fa8', slv: 'short', bot: '#33384a', shoe: '#e8e4da' },
-    { H: 25, skin: '#c2906c', hair: R('largo', '#241a18'), top: '#c8503f', slv: 'short', bot: '#3a4a6a', shoe: '#2a2228' },
-    { H: 26, skin: '#9a6a48', hair: R('corto', '#1c1a22'), top: '#e6e2d6', slv: 'long', deco: 'tie', shirt: '#e6e2d6', trim: '#7a2a2a', bot: '#2a2d3a', shoe: '#1c1a22' },
-    { H: 24, skin: '#a8704e', hair: R('moño', '#8c8680'), top: '#7a5a8a', slv: 'long', bot: '#3a3040', skirt: { c: '#3a3040', len: 1.5 }, shoe: '#2a2228', v: 25 },
-    { H: 27, skin: '#8a5a3c', hair: R('corto', '#15131a'), top: '#2f7a58', slv: 'short', bot: '#5a5248', shoe: '#c8452e', hat: { k: 'gorra', c: '#1f3a5a' } },
-    { H: 25, skin: '#b98a68', hair: R('cana', '#d8d4cc'), top: '#6a5a44', slv: 'long', bot: '#3a3a48', shoe: '#2a2228', mustache: true, hunch: 1, v: 23 },
-    { H: 25, skin: '#a8724e', hair: R('trenzas', '#1c1a22'), top: '#e0a83a', slv: 'short', bot: '#4a5a7a', shoe: '#e8e0d0' },
-    { H: 20, skin: '#a8724e', hair: R('corto', '#1c1a22'), top: '#d8d4cc', slv: 'short', bot: '#4a4a5a', shoe: '#2a2a34', v: 38 },
-    { H: 26, skin: '#c49270', hair: R('largo', '#4a2e1e'), top: '#3a3f4a', slv: 'long', bot: '#22252e', shoe: '#e8e4da' },
-    { H: 27, skin: '#a06c4a', hair: R('corto', '#241e1f'), top: '#e07a2a', slv: 'long', bot: '#2a2a34', shoe: '#5a4430', hat: { k: 'gorra', c: '#e07a2a' } }
-  ];
+  function elenco() { return ACH.calle.LOOK; }   // los ocho cuerpos de calle.js: cada uno se esculpe una sola vez
   var DICE = {
     choca: ['¡Oe, fíjate!', '¡Con cuidado, causa!', '¡Permiso, joven!'],
     corre: ['¡Corre, corre!', '¡Ahí vienen!', '¡Mamita linda!', '¡Por la sombrita!'],
@@ -138,14 +125,15 @@
     var p = ACH.G.player, dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy), a = yaw(), W = ACH.world; if (d > P.ver) return false; if (a === null) return d < 470; if (d > 120 && Math.abs(wrapA(Math.atan2(dy, dx) - a)) > 1.12) return false; return !(d > 200 && W.los && !W.los(p.x, p.y, x, y));
   }
   function noche() { var k = 0; try { k = ACH.render.iso.nightT() || 0; } catch (e) { k = 0; } if (ACH.terror && ACH.terror.S && ACH.terror.S.neg) k = 1; return k; }
-  function jefe() { return !!(ACH.jefes && call(ACH.jefes, 'on', true)); }
+  function jefe() { return !!call(ACH.dif, 'bossFight') || !!(ACH.jefes && call(ACH.jefes, 'on', true)); }
   function cupo(G) {
-    if (OFF || mode === 'no' || !ACH.coche || call(ACH.tocada, 'active') || jefe()) return [0, 0]; var n = noche(), q = ACH.touch && ACH.touch.on ? 0.55 : 1, A = ACH.agreste; if (A && A.Q8 && A.on && A.on()) { if (A.Q8.lv >= 6) q *= 0.5; else if (A.Q8.lv >= 4) q *= 0.75; } if (mode === 'poca') q *= 0.45;
+    if (OFF || mode === 'no' || !ACH.coche || call(ACH.tocada, 'active') || jefe()) return [0, 0]; var otros = ACH.calle ? ACH.calle.S.gente.length : 0; var n = noche(), q = ACH.touch && ACH.touch.on ? 0.55 : 1, A = ACH.agreste; if (A && A.Q8 && A.on && A.on()) { if (A.Q8.lv >= 6) q *= 0.5; else if (A.Q8.lv >= 4) q *= 0.75; } if (mode === 'poca') q *= 0.45;
     var la = S.cc.length * P.paso, ls = S.cp.length * P.paso; void G;
-    return [Math.round(Math.min(P.carros, la / 420) * q * (1 - 0.5 * n)), Math.round(Math.min(P.gente, ls / 130) * q * (1 - 0.85 * n))];
+    return [Math.round(Math.min(P.carros, la / 420) * q * (1 - 0.5 * n)), Math.max(0, Math.round(Math.min(P.gente, ls / 130) * q * (1 - 0.85 * n)) - otros)];
   }
   // los puntos de las pistas y veredas que quedan cerca (se rehace cada segundo y pico): ahí nace lo nuevo
   function cerquita(L, max) { var p = ACH.G.player, o = [], i, k, q; for (k = 0; k < L.length; k++) for (i = 0; i < L[k].p.length - 1; i++) { q = L[k].p[i]; if (Math.abs(q[0] - p.x) < max && Math.abs(q[1] - p.y) < max) o.push([L[k], L[k].d[i]]); } return o; }
+  function enPista(x, y, r) { return S.loops.some(function (K) { return K.p.some(function (q) { return Math.abs(q[0] - x) < r && Math.abs(q[1] - y) < r; }); }); }   // ¿pasa por ahí algún carril?
   function libre(x, y, r, yo) { var i, a; for (i = 0; i < S.cars.length; i++) { a = S.cars[i]; if (a !== yo && Math.hypot(a.x - x, a.y - y) < r) return false; } var L = ACH.coche.list(); for (i = 0; i < L.length; i++) if (Math.hypot(L[i].x - x, L[i].y - y) < r) return false; return true; }
   var Q = [0, 0, 0], Q2 = [0, 0, 0];
   function naceCarro(G, ya) {
@@ -153,7 +141,7 @@
     for (var n = 0; n < 12; n++) {
       var r = pick(S.cc); K = r[0]; r = r[1]; en(K, r, Q); var d = Math.hypot(Q[0] - p.x, Q[1] - p.y); if (d > P.lejos - 60 || d < (ya ? 190 : 260) || K.p[Q[2]][2] || K.p[Q[2]][3] < 0 || !cabe(K, null) || !ya && seVe(Q[0], Q[1]) || !libre(Q[0], Q[1], 110)) continue;
       if (ACH.world.collideCircle(Q[0], Q[1], P.r)) continue; var x = Q[0], y = Q[1]; en(K, r + 20, Q2); var t = K.ancho < 3.5 ? pick(['mototaxi', 'tico', 'mototaxi']) : pick(['mototaxi', 'tico', 'tico', 'sedan', 'sedan', 'combi', 'combi']);
-      var v = ACH.coche.crea(t, x, y, Math.atan2(Q2[1] - y, Q2[0] - x), Math.floor(Math.random() * 3)); v.tr = { K: K, s: r, z: null, off: 0, offT: 0, q: 0, cl: 0, vel: 88 + Math.random() * 46, susto: 0, look: Math.floor(Math.random() * LOOK.length) }; v.sp = ya ? 60 : 90; v.ox = v.x; v.oy = v.y; v.oa = v.ang; S.cars.push(v); return v;
+      var v = ACH.coche.crea(t, x, y, Math.atan2(Q2[1] - y, Q2[0] - x), Math.floor(Math.random() * 3)); v.tr = { K: K, s: r, z: null, off: 0, offT: 0, q: 0, cl: 0, vel: 88 + Math.random() * 46, susto: 0, look: Math.floor(Math.random() * elenco().length) }; v.sp = ya ? 60 : 90; v.ox = v.x; v.oy = v.y; v.oa = v.ang; S.cars.push(v); return v;
     }
   }
   function quitaCarro(i) { var v = S.cars[i]; suelta(v); S.cars.splice(i, 1); call(ACH.coche, 'borra', v); }
@@ -162,8 +150,8 @@
     for (var n = 0; n < 12; n++) { var r = pick(S.cp); K = r[0]; r = r[1]; en(K, r, Q); var d = Math.hypot(Q[0] - p.x, Q[1] - p.y); if (d > P.lejos - 120 || d < (ya ? 130 : 200) || !ya && seVe(Q[0], Q[1]) || zombi(G, Q[0], Q[1], 90)) continue; return persona(Q[0], Q[1], K, r); }
   }
   function persona(x, y, K, s, look) {
-    var l = look === undefined ? Math.floor(Math.random() * LOOK.length) : look, k = LOOK[l], o = { x: x, y: y, K: K, s: s, dir: Math.random() < 0.5 ? 1 : -1, l: l, v: (k.v || 31) + Math.random() * 5, off: (Math.random() - 0.5) * 8, st: 'anda', t: 0, e: 2 + Math.random() * 12, an: 0, yaw: undefined, fase: Math.random() * 9, cara: 1, dead: 0 };
-    o.m3d = { key: 'calle:' + l, ent: o, look: k, anim: 'idle' }; o.dib = { x: x, y: y, m3d: o.m3d, draw: function (g, cx, cy) { pinta(g, o, cx, cy); } }; S.ps.push(o); return o;
+    var l = look === undefined ? Math.floor(Math.random() * elenco().length) : look, k = elenco()[l], o = { x: x, y: y, K: K, s: s, dir: Math.random() < 0.5 ? 1 : -1, l: l, v: (k.hunch ? 22 : 29) + Math.random() * 7, off: (Math.random() - 0.5) * 8, st: 'anda', t: 0, e: 2 + Math.random() * 12, an: 0, yaw: undefined, fase: Math.random() * 9, cara: 1, dead: 0 };
+    o.m3d = { key: 'calle:' + l, ent: o, look: k, anim: 'idle', pasea: false }; o.dib = { x: x, y: y, m3d: o.m3d, draw: function (g, cx, cy) { pinta(g, o, cx, cy); } }; S.ps.push(o); return o;
   }
   function zombi(G, x, y, r) { var Z = G.zombies, b = null, bd = r; for (var i = 0; i < Z.length; i++) { var z = Z[i]; if (z.state === 'muerto' || z.social || z.soc || z.duerme) continue; var d = Math.hypot(z.x - x, z.y - y); if (d < bd) { bd = d; b = z; } } return b; }
 
@@ -175,6 +163,7 @@
     function mira(x, y, r, k, ob) { var dx = x - v.x, dy = y - v.y, a = dx * c + dy * s - t.L / 2 - r; if (a < -t.L * 0.6 || a > b) return; if (Math.abs(-dx * s + dy * c) > hw + r + 1) return; b = Math.max(0, a); que = { k: k, o: ob }; }
     if (!C.on()) { if (!(p.z > 14) && !(v.tr.emp > 0)) mira(p.x, p.y, 5, 'alex', p); } else mira(mio.x, mio.y, 15, 'mio', mio);
     for (i = 0; i < S.ps.length; i++) { o = S.ps[i]; if (Math.abs(o.x - v.x) < 120 && Math.abs(o.y - v.y) < 120) mira(o.x, o.y, 1.5, 'gente', o); }
+    var CG = ACH.calle ? ACH.calle.S.gente : []; for (i = 0; i < CG.length; i++) { o = CG[i]; if (Math.abs(o.x - v.x) < 120 && Math.abs(o.y - v.y) < 120) mira(o.x, o.y, 1.5, 'gente', o); }   // los de calle.js también cuentan
     for (i = 0; i < S.cars.length; i++) { o = S.cars[i]; if (o === v || Math.abs(o.x - v.x) > 190 || Math.abs(o.y - v.y) > 190 || v.tr.fant > 0) continue; var d = TY(o).L * 0.3, oc = Math.cos(o.ang) * d, os = Math.sin(o.ang) * d, r = TY(o).W2 * 0.45; mira(o.x + oc, o.y + os, r, 'carro', o); mira(o.x - oc, o.y - os, r, 'carro', o); }
     var L = C.list(); for (i = 0; i < L.length; i++) { o = L[i]; if (o === mio || o.fijo === o.x + o.y || Math.abs(o.x - v.x) > 160 || Math.abs(o.y - v.y) > 160) continue; d = TY(o).L * 0.3; oc = Math.cos(o.ang) * d; os = Math.sin(o.ang) * d; r = TY(o).W2 * 0.45; mira(o.x + oc, o.y + os, r, 'quieto', o); mira(o.x - oc, o.y - os, r, 'quieto', o); }
     return [b, que];
@@ -203,7 +192,7 @@
       if (q.q > 4.5 && quien === 'alex') { q.emp = 5; claxon(v, 3); }   // se cansó: pasa despacito, apartándolo sin hacerle daño
       if (q.q > 2.5 && quien === 'carro' && ronda(v)) { q.fant = 2.2; q.q = 2; }
     } else q.q = 0;
-    if (que && que.k === 'gente' && q.q > 0.9) { if (que.o.st !== 'huye' && que.o.st !== 'cae') { claxon(v, 2); huye(que.o, v, 1.6); } }
+    if (que && que.k === 'gente' && q.q > 0.9) { if (que.o.st !== 'huye' && que.o.st !== 'cae') { claxon(v, 2); if (que.o.K) huye(que.o, v, 1.6); else ACH.calle.espanta(que.o, v); } }
     if (q.atr > 0) { q.atr -= dt; var hx = v.x - cz * (t.L / 2 + 8), hy = v.y - sz * (t.L / 2 + 8); v.sp = ACH.world.collideCircle(hx, hy, P.r) || !libre(hx - cz * 20, hy - sz * 20, 26, v) ? 0 : -34; al = 0; }
     else if (q.off && q.offT > 0 && que && que.k !== 'carro' && f[0] < 20) { v.sp = Math.max(v.sp, 22); al = clamp(al, -0.9, 0.9); }
     v.ang = wrapA(v.ang + clamp(2 * Math.max(v.sp, 0) * Math.sin(al) / P.mira, -2.9, 2.9) * dt + (Math.abs(al) > 2 && v.sp > 0 ? 1.5 * dt : 0)); v.x += Math.cos(v.ang) * v.sp * dt; v.y += Math.sin(v.ang) * v.sp * dt; v.hit = Math.max(0, (v.hit || 0) - dt);
@@ -258,7 +247,7 @@
   function huye(o, de, t) { o.par = null; if (o.st !== 'huye') { en(o.K, o.s + 12, Q); en(o.K, o.s - 12, Q2); o.dir = Math.hypot(Q[0] - de.x, Q[1] - de.y) > Math.hypot(Q2[0] - de.x, Q2[1] - de.y) ? 1 : -1; } o.st = 'huye'; o.t = t; o.m3d.yaw = undefined; }
   // el muñequito de la vista clásica
   function pinta(g, o, cx, cy) {
-    var k = LOOK[o.l], x = Math.round(o.dib.x - cx), y = Math.round(o.dib.y - cy), h = k.H, l = o.st === 'anda' || o.st === 'huye' ? Math.sin(o.fase * (o.st === 'huye' ? 16 : 8)) * 2 : 0; if (o.dead > 0.5) { g.fillStyle = k.top; g.fillRect(x - 11, y - 6, 12, 5); g.fillStyle = k.skin; g.fillRect(x + 1, y - 6, 6, 5); return; }
+    var k = o.m3d.look, x = Math.round(o.dib.x - cx), y = Math.round(o.dib.y - cy), h = k.H, l = o.st === 'anda' || o.st === 'huye' ? Math.sin(o.fase * (o.st === 'huye' ? 16 : 8)) * 2 : 0; if (o.dead > 0.5) { g.fillStyle = k.top; g.fillRect(x - 11, y - 6, 12, 5); g.fillStyle = k.skin; g.fillRect(x + 1, y - 6, 6, 5); return; }
     g.fillStyle = 'rgba(20,12,24,.3)'; g.fillRect(x - 6, y - 1, 12, 3); g.fillStyle = k.bot; g.fillRect(x - 3, y - 10, 3, Math.round(9 + l / 2)); g.fillRect(x + 1, y - 10, 3, Math.round(9 - l / 2)); g.fillStyle = k.top; g.fillRect(x - 5, y - h + 8, 10, h - 17); g.fillStyle = k.skin; g.fillRect(x - 4, y - h, 8, 8); g.fillStyle = (k.hat || k.hair).c; g.fillRect(x - 5, y - h - 2, 10, 4);
   }
 
@@ -320,5 +309,5 @@
   var DH = ACH.drawHooks = ACH.drawHooks || { ground: [], ysort: [], air: [], screen: [] }; if (!Array.isArray(DH.ysort)) DH.ysort = [];
   DH.ysort.push(function () { return S.ps.map(function (o) { return o.dib; }); });
   (ACH.levelHooks = ACH.levelHooks || []).push(function () { S.W = null; S.cars = []; S.ps = []; S.loops = []; S.send = []; S.obra = null; S.listo = false; calla(); });
-  ACH.transito = { S: S, P: P, VIAS: VIAS, LOOK: LOOK, update: update, cars: function () { return S.cars; }, gente: function () { return S.ps; }, pose: pose, cerca: cerca, roba: roba, toca: toca, empuja: empuja, lamps: lamps, faros: faros, cupo: cupo, mode: function () { return mode; }, set: function (m) { mode = m; try { localStorage.setItem(KEY, m); } catch (e) { /* nada */ } } };
+  ACH.transito = { S: S, P: P, VIAS: VIAS, update: update, cars: function () { return S.cars; }, gente: function () { return S.ps; }, pose: pose, cerca: cerca, roba: roba, toca: toca, empuja: empuja, lamps: lamps, faros: faros, cupo: cupo, mode: function () { return OFF ? 'no' : mode; }, enPista: enPista, set: function (m) { mode = m; try { localStorage.setItem(KEY, m); } catch (e) { /* nada */ } } };
 })();

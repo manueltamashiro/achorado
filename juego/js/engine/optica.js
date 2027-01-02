@@ -14,7 +14,7 @@
 
   var P = {
     ao: 0.95, gi: 1.0, giR: 46,                 // oclusión, luz que rebota, hasta dónde busca (px de mundo: 16 = 1 m)
-    ssr: 1, vol: 0.72, lampAir: 1.0,             // reflejos en pantalla, luz del sol en el aire, halo de los postes
+    ssr: 1, vol: 0.58, lampAir: 1.0,             // reflejos en pantalla, luz del sol en el aire, halo de los postes
     taa: 0.09, sharp: 0.38,                     // cuánto entra del cuadro nuevo, nitidez al final
     bloom: 0.055, key: 0.32, adapt: 0.62, expo: 1.08, speed: 1.7,   // resplandor, gris medio, cuánto se acostumbra el ojo, exposición, rapidez
     sat: 1.14, grain: 0.012, vign: 0.19, ca: 0.0010,
@@ -91,7 +91,7 @@
     '    vec2 c = cell(p, 84.0), d = cell(p + 0.4, 190.0); float w = fb(p, 7.0), up = step(0.30, c.y), s = smoothstep(0.03, 0.30, c.x) * up * (0.55 + 0.45 * c.y), s2 = smoothstep(0.04, 0.32, d.x) * (0.4 + 0.6 * d.y);\n' +
     '    float bare = smoothstep(0.34, 0.62, w);\n' +
     // grietas selladas con brea: una culebra negra, lisa y apenas alzada que brilla con el sol
-    '    float sc = abs(fb(p + 0.71, 3.0) - 0.5), tar = smoothstep(0.017, 0.007, sc) * smoothstep(0.46, 0.60, vp(p + 0.3, 4.0));\n' +
+    '    float sc = abs(fb(p + 0.71, 3.0) - 0.5), tar = smoothstep(0.011, 0.005, sc + 0.010 * (vp(p, 90.0) - 0.5)) * smoothstep(0.56, 0.68, vp(p + 0.3, 4.0)) * 0.55;\n' +
     '    vec3 o = vec3(mix(s2 * 0.34, max(s * 0.95, s2 * 0.45), bare) + w * 0.30, 0.34 + 0.20 * s * (0.4 + 1.2 * c.y) * bare + 0.12 * s2 * d.y + 0.16 * (w - 0.5), 0.94 - 0.20 * s * bare - 0.08 * (1.0 - w));\n' +
     '    return mix(o, vec3(0.62 + 0.02 * w, 0.10 + 0.04 * w, 0.30), tar);\n' +
     '  }\n' +
@@ -158,15 +158,16 @@
   // luz que rebota (rgb) y oclusión (a), a media resolución: 14 puntos en espiral alrededor de cada píxel, a más distancia cada vez
   function fsGI() {
     return 'uniform sampler2D u_col; uniform float u_R; uniform float u_giK; varying vec2 v_uv;\n' + RECON +
-      'void main() {\n' +
-      '  float d0 = texture2D(u_dep, v_uv).r; if (d0 > 0.99999 || d0 < 0.061) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }\n' +
-      '  float z0 = linz(d0); vec3 p0 = ray(v_uv) * z0; if (z0 > u_nf.y * 0.45) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }\n' +
+      // el píxel de media resolución cae en la esquina de cuatro: se lee la profundidad en el centro justo de uno (si no, el suelo se tapa a sí mismo y salen rayas)
+      'vec2 cen(vec2 q) { return (floor(q / u_ts + 0.01) + 0.5) * u_ts; }\nvoid main() {\n  vec2 q0 = cen(v_uv);\n' +
+      '  float d0 = texture2D(u_dep, q0).r; if (d0 > 0.99999 || d0 < 0.061) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }\n' +
+      '  float z0 = linz(d0); vec3 p0 = ray(q0) * z0; if (z0 > u_nf.y * 0.45) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }\n' +
       '  vec2 ex = vec2(u_ts.x, 0.0), ey = vec2(0.0, u_ts.y);\n' +
-      '  vec3 a = ray(v_uv + ex) * linz(texture2D(u_dep, v_uv + ex).r) - p0, b = p0 - ray(v_uv - ex) * linz(texture2D(u_dep, v_uv - ex).r), c = ray(v_uv + ey) * linz(texture2D(u_dep, v_uv + ey).r) - p0, d = p0 - ray(v_uv - ey) * linz(texture2D(u_dep, v_uv - ey).r);\n' +
+      '  vec3 a = ray(q0 + ex) * linz(texture2D(u_dep, q0 + ex).r) - p0, b = p0 - ray(q0 - ex) * linz(texture2D(u_dep, q0 - ex).r), c = ray(q0 + ey) * linz(texture2D(u_dep, q0 + ey).r) - p0, d = p0 - ray(q0 - ey) * linz(texture2D(u_dep, q0 - ey).r);\n' +
       '  vec3 dx = dot(a, a) < dot(b, b) ? a : b, dy = dot(c, c) < dot(d, d) ? c : d, N = normalize(cross(dx, dy)); if (dot(N, p0) > 0.0) N = -N;\n' +
       '  float an = (ign(gl_FragCoord.xy) + u_fr * 0.618) * 6.2832, js = fract(ign(gl_FragCoord.yx + 17.0) + u_fr * 0.7549), occ = 0.0; vec3 gi = vec3(0.0); float sc = u_R / (z0 * u_tan.y) * 0.5, wa = u_tan.x / u_tan.y;\n' +
       '  for (int i = 0; i < 14; i++) {\n' +
-      '    float k = (float(i) + js) / 14.0, r = k * k * 0.94 + 0.02, th = an + float(i) * 2.39996; vec2 su = v_uv + vec2(cos(th) / wa, sin(th)) * r * min(sc, 0.45); if (su.x < 0.0 || su.y < 0.0 || su.x > 1.0 || su.y > 1.0) continue;\n' +
+      '    float k = (float(i) + js) / 14.0, r = k * k * 0.94 + 0.02, th = an + float(i) * 2.39996; vec2 su = cen(q0 + vec2(cos(th) / wa, sin(th)) * r * min(sc, 0.45)); if (su.x < 0.0 || su.y < 0.0 || su.x > 1.0 || su.y > 1.0) continue;\n' +
       '    float sd = texture2D(u_dep, su).r; if (sd < 0.061 || sd > 0.99999) continue;\n' +
       '    vec3 v = ray(su) * linz(sd) - p0; float l2 = dot(v, v), l = sqrt(l2) + 0.001, co = dot(v, N) / l - 0.09 - 0.0012 * z0 / l; if (co <= 0.0) continue;\n' +
       '    float rng = 1.0 - smoothstep(u_R * 0.8, u_R * 1.6, l); occ += co * rng / (1.0 + l2 / 90.0);\n' +
