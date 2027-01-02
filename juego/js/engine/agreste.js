@@ -441,6 +441,9 @@
       '        base *= (0.93 + 0.14 * md) * (1.0 - 0.10 * nearD * p0); base = mix(base, vec3(dot(base, vec3(0.3, 0.6, 0.1))) * vec3(1.0, 0.98, 0.86), 0.42 * u_zom);\n' +
       '        float ve = abs(vn3(q * vec3(1.1, 1.1, 0.8) + 31.0) - 0.5); base = mix(base, base * vec3(0.62, 0.66, 0.72), (0.10 + 0.55 * u_zom) * smoothstep(0.040, 0.008, ve));\n' +
       '        base = mix(base, vec3(0.15, 0.115, 0.08), (0.10 + 0.42 * u_zom) * smoothstep(0.50, 0.80, vn3(q * 0.9 + 5.0) * 0.6 + fi * 0.4));\n' +
+      '      } else if (mat == 3.0 && v_uv.x > 11.9) {\n' +   // pelaje (animales3d.js): mechones a lo largo del cuerpo, el borde deshilachado
+      '        float f1 = vn3(q * vec3(1.6, 4.2, 2.6)), f2 = vn3(q * vec3(4.5, 15.0, 8.0) + 11.0), f3 = vn3(q * vec3(9.0, 34.0, 17.0) + 5.0); if (nF > 0.0 && abs(dot(n, V)) < 0.34 * f2 * nF) discard;\n' +
+      '        base *= 0.76 + 0.16 * f1 + 0.20 * f2 + 0.16 * f3 * nF; base = mix(base, vec3(0.20, 0.16, 0.11) * (0.6 + 0.7 * f1), 0.26 * smoothstep(0.50, 0.80, vn3(q * 0.45 + 21.0) * 0.7 + f1 * 0.3)); n = normalize(n + (vec3(f1, vn3(q * vec3(4.5, 15.0, 8.0) + 27.0), f2) - 0.5) * 0.75);\n' +
       '      } else if (mat == 3.0 && v_uv.x > 7.9) {\n' +   // cada cinta de pelo se abre en hebras finas hacia la punta
       '        float su = (v_uv.x - 8.0) * 2.0, st = clamp((gA - 0.5) * 2.0, 0.0, 1.0), si = floor(su), sd = abs(fract(su) - 0.5) * 2.0, sv = vn3(vec3(si * 7.3 + q.x * 1.3, q.y * 1.3, q.z * 0.25)); if (nF > 0.0 && u_vm < 0.5 && sd > 1.02 - (0.18 + 0.62 * st) * (0.35 + 0.9 * sv) * nF) discard;\n' +
       '        base *= 0.55 + 0.55 * sv; gA = 0.42 + 0.30 * st; n = normalize(n + 0.5 * (sd - 0.5) * normalize(cross(n, V) + 1e-4));\n' +

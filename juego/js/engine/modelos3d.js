@@ -832,7 +832,7 @@
         var st = c.state; c.state = 'sit'; ACH.inter.drawCat(g, c, Math.round(c.x) - 24, Math.round(c.y - (c.z || 0)) - 30); c.state = st;
         var I = pixels(cv); delete cv.__m3px; var m = I && modeOf(armRegion(I, 0, 47, 0, 39)); if (m) fur = m;
       } catch (e) { /* nada */ }
-      return { mesh: qMesh(fur, sh(fur, 0.6), { L: 7.5, W: 3.4, Hb: 3.4, legH: 3.4, hW: 3.6, hH: 3.2, hL: 2.8, snout: 0.8, tail: 4.5, cat: true }), quad: { hipZ: 3.7, L: 7.5, W: 3.4, Hb: 3.4 } };
+      return { fur: fur, mesh: qMesh(fur, sh(fur, 0.6), { L: 7.5, W: 3.4, Hb: 3.4, legH: 3.4, hW: 3.6, hH: 3.2, hL: 2.8, snout: 0.8, tail: 4.5, cat: true }), quad: { hipZ: 3.7, L: 7.5, W: 3.4, Hb: 3.4 } };
     });
   }
   function birdModel(kind) {
@@ -1350,13 +1350,21 @@
     });
     return { mesh: mdl.mesh, mats: o, nb: 7, atts: [], alpha: 1, flash: 0, tint: null, ang: s.ang, shadow: true, h: 10 };
   }
-  function dogPose(d, G, dt, zg) { var m = dogModel(d); return m && quadPose(m, d, G, dt, zg, d.state === 'flee' || d.state === 'chase', !d.moving && d.state !== 'bark', d.state === 'bark'); }
-  function catPose(c, G, dt, zg) { var m = catModel(c); return m && quadPose(m, c, G, dt, zg, c.state === 'run', c.state === 'sit' || c.state === 'sleep' || c.state === 'lick' || c.state === 'hide', false); }
+  // animales3d.js: los de verdad, en el dibujo realista
+  function animal(e, G, dt, zg, o) {
+    var A = ACH.animales3d; if (!A || !(ACH.iso3d && ACH.iso3d.rich && ACH.iso3d.rich())) return null; var s = stOf(e), want = null; if (typeof e.face === 'number' && !(s.spd > 4)) want = e.face < 0 ? Math.PI : 0; s.gk = 9; track(e, s, dt, s.spd > 4 ? undefined : want); return A.quad(e, s, o, G, dt, zg);
+  }
+  function dogPose(d, G, dt, zg) { var r = animal(d, G, dt, zg, { modo: d.state === 'bark' ? 'bark' : d.state === 'sit' ? 'sit' : d.state === 'lie' ? 'lie' : null, run: d.state === 'flee' || d.state === 'chase', look: d.look3 }); if (r) return r; var m = dogModel(d); return m && quadPose(m, d, G, dt, zg, d.state === 'flee' || d.state === 'chase', !d.moving && d.state !== 'bark', d.state === 'bark'); }
+  function catPose(c, G, dt, zg) { var m = catModel(c), r = m && animal(c, G, dt, zg, { cat: true, modo: c.state === 'sleep' ? 'sleep' : c.state === 'lick' ? 'lick' : c.state === 'sit' || c.state === 'hide' ? 'sit' : null, run: c.state === 'run', look: c.look3, fur: m.fur }); if (r) return r; return m && quadPose(m, c, G, dt, zg, c.state === 'run', c.state === 'sit' || c.state === 'sleep' || c.state === 'lick' || c.state === 'hide', false); }
   // ---- aves (gallinazos posados o en vuelo, Titina volando) ----
   function birdPose(b, G, dt, zg, kind) {
     var m = birdModel(kind); if (!m) return null;
     var s = stOf(b), now = (G && G.clock) || 0, perch = b.state === 'perch' || b.state === 'hombro';
     track(b, s, dt, perch ? (b.flip ? Math.PI : (s.ang === null ? Math.PI : s.ang)) : (typeof b.ang === 'number' ? b.ang : undefined));
+    if (ACH.animales3d && ACH.iso3d && ACH.iso3d.rich && ACH.iso3d.rich()) {   // aletea un rato, planea otro; posada se acicala y mira de un lado a otro
+      var ga = kind !== 'titina', hz2 = ga ? 3.4 : 7.5, pl = perch ? 0 : ga ? ACH.andar.ss(-0.2, 0.3, Math.sin(now * 0.35 + (b.id || 0) * 2)) : ACH.andar.ss(0.75, 0.95, Math.sin(now * 0.9)), lk = Math.floor(now / 1.3 + (s.r0 || (s.r0 = Math.random() * 9))), E2 = ent(b.x, b.y, zg + (b.z || 0) - (perch ? 0 : 2), s.ang); if (!perch) E2 = mMul(E2, mRx(clamp((s.tr || 0) * 0.35, -0.6, 0.6)));
+      var wk = perch && s.spd > 2 ? (s.u = (s.u || 0) + s.md / 5) : null, po = ACH.animales3d.ave(kind === 'titina' ? 'titina' : 'gallinazo', E2, { posada: perch, flap: perch ? 0 : (Math.sin(now * hz2 * 6.283 * 0.5 + s.r0) * 0.75 + 0.12) * (1 - pl) + 0.16 * pl, plan: pl, paso: wk, mira: perch ? (ACH.andar.rnd(lk, s.r0) - 0.5) * 2 : 0, pica: b.state === 'picotea' || b.pecking ? Math.max(0, Math.sin(now * 5)) : 0 }, s.am || (s.am = new Float32Array(144))); if (po) return po;
+    }
     var flap = perch ? 0 : Math.sin(now * (kind === 'titina' ? 22 : 9) + (b.x || 0)) * 0.9;
     var k = kind === 'titina' ? (H3() ? 0.62 : 0.75) : 1.05, E = ent(b.x, b.y, zg + (b.z || 0), s.ang);
     if (!perch) E = mMul(E, mRy(0.15));
@@ -1630,7 +1638,7 @@
     var kind = m.kind || 'humano', who = m.ent || D, px = proxyOf(who);
     px.x = D.x; px.y = D.y; px.z = m.z || 0;
     if (kind === 'perro' || kind === 'gato') {
-      px.state = m.anim === 'sit' || m.anim === 'lie' ? 'sit' : (m.anim === 'bark' ? 'bark' : ''); px.moving = stOf(px).spd > 4;
+      px.look3 = m.look; px.state = m.anim === 'sit' ? 'sit' : m.anim === 'lie' ? 'lie' : (m.anim === 'bark' ? 'bark' : ''); px.moving = stOf(px).spd > 4;
       if (typeof m.yaw === 'number') px.face = Math.cos(m.yaw) < 0 ? -1 : 1;
       return kind === 'gato' ? catPose(px, G, dt, zg) : dogPose(px, G, dt, zg);
     }
